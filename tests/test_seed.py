@@ -1,7 +1,6 @@
 """Tests for the seed module: HMAC, timing-safe compare, tamper, replay."""
 
 import json
-import pytest
 from zor_tee import seed
 
 

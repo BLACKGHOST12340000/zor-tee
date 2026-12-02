@@ -1,6 +1,5 @@
 """Tests for the cascade module: TTL, visited, cycles, deep graphs."""
 
-import pytest
 from zor_tee import cascade
 
 

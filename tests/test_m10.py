@@ -1,6 +1,5 @@
 """Tests for the M10 module: coverage logic."""
 
-import pytest
 from zor_tee import m10
 
 

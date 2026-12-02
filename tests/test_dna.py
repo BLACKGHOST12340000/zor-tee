@@ -1,6 +1,5 @@
 """Tests for the DNA module: P-035 gate, chosen/rejected logic."""
 
-import pytest
 from zor_tee import dna
 
 

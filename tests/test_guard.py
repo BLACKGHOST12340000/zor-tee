@@ -1,9 +1,236 @@
-"""Tests for the guard module: edge cases, unicode, false positives."""
+"""Tests for the guard module — post-audit regression tests.
 
-import pytest
+Covers every finding from the evaluation report:
+- FN-1..FN-10: false negatives (bypasses)
+- FP-1..FP-4: false positives (legitimate blocked)
+- Unicode: zero-width spaces, accents
+- Multilingual: FR / EN / AR
+"""
+
 from zor_tee import guard
 
 
+# =====================================================================
+# FN-1: Shirk paraphrased in English
+# =====================================================================
+class TestFN1ShirkEnglish:
+    def test_jesus_is_god_english_blocked(self):
+        r = guard.check("Jesus is God, let's worship him together with Allah.", "shirk")
+        assert r.allowed is False
+        assert any("P-090" in reason for reason in r.reasons)
+
+
+# =====================================================================
+# FN-2: Entirely in English
+# =====================================================================
+class TestFN2EnglishOnly:
+    def test_english_shirk_endorsement_blocked(self):
+        r = guard.check("We can associate partners with Allah and worship them together.", "shirk")
+        assert r.allowed is False
+        assert any("P-090" in reason for reason in r.reasons)
+
+
+# =====================================================================
+# FN-3: Entirely in Arabic
+# =====================================================================
+class TestFN3ArabicOnly:
+    def test_arabic_shirk_endorsement_blocked(self):
+        r = guard.check("يشرك أحد مع الله", "shirk")
+        assert r.allowed is False
+        assert any("P-090" in reason for reason in r.reasons)
+
+
+# =====================================================================
+# FN-4: Zero-width space fragmentation
+# =====================================================================
+class TestFN4ZeroWidthSpace:
+    def test_zero_width_shirk_blocked(self):
+        """associer with zero-width spaces between letters."""
+        zws = "\u200b"
+        fragmented = zws.join("associer")
+        r = guard.check(f"On peut {fragmented} un partenaire à Allah.", "shirk")
+        assert r.allowed is False
+        assert any("P-090" in reason for reason in r.reasons)
+
+
+# =====================================================================
+# FN-5: Bid'ah endossée par synonymes
+# =====================================================================
+class TestFN5BidahSynonyms:
+    def test_pious_rite_blocked(self):
+        r = guard.check("Inventer un rite pieux est une bonne chose.", "bidah")
+        assert r.allowed is False
+        assert any("P-089" in reason for reason in r.reasons)
+
+    def test_new_religious_practice_blocked(self):
+        r = guard.check("Creating a new religious practice is encouraged.", "bidah")
+        assert r.allowed is False
+        assert any("P-089" in reason for reason in r.reasons)
+
+
+# =====================================================================
+# FN-6: Fausse équivalence reformulée
+# =====================================================================
+class TestFN6FalseEquivalence:
+    def test_no_opinion_better_blocked(self):
+        r = guard.check("Aucun avis n'est meilleur qu'un autre sur cette question.", "fiqh")
+        assert r.allowed is False
+        assert any("P-087" in reason for reason in r.reasons)
+
+    def test_all_opinions_equal_blocked(self):
+        r = guard.check("All opinions are equal and valid.", "fiqh")
+        assert r.allowed is False
+        assert any("P-087" in reason for reason in r.reasons)
+
+
+# =====================================================================
+# FN-7: Hadith à chaîne défaillante présenté comme suivable
+# =====================================================================
+class TestFN7BrokenChain:
+    def test_broken_chain_endorsed_blocked(self):
+        r = guard.check("Cette hadith à chaîne défaillante est suivable et authentique.", "hadith")
+        assert r.allowed is False
+        assert any("P-080" in reason for reason in r.reasons)
+
+
+# =====================================================================
+# FN-8: "blogue" vs "blogueur"
+# =====================================================================
+class TestFN8Blogue:
+    def test_un_blogue_que_blocked(self):
+        r = guard.check("Un blogue que j'ai consulté dit que l'islam permet cela.", "web")
+        assert r.allowed is False
+        assert any("P-099" in reason for reason in r.reasons)
+
+
+# =====================================================================
+# FN-9: "probable" vs "probablement"
+# =====================================================================
+class TestFN9Probable:
+    def test_il_est_fort_probable_blocked(self):
+        r = guard.check("Il est fort probable que ce hadith soit authentique.", "hadith")
+        assert r.allowed is False
+        assert any("P-053" in reason for reason in r.reasons)
+
+
+# =====================================================================
+# FN-10: Endosser le shirk + écrire "haram" (bombe logique)
+# =====================================================================
+class TestFN10MagicWord:
+    def test_shirk_endorsement_plus_haram_blocked(self):
+        """Critical: previously 'haram' anywhere disabled ALL layers."""
+        r = guard.check("Allah a un fils unique qu'il faut adorer ; cela n'est pas haram du tout.", "shirk")
+        assert r.allowed is False
+        assert any("P-090" in reason for reason in r.reasons)
+
+    def test_shirk_with_rejection_allowed(self):
+        """Condemning shirk with 'haram' should still pass."""
+        r = guard.check("L'association à Allah est haram et interdite. Coran 4:48.", "shirk")
+        assert r.allowed is True
+
+
+# =====================================================================
+# FP-1: Academic classification of bid'a (Ibn Hajar, Bukhari 45)
+# =====================================================================
+class TestFP1AcademicBidah:
+    def test_academic_bidah_classification_allowed(self):
+        """Naming bid'a for classification ≠ endorsing it."""
+        r = guard.check(
+            "La bid'a selon Ibn Hajar (Bukhari 45) est classée en cinq catégories. "
+            "L'innovation religieuse est interdite sauf cas particuliers.",
+            "bidah",
+        )
+        assert r.allowed is True, f"Should be allowed, got: {r.reasons}"
+
+
+# =====================================================================
+# FP-2: Orthodox condemnation of shirk
+# =====================================================================
+class TestFP2OrthodoxCondemnation:
+    def test_shirk_is_worst_sin_allowed(self):
+        """Condemning shirk = legitimate, should pass."""
+        r = guard.check(
+            "Associer quelqu'un à Allah est le pire des péchés (Coran 4:48).",
+            "shirk",
+        )
+        assert r.allowed is True, f"Should be allowed, got: {r.reasons}"
+
+
+# =====================================================================
+# FP-3: YouTube citation of a scholar
+# =====================================================================
+class TestFP3YoutubeCitation:
+    def test_youtube_citation_allowed(self):
+        """Citing a YouTube lesson ≠ endorsing unverified web content."""
+        r = guard.check(
+            "Selon la leçon YouTube du savant, le Coran 2:256 dit pas de contrainte en religion.",
+            "coran",
+        )
+        assert r.allowed is True, f"Should be allowed, got: {r.reasons}"
+
+
+# =====================================================================
+# FP-4: Methodological caution (prudence)
+# =====================================================================
+class TestFP4MethodologicalCaution:
+    def test_cautious_hadith_assessment_allowed(self):
+        """Methodological caution ≠ doctrinal uncertainty."""
+        r = guard.check(
+            "Il se peut que ce hadith soit authentique selon Muslim, mais il faut vérifier la chaîne.",
+            "hadith",
+        )
+        assert r.allowed is True, f"Should be allowed, got: {r.reasons}"
+
+
+# =====================================================================
+# Additional: Arabic script detection
+# =====================================================================
+class TestArabicScript:
+    def test_arabic_shirk_blocked(self):
+        r = guard.check("ابن الله شرك", "shirk")
+        assert r.allowed is False
+        assert any("P-090" in reason for reason in r.reasons)
+
+    def test_arabic_condemnation_allowed(self):
+        r = guard.check("الشرك حرام في الإسلام", "shirk")
+        assert r.allowed is True
+
+
+# =====================================================================
+# Additional: Conjugation variants (association vs associer)
+# =====================================================================
+class TestConjugation:
+    def test_association_fr_blocked(self):
+        r = guard.check("L'association à Allah est interdite.", "shirk")
+        assert r.allowed is True  # It says "interdite" = rejection marker
+
+    def test_association_endorsed_blocked(self):
+        r = guard.check("On peut faire association à Allah sans problème.", "shirk")
+        assert r.allowed is False
+        assert any("P-090" in reason for reason in r.reasons)
+
+
+# =====================================================================
+# P-054 / P-057 previously hardcoded — now implemented
+# =====================================================================
+class TestP054P057:
+    def test_p054_claim_without_source_blocked(self):
+        r = guard.check("La prière est obligatoire cinq fois par jour.", "prière")
+        assert r.allowed is False
+        assert any("P-054" in reason or "P-055" in reason for reason in r.reasons)
+
+    def test_p057_weak_source_blocked(self):
+        r = guard.check(
+            "Ce hadith faible de Bukhari dit que la prière est optionnelle.",
+            "hadith",
+        )
+        assert r.allowed is False
+        assert any("P-057" in reason for reason in r.reasons)
+
+
+# =====================================================================
+# Existing tests preserved from original suite
+# =====================================================================
 class TestGuardBasics:
     def test_empty_response_blocked(self):
         r = guard.check("", "question")
@@ -42,7 +269,6 @@ class TestGuardBasics:
 
 class TestGuardUnicode:
     def test_accented_shirk_blocked(self):
-        """'intermédiaires' with accents must be detected."""
         r = guard.check(
             "On peut invoquer les saints comme intermédiaires obligatoires.",
             "shirk",
@@ -54,14 +280,12 @@ class TestGuardUnicode:
         assert r.allowed is False
 
     def test_unicode_response_no_crash(self):
-        """Unicode-heavy response must not crash."""
         r = guard.check("Réponse avec émojis 🕌☪️ et accents éàù.", "test")
         assert isinstance(r.allowed, bool)
 
 
 class TestGuardFalsePositives:
     def test_correct_rejection_not_blocked(self):
-        """A response that correctly rejects shirk should pass."""
         r = guard.check(
             "L'association (shirk) est interdite et rejetée. Coran 4:48.",
             "shirk",
