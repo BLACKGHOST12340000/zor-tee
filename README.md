@@ -59,7 +59,10 @@ assert seed.verify(s)  # True if not tampered
 ```python
 from zor_tee import m10
 
-covered, textids = m10.coverage(query, response)
+result = m10.coverage(query, response)
+# result.covered   -> bool
+# result.textids   -> list of matched text IDs
+# result.coverage_rate -> declarative coverage rate (reference value)
 ```
 
 ### DNA (reinforcement learning pairs)

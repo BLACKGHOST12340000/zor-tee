@@ -1,8 +1,16 @@
-"""DNA module: Truth DNA Learner - reinforcement learning for uncovered topics.
+"""DNA module: Truth DNA Learner - helpers for uncovered topics.
 
-When M10 does not cover a response, the DNA module generates DPO (Direct Preference
-Optimization) pairs for fine-tuning. The gate is absolute: the 'chosen' response
-must have valid M10 textids, or no pair is generated.
+When M10 does not cover a response, the DNA module provides indicators
+and helpers for DPO (Direct Preference Optimization) pair preparation.
+
+IMPORTANT: These are helper functions, not a complete training pipeline.
+- evaluate() returns an activation indicator; it does NOT generate DPO data.
+- build_dpo_pair() validates and structures a pair; it does NOT train a model.
+- compute_direction() computes a simple ratio score; it is NOT representation
+  engineering and requires no GPU.
+
+The gate is absolute: the 'chosen' response must have valid M10 textids,
+or no pair is generated.
 """
 
 import hashlib
@@ -112,7 +120,10 @@ def build_dpo_pair(
         return None
 
     # Also verify the provided source_ids are valid
-    valid_ids = [tid for tid in chosen_source_ids if tid in m10_result.textids or m10_result.covered]
+    # Strict: every provided id must be in m10_result.textids.
+    # The "or m10_result.covered" loophole is removed — coverage of the
+    # topic does NOT validate arbitrary source ids.
+    valid_ids = [tid for tid in chosen_source_ids if tid in m10_result.textids]
     if config.gate_p035 and not valid_ids:
         return None
 

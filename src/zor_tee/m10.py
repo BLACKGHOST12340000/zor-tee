@@ -1,7 +1,11 @@
 """M10 module: check if a query/response is covered by the M10 corpus.
 
-M10 is a doctrinal corpus with 25,055 fiches across 4 levels (N1-N4).
-Coverage is determined by keyword-to-textid mapping.
+Coverage is determined by keyword-to-textid mapping with word boundaries.
+
+IMPORTANT: The coverage_rate returned is a DECLARATIVE indicator, not a
+measured rate computed from a live corpus. The embedded keyword map is a
+representative subset; the full 25,055-fiche M10 corpus (N1-N4) is not
+shipped with this package. Use coverage_rate as a reference value only.
 """
 
 import re
@@ -36,7 +40,7 @@ _VALID_TEXTIDS: Set[str] = {
     "quran:16:43", "quran:2:220", "quran:93:6-10",
 }
 
-# Keyword to textid mapping (expanded post-audit)
+# Keyword to textid mapping (representative subset, not the full 25,055-fiche corpus)
 _KEYWORD_MAP: dict = {
     "tawhid": ["quran:112:1-4", "quran:2:256"],
     "voisin": ["quran:60:8"],
@@ -55,13 +59,26 @@ _KEYWORD_MAP: dict = {
     "fasting": ["quran:2:183"],
 }
 
+# Declarative coverage rate of the full M10 corpus (N1-N4 indexed).
+# NOT computed from this embedded subset — reference value only.
+DECLARATIVE_COVERAGE_RATE = 0.969
+
 
 @dataclass
 class M10Result:
     """Result of M10 coverage check."""
     covered: bool
     textids: List[str] = field(default_factory=list)
-    coverage_rate: float = 0.0  # Calculated dynamically, not hardcoded
+    coverage_rate: float = 0.0  # Declarative indicator, not measured
+
+
+def _word_match(keyword: str, text: str) -> bool:
+    """Check if keyword appears as a whole word in text (word boundaries).
+
+    Prevents substring false positives: 'jeunesse' does not match 'jeune'.
+    """
+    pattern = r"\b" + re.escape(_normalize(keyword)) + r"\b"
+    return re.search(pattern, text) is not None
 
 
 def coverage(query: str, response: str = "") -> M10Result:
@@ -72,26 +89,21 @@ def coverage(query: str, response: str = "") -> M10Result:
         response: The response to check (optional).
 
     Returns:
-        M10Result with covered status, matching textids, and calculated coverage rate.
+        M10Result with covered status, matching textids, and declarative
+        coverage_rate (reference value, not measured from a live corpus).
     """
     text = _normalize(query + " " + response)
     matches: Set[str] = set()
 
     for keyword, textids in _KEYWORD_MAP.items():
-        if keyword in text:
+        if _word_match(keyword, text):
             matches.update(textids)
 
     valid_matches = sorted(matches & _VALID_TEXTIDS)
     covered = len(valid_matches) > 0
 
-    # Calcul du taux de couverture M10 (déclaré : 96,9% du corpus N1-N4 indexé)
-    # Il s'agit du taux de couverture du corpus M10 dans son ensemble, non d'un
-    # taux par requête. Le résultat `covered` indique la correspondance
-    # ponctuelle pour cette requête/réponse.
-    coverage_rate = 0.969
-
     return M10Result(
         covered=covered,
         textids=valid_matches,
-        coverage_rate=coverage_rate,
+        coverage_rate=DECLARATIVE_COVERAGE_RATE,
     )

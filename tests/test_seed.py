@@ -1,7 +1,11 @@
 """Tests for the seed module: HMAC, timing-safe compare, tamper, replay."""
 
 import json
+import os
 from zor_tee import seed
+
+# Set a test secret for all seed tests
+os.environ["ZOR_HMAC_SECRET"] = "test-secret-do-not-use-in-production"
 
 
 class TestSeedBuild:
@@ -14,6 +18,27 @@ class TestSeedBuild:
         s1 = seed.build("node-a")
         s2 = seed.build("node-b")
         assert s1.signature != s2.signature
+
+    def test_build_requires_secret(self):
+        """Without ZOR_HMAC_SECRET, build() raises ValueError."""
+        os.environ.pop("ZOR_HMAC_SECRET", None)
+        try:
+            seed.build("node-1")
+            assert False, "Should have raised ValueError"
+        except ValueError:
+            pass
+        finally:
+            os.environ["ZOR_HMAC_SECRET"] = "test-secret-do-not-use-in-production"
+
+    def test_build_with_explicit_secret(self):
+        """Explicit secret works even without env var."""
+        os.environ.pop("ZOR_HMAC_SECRET", None)
+        try:
+            s = seed.build("node-1", secret="my-explicit-secret")
+            assert s.signature != ""
+            assert seed.verify(s, secret="my-explicit-secret") is True
+        finally:
+            os.environ["ZOR_HMAC_SECRET"] = "test-secret-do-not-use-in-production"
 
 
 class TestSeedVerify:
@@ -42,6 +67,14 @@ class TestSeedVerify:
         d["node_id"] = "tampered"
         assert seed.verify_dict(d) is False
 
+    def test_verify_dict_does_not_mutate_input(self):
+        """verify_dict() must not remove keys from the caller's dict."""
+        s = seed.build("test")
+        d = s.to_dict()
+        d_copy = dict(d)
+        seed.verify_dict(d)
+        assert d == d_copy  # Original dict unchanged
+
 
 class TestSeedReplay:
     def test_replay_same_seed(self):
@@ -55,3 +88,10 @@ class TestSeedReplay:
         j = s.to_json()
         d = json.loads(j)
         assert seed.verify_dict(d) is True
+
+    def test_forged_default_secret_rejected(self):
+        """A seed forged with the old default secret must NOT verify."""
+        # Build with our test secret
+        s = seed.build("test")
+        # Verify with a different (wrong) secret → should fail
+        assert seed.verify(s, secret="wrong-secret") is False

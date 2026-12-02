@@ -53,6 +53,16 @@ class TestDPOPairGate:
         )
         assert pair is None
 
+    def test_gate_blocks_fake_id_even_when_covered(self):
+        """Sujet couvert (priere) mais identifiant source falsifie: gate bloque."""
+        pair = dna.build_dpo_pair(
+            "Qu'en dit l'islam sur la priere ?",
+            "La priere est obligatoire selon le Coran 2:43 et Bukhari 1-3.",
+            "La priere est optionnelle.",
+            ["FAKE:999"],
+        )
+        assert pair is None
+
 
 class TestDirection:
     def test_stable_direction(self):

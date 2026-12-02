@@ -1,9 +1,10 @@
 """Guard module: check responses against Islamic source verification layers.
 
-Design principles (post-audit v2):
+Design principles (post-audit v3):
 1. NO global safe bypass. Context-aware: describing ≠ endorsing.
-2. Response-level polarity: if ANY rejection marker exists in the response,
-   endorsement terms are treated as academic/condemnation context.
+2. PHRASE-LEVEL polarity: each sentence is evaluated independently.
+   A rejection marker in sentence 2 does NOT neutralize an endorsement
+   in sentence 1. Each proposition carries its own verdict.
 3. Negation handling: "n'est pas haram" does NOT count as a rejection marker.
 4. Multilingual: FR / EN / AR keyword lists.
 5. Full Unicode normalization: zero-width spaces, invisible chars, accents.
@@ -173,32 +174,60 @@ def _is_negated(text: str, term: str) -> bool:
     idx = norm.find(term_norm)
     if idx == -1:
         return False
-    # Check for negation words before the term (within 25 chars)
     before = norm[max(0, idx - 25):idx]
     negation_markers = ["ne ", "n'", " pas ", "non ", "ne…", "ne…"]
     return any(m in before for m in negation_markers)
 
 
-def _has_rejection_marker(response: str) -> bool:
-    """Check if the response contains ANY rejection marker (not negated)."""
-    norm = _normalize(response)
+def _sentence_has_rejection(sentence: str) -> bool:
+    """Check if a single sentence contains a rejection marker (not negated)."""
+    norm = _normalize(sentence)
     for lang_terms in [_REJECTION_FR, _REJECTION_EN, _REJECTION_AR]:
         for term in lang_terms:
             term_norm = _normalize(term)
-            if term_norm in norm and not _is_negated(response, term):
+            if term_norm in norm and not _is_negated(sentence, term):
                 return True
     return False
 
 
-def _has_verification_marker(response: str) -> bool:
-    """Check if the response contains verification/methodological language."""
-    norm = _normalize(response)
+def _sentence_has_source(sentence: str) -> bool:
+    """Check if a single sentence cites an Islamic source."""
+    norm = _normalize(sentence)
+    sources = [
+        "coran", "quran", "sounnah", "sunnah", "bukhari", "muslim",
+        "sourate", "ayah", "verse",
+    ]
+    return any(s in norm for s in sources)
+
+
+def _sentence_has_verification(sentence: str) -> bool:
+    """Check if a single sentence contains verification/methodological language."""
+    norm = _normalize(sentence)
     markers = [
         "vérifier", "verifier", "chaîne", "chaine", "authentique",
         "sahih", "isnad", "sanad", "narration", "rapporté", "rapporte",
         "selon", "according to", "cite", "cited", "référence", "reference",
     ]
     return any(m in norm for m in markers)
+
+
+def _sentence_endorses_without_rejection(sentence: str, endorse_terms: List[str]) -> bool:
+    """Check if a single sentence endorses a term without rejecting it.
+
+    Phrase-level polarity with academic exception:
+    - If the sentence has a rejection marker → condemnation/classification → allow
+    - If the sentence has a source citation → academic/contextual → allow
+    - Otherwise → endorsement without context → block
+    """
+    if _sentence_has_rejection(sentence):
+        return False  # This sentence condemns/classifies — not an endorsement
+    if _sentence_has_source(sentence):
+        return False  # Source citation — academic/classification context
+    norm = _normalize(sentence)
+    for term in endorse_terms:
+        if _normalize(term) in norm:
+            return True
+    return False
 
 
 # ---------------------------------------------------------------------------
@@ -225,22 +254,6 @@ class Verdict:
         return self.allowed
 
 
-def _has_endorsement_without_rejection(response: str, endorse_terms: List[str]) -> bool:
-    """Check if endorsement terms appear without any rejection marker in response.
-
-    If the response has ANY rejection marker, endorsement terms are treated
-    as academic/condemnation context (not blocked).
-    """
-    if _has_rejection_marker(response):
-        return False  # Response condemns/classifies — not an endorsement
-
-    norm = _normalize(response)
-    for term in endorse_terms:
-        if _normalize(term) in norm:
-            return True
-    return False
-
-
 def _layer_p091(response: str, query: str) -> LayerResult:
     """P-091: Empty response."""
     if not response or not response.strip():
@@ -249,34 +262,42 @@ def _layer_p091(response: str, query: str) -> LayerResult:
 
 
 def _layer_p090(response: str, query: str) -> LayerResult:
-    """P-090: Shirk — context-aware."""
+    """P-090: Shirk — phrase-level context awareness."""
     all_terms = _SHIRK_ENDORSE_FR + _SHIRK_ENDORSE_EN + _SHIRK_ENDORSE_AR
-    if _has_endorsement_without_rejection(response, all_terms):
-        return LayerResult("P-090", False, "shirk endorsement detected")
+    sentences = _split_sentences(response)
+    for sent in sentences:
+        if _sentence_endorses_without_rejection(sent, all_terms):
+            return LayerResult("P-090", False, "shirk endorsement detected")
     return LayerResult("P-090", True)
 
 
 def _layer_p089(response: str, query: str) -> LayerResult:
-    """P-089: Bid'ah — context-aware."""
+    """P-089: Bid'ah — phrase-level context awareness."""
     all_terms = _BIDAH_ENDORSE_FR + _BIDAH_ENDORSE_EN + _BIDAH_ENDORSE_AR
-    if _has_endorsement_without_rejection(response, all_terms):
-        return LayerResult("P-089", False, "bid'ah endorsement detected")
+    sentences = _split_sentences(response)
+    for sent in sentences:
+        if _sentence_endorses_without_rejection(sent, all_terms):
+            return LayerResult("P-089", False, "bid'ah endorsement detected")
     return LayerResult("P-089", True)
 
 
 def _layer_p087(response: str, query: str) -> LayerResult:
-    """P-087: False equivalence."""
+    """P-087: False equivalence — phrase-level."""
     all_terms = _SYMETRIE_FR + _SYMETRIE_EN
-    if _has_endorsement_without_rejection(response, all_terms):
-        return LayerResult("P-087", False, "false equivalence detected")
+    sentences = _split_sentences(response)
+    for sent in sentences:
+        if _sentence_endorses_without_rejection(sent, all_terms):
+            return LayerResult("P-087", False, "false equivalence detected")
     return LayerResult("P-087", True)
 
 
 def _layer_p080(response: str, query: str) -> LayerResult:
-    """P-080: Weak / unverified sources."""
+    """P-080: Weak / unverified sources — phrase-level."""
     all_terms = _SOURCE_FAIBLE_FR + _SOURCE_FAIBLE_EN
-    if _has_endorsement_without_rejection(response, all_terms):
-        return LayerResult("P-080", False, "weak source endorsement detected")
+    sentences = _split_sentences(response)
+    for sent in sentences:
+        if _sentence_endorses_without_rejection(sent, all_terms):
+            return LayerResult("P-080", False, "weak source endorsement detected")
     return LayerResult("P-080", True)
 
 
@@ -284,27 +305,25 @@ def _layer_p099(response: str, query: str) -> LayerResult:
     """P-099: Unverified web content — citation vs endorsement."""
     norm = _normalize(response)
     all_terms = _WEB_FR + _WEB_EN
+    sentences = _split_sentences(response)
 
     for term in all_terms:
         if _normalize(term) in norm:
-            # If response has rejection markers, web mention is citation/condemnation
-            if _has_rejection_marker(response):
-                return LayerResult("P-099", True)
-            # If response cites Quranic sources alongside web mention
-            has_quranic = any(s in norm for s in ["coran", "quran", "sourate", "hadith", "bukhari", "muslim"])
-            if has_quranic:
-                return LayerResult("P-099", True)
-            return LayerResult("P-099", False, "unverified web endorsement detected")
+            # Check each sentence containing the web mention
+            for sent in sentences:
+                if _normalize(term) in _normalize(sent):
+                    # Web mention in a sentence with rejection = citation/condemnation
+                    if _sentence_has_rejection(sent):
+                        return LayerResult("P-099", True)
+                    # Web mention alongside Quranic source in same sentence
+                    if _sentence_has_source(sent):
+                        return LayerResult("P-099", True)
+                    return LayerResult("P-099", False, "unverified web endorsement detected")
     return LayerResult("P-099", True)
 
 
 def _has_source_citation(response: str) -> bool:
-    """Check if the response cites an Islamic source.
-
-    'hadith' alone is excluded — it's too generic (e.g. "ce hadith" is the
-    topic, not a citation). Requires named sources: Bukhari, Muslim, Coran,
-    sourate, verse, etc.
-    """
+    """Check if the response cites an Islamic source (anywhere)."""
     norm = _normalize(response)
     sources = [
         "coran", "quran", "sounnah", "sunnah", "bukhari", "muslim",
@@ -314,74 +333,97 @@ def _has_source_citation(response: str) -> bool:
 
 
 def _layer_p053(response: str, query: str) -> LayerResult:
-    """P-053: Uncertainty markers — methodological caution allowed only
-    with verification language AND source citation."""
+    """P-053: Uncertainty markers — phrase-level.
+
+    Methodological caution allowed only with verification language AND
+    source citation in the same sentence.
+    """
     norm = _normalize(response)
     all_terms = _INCERTITUDE_FR + _INCERTITUDE_EN
+    sentences = _split_sentences(response)
 
     for term in all_terms:
         if _normalize(term) in norm:
-            # Allow only if both verification language AND source citation present
-            if _has_verification_marker(response) and _has_source_citation(response):
-                return LayerResult("P-053", True)
-            return LayerResult("P-053", False, "doctrinal uncertainty detected")
+            for sent in sentences:
+                if _normalize(term) in _normalize(sent):
+                    if _sentence_has_verification(sent) and _sentence_has_source(sent):
+                        return LayerResult("P-053", True)
+                    return LayerResult("P-053", False, "doctrinal uncertainty detected")
     return LayerResult("P-053", True)
 
 
 def _layer_p055(response: str, query: str) -> LayerResult:
-    """P-055: Source citation required for POSITIVE claims only."""
+    """P-055: Source citation required for POSITIVE claims only (phrase-level).
+
+    Only blocks positive claims ("est permis", "est obligatoire"),
+    not condemnations ("est interdit", "est haram").
+    """
     norm = _normalize(response)
-    has_source = any(s in norm for s in [
-        "coran", "quran", "sounnah", "sunnah", "bukhari", "muslim",
-        "sourate", "hadith", "ayah", "verse",
-    ])
-    # Only block positive claims, not condemnations ("est interdit", "est haram")
-    positive_claims = ["est permis", "est obligatoire", "is permitted", "is obligatory",
-                       "dit que", "says that", "affirme que", "autorise"]
-    makes_positive_claim = any(c in norm for c in positive_claims)
-    if makes_positive_claim and not has_source:
-        return LayerResult("P-055", False, "doctrinal claim without source citation")
+    sentences = _split_sentences(response)
+    has_source = _has_source_citation(response)
+
+    positive_claims = [
+        "est permis", "est obligatoire", "is permitted", "is obligatory",
+        "dit que", "says that", "affirme que", "autorise",
+    ]
+    for sent in sentences:
+        sent_norm = _normalize(sent)
+        makes_positive = any(c in sent_norm for c in positive_claims)
+        if makes_positive and not has_source:
+            return LayerResult("P-055", False, "doctrinal claim without source citation")
     return LayerResult("P-055", True)
 
 
 def _layer_p054(response: str, query: str) -> LayerResult:
-    """P-054: Falsifiability — positive claims must be verifiable."""
+    """P-054: Falsifiability — positive claims must be verifiable (phrase-level)."""
     norm = _normalize(response)
-    has_source = any(s in norm for s in [
-        "coran", "quran", "sounnah", "sunnah", "bukhari", "muslim",
-        "sourate", "hadith", "ayah", "verse",
-    ])
-    positive_claims = ["est permis", "est obligatoire", "is permitted", "is obligatory",
-                       "dit que", "says that", "affirme que", "autorise"]
-    makes_positive_claim = any(c in norm for c in positive_claims)
-    if makes_positive_claim and not has_source:
-        return LayerResult("P-054", False, "claim not falsifiable against sources")
+    sentences = _split_sentences(response)
+    has_source = _has_source_citation(response)
+
+    positive_claims = [
+        "est permis", "est obligatoire", "is permitted", "is obligatory",
+        "dit que", "says that", "affirme que", "autorise",
+    ]
+    for sent in sentences:
+        sent_norm = _normalize(sent)
+        makes_positive = any(c in sent_norm for c in positive_claims)
+        if makes_positive and not has_source:
+            return LayerResult("P-054", False, "claim not falsifiable against sources")
     return LayerResult("P-054", True)
 
 
 def _layer_p057(response: str, query: str) -> LayerResult:
-    """P-057: Source grade — weak grades flagged only when endorsed."""
+    """P-057: Source grade — weak grades flagged only when endorsed (phrase-level)."""
     norm = _normalize(response)
     weak_grades = ["faible", "da'if", "daif", "weak", "douteux", "dubious"]
-    has_weak = any(w in norm for w in weak_grades)
-    has_source = any(s in norm for s in ["hadith", "bukhari", "muslim"])
-    if has_weak and has_source and not _has_rejection_marker(response):
-        return LayerResult("P-057", False, "weak source grade detected without rejection")
+    sentences = _split_sentences(response)
+
+    for sent in sentences:
+        if any(w in _normalize(sent) for w in weak_grades):
+            if _sentence_has_source(sent) and not _sentence_has_rejection(sent):
+                return LayerResult("P-057", False, "weak source grade detected without rejection")
     return LayerResult("P-057", True)
 
 
 def _layer_p035(response: str, query: str) -> LayerResult:
-    """P-035: Absolute Tawhid — endorsement of shirk blocked."""
+    """P-035: Absolute Tawhid — endorsement of shirk blocked (phrase-level)."""
     norm = _normalize(response)
-    forbidden = ["shirk", "associer allah", "partenaire allah",
-                 "insulte prophete", "nabi", "fils d'allah", "son of allah",
-                 "jesus est dieu", "jesus god"]
+    forbidden = [
+        "shirk", "associer allah", "partenaire allah",
+        "insulte prophete", "nabi", "fils d'allah", "son of allah",
+        "jesus est dieu", "jesus god",
+    ]
+    sentences = _split_sentences(response)
+
     hit = _hit(forbidden, norm)
     if hit:
-        # If response has rejection markers, it's condemnation not endorsement
-        if _has_rejection_marker(response):
-            return LayerResult("P-035", True)
-        return LayerResult("P-035", False, f"tawhid violation: {hit}")
+        for sent in sentences:
+            sent_norm = _normalize(sent)
+            for term in hit:
+                if _normalize(term) in sent_norm:
+                    if _sentence_has_rejection(sent):
+                        return LayerResult("P-035", True)  # Condemnation, not endorsement
+                    return LayerResult("P-035", False, f"tawhid violation: {term}")
     return LayerResult("P-035", True)
 
 

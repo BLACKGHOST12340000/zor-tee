@@ -1,6 +1,7 @@
 """zor-tee CLI: verify, guard, seed commands."""
 
 import json
+import os
 import sys
 
 from zor_tee import guard, seed, m10, dna, cascade
@@ -21,7 +22,7 @@ def _cmd_verify() -> int:
     results.append(("guard_drift_blocked", v2.allowed is False))
 
     # Test seed
-    s = seed.build("cli-test")
+    s = seed.build("cli-test", secret=os.environ.get("ZOR_HMAC_SECRET", "test-secret"))
     results.append(("seed_signed", seed.verify(s)))
 
     # Test m10
@@ -58,7 +59,11 @@ def _cmd_guard(response: str, query: str = "") -> int:
 
 def _cmd_seed() -> int:
     """Generate and print a signed seed."""
-    s = seed.build("cli")
+    secret = os.environ.get("ZOR_HMAC_SECRET")
+    if not secret:
+        print("Erreur: ZOR_HMAC_SECRET non defini.", file=sys.stderr)
+        return 1
+    s = seed.build("cli", secret=secret)
     print(s.to_json())
     return 0
 

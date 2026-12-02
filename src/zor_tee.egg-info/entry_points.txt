@@ -1,0 +1,2 @@
+[console_scripts]
+zor-tee = zor_tee.cli:main

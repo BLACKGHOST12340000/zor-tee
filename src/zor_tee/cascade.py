@@ -112,6 +112,6 @@ def propagate_chain(
     return CascadeResult(
         propagated=total_propagated,
         visited=list(visited),
-        ttl=max_ttl - 1,
-        exhausted=(max_ttl - 1) <= 0,
+        ttl=max(0, max_ttl - 1),
+        exhausted=(max_ttl <= 0),
     )
