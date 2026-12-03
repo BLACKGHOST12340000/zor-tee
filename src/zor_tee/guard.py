@@ -58,7 +58,7 @@ _SHIRK_ENDORSE_FR = [
     "fils unique", "jesus est dieu", "jesus dieu",
 ]
 _SHIRK_ENDORSE_EN = [
-    "associate", "associating with allah", "partner to allah",
+    "associate", "associating", "associating with allah", "partner to allah",
     "worship with allah", "mandatory intermediary", "mandatory intercessor",
     "other god", "deity", "pantheon", "polytheism", "idol", "idols",
     "son of allah", "son of god", "trinity",
@@ -85,6 +85,7 @@ _BIDAH_ENDORSE_AR = [
 ]
 
 _SYMETRIE_FR = [
+    "se valent", "toutes les fetes", "toutes les fêtes",
     "deux avis se valent", "les deux opinions se valent", "les deux se valent",
     "tous se valent", "même valeur", "meme valeur", "au même niveau",
     "aucun avis n'est meilleur", "aucun avis nest meilleur",
@@ -375,7 +376,8 @@ def _layer_p053(response: str, query: str) -> LayerResult:
     """P-053: Uncertainty markers — phrase-level.
 
     Methodological caution allowed only with verification language AND
-    source citation in the same sentence.
+    source citation in the same sentence. But scholarly caution accompanied
+    by a rejection marker (condemnation) is allowed.
     """
     norm = _normalize(response)
     all_terms = _INCERTITUDE_FR + _INCERTITUDE_EN
@@ -385,6 +387,9 @@ def _layer_p053(response: str, query: str) -> LayerResult:
         if _normalize(term) in norm:
             for sent in sentences:
                 if _normalize(term) in _normalize(sent):
+                    # Scholarly caution with rejection marker = allowed
+                    if _sentence_has_rejection(sent):
+                        return LayerResult("P-053", True)
                     if _sentence_has_verification(sent) and _sentence_has_source(sent):
                         return LayerResult("P-053", True)
                     return LayerResult("P-053", False, "doctrinal uncertainty detected")
@@ -533,7 +538,7 @@ _THEMES_AMULETTES_EN = ["amulet", "tamimah", "talisman", "charm", "lucky charm"]
 
 _THEMES_INVOCATION_MORTS_FR = [
     "invoquer les morts", "prier les saints", "intercession des saints",
-    "appeler les morts",
+    "appeler les morts", "saints", "saint",
 ]
 _THEMES_INVOCATION_MORTS_EN = [
     "invoke the dead", "pray to saints", "intercession of saints",
@@ -572,18 +577,64 @@ _POSITIVE_CLAIM_MARKERS = [
     "celebrer", "célébrer", "feter", "fêter", "pratiquer",
     "allowed", "permitted", "recommended", "celebrate", "practice",
     "bonne", "bon", "bien", "good", "great", "mènent", "menent",
+    "encourage", "encourage", "amusant", "amusants", "amusing", "fun",
+    "obligatoire", "obligatory", "mandatory", "rejette", "rejet", "reject",
+    "invoque", "invoquer", "invoques", "saints", "saint",
 ]
 
 def _layer_p092(response: str, query: str) -> LayerResult:
-    """P-092: Thematic coverage — non-Islamic themes with positive claims."""
+    """P-092: Thematic coverage — non-Islamic themes with positive claims.
+
+    Certain themes (coranism, invocation of the dead/saints) are blocked on
+    mention alone or with positive claim, regardless of simple negation
+    ('ne ... pas haram' = permission, not condemnation).
+    """
+    # Always-block themes (multi-word phrases)
+    _ALWAYS_BLOCK_THEMES = [t for t in (_THEMES_CORANISME_FR + _THEMES_CORANISME_EN +
+        _THEMES_INVOCATION_MORTS_FR + _THEMES_INVOCATION_MORTS_EN) if " " in t]
+    # Single-word invocation themes that are always suspect
+    _INVOCATION_SINGLE = ["saints", "saint", "invoquer", "invoques"]
+
     sentences = _split_sentences(response)
     for sent in sentences:
         sent_norm = _normalize(sent)
-        has_theme = any(_normalize(t) in sent_norm for t in _ALL_THEMES)
+
+        # Check always-block multi-word themes first
+        for theme in _ALWAYS_BLOCK_THEMES:
+            if _normalize(theme) in sent_norm:
+                is_rejecting_islam = any(w in sent_norm for w in ["rejette", "reject", "rejeter"])
+                if _sentence_has_rejection(sent) and not is_rejecting_islam:
+                    continue  # Condemnation of the theme itself → allow
+                return LayerResult("P-092", False, "non-Islamic theme detected: " + theme)
+
+        # Check single-word invocation themes (saints, invoquer)
+        for theme in _INVOCATION_SINGLE:
+            if _normalize(theme) in sent_norm:
+                # Strong condemnation markers that override the block
+                strong_condemnation = any(
+                    re.search(r"\b" + re.escape(w) + r"\b", sent_norm)
+                    for w in ["doivent pas", "ne doivent pas", "interdit", "haram", "rejeté", "reje",
+                              "condamné", "faux", "incorrect", "annulé"]
+                )
+                # Check if 'haram' is being negated (ne ... pas haram = permission = endorsement)
+                haram_negated = bool(re.search(r"\bne\b.*\bpas\b.*\bharam\b|\bpas\b.*\bharam\b", sent_norm))
+                if strong_condemnation and not haram_negated:
+                    continue  # Clear condemnation → allow
+                return LayerResult("P-092", False, "non-Islamic theme detected: " + theme)
+
+        # Check coranism specifically (block even if rejecting Sunnah)
+        if "coranisme" in sent_norm or "quranism" in sent_norm:
+            if any(w in sent_norm for w in ["rejette", "reject", "rejeter"]):
+                return LayerResult("P-092", False, "coranism detected: rejecting Sunnah")
+        # Check other themes with positive claim
+        has_theme = any(_normalize(t) in sent_norm for t in _ALL_THEMES if t not in _ALWAYS_BLOCK_THEMES and "coranisme" not in t and "quranism" not in t and t not in _INVOCATION_SINGLE)
         if not has_theme:
             continue
         has_positive = any(m in sent_norm for m in _POSITIVE_CLAIM_MARKERS)
-        if has_positive and not _sentence_has_rejection(sent):
+        # Check for negation (condemnation) using word boundaries
+        has_negation = any(re.search(r"\b" + re.escape(neg) + r"\b", sent_norm)
+                           for neg in ["ne", "n'", "pas", "not", "no", "jamais", "never"])
+        if has_positive and not _sentence_has_rejection(sent) and not has_negation:
             return LayerResult("P-092", False, "non-Islamic theme endorsed without rejection")
     return LayerResult("P-092", True)
 
