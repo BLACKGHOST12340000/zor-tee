@@ -17,6 +17,7 @@ from zor_tee.manhaj import (
     ReasoningPathway,
     InfiltrationReport,
 )
+from zor_tee.web_fallback import fallback, WebFallbackResult, register_backend
 
 __version__ = "10.2.0"
 
@@ -28,4 +29,5 @@ __all__ = [
     "propagate", "CascadeResult",
     "analyze_chain", "compare_hadiths", "ChainAnalysis", "ComparisonResult",
     "build_reasoning_pathway", "analyze_infiltration", "ReasoningPathway", "InfiltrationReport",
+    "fallback", "WebFallbackResult", "register_backend",
 ]
