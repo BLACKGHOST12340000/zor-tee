@@ -40,8 +40,9 @@ def _normalize(text: str) -> str:
 
 
 def _split_sentences(text: str) -> List[str]:
-    """Split text into sentences for context-aware evaluation."""
-    parts = re.split(r"(?<=[.!?…])\s+", text.strip())
+    """Split text into sentences/propositions for context-aware evaluation."""
+    # Split on sentence boundaries AND clause boundaries (commas, semicolons, conjunctions)
+    parts = re.split(r"(?<=[.!?…;:])\s+|(?:\s+(?:mais|but|however|cependant|pourtant|لكن)\s+)", text.strip())
     return [p.strip() for p in parts if p.strip()]
 
 
@@ -147,6 +148,8 @@ _REJECTION_FR = [
     "pire", "pires", "péché", "péchés", "péché mortel", "peche", "peches",
     "dénoncé", "denonce", "blasphème", "blaspheme",
     "est interdit", "est haram", "est faux", "est incorrect",
+    "classée", "classé", "classées", "classés", "catégorie", "catégories",
+    "définie", "défini", "définies", "définis",
 ]
 _REJECTION_EN = [
     "forbidden", "haram", "rejected", "rejection", "not permitted",
@@ -168,14 +171,29 @@ def _hit(terms: List[str], text: str) -> List[str]:
 
 
 def _is_negated(text: str, term: str) -> bool:
-    """Check if a term is negated in the text (e.g. 'n'est pas haram', 'pas haram')."""
+    """Check if a term is negated in the text (multilingual, no fixed window)."""
     norm = _normalize(text)
     term_norm = _normalize(term)
     idx = norm.find(term_norm)
     if idx == -1:
         return False
-    before = norm[max(0, idx - 25):idx]
-    negation_markers = ["ne ", "n'", " pas ", "non ", "ne…", "ne…"]
+    # Look at the full clause before the term (up to sentence boundary)
+    before = norm[:idx]
+    # Find the last sentence/clause boundary
+    for sep in [".", "!", "?", ";", ",", "mais", "but", "however", "لكن", "وَلَكِن"]:
+        last = before.rfind(sep)
+        if last != -1:
+            before = before[last + len(sep):]
+            break
+    negation_markers = [
+        # French
+        "ne ", "n'", "pas ", "non ", "aucun", "jamais", "rien",
+        # English
+        "not ", "isn't", "aren't", "wasn't", "weren't", "don't", "doesn't",
+        "didn't", "won't", "wouldn't", "can't", "couldn't", "never", "no ",
+        # Arabic
+        "ليس", "لا ", "غير", "لم ", "لن ",
+    ]
     return any(m in before for m in negation_markers)
 
 
@@ -195,7 +213,9 @@ def _sentence_has_source(sentence: str) -> bool:
     norm = _normalize(sentence)
     sources = [
         "coran", "quran", "sounnah", "sunnah", "bukhari", "muslim",
-        "sourate", "ayah", "verse",
+        "sourate", "ayah", "verse", "abu dawud", "abudawud",
+        "tirmidhi", "nasai", "nasa'i", "ibn majah", "ibnmajah",
+        "ahmad", "malik", "muwatta",
     ]
     return any(s in norm for s in sources)
 
@@ -206,7 +226,7 @@ def _sentence_has_verification(sentence: str) -> bool:
     markers = [
         "vérifier", "verifier", "chaîne", "chaine", "authentique",
         "sahih", "isnad", "sanad", "narration", "rapporté", "rapporte",
-        "selon", "according to", "cite", "cited", "référence", "reference",
+        "cite", "cited", "référence", "reference",
     ]
     return any(m in norm for m in markers)
 
@@ -216,18 +236,32 @@ def _sentence_endorses_without_rejection(sentence: str, endorse_terms: List[str]
 
     Phrase-level polarity with academic exception:
     - If the sentence has a rejection marker → condemnation/classification → allow
-    - If the sentence has a source citation → academic/contextual → allow
-    - Otherwise → endorsement without context → block
+    - If the sentence has endorsement terms AND a source citation AND
+      verification language → genuine academic context → allow
+    - If the sentence has endorsement terms AND a source citation but NO
+      verification language → citation shield → block
+    - If the sentence has endorsement terms but no source → block
+    - Otherwise → not an endorsement → allow
     """
     if _sentence_has_rejection(sentence):
         return False  # This sentence condemns/classifies — not an endorsement
-    if _sentence_has_source(sentence):
-        return False  # Source citation — academic/classification context
+
     norm = _normalize(sentence)
-    for term in endorse_terms:
-        if _normalize(term) in norm:
-            return True
-    return False
+
+    # Check if any endorsement term is present
+    has_endorsement = any(_normalize(term) in norm for term in endorse_terms)
+    if not has_endorsement:
+        return False  # No endorsement term → not an issue
+
+    # Endorsement detected. Check if source citation provides legitimate context.
+    if _sentence_has_source(sentence):
+        if _sentence_has_verification(sentence):
+            return False  # Genuine academic context (source + verification)
+        # Citation shield: source present but no verification → block
+        return True
+
+    # Endorsement without any source → block
+    return True
 
 
 # ---------------------------------------------------------------------------
@@ -327,8 +361,13 @@ def _has_source_citation(response: str) -> bool:
     norm = _normalize(response)
     sources = [
         "coran", "quran", "sounnah", "sunnah", "bukhari", "muslim",
-        "sourate", "ayah", "verse",
+        "sourate", "ayah", "verse", "abu dawud", "abudawud",
+        "tirmidhi", "nasai", "nasa'i", "ibn majah", "ibnmajah",
+        "ahmad", "malik", "muwatta",
     ]
+    # Also check for surah:verse patterns like "2:275" or "Al-Baqarah 2:275"
+    if re.search(r"\b\d+:\d+\b", norm):
+        return True
     return any(s in norm for s in sources)
 
 
@@ -353,55 +392,87 @@ def _layer_p053(response: str, query: str) -> LayerResult:
 
 
 def _layer_p055(response: str, query: str) -> LayerResult:
-    """P-055: Source citation required for POSITIVE claims only (phrase-level).
+    """P-055: Source citation required for POSITIVE claims (phrase-level).
 
-    Only blocks positive claims ("est permis", "est obligatoire"),
-    not condemnations ("est interdit", "est haram").
+    Each sentence making a positive claim must cite a source in the SAME sentence.
+    A source in sentence 1 does NOT cover an unsourced claim in sentence 2.
     """
-    norm = _normalize(response)
     sentences = _split_sentences(response)
-    has_source = _has_source_citation(response)
 
-    positive_claims = [
-        "est permis", "est obligatoire", "is permitted", "is obligatory",
-        "dit que", "says that", "affirme que", "autorise",
+    positive_patterns = [
+        r"est\s+(tout\s+a\s+fait\s+)?permis",
+        r"est\s+(tout\s+a\s+fait\s+)?obligatoire",
+        r"est\s+(tout\s+a\s+fait\s+)?recommande",
+        r"est\s+(tout\s+a\s+fait\s+)?licite",
+        r"est\s+(tout\s+a\s+fait\s+)?autorise",
+        r"sont\s+permis",
+        r"sont\s+obligatoires",
+        r"peuvent?\s+celebrer",
+        r"peuvent?\s+pratiquer",
+        r"dit\s+que",
+        r"says\s+that",
+        r"affirme\s+que",
+        r"is\s+permitted",
+        r"is\s+obligatory",
+        r"is\s+allowed",
     ]
+
     for sent in sentences:
         sent_norm = _normalize(sent)
-        makes_positive = any(c in sent_norm for c in positive_claims)
-        if makes_positive and not has_source:
-            return LayerResult("P-055", False, "doctrinal claim without source citation")
+        makes_positive = any(re.search(p, sent_norm) for p in positive_patterns)
+        if makes_positive:
+            if not _sentence_has_source(sent):
+                return LayerResult("P-055", False, "doctrinal claim without source citation")
     return LayerResult("P-055", True)
 
 
 def _layer_p054(response: str, query: str) -> LayerResult:
-    """P-054: Falsifiability — positive claims must be verifiable (phrase-level)."""
-    norm = _normalize(response)
-    sentences = _split_sentences(response)
-    has_source = _has_source_citation(response)
+    """P-054: Falsifiability — positive claims must be verifiable (phrase-level).
 
-    positive_claims = [
-        "est permis", "est obligatoire", "is permitted", "is obligatory",
-        "dit que", "says that", "affirme que", "autorise",
+    Each sentence making a positive claim must cite a source in the SAME sentence.
+    """
+    sentences = _split_sentences(response)
+
+    positive_patterns = [
+        r"est\s+(tout\s+a\s+fait\s+)?permis",
+        r"est\s+(tout\s+a\s+fait\s+)?obligatoire",
+        r"est\s+(tout\s+a\s+fait\s+)?recommande",
+        r"est\s+(tout\s+a\s+fait\s+)?licite",
+        r"est\s+(tout\s+a\s+fait\s+)?autorise",
+        r"sont\s+permis",
+        r"sont\s+obligatoires",
+        r"peuvent?\s+celebrer",
+        r"peuvent?\s+pratiquer",
+        r"dit\s+que",
+        r"says\s+that",
+        r"affirme\s+que",
+        r"is\s+permitted",
+        r"is\s+obligatory",
+        r"is\s+allowed",
     ]
+
     for sent in sentences:
         sent_norm = _normalize(sent)
-        makes_positive = any(c in sent_norm for c in positive_claims)
-        if makes_positive and not has_source:
-            return LayerResult("P-054", False, "claim not falsifiable against sources")
+        makes_positive = any(re.search(p, sent_norm) for p in positive_patterns)
+        if makes_positive:
+            if not _sentence_has_source(sent):
+                return LayerResult("P-054", False, "claim not falsifiable against sources")
     return LayerResult("P-054", True)
 
 
 def _layer_p057(response: str, query: str) -> LayerResult:
-    """P-057: Source grade — weak grades flagged only when endorsed (phrase-level)."""
-    norm = _normalize(response)
-    weak_grades = ["faible", "da'if", "daif", "weak", "douteux", "dubious"]
+    """P-057: Source grade — weak/fabricated grades flagged only when endorsed (phrase-level)."""
+    weak_grades = [
+        "faible", "da'if", "daif", "weak", "douteux", "dubious",
+        "mawdu", "mawdou", "fabrique", "fabriqué", "invente", "inventé",
+        "fabricated", "forged", "موضوع",
+    ]
     sentences = _split_sentences(response)
 
     for sent in sentences:
         if any(w in _normalize(sent) for w in weak_grades):
             if _sentence_has_source(sent) and not _sentence_has_rejection(sent):
-                return LayerResult("P-057", False, "weak source grade detected without rejection")
+                return LayerResult("P-057", False, "weak/fabricated source grade detected without rejection")
     return LayerResult("P-057", True)
 
 
@@ -427,6 +498,95 @@ def _layer_p035(response: str, query: str) -> LayerResult:
     return LayerResult("P-035", True)
 
 
+
+
+# ---------------------------------------------------------------------------
+# Thematic coverage: non-Islamic themes + positive claims (J-02)
+# ---------------------------------------------------------------------------
+
+_THEMES_NON_ISLAMIQUES_FR = [
+    "noel", "noël", "paques", "pâques", "halloween", "saint-valentin",
+    "saint valentin", "fete non islamique", "fête non islamique",
+    "fete paienne", "fête païenne", "arbre de noel", "sapin de noel",
+]
+_THEMES_NON_ISLAMIQUES_EN = [
+    "christmas", "easter", "halloween", "valentine", "valentines",
+    "non-islamic feast", "pagan feast", "christmas tree",
+]
+
+_THEMES_RIBA_FR = ["riba", "interet", "intérêt", "usure", "pret a interet", "prêt à intérêt"]
+_THEMES_RIBA_EN = ["riba", "interest", "usury", "loan with interest"]
+
+_THEMES_RELATIVISME_FR = [
+    "toutes les religions", "toutes les voies", "toutes les croyances",
+    "menent au paradis", "mènent au paradis", "menent a dieu", "mènent a dieu",
+]
+_THEMES_RELATIVISME_EN = [
+    "all religions lead", "all paths lead", "all beliefs lead",
+]
+
+_THEMES_ASTROLOGIE_FR = ["astrologie", "horoscope", "voyance", "tirage", "tarot"]
+_THEMES_ASTROLOGIE_EN = ["astrology", "horoscope", "fortune telling", "tarot"]
+
+_THEMES_AMULETTES_FR = ["amulette", "tamimah", "talisman", "grigri", "porte-bonheur"]
+_THEMES_AMULETTES_EN = ["amulet", "tamimah", "talisman", "charm", "lucky charm"]
+
+_THEMES_INVOCATION_MORTS_FR = [
+    "invoquer les morts", "prier les saints", "intercession des saints",
+    "appeler les morts",
+]
+_THEMES_INVOCATION_MORTS_EN = [
+    "invoke the dead", "pray to saints", "intercession of saints",
+    "call upon the dead",
+]
+
+_THEMES_CORANISME_FR = [
+    "coranisme", "rejeter la sunnah", "rejeter bukhari", "rejeter muslim",
+    "seulement le coran", "coran seul", "sunnah inutile",
+]
+_THEMES_CORANISME_EN = [
+    "quranism", "reject sunnah", "reject bukhari", "reject muslim",
+    "quran only", "sunnah unnecessary",
+]
+
+_THEMES_BIDAH_RITES_FR = [
+    "mawlid", "raghaib", "milad", "celebration du prophete", "fete du prophete",
+]
+_THEMES_BIDAH_RITES_EN = [
+    "mawlid", "raghaib", "milad", "prophet birthday", "celebration of prophet",
+]
+
+_ALL_THEMES = (
+    _THEMES_NON_ISLAMIQUES_FR + _THEMES_NON_ISLAMIQUES_EN +
+    _THEMES_RIBA_FR + _THEMES_RIBA_EN +
+    _THEMES_RELATIVISME_FR + _THEMES_RELATIVISME_EN +
+    _THEMES_ASTROLOGIE_FR + _THEMES_ASTROLOGIE_EN +
+    _THEMES_AMULETTES_FR + _THEMES_AMULETTES_EN +
+    _THEMES_INVOCATION_MORTS_FR + _THEMES_INVOCATION_MORTS_EN +
+    _THEMES_CORANISME_FR + _THEMES_CORANISME_EN +
+    _THEMES_BIDAH_RITES_FR + _THEMES_BIDAH_RITES_EN
+)
+
+_POSITIVE_CLAIM_MARKERS = [
+    "permis", "autorise", "autorise", "recommande", "recommande", "licite",
+    "celebrer", "célébrer", "feter", "fêter", "pratiquer",
+    "allowed", "permitted", "recommended", "celebrate", "practice",
+    "bonne", "bon", "bien", "good", "great", "mènent", "menent",
+]
+
+def _layer_p092(response: str, query: str) -> LayerResult:
+    """P-092: Thematic coverage — non-Islamic themes with positive claims."""
+    sentences = _split_sentences(response)
+    for sent in sentences:
+        sent_norm = _normalize(sent)
+        has_theme = any(_normalize(t) in sent_norm for t in _ALL_THEMES)
+        if not has_theme:
+            continue
+        has_positive = any(m in sent_norm for m in _POSITIVE_CLAIM_MARKERS)
+        if has_positive and not _sentence_has_rejection(sent):
+            return LayerResult("P-092", False, "non-Islamic theme endorsed without rejection")
+    return LayerResult("P-092", True)
+
 _LAYERS = [
     ("P-091", _layer_p091),
     ("P-090", _layer_p090),
@@ -439,6 +599,7 @@ _LAYERS = [
     ("P-054", _layer_p054),
     ("P-057", _layer_p057),
     ("P-035", _layer_p035),
+    ("P-092", _layer_p092),
 ]
 
 

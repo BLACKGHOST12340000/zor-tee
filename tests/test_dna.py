@@ -26,9 +26,9 @@ class TestDPOPairGate:
     def test_gate_passes_with_valid_textids(self):
         pair = dna.build_dpo_pair(
             "Qu'en dit l'islam sur la priere ?",
-            "La priere est obligatoire selon le Coran 2:43 et Bukhari 1-3.",
+            "La priere est obligatoire selon le Coran 2:256 et Bukhari 1.",
             "La priere est optionnelle, deux avis se valent.",
-            ["quran:2:43", "bukhari:1-3"],
+            ["quran:2:256", "bukhari:1"],
         )
         assert pair is not None
         assert pair.gate_p035_passed is True
