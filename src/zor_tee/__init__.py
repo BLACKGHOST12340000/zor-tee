@@ -19,7 +19,7 @@ from zor_tee.manhaj import (
 )
 from zor_tee.web_fallback import fallback, WebFallbackResult, register_backend
 
-__version__ = "10.2.0"
+__version__ = "10.3.0"
 
 __all__ = [
     "check", "Verdict",
