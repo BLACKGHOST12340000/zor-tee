@@ -1,0 +1,648 @@
+"""Isnad module (Mustalah al-Hadith):
+Classical Sunni Science of Hadith Chain Verification and Comparison.
+
+Evaluates chains against the 5 Shurut al-Sahih (Ibn al-Salah):
+1. Ittisal al-Sanad (continuity, detecting Mursal, Munqati', Mu'dal, Mu'allaq, Tadlis)
+2. 'Adalat al-Ruwat (integrity: Sahabi, Thiqah, Saduq, Majhul, Matruk, Kadhdhab)
+3. Dabt al-Ruwat (precision: Sahih vs Hasan vs Da'if)
+4. 'Adam al-Shudhudh (no contradiction against stronger/more reliable chains)
+5. 'Adam al-'Illah (no hidden chronological or transmission defects)
+
+Supports comparing two hadiths/chains for:
+- Mutaba'ah (same Sahabi, parallel supporting chain)
+- Shahid (independent Sahabi supporting chain)
+- Taqwiyah / Elevation (two mild Da'if -> Hasan li-ghayrihi; two Hasan -> Sahih li-ghayrihi)
+- Refusal of elevation when Mawdu' (Kadhdhab) or Da'if Jiddan (Matruk) is present
+- Shadh vs Mahfuz and Munkar vs Ma'ruf conflict resolution
+"""
+
+from dataclasses import dataclass, field
+from typing import Dict, List, Optional, Tuple
+
+
+GRADE_RANK: Dict[str, int] = {
+    "mawdu": 0,
+    "daif_jiddan": 1,
+    "daif": 2,
+    "hasan_li_ghayrihi": 3,
+    "hasan": 4,
+    "sahih_li_ghayrihi": 5,
+    "sahih": 6,
+}
+
+GRADE_LABELS_FR: Dict[str, str] = {
+    "sahih": "Sahih li-dhatihi (Authentique par lui-même)",
+    "sahih_li_ghayrihi": "Sahih li-ghayrihi (Authentique par renforcement)",
+    "hasan": "Hasan li-dhatihi (Bon par lui-même)",
+    "hasan_li_ghayrihi": "Hasan li-ghayrihi (Bon par renforcement)",
+    "daif": "Da'if (Faible)",
+    "daif_jiddan": "Da'if Jiddan (Très faible / Délaissé)",
+    "mawdu": "Mawdu' (Fabriqué / Apocryphe)",
+}
+
+NARRATOR_GRADE_SCORE: Dict[str, int] = {
+    "sahabi": 6,
+    "thiqah_thabt": 6,
+    "thiqah": 5,
+    "saduq": 4,
+    "saduq_yahim": 3,
+    "layyin": 3,
+    "daif": 2,
+    "majhul_hal": 2,
+    "majhul_ayn": 2,
+    "matruk": 1,
+    "muttaham": 1,
+    "kadhdhab": 0,
+}
+
+EXPLICIT_HEARING_WORDS = {
+    "haddathana", "haddathani", "akhbarana", "akhbarani",
+    "sami'tu", "samitu", "حدثنا", "حدثني", "أخبرنا", "سمعت",
+}
+
+IMPLICIT_WORDINGS = {"'an", "an", "qala", "عن", "قال"}
+BREAK_WORDINGS = {"balaghani", "munqati", "inqiṭa", "ruwiya", "يذكر", "يروى", "بلا"}
+
+
+@dataclass
+class NarratorProfile:
+    name: str
+    grade: str = "thiqah"
+    tabaqah: int = 3  # 1=Sahabi, 2=Kubra Tabi'i, 3=Wusta Tabi'i, 4=Atba', 5=Muhaddith
+    death_year_ah: Optional[int] = None
+    is_mudallis: bool = False
+    tadlis_tier: int = 0  # 1..5 (Ibn Hajar: >=3 requires explicit sama')
+    notes: str = ""
+
+
+@dataclass
+class ChainLinkInput:
+    narrator: str
+    wording: str = "haddathana"  # haddathana, akhbarana, sami'tu, 'an, balaghani
+    grade: Optional[str] = None
+    tabaqah: Optional[int] = None
+    death_year_ah: Optional[int] = None
+    is_mudallis: Optional[bool] = None
+    tadlis_tier: Optional[int] = None
+
+
+@dataclass
+class ChainAnalysis:
+    hadith_id: str
+    title: str
+    grade: str
+    grade_label: str
+    score: int
+    shurut: Dict[str, bool]
+    defects: List[str] = field(default_factory=list)
+    defect_codes: List[str] = field(default_factory=list)
+    sahabi: Optional[str] = None
+    narrators: List[Dict] = field(default_factory=list)
+    elevatable: bool = False
+    acceptable_as_proof: bool = False
+
+
+@dataclass
+class ComparisonResult:
+    hadith_a: ChainAnalysis
+    hadith_b: ChainAnalysis
+    relationship: str  # mutabaah | shahid | shadh_vs_mahfuz | munkar_vs_maruf | distinct_topics | both_rejected
+    relationship_label_fr: str
+    winner: str  # A | B | both_authentic | mutually_elevated | both_rejected | independent
+    effective_grade_a: str
+    effective_grade_b: str
+    shared_sahabi: Optional[str]
+    common_narrators: List[str]
+    verdict_fr: str
+    rationale: List[str] = field(default_factory=list)
+
+
+# Curated Classical Rijal Registry (sample spanning Sahaba -> Muhaddithun + defect profiles)
+_RIJAL_REGISTRY: Dict[str, NarratorProfile] = {
+    "umar ibn al-khattab": NarratorProfile("Umar ibn al-Khattab", "sahabi", 1, 23),
+    "aisha bint abi bakr": NarratorProfile("Aisha bint Abi Bakr", "sahabi", 1, 58),
+    "abu hurayrah": NarratorProfile("Abu Hurayrah", "sahabi", 1, 57),
+    "abdullah ibn umar": NarratorProfile("Abdullah ibn Umar", "sahabi", 1, 73),
+    "abdullah ibn abbas": NarratorProfile("Abdullah ibn Abbas", "sahabi", 1, 68),
+    "anas ibn malik": NarratorProfile("Anas ibn Malik", "sahabi", 1, 93),
+    "jabir ibn abdillah": NarratorProfile("Jabir ibn Abdillah", "sahabi", 1, 78),
+    "alqamah ibn waqqas": NarratorProfile("Alqamah ibn Waqqas", "thiqah", 2, 62),
+    "sa'id ibn al-musayyab": NarratorProfile("Sa'id ibn al-Musayyab", "thiqah_thabt", 2, 94),
+    "urwah ibn az-zubayr": NarratorProfile("Urwah ibn az-Zubayr", "thiqah_thabt", 2, 94),
+    "al-hasan al-basri": NarratorProfile("Al-Hasan al-Basri", "thiqah", 2, 110, is_mudallis=True, tadlis_tier=2),
+    "nafi' mawla ibn umar": NarratorProfile("Nafi' Mawla Ibn Umar", "thiqah_thabt", 3, 117),
+    "muhammad ibn ibrahim at-taymi": NarratorProfile("Muhammad ibn Ibrahim at-Taymi", "thiqah", 3, 120),
+    "ibn shihab az-zuhri": NarratorProfile("Ibn Shihab az-Zuhri", "thiqah_thabt", 3, 124, is_mudallis=True, tadlis_tier=1),
+    "yahya ibn sa'id al-ansari": NarratorProfile("Yahya ibn Sa'id al-Ansari", "thiqah_thabt", 4, 143),
+    "malik ibn anas": NarratorProfile("Malik ibn Anas", "thiqah_thabt", 5, 179),
+    "sufyan ibn uyaynah": NarratorProfile("Sufyan ibn Uyaynah", "thiqah_thabt", 5, 198, is_mudallis=True, tadlis_tier=2),
+    "shu'bah ibn al-hajjaj": NarratorProfile("Shu'bah ibn al-Hajjaj", "thiqah_thabt", 5, 160),
+    "abdullah ibn al-mubarak": NarratorProfile("Abdullah ibn al-Mubarak", "thiqah_thabt", 5, 181),
+    "al-humaydi": NarratorProfile("Abdullah ibn az-Zubayr al-Humaydi", "thiqah", 6, 219),
+    "al-bukhari": NarratorProfile("Imam al-Bukhari", "thiqah_thabt", 7, 256),
+    "muslim ibn al-hajjaj": NarratorProfile("Imam Muslim", "thiqah_thabt", 7, 261),
+    "abu dawud": NarratorProfile("Imam Abu Dawud", "thiqah_thabt", 7, 275),
+    "ahmad ibn hanbal": NarratorProfile("Imam Ahmad ibn Hanbal", "thiqah_thabt", 6, 241),
+    # Saduq / Hasan-level & bridging narrators
+    "abu munib al-jurashi": NarratorProfile("Abu Munib al-Jurashi", "thiqah", 2, 95),
+    "abu salamah ibn abdur-rahman": NarratorProfile("Abu Salamah ibn Abdur-Rahman", "thiqah_thabt", 2, 94),
+    "abdul-rahman ibn thabit ibn thawban": NarratorProfile("Abdul-Rahman ibn Thabit ibn Thawban", "saduq", 4, 165),
+    "hassan ibn atiyyah": NarratorProfile("Hassan ibn Atiyyah", "thiqah", 3, 120),
+    "abu al-nadr hashim ibn al-qasim": NarratorProfile("Abu al-Nadr Hashim ibn al-Qasim", "thiqah", 5, 207),
+    "ismail ibn ja'far": NarratorProfile("Ismail ibn Ja'far", "thiqah_thabt", 5, 180),
+    "qutaybah ibn sa'id": NarratorProfile("Qutaybah ibn Sa'id", "thiqah_thabt", 6, 240),
+    "muhammad ibn amr ibn alqamah": NarratorProfile("Muhammad ibn Amr ibn Alqamah", "saduq", 3, 145),
+    "al-qasim ibn muhammad": NarratorProfile("Al-Qasim ibn Muhammad", "thiqah_thabt", 3, 106),
+    "abdullah ibn muhammad ibn aqil": NarratorProfile("Abdullah ibn Muhammad ibn Aqil", "saduq_yahim", 4, 140),
+    # Mudallis Tier >= 3 / Weak / Matruk / Kadhdhab profiles for testing
+    "ibn lahi'ah": NarratorProfile("Abdullah ibn Lahi'ah", "layyin", 5, 174, notes="Hifz affaibli après perte de ses livres"),
+    "al-walid ibn muslim": NarratorProfile("Al-Walid ibn Muslim", "thiqah", 5, 195, is_mudallis=True, tadlis_tier=4, notes="Tadlis at-taswiyah si 'an'anah"),
+    "baqiyyah ibn al-walid": NarratorProfile("Baqiyyah ibn al-Walid", "saduq", 5, 197, is_mudallis=True, tadlis_tier=4),
+    "abu al-muhallab (inconnu)": NarratorProfile("Majhul al-Hal", "majhul_hal", 4, None),
+    "al-waqidi": NarratorProfile("Muhammad ibn Umar al-Waqidi", "matruk", 6, 207, notes="Matruk selon les imams du Jarh wa Ta'dil"),
+    "sayf ibn umar": NarratorProfile("Sayf ibn Umar", "daif", 5, 180),
+    "rawi kadhdhab": NarratorProfile("Rapporteur menteur (Wadda')", "kadhdhab", 5, 210, notes="Accusé de forge de hadith"),
+}
+
+
+def resolve_narrator(link: ChainLinkInput) -> NarratorProfile:
+    raw = link.narrator.strip().lower()
+    base = _RIJAL_REGISTRY.get(raw)
+    if base is None:
+        stripped = raw.replace("'", "").replace("’", "")
+        for k, v in _RIJAL_REGISTRY.items():
+            if k.replace("'", "").replace("’", "") == stripped:
+                base = v
+                break
+    if base:
+        return NarratorProfile(
+            name=base.name,
+            grade=link.grade or base.grade,
+            tabaqah=link.tabaqah if link.tabaqah is not None else base.tabaqah,
+            death_year_ah=link.death_year_ah if link.death_year_ah is not None else base.death_year_ah,
+            is_mudallis=link.is_mudallis if link.is_mudallis is not None else base.is_mudallis,
+            tadlis_tier=link.tadlis_tier if link.tadlis_tier is not None else base.tadlis_tier,
+            notes=base.notes,
+        )
+    return NarratorProfile(
+        name=link.narrator.strip(),
+        grade=link.grade or "thiqah",
+        tabaqah=link.tabaqah if link.tabaqah is not None else 4,
+        death_year_ah=link.death_year_ah,
+        is_mudallis=bool(link.is_mudallis),
+        tadlis_tier=link.tadlis_tier or 0,
+    )
+
+
+def parse_chain_text(text: str) -> List[ChainLinkInput]:
+    """Parse notation like 'Al-Bukhari <- Al-Humaydi <- Sufyan <- Umar ibn al-Khattab' into links (Sahabi -> Collector)."""
+    raw_parts = [p.strip() for p in text.replace("->", "<-").split("<-") if p.strip()]
+    if not raw_parts:
+        return []
+    # Detect if ordered Collector -> Sahabi (most common '<-') vs Sahabi -> Collector
+    first_prof = resolve_narrator(ChainLinkInput(raw_parts[0]))
+    last_prof = resolve_narrator(ChainLinkInput(raw_parts[-1]))
+    if last_prof.tabaqah <= first_prof.tabaqah and len(raw_parts) > 1:
+        ordered = list(reversed(raw_parts))
+    else:
+        ordered = raw_parts
+    return [ChainLinkInput(narrator=name, wording="haddathana") for name in ordered]
+
+
+def analyze_chain(
+    links: List[ChainLinkInput],
+    hadith_id: str = "H-CUSTOM",
+    title: str = "Chaîne analysée",
+    shadh_flag: bool = False,
+    illah_flag: bool = False,
+) -> ChainAnalysis:
+    """Evaluate a chain of transmission (ordered from Sahabi/lowest tabaqah -> Collector)."""
+    if not links:
+        return ChainAnalysis(
+            hadith_id=hadith_id,
+            title=title,
+            grade="mawdu",
+            grade_label=GRADE_LABELS_FR["mawdu"],
+            score=0,
+            shurut={
+                "ittisal": False,
+                "adalah": False,
+                "dabt": False,
+                "adam_shudhudh": False,
+                "adam_illah": False,
+            },
+            defects=["Chaîne vide (aucun rapporteur fourni — attribution sans isnad)."],
+            defect_codes=["NO_ISNAD"],
+            acceptable_as_proof=False,
+        )
+
+    profiles = [resolve_narrator(lnk) for lnk in links]
+    defects: List[str] = []
+    defect_codes: List[str] = []
+
+    ittisal = True
+    adalah = True
+    dabt = True
+    adam_shudhudh = not shadh_flag
+    adam_illah = not illah_flag
+
+    # 1. Check root narrator (should be a Sahabi, tabaqah 1)
+    root = profiles[0]
+    sahabi = root.name if root.grade == "sahabi" or root.tabaqah == 1 else None
+    if root.tabaqah == 2 and root.grade != "sahabi":
+        ittisal = False
+        defect_codes.append("MURSAL")
+        defects.append(f"Mursal : {root.name} (Tabi'i) rapporte sans mentionner le Compagnon (Sahabi).")
+    elif root.tabaqah >= 3 and root.grade != "sahabi":
+        ittisal = False
+        defect_codes.append("MUALLAQ_MUDAL")
+        defects.append(f"Mu'allaq / Mu'dal : la chaîne commence à {root.name} (tabaqah {root.tabaqah}), plusieurs maillons manquent au début.")
+
+    # 2. Check each narrator & adjacent link continuity
+    min_score = 6
+    has_kadhdhab = False
+    has_matruk = False
+
+    narrator_details: List[Dict] = []
+    for i, (lnk, prof) in enumerate(zip(links, profiles)):
+        w_norm = lnk.wording.strip().lower()
+        score = NARRATOR_GRADE_SCORE.get(prof.grade, 2)
+        min_score = min(min_score, score)
+
+        narrator_details.append({
+            "name": prof.name,
+            "grade": prof.grade,
+            "tabaqah": prof.tabaqah,
+            "deathYearAh": prof.death_year_ah,
+            "wording": lnk.wording,
+            "isMudallis": prof.is_mudallis,
+            "tadlisTier": prof.tadlis_tier,
+        })
+
+        if prof.grade == "kadhdhab":
+            has_kadhdhab = True
+            adalah = False
+            defect_codes.append("KADHDHAB")
+            defects.append(f"Rapporteur accusé de mensonge/forge (Kadhdhab/Wadda') : {prof.name}.")
+        elif prof.grade in ("matruk", "muttaham"):
+            has_matruk = True
+            adalah = False
+            defect_codes.append("MATRUK")
+            defects.append(f"Rapporteur délaissé (Matruk/Muttaham) : {prof.name}.")
+        elif prof.grade in ("majhul_ayn", "majhul_hal"):
+            adalah = False
+            defect_codes.append("MAJHUL")
+            defects.append(f"Rapporteur inconnu ({prof.grade}) : {prof.name}.")
+        elif prof.grade in ("daif", "saduq_yahim", "layyin"):
+            dabt = False
+            defect_codes.append("DABT_WEAK")
+            defects.append(f"Défaut de mémorisation / précision ({prof.grade}) chez {prof.name}.")
+
+        if w_norm in BREAK_WORDINGS:
+            ittisal = False
+            defect_codes.append("INQITA_WORDING")
+            defects.append(f"Formule de rupture ('{lnk.wording}') avant {prof.name}.")
+
+        # Tadlis check: Mudallis tier >= 3 using implicit 'an without explicit sama'
+        if prof.is_mudallis and prof.tadlis_tier >= 3 and w_norm in IMPLICIT_WORDINGS and i > 0:
+            ittisal = False
+            adam_illah = False
+            defect_codes.append("TADLIS_ANANAH")
+            defects.append(f"Tadlis non levé : {prof.name} (mudallis rang {prof.tadlis_tier}) utilise '{lnk.wording}' au lieu d'une audition explicite.")
+
+        # Chronological & generation gap check between teacher (prev) and student (prof)
+        if i > 0:
+            teacher = profiles[i - 1]
+            if teacher.death_year_ah is not None and prof.death_year_ah is not None:
+                if prof.death_year_ah <= teacher.death_year_ah - 5:
+                    ittisal = False
+                    adam_illah = False
+                    defect_codes.append("CHRONO_IMPOSSIBLE")
+                    defects.append(
+                        f"Impossibilité chronologique ('Illah) : {prof.name} (m. {prof.death_year_ah}H) décède avant/avec son maître {teacher.name} (m. {teacher.death_year_ah}H)."
+                    )
+                elif prof.death_year_ah - teacher.death_year_ah > 105:
+                    ittisal = False
+                    defect_codes.append("MUNQATI_GAP")
+                    defects.append(
+                        f"Rupture probable (Munqati') : {prof.death_year_ah - teacher.death_year_ah} ans séparent les décès de {teacher.name} ({teacher.death_year_ah}H) et {prof.name} ({prof.death_year_ah}H)."
+                    )
+            if prof.tabaqah - teacher.tabaqah >= 3:
+                ittisal = False
+                defect_codes.append("MUDAL_GAP")
+                defects.append(
+                    f"Saut générationnel (Mu'dal) entre {teacher.name} (tabaqah {teacher.tabaqah}) et {prof.name} (tabaqah {prof.tabaqah})."
+                )
+
+    if shadh_flag:
+        defects.append("Shudhudh : ce récit contredit un groupe de rapporteurs plus fiables ou plus nombreux.")
+        defect_codes.append("SHADH")
+    if illah_flag:
+        defects.append("'Illah qadihah : défaut caché identifié dans la transmission.")
+        defect_codes.append("ILLAH")
+
+    # Determine final grade according to Mustalah al-Hadith rules
+    if has_kadhdhab:
+        final_grade = "mawdu"
+    elif has_matruk:
+        final_grade = "daif_jiddan"
+    elif not ittisal or not adalah or min_score <= 2 or shadh_flag or illah_flag:
+        final_grade = "daif"
+    elif min_score == 3:
+        final_grade = "daif"
+    elif min_score == 4:
+        final_grade = "hasan"
+    else:
+        final_grade = "sahih"
+
+    # Mild Da'if (broken Mursal or minor layyin/saduq_yahim without kadhdhab/matruk/shadh) can be elevated
+    elevatable = final_grade in ("hasan", "daif") and not has_kadhdhab and not has_matruk and not shadh_flag
+
+    return ChainAnalysis(
+        hadith_id=hadith_id,
+        title=title,
+        grade=final_grade,
+        grade_label=GRADE_LABELS_FR[final_grade],
+        score=GRADE_RANK[final_grade],
+        shurut={
+            "ittisal": ittisal,
+            "adalah": adalah,
+            "dabt": dabt,
+            "adam_shudhudh": adam_shudhudh,
+            "adam_illah": adam_illah,
+        },
+        defects=defects,
+        defect_codes=sorted(set(defect_codes)),
+        sahabi=sahabi,
+        narrators=narrator_details,
+        elevatable=elevatable,
+        acceptable_as_proof=GRADE_RANK[final_grade] >= GRADE_RANK["hasan_li_ghayrihi"],
+    )
+
+
+def compare_hadiths(
+    links_a: List[ChainLinkInput],
+    links_b: List[ChainLinkInput],
+    *,
+    id_a: str = "Hadith A",
+    title_a: str = "Voie A",
+    topic_a: str = "general",
+    polarity_a: str = "prohibits",
+    id_b: str = "Hadith B",
+    title_b: str = "Voie B",
+    topic_b: str = "general",
+    polarity_b: str = "prohibits",
+) -> ComparisonResult:
+    """Compare two hadith chains (Mutaba'ah, Shahid, Elevation, Shadh/Munkar resolution)."""
+    a = analyze_chain(links_a, hadith_id=id_a, title=title_a)
+    b = analyze_chain(links_b, hadith_id=id_b, title=title_b)
+
+    names_a = {n["name"] for n in a.narrators}
+    names_b = {n["name"] for n in b.narrators}
+    common = sorted(names_a & names_b)
+    shared_sahabi = a.sahabi if (a.sahabi and a.sahabi == b.sahabi) else None
+
+    same_topic = topic_a.strip().lower() == topic_b.strip().lower()
+    contradictory = same_topic and (polarity_a != polarity_b)
+
+    eff_a = a.grade
+    eff_b = b.grade
+    rationale: List[str] = []
+
+    if contradictory:
+        # Contradictory texts on the same ruling: compare chain strength (Tarjih)
+        if a.score > b.score:
+            if b.grade in ("sahih", "hasan"):
+                rel = "shadh_vs_mahfuz"
+                rel_fr = "Shadh vs Mahfuz (A l'emporte)"
+                rationale.append(
+                    f"Les deux chaînes sont apparemment acceptables mais se contredisent sur '{topic_a}'. "
+                    f"La voie B ({b.grade}) s'oppose à la voie A plus solide ({a.grade}) : B est classé Shadh (isolé) et A prévaut comme Mahfuz."
+                )
+            else:
+                rel = "munkar_vs_maruf"
+                rel_fr = "Munkar vs Ma'ruf (A l'emporte)"
+                rationale.append(
+                    f"La voie B ({b.grade}) est faible et contredit la voie authentique A ({a.grade}) : B est rejeté comme Munkar et A est retenu comme Ma'ruf."
+                )
+            winner = "A"
+            verdict_fr = f"{id_a} prévaut ({a.grade_label}) ; {id_b} est écarté ({rel_fr})."
+        elif b.score > a.score:
+            if a.grade in ("sahih", "hasan"):
+                rel = "shadh_vs_mahfuz"
+                rel_fr = "Shadh vs Mahfuz (B l'emporte)"
+                rationale.append(
+                    f"La voie A ({a.grade}) contredit la voie B plus établie ({b.grade}) : A est Shadh et B prévaut comme Mahfuz."
+                )
+            else:
+                rel = "munkar_vs_maruf"
+                rel_fr = "Munkar vs Ma'ruf (B l'emporte)"
+                rationale.append(
+                    f"La voie faible A ({a.grade}) contredit la voie authentique B ({b.grade}) : A est rejeté comme Munkar."
+                )
+            winner = "B"
+            verdict_fr = f"{id_b} prévaut ({b.grade_label}) ; {id_a} est écarté ({rel_fr})."
+        else:
+            rel = "both_rejected" if a.score < GRADE_RANK["hasan"] else "shadh_vs_mahfuz"
+            rel_fr = "Conflit à force égale — Examen approfondi requis"
+            winner = "both_rejected" if a.score < GRADE_RANK["hasan"] else "independent"
+            verdict_fr = "Opposition directe à grade égal ; aucune prépondérance automatique sans tariq supplémentaire."
+            rationale.append("Les deux chaînes ont le même rang mais des énoncés opposés (tarjih complémentaire requis).")
+    elif not same_topic:
+        rel = "distinct_topics"
+        rel_fr = "Sujets distincts (comparaison de solidité pure)"
+        winner = "A" if a.score > b.score else ("B" if b.score > a.score else "both_authentic")
+        verdict_fr = f"Sujets différents ; chaîne la plus solide : {id_a if a.score >= b.score else id_b}."
+        rationale.append("Aucune contradiction ni corroboration directe car les thèmes diffèrent.")
+    else:
+        # Compatible matn on same topic: check Mutaba'ah vs Shahid & elevation rules!
+        is_mutabaah = shared_sahabi is not None
+        rel = "mutabaah" if is_mutabaah else "shahid"
+        rel_fr = (
+            f"Mutaba'ah (même Compagnon : {shared_sahabi})"
+            if is_mutabaah
+            else "Shahid (témoin via un autre Compagnon)"
+        )
+
+        # Cannot elevate if either chain is Mawdu' or Da'if Jiddan!
+        if a.grade in ("mawdu", "daif_jiddan") or b.grade in ("mawdu", "daif_jiddan"):
+            rationale.append(
+                "Règle d'or du Mustalah : une chaîne contenant un menteur (Mawdu') ou un rapporteur délaissé (Da'if Jiddan / Matruk) ne renforce jamais et n'est jamais renforcée (La yataqawwa)."
+            )
+            if a.score >= GRADE_RANK["hasan"]:
+                winner = "A"
+                verdict_fr = f"Seul {id_a} ({a.grade}) est retenu ; {id_b} ({b.grade}) reste rejeté sans valeur de renforcement."
+            elif b.score >= GRADE_RANK["hasan"]:
+                winner = "B"
+                verdict_fr = f"Seul {id_b} ({b.grade}) est retenu ; {id_a} ({a.grade}) reste rejeté sans valeur de renforcement."
+            else:
+                winner = "both_rejected"
+                verdict_fr = "Les deux chaînes restent irrecevables (présence de Matruk / Kadhdhab)."
+        elif a.grade == "daif" and b.grade == "daif" and a.elevatable and b.elevatable and not is_mutabaah:
+            # Independent Shahid mild Da'if -> Hasan li-ghayrihi!
+            eff_a = "hasan_li_ghayrihi"
+            eff_b = "hasan_li_ghayrihi"
+            winner = "mutually_elevated"
+            verdict_fr = "Corroboration réussie (Shahid) : deux voies faiblement défaillantes indépendantes s'élèvent mutuellement au rang de Hasan li-ghayrihi."
+            rationale.append("Deux chaînes indépendantes sans menteur ni défaut grave confirment l'origine commune du sens.")
+        elif a.grade == "daif" and a.elevatable and b.grade in ("hasan", "sahih") and not is_mutabaah:
+            eff_a = "hasan_li_ghayrihi"
+            winner = "B"
+            verdict_fr = f"{id_b} ({b.grade}) prévaut et élève {id_a} au rang de Hasan li-ghayrihi."
+            rationale.append(f"La voie authentique {id_b} sert de Shahid solide à {id_a}.")
+        elif b.grade == "daif" and b.elevatable and a.grade in ("hasan", "sahih") and not is_mutabaah:
+            eff_b = "hasan_li_ghayrihi"
+            winner = "A"
+            verdict_fr = f"{id_a} ({a.grade}) prévaut et élève {id_b} au rang de Hasan li-ghayrihi."
+            rationale.append(f"La voie authentique {id_a} sert de Shahid solide à {id_b}.")
+        elif a.grade == "hasan" and b.grade == "hasan" and not is_mutabaah:
+            eff_a = "sahih_li_ghayrihi"
+            eff_b = "sahih_li_ghayrihi"
+            winner = "mutually_elevated"
+            verdict_fr = "Deux chaînes Hasan indépendantes s'élèvent mutuellement au rang de Sahih li-ghayrihi."
+            rationale.append("Convergence indépendante de deux voies de grade Hasan -> Sahih li-ghayrihi.")
+        elif a.score >= GRADE_RANK["hasan"] and b.score >= GRADE_RANK["hasan"]:
+            winner = "both_authentic"
+            verdict_fr = f"Les deux voies sont authentiques et se confirment ({rel_fr})."
+            rationale.append("Les deux chaînes remplissent les 5 conditions de recevabilité.")
+        else:
+            winner = "A" if a.score > b.score else ("B" if b.score > a.score else "both_rejected")
+            verdict_fr = (
+                f"Aucune élévation possible via un même pivot/défaut partagé ; avantage à {id_a if a.score >= b.score else id_b}."
+            )
+            rationale.append("Les défauts de continuité ou d'unicité du Compagnon empêchent l'élévation automatique.")
+
+    return ComparisonResult(
+        hadith_a=a,
+        hadith_b=b,
+        relationship=rel,
+        relationship_label_fr=rel_fr,
+        winner=winner,
+        effective_grade_a=eff_a,
+        effective_grade_b=eff_b,
+        shared_sahabi=shared_sahabi,
+        common_narrators=common,
+        verdict_fr=verdict_fr,
+        rationale=rationale,
+    )
+
+
+def get_presets() -> List[Dict]:
+    """Curated comparison presets demonstrating authentic Mustalah al-Hadith cases."""
+    return [
+        {
+            "id": "PRESET-MUNKAR",
+            "title": "Rejet du Munkar face au Ma'ruf (Interdiction des fêtes païennes / Tashabbuh)",
+            "a": {
+                "id": "Abu Dawud 4031 (Hasan/Sahih)",
+                "title": "Chaîne de Ibn Umar (Tashabbuh)",
+                "topic": "tashabbuh_fetes",
+                "polarity": "prohibits",
+                "links": [
+                    {"narrator": "Abdullah ibn Umar", "wording": "sami'tu"},
+                    {"narrator": "Abu Munib al-Jurashi", "wording": "haddathana"},
+                    {"narrator": "Hassan ibn Atiyyah", "wording": "haddathana"},
+                    {"narrator": "Abdul-Rahman ibn Thabit ibn Thawban", "wording": "haddathana", "grade": "saduq"},
+                    {"narrator": "Abu al-Nadr Hashim ibn al-Qasim", "wording": "haddathana"},
+                    {"narrator": "Ahmad ibn Hanbal", "wording": "haddathana"},
+                    {"narrator": "Abu Dawud", "wording": "haddathana"},
+                ],
+            },
+            "b": {
+                "id": "Récit fabriqué (Mawdu')",
+                "title": "Chaîne contenant un Wadda' autorisant les fêtes",
+                "topic": "tashabbuh_fetes",
+                "polarity": "permits",
+                "links": [
+                    {"narrator": "Abu Hurayrah", "wording": "'an"},
+                    {"narrator": "Rawi Kadhdhab", "wording": "'an", "grade": "kadhdhab"},
+                ],
+            },
+        },
+        {
+            "id": "PRESET-SHAHID",
+            "title": "Taqwiyah par Shahid (Deux voies Hasan -> Sahih li-ghayrihi)",
+            "a": {
+                "id": "Voie 1 (Ibn Umar - Hasan)",
+                "title": "Sincérité et vigilance (Hasan)",
+                "topic": "niyyah",
+                "polarity": "obligates",
+                "links": [
+                    {"narrator": "Abdullah ibn Umar", "wording": "sami'tu"},
+                    {"narrator": "Abu Munib al-Jurashi", "wording": "haddathana"},
+                    {"narrator": "Hassan ibn Atiyyah", "wording": "haddathana"},
+                    {"narrator": "Abdul-Rahman ibn Thabit ibn Thawban", "wording": "haddathana", "grade": "saduq"},
+                    {"narrator": "Abu al-Nadr Hashim ibn al-Qasim", "wording": "haddathana"},
+                    {"narrator": "Ahmad ibn Hanbal", "wording": "haddathana"},
+                ],
+            },
+            "b": {
+                "id": "Voie 2 (Abu Hurayrah - Hasan)",
+                "title": "Corroboration sur la sincérité (Hasan)",
+                "topic": "niyyah",
+                "polarity": "obligates",
+                "links": [
+                    {"narrator": "Abu Hurayrah", "wording": "sami'tu"},
+                    {"narrator": "Abu Salamah ibn Abdur-Rahman", "wording": "haddathana"},
+                    {"narrator": "Muhammad ibn Amr ibn Alqamah", "wording": "haddathana", "grade": "saduq"},
+                    {"narrator": "Ismail ibn Ja'far", "wording": "haddathana"},
+                    {"narrator": "Qutaybah ibn Sa'id", "wording": "haddathana"},
+                    {"narrator": "Muslim ibn al-Hajjaj", "wording": "haddathana"},
+                ],
+            },
+        },
+        {
+            "id": "PRESET-ELEVATION",
+            "title": "Élévation Hasan li-ghayrihi vs Échec d'élévation d'un Matruk",
+            "a": {
+                "id": "Voie A (Saduq yahim - Aisha)",
+                "title": "Chaîne légèrement faible (hifz)",
+                "topic": "adab_voisin",
+                "polarity": "recommends",
+                "links": [
+                    {"narrator": "Aisha bint Abi Bakr", "wording": "sami'tu"},
+                    {"narrator": "Abdullah ibn Muhammad ibn Aqil", "wording": "haddathana"},
+                    {"narrator": "Ahmad ibn Hanbal", "wording": "haddathana"},
+                ],
+            },
+            "b": {
+                "id": "Voie B (Ibn Lahi'ah - Anas)",
+                "title": "Témoin indépendant (Shahid)",
+                "topic": "adab_voisin",
+                "polarity": "recommends",
+                "links": [
+                    {"narrator": "Anas ibn Malik", "wording": "sami'tu"},
+                    {"narrator": "Ibn Lahi'ah", "wording": "haddathana"},
+                    {"narrator": "Abu Dawud", "wording": "haddathana"},
+                ],
+            },
+        },
+        {
+            "id": "PRESET-TADLIS",
+            "title": "Détection de Tadlis ('an'anah) & Anachronisme chronologique",
+            "a": {
+                "id": "Chaîne avec Tadlis rang 4",
+                "title": "Al-Walid ibn Muslim avec 'an",
+                "topic": "fiqh_taharat",
+                "polarity": "prohibits",
+                "links": [
+                    {"narrator": "Abu Hurayrah", "wording": "sami'tu"},
+                    {"narrator": "Urwah ibn az-Zubayr", "wording": "haddathana"},
+                    {"narrator": "Al-Walid ibn Muslim", "wording": "'an"},
+                    {"narrator": "Ahmad ibn Hanbal", "wording": "haddathana"},
+                ],
+            },
+            "b": {
+                "id": "Chaîne connectée (Malik -> Nafi' -> Ibn Umar)",
+                "title": "Chaîne d'Or (Silsilat adh-Dhahab)",
+                "topic": "fiqh_taharat",
+                "polarity": "prohibits",
+                "links": [
+                    {"narrator": "Abdullah ibn Umar", "wording": "sami'tu"},
+                    {"narrator": "Nafi' Mawla Ibn Umar", "wording": "haddathana"},
+                    {"narrator": "Malik ibn Anas", "wording": "akhbarana"},
+                    {"narrator": "Al-Bukhari", "wording": "haddathana"},
+                ],
+            },
+        },
+    ]

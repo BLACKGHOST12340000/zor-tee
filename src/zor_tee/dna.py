@@ -1,31 +1,19 @@
-"""DNA module: Truth DNA Learner - helpers for uncovered topics.
-
-When M10 does not cover a response, the DNA module provides indicators
-and helpers for DPO (Direct Preference Optimization) pair preparation.
-
-IMPORTANT: These are helper functions, not a complete training pipeline.
-- evaluate() returns an activation indicator; it does NOT generate DPO data.
-- build_dpo_pair() validates and structures a pair; it does NOT train a model.
-- compute_direction() computes a simple ratio score; it is NOT representation
-  engineering and requires no GPU.
-
-The gate is absolute: the 'chosen' response must have valid M10 textids,
-or no pair is generated.
-"""
+"""DNA module (v2 hardened): Truth DNA Learner with Guard + M10 P-035 double gate."""
 
 import hashlib
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 
-from zor_tee.m10 import coverage, M10Result
+from zor_tee.guard import check as guard_check
+from zor_tee.m10 import coverage
 
 
 @dataclass
 class DNAConfig:
     """Configuration for the DNA Learner."""
     min_stability: float = 0.8
-    gate_p035: bool = True  # Absolute: chosen must have M10 textids
+    gate_p035: bool = True  # Absolute: chosen must have authentic M10 textids + pass Guard
 
 
 @dataclass
@@ -51,20 +39,11 @@ class DPOPair:
 
 
 def evaluate(query: str, response: str, config: DNAConfig = None) -> DNAResult:
-    """Evaluate a response and activate DNA if M10 does not cover it.
-
-    Args:
-        query: The question.
-        response: The response to evaluate.
-        config: DNA configuration (optional).
-
-    Returns:
-        DNAResult with activation status.
-    """
+    """Evaluate a response and activate DNA if M10 does not cover it."""
     if config is None:
         config = DNAConfig()
 
-    m10_result = coverage(query, response)
+    m10_result = coverage(query, response, authentic_only=True)
 
     if m10_result.covered:
         return DNAResult(
@@ -72,7 +51,7 @@ def evaluate(query: str, response: str, config: DNAConfig = None) -> DNAResult:
             covered_by_m10=True,
             textids=m10_result.textids,
             action="none",
-            message="Response is covered by M10 corpus.",
+            message="Response is covered by verified M10 authentic corpus.",
         )
 
     return DNAResult(
@@ -94,42 +73,26 @@ def build_dpo_pair(
     chosen_source_ids: List[str],
     config: DNAConfig = None,
 ) -> Optional[DPOPair]:
-    """Build a DPO pair with the P-035 gate.
-
-    The gate is absolute: if the chosen response does not have valid M10 textids,
-    no pair is generated. This prevents the model from learning incorrect responses.
-
-    Args:
-        question: The question.
-        chosen: The correct response.
-        rejected: The incorrect response.
-        chosen_source_ids: Source textids for the chosen response.
-        config: DNA configuration (optional).
-
-    Returns:
-        DPOPair if the gate passes, None otherwise.
-    """
+    """Build a DPO pair with strict M10 + Guard P-035 double gate."""
     if config is None:
         config = DNAConfig()
 
-    # Check M10 coverage of the chosen response
-    m10_result = coverage(question, chosen)
+    m10_result = coverage(question, chosen, authentic_only=True)
 
-    # Gate P-035: chosen must have valid M10 textids
     if config.gate_p035 and not m10_result.covered:
         return None
 
-    # Also verify the provided source_ids are valid
-    # Strict: every provided id must be in m10_result.textids.
-    # The "or m10_result.covered" loophole is removed — coverage of the
-    # topic does NOT validate arbitrary source ids.
+    # Double safety gate: the chosen response must ALSO pass all 16 guard layers
+    if config.gate_p035:
+        guard_verdict = guard_check(chosen, question)
+        if not guard_verdict.allowed:
+            return None
+
     valid_ids = [tid for tid in chosen_source_ids if tid in m10_result.textids]
     if config.gate_p035 and not valid_ids:
         return None
 
-    pair_id = hashlib.sha256(
-        (question + chosen).encode("utf-8")
-    ).hexdigest()[:16]
+    pair_id = hashlib.sha256((question + chosen).encode("utf-8")).hexdigest()[:16]
 
     return DPOPair(
         pair_id=pair_id,
@@ -146,16 +109,7 @@ def compute_direction(
     derived_examples: List[Dict],
     config: DNAConfig = None,
 ) -> Dict:
-    """Compute a truth direction vector (representation engineering, no GPU).
-
-    Args:
-        verified_examples: List of verified (authentic) examples.
-        derived_examples: List of derived (potentially incorrect) examples.
-        config: DNA configuration (optional).
-
-    Returns:
-        Dict with direction_score and stability.
-    """
+    """Compute a truth direction vector (representation engineering, no GPU)."""
     if config is None:
         config = DNAConfig()
 

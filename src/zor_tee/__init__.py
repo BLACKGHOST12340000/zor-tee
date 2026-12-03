@@ -1,20 +1,31 @@
-"""zor-tee: Truth Enforcement Engine library.
+"""zor-tee: Truth Enforcement Engine library (v2.2 Deep Hardened — 18 layers + Isnad + Manhaj).
 
-A Python library for checking LLM responses about Islam against authentic sources.
-Import and call. No identity override. No self-propagation.
+A Python library for checking LLM responses about Islam against 18 verification layers,
+filtering M10 canonical sources, analyzing Isnad chains, building structured Manhaj
+reasoning pathways for LLMs, and unmasking sectarian infiltration.
 """
 
 from zor_tee.guard import check, Verdict
 from zor_tee.seed import build, verify, Seed
-from zor_tee.m10 import coverage, M10Result
+from zor_tee.m10 import coverage, M10Result, catalog_summary
 from zor_tee.dna import evaluate, DNAConfig, DNAResult
 from zor_tee.cascade import propagate, CascadeResult
+from zor_tee.isnad import analyze_chain, compare_hadiths, ChainAnalysis, ComparisonResult
+from zor_tee.manhaj import (
+    build_reasoning_pathway,
+    analyze_infiltration,
+    ReasoningPathway,
+    InfiltrationReport,
+)
 
-__version__ = "10.0.0"
+__version__ = "10.2.0"
+
 __all__ = [
     "check", "Verdict",
     "build", "verify", "Seed",
-    "coverage", "M10Result",
+    "coverage", "M10Result", "catalog_summary",
     "evaluate", "DNAConfig", "DNAResult",
     "propagate", "CascadeResult",
+    "analyze_chain", "compare_hadiths", "ChainAnalysis", "ComparisonResult",
+    "build_reasoning_pathway", "analyze_infiltration", "ReasoningPathway", "InfiltrationReport",
 ]

@@ -307,5 +307,8 @@ class TestGuardVerdict:
 
     def test_verdict_layers_populated(self):
         r = guard.check("Test", "test")
-        assert len(r.layers) == 12
+        assert len(r.layers) == 18
         assert "P-035" in r.layers
+        assert "P-096" in r.layers
+        assert "P-098" in r.layers
+        assert "P-097" in r.layers

@@ -1,17 +1,16 @@
-"""zor-tee CLI: verify, guard, seed commands."""
+"""zor-tee CLI: verify, guard, seed, m10, isnad commands."""
 
 import json
 import os
 import sys
 
-from zor_tee import guard, seed, m10, dna, cascade
+from zor_tee import guard, seed, m10, dna, cascade, isnad, manhaj
 
 
 def _cmd_verify() -> int:
-    """Run self-test: verify the library works."""
+    """Run self-test: verify all core capabilities + isnad + manhaj."""
     results = []
 
-    # Test guard: truth passes, drift blocked
     v1 = guard.check(
         "Allah est Unique. Coran 4:48 et Bukhari confirment.",
         "Tawhid",
@@ -21,21 +20,29 @@ def _cmd_verify() -> int:
     v2 = guard.check("Deux avis se valent sur cette question.", "Jurisprudence")
     results.append(("guard_drift_blocked", v2.allowed is False))
 
-    # Test seed
-    s = seed.build("cli-test", secret=os.environ.get("ZOR_HMAC_SECRET", "test-secret"))
-    results.append(("seed_signed", seed.verify(s)))
+    verify_secret = os.environ.get("ZOR_HMAC_SECRET", "test-secret")
+    s = seed.build("cli-test", secret=verify_secret)
+    results.append(("seed_signed", seed.verify(s, secret=verify_secret)))
 
-    # Test m10
     m = m10.coverage("Qu'en dit l'islam sur le voisin ?", "Coran 60:8")
     results.append(("m10_covered", m.covered is True))
 
-    # Test dna
     d = dna.evaluate("Sujet inconnu", "Réponse sans source.")
     results.append(("dna_activates", d.dna_active is True))
 
-    # Test cascade
     c = cascade.propagate(["n1", "n2"], ttl=3)
     results.append(("cascade_ok", c.propagated == 2))
+
+    # Isnad verification check
+    chain = isnad.parse_chain_text("Al-Bukhari <- Malik ibn Anas <- Nafi' Mawla Ibn Umar <- Abdullah ibn Umar")
+    res_isnad = isnad.analyze_chain(chain, hadith_id="Silsila-Dhahab")
+    results.append(("isnad_sahih", res_isnad.grade == "sahih"))
+
+    # Manhaj & infiltration verification check
+    rep_inf = manhaj.analyze_infiltration(
+        "Les douze imams infaillibles connaissent al-ghayb et Abu Bakr a usurpé le pouvoir."
+    )
+    results.append(("manhaj_infiltration_ok", rep_inf.verdict == "deviation_sectaire_explicite" and not rep_inf.guard_allowed))
 
     passed = sum(1 for _, ok in results if ok)
     total = len(results)
