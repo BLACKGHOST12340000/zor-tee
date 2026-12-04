@@ -125,9 +125,12 @@ def verify(seed: Seed, secret: Optional[str] = None) -> bool:
     exp = seed.payload.get("expires_at") if isinstance(seed.payload, dict) else None
     if exp:
         try:
-            if datetime.now(timezone.utc) > datetime.fromisoformat(str(exp)):
+            exp_dt = datetime.fromisoformat(str(exp))
+            if exp_dt.tzinfo is None:
+                exp_dt = exp_dt.replace(tzinfo=timezone.utc)
+            if datetime.now(timezone.utc) > exp_dt:
                 return False  # expired seed (audit H-06)
-        except ValueError:
+        except (ValueError, TypeError):
             return False  # unparseable expiry: fail closed
     expected = _sign(seed.payload, key)
     # audit H-04: hex digests are always ASCII — a non-ASCII signature can

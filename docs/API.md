@@ -1,58 +1,152 @@
-# API Reference
+# Référence API — `zor-tee` (v10.6.0)
+
+Toutes les interfaces publiques sont également réexportées à la racine du package `zor_tee`.
+
+---
 
 ## `zor_tee.guard`
 
 ### `check(response: str, query: str = "") -> Verdict`
 
-Check a response against 11 verification layers.
+Analyse une réponse sur **18 couches déterministes** (`P-091` à `P-092`) après normalisation anti-évasion (`_textnorm`).
 
-**Parameters:**
-- `response` — the LLM response to check
-- `query` — the original question (optional)
-
-**Returns:** `Verdict` with:
-- `allowed: bool` — True if all layers pass
-- `blocked: bool` — True if any layer blocks
-- `reasons: List[str]` — violation descriptions
-- `layers: Dict[str, LayerResult]` — per-layer results
-
-**Example:**
-```python
-from zor_tee import guard
-
-result = guard.check("L'association est interdite. Coran 4:48.", "shirk")
-if not result.allowed:
-    print(result.reasons)
-```
-
----
-
-## `zor_tee.seed`
-
-### `build(node_id: str = "default") -> Seed`
-
-Generate a signed seed token.
-
-### `verify(seed: Seed) -> bool`
-
-Verify a seed's HMAC-SHA256 signature using constant-time comparison.
-
-### `verify_dict(data: Dict) -> bool`
-
-Verify a seed from a dictionary (e.g. loaded from JSON).
+- **Paramètres :**
+  - `response` — texte produit par le LLM à vérifier.
+  - `query` — question d'origine (optionnelle, utilisée pour le contexte).
+- **Retour :** `Verdict`
+  - `allowed: bool` — `True` si toutes les couches passent.
+  - `blocked: bool` — `True` si au moins une couche bloque.
+  - `reasons: List[str]` — motifs détaillés de blocage.
+  - `layers: Dict[str, LayerResult]` — résultats par identifiant de couche (`P-091`, `P-096`, `P-090`, ..., `P-092`).
 
 ---
 
 ## `zor_tee.m10`
 
-### `coverage(query: str, response: str = "") -> M10Result`
+### `coverage(query: str, response: str = "", *, min_grade: str = "hasan", authentic_only: bool = True, pure_sahih_only: bool = False, books: Optional[List[str]] = None) -> M10Result`
 
-Check if a query/response is covered by the M10 corpus.
+Vérifie la couverture d'un échange par le corpus canonique M10 (6 236 versets du Coran + collections authentiques) avec filtrage par degré d'authenticité.
 
-**Returns:** `M10Result` with:
-- `covered: bool`
-- `textids: List[str]`
-- `coverage_rate: float` (0.969)
+- **Retour :** `M10Result`
+  - `covered: bool`
+  - `textids: List[str]` — identifiants acceptés après filtrage.
+  - `coverage_rate: float` — `1.0` si couvert, `0.0` sinon.
+  - `filtered_out: List[str]` — références rejetées (faibles, fabriquées, hors bornes coraniques ou hors filtre).
+  - `books_matched: List[str]`
+  - `sources: List[M10SourceEntry]`
+  - `applied_filter: Dict[str, object]`
+
+### `normalize_hadith_grade(raw_grade: str) -> str`
+
+Normalise un libellé de grade (anglais ou arabe) vers `mutawatir`, `sahih`, `hasan`, `daif`, `daif_jiddan`, `mawdu` ou `unknown`.
+
+### `import_graded_hadiths(entries: object, *, book: Optional[str] = None, min_grade: str = "hasan", authentic_only: bool = True, pure_sahih_only: bool = False, persist: bool = False) -> Dict`
+
+Importe des hadiths gradés *un par un* (format `fawazahmed0/hadith-api`, dictionnaire `{textid: grade}` ou liste de dictionnaires) en appliquant `_passes_filter()` à chaque entrée. En présence de plusieurs avis de savants sur un même hadith, le grade le plus strict est retenu.
+
+### `import_graded_hadiths_file(json_path: str, **kwargs) -> Dict`
+
+Charge un fichier JSON sur disque et exécute `import_graded_hadiths()`.
+
+### `is_valid_quran_ref(surah: int, ayah: int) -> bool`
+
+Valide mathématiquement qu'une coordonnée `Sourate:Verset` existe dans les 114 sourates (6 236 versets).
+
+### `get_source_grade(textid: str) -> str`
+
+Retourne le grade d'authenticité d'un `textid` (priorité aux exclusions explicites, balises `:daif:`/`:mawdu:`, grades par hadith, puis métadonnées du recueil).
+
+### `catalog_summary() -> List[Dict]`
+
+Retourne l'inventaire et les compteurs par collection indexée dans M10.
+
+---
+
+## `zor_tee.isnad`
+
+### `parse_chain_text(text: str) -> List[ChainLinkInput]`
+
+Parse une chaîne de transmission textuelle (séparateurs `<-`, `->`, `عن`, etc.) en maillons structurés.
+
+### `analyze_chain(links: List[ChainLinkInput], hadith_id: str = "H-CUSTOM", title: str = "Chaîne analysée", shadh_flag: bool = False, illah_flag: bool = False) -> ChainAnalysis`
+
+Évalue la continuité (*ittisal*), l'intégrité des rapporteurs (*'adalah*, *dabt*) et les défauts (*shadh*, *'illah*) pour attribuer un grade final.
+
+### `compare_hadiths(links_a, links_b, *, id_a="Hadith A", ..., id_b="Hadith B", ...) -> ComparisonResult`
+
+Compare deux voies de transmission sur un même sujet et détermine la prépondérance (*tarjih*).
+
+---
+
+## `zor_tee.manhaj`
+
+### `build_reasoning_pathway(question: str) -> ReasoningPathway`
+
+Construit un plan de raisonnement méthodologique (*Coran -> Sunnah authentique -> Consensus des Salaf*) adapté à la question posée.
+
+### `analyze_infiltration(text: str, query: str = "") -> InfiltrationReport`
+
+Détecte les marqueurs d'infiltration ou de déviation sectaire tout en respectant les contextes de réfutation explicite au niveau des sous-clauses.
+
+---
+
+## `zor_tee.tafakkur`
+
+### `anchor(question: str, model: str = "generic", lang: str = "fr") -> ReflectionAnchor`
+
+Génère un ancrage de réflexion pré-inférence adapté au profil du modèle.
+
+### `reasoning_prompt(question: str, model: str = "generic") -> Dict[str, str]`
+
+Retourne les invites structurées (`system` / `user`) encadrant le raisonnement.
+
+### `check_step(step_text: str, question: str = "", step_index: int = 0) -> StepVerdict`
+
+Vérifie une étape individuelle de raisonnement.
+
+### `check_trace(trace_text: str, question: str = "", max_steps: int = 12) -> TraceReport`
+
+Audite une trace complète de raisonnement étape par étape (bornée à `max_steps`).
+
+---
+
+## `zor_tee.hifz`
+
+### `get_store(store_path: str = "hifz_store.json") -> HifzStore`
+
+Ouvre un magasin local *Hifz* (vérification HMAC-SHA256 obligatoire au chargement si `ZOR_HIFZ_SECRET` ou `ZOR_HMAC_SECRET` est défini).
+
+### `learn(question: str, answer: str, store_path: str = "hifz_store.json") -> Dict` / `learn_many(...)`
+
+Enregistre des paires question/réponse après validation stricte (`manhaj` + `guard`).
+
+### `lookup(question: str, store_path: str = "hifz_store.json") -> LookupResult`
+
+Recherche une entrée mémorisée par similarité normalisée.
+
+### `answer(question: str, llm_fallback: Optional[Callable[[str], str]] = None, store_path: str = "hifz_store.json", auto_learn: bool = True) -> Dict`
+
+Interroge la mémoire locale et, en cas d'absence, exécute `llm_fallback` puis valide systématiquement la réponse avant de la retourner.
+
+### `consolidate(store_path: str = "hifz_store.json") -> Dict` / `stats(store_path: str = "hifz_store.json") -> Dict`
+
+Consolide le magasin sous verrou (`RLock`) ou retourne ses statistiques.
+
+### `install_pack(source: str, store_path: str = "hifz_store.json") -> Dict`
+
+Installe un pack depuis un fichier local ou une URL HTTPS autorisée (liste blanche `ZOR_PACK_HOSTS`, résolution DNS épinglée anti-SSRF/anti-rebinding, blocage des IP privées/locales).
+
+---
+
+## `zor_tee.seed`
+
+### `build(node_id: str = "default", secret: Optional[str] = None, ttl_seconds: Optional[int] = 86400) -> Seed`
+
+Génère un jeton `Seed` horodaté et signé par HMAC-SHA256.
+
+### `verify(seed: Seed, secret: Optional[str] = None) -> bool` / `verify_dict(data: Dict, secret: Optional[str] = None) -> bool`
+
+Vérifie la signature en temps constant (`hmac.compare_digest`) et la date d'expiration (normalisée en UTC).
 
 ---
 
@@ -60,15 +154,15 @@ Check if a query/response is covered by the M10 corpus.
 
 ### `evaluate(query: str, response: str, config: DNAConfig = None) -> DNAResult`
 
-Evaluate a response and activate the DNA Learner if M10 does not cover it.
+Évalue une réponse et active le module DNA lorsque M10 ne couvre pas l'échange.
 
-### `build_dpo_pair(question, chosen, rejected, chosen_source_ids, config) -> Optional[DPOPair]`
+### `build_dpo_pair(question: str, chosen: str, rejected: str, chosen_source_ids: List[str], config: DNAConfig = None) -> Optional[DPOPair]`
 
-Build a DPO pair with the P-035 gate. Returns `None` if the gate fails.
+Construit une paire DPO après passage par la porte `P-035` (`None` en cas d'échec).
 
-### `compute_direction(verified_examples, derived_examples, config) -> Dict`
+### `compute_direction(verified_examples: List[Dict], derived_examples: List[Dict], config: DNAConfig = None) -> Dict`
 
-Compute a truth direction score (representation engineering, no GPU).
+Calcule un score de direction de vérité sans GPU.
 
 ---
 
@@ -76,8 +170,20 @@ Compute a truth direction score (representation engineering, no GPU).
 
 ### `propagate(nodes: List[str], ttl: int = 3, visited: Set[str] = None) -> CascadeResult`
 
-Bounded propagation with TTL and visited tracking. Does NOT make network calls.
+Propagation bornée par `ttl` et suivi des nœuds visités (aucun appel réseau).
 
-### `propagate_chain(start_nodes, neighbors_fn, max_ttl) -> CascadeResult`
+### `propagate_chain(start_nodes: List[str], neighbors_fn: Callable[[str], List[str]], config: PropagationConfig = None, max_ttl: int = 3, budget: int = None) -> CascadeResult`
 
-Propagate through a chain of neighbors. The `neighbors_fn` is caller-provided.
+Parcours borné d'un graphe via la fonction `neighbors_fn` fournie par l'appelant.
+
+---
+
+## `zor_tee.web_fallback`
+
+### `fallback(query: str, response_candidate: Optional[str] = None, search_fn: Optional[Any] = None) -> WebFallbackResult`
+
+Exécute une recherche de repli via un backend enregistré ou `search_fn`, normalise les extraits pour bloquer les injections web et valide la réponse candidate via `guard`.
+
+### `register_backend(name: str, fn) -> None`
+
+Enregistre un backend de recherche personnalisé.

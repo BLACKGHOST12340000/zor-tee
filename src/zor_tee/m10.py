@@ -136,6 +136,16 @@ if os.path.exists(_CORPUS_PATH):
     elif isinstance(_corpus, dict):
         _VALID_TEXTIDS.update(_corpus.get("textids", []))
 
+_GRADES_PATH = os.path.join(os.path.dirname(__file__), "m10_grades.json")
+_PER_HADITH_GRADES: Dict[str, str] = {}
+if os.path.exists(_GRADES_PATH):
+    with open(_GRADES_PATH, "r", encoding="utf-8") as f:
+        _grades_data = json.load(f)
+    if isinstance(_grades_data, dict):
+        _PER_HADITH_GRADES.update(
+            {str(k).strip().lower(): str(v).strip().lower() for k, v in _grades_data.items()}
+        )
+
 _KEYWORD_MAP: dict = {
     "tawhid": ["quran:112:1-4", "quran:2:256", "quran:1:1", "muslim:1"],
     "voisin": ["quran:60:8", "bukhari:6064", "adab:1"],
@@ -272,15 +282,42 @@ def is_valid_quran_ref(surah: int, ayah: int) -> bool:
     return False
 
 
+def normalize_hadith_grade(raw_grade: str) -> str:
+    """Normalize an English/Arabic hadith grade string into a canonical M10 grade.
+
+    Canonical grades: mutawatir | sahih | hasan | daif | daif_jiddan | mawdu | unknown.
+    """
+    g = _normalize(ensure_str(raw_grade)).strip()
+    if not g:
+        return "unknown"
+    # Check fabricated / very weak / weak BEFORE sahih/hasan to prevent false positives
+    if any(tok in g for tok in ("mawdu", "fabricated", "forged", "موضوع")):
+        return "mawdu"
+    if any(tok in g for tok in ("daif jiddan", "da'if jiddan", "very weak", "munkar", "matruk", "ضعيف جدا")):
+        return "daif_jiddan"
+    if any(tok in g for tok in ("daif", "da'if", "weak", "ضعيف")):
+        return "daif"
+    if any(tok in g for tok in ("mutawatir", "متواتر")):
+        return "mutawatir"
+    if any(tok in g for tok in ("sahih", "صحيح")):
+        return "sahih"
+    if any(tok in g for tok in ("hasan", "حسن")):
+        return "hasan"
+    return "unknown"
+
+
 def get_source_grade(textid: str) -> str:
     """Return the authenticity grade of a textid."""
-    if textid in _EXCLUDED_WEAK_IDS:
-        return _EXCLUDED_WEAK_IDS[textid]
-    if ":daif:" in textid or textid.startswith("daif_"):
+    tid = ensure_str(textid).strip().lower()
+    if tid in _EXCLUDED_WEAK_IDS:
+        return _EXCLUDED_WEAK_IDS[tid]
+    if ":daif:" in tid or tid.startswith("daif_"):
         return "daif"
-    if ":mawdu:" in textid or textid.startswith("mawdu"):
+    if ":mawdu:" in tid or tid.startswith("mawdu"):
         return "mawdu"
-    prefix = textid.split(":")[0]
+    if tid in _PER_HADITH_GRADES:
+        return _PER_HADITH_GRADES[tid]
+    prefix = tid.split(":")[0]
     if prefix in _COLLECTION_CATALOG:
         return _COLLECTION_CATALOG[prefix]["grade"]
     return "hasan"
@@ -474,3 +511,172 @@ def catalog_summary() -> List[Dict]:
             "indexedCount": 6236 if key == "quran" else counts.get(key, 0),
         })
     return out
+
+
+_BOOK_ALIASES: Dict[str, str] = {
+    "abu dawud": "abudawud",
+    "abi dawud": "abudawud",
+    "sunan abi dawud": "abudawud",
+    "tirmidhi": "tirmidhi",
+    "jami at-tirmidhi": "tirmidhi",
+    "nasai": "nasai",
+    "sunan an-nasai": "nasai",
+    "ibn majah": "ibnmajah",
+    "sunan ibn majah": "ibnmajah",
+    "darimi": "darimi",
+    "malik": "malik",
+    "muwatta": "malik",
+    "ahmad": "ahmad",
+    "musnad ahmad": "ahmad",
+    "ibn hibban": "ibnhibban",
+    "ibn khuzaymah": "ibnkhuzaymah",
+    "hakim": "hakim",
+    "bayhaqi": "bayhaqi",
+    "tabarani": "tabarani",
+    "bukhari": "bukhari",
+    "muslim": "muslim",
+    "nawawi": "nawawi",
+    "riyad": "riyad",
+    "bulugh": "bulugh",
+    "adab": "adab",
+}
+
+
+def _infer_book_prefix(raw_book: Optional[str]) -> str:
+    b = _normalize(ensure_str(raw_book or "")).strip()
+    if b in _COLLECTION_CATALOG:
+        return b
+    for alias, prefix in _BOOK_ALIASES.items():
+        if alias in b:
+            return prefix
+    return b.replace(" ", "")
+
+
+def _extract_strict_grade(entry: Dict) -> str:
+    """Extract the strictest recognized canonical grade from a hadith entry."""
+    candidates: List[str] = []
+    if "grade" in entry and entry["grade"] is not None:
+        candidates.append(normalize_hadith_grade(str(entry["grade"])))
+    grades_list = entry.get("grades")
+    if isinstance(grades_list, list):
+        for g_item in grades_list:
+            if isinstance(g_item, dict):
+                candidates.append(normalize_hadith_grade(str(g_item.get("grade", ""))))
+            elif isinstance(g_item, str):
+                candidates.append(normalize_hadith_grade(g_item))
+    recognized = [c for c in candidates if c != "unknown"]
+    if not recognized:
+        return "unknown"
+    return min(recognized, key=lambda g: _GRADE_RANK.get(g, 0))
+
+
+def import_graded_hadiths(
+    entries: object,
+    *,
+    book: Optional[str] = None,
+    min_grade: str = "hasan",
+    authentic_only: bool = True,
+    pure_sahih_only: bool = False,
+    persist: bool = False,
+) -> Dict:
+    """Import per-hadith graded entries into M10 after running each through _passes_filter().
+
+    Supports:
+    - fawazahmed0/hadith-api JSON dict: {"metadata": {"name": ...}, "hadiths": [{"hadithnumber": 1, "grades": [{"grade": "Sahih"}]}]}
+    - Mapping dict: {"abudawud:1": "Sahih", "abudawud:4868": "Daif"}
+    - List of dicts: [{"textid": "abudawud:1", "grade": "Sahih"}, ...] or [{"book": "abudawud", "number": 1, "grades": [...]}]
+    """
+    normalized_items: List[Tuple[str, str]] = []
+
+    if isinstance(entries, dict) and "hadiths" in entries and isinstance(entries["hadiths"], list):
+        meta_name = ""
+        if isinstance(entries.get("metadata"), dict):
+            meta_name = str(entries["metadata"].get("name", ""))
+        default_prefix = _infer_book_prefix(book or meta_name)
+        for item in entries["hadiths"]:
+            if not isinstance(item, dict):
+                continue
+            tid = item.get("textid")
+            if not tid:
+                num = item.get("hadithnumber") if item.get("hadithnumber") is not None else item.get("number")
+                if num is None or not default_prefix:
+                    continue
+                num_str = str(num).rstrip("0").rstrip(".") if isinstance(num, float) and num.is_integer() else str(num)
+                tid = f"{default_prefix}:{num_str}"
+            grade = _extract_strict_grade(item)
+            normalized_items.append((str(tid).strip().lower(), grade))
+    elif isinstance(entries, dict):
+        for tid, raw_g in entries.items():
+            normalized_items.append((str(tid).strip().lower(), normalize_hadith_grade(str(raw_g))))
+    elif isinstance(entries, list):
+        default_prefix = _infer_book_prefix(book) if book else ""
+        for item in entries:
+            if not isinstance(item, dict):
+                continue
+            tid = item.get("textid")
+            if not tid:
+                item_book = _infer_book_prefix(item.get("book")) if item.get("book") else default_prefix
+                num = item.get("hadithnumber") if item.get("hadithnumber") is not None else item.get("number")
+                if not item_book or num is None:
+                    continue
+                tid = f"{item_book}:{num}"
+            grade = _extract_strict_grade(item)
+            normalized_items.append((str(tid).strip().lower(), grade))
+    else:
+        raise TypeError("entries must be a dict or a list of dicts")
+
+    accepted_ids: List[str] = []
+    rejected_ids: List[str] = []
+
+    for tid, grade in normalized_items:
+        _PER_HADITH_GRADES[tid] = grade
+        if _passes_filter(
+            tid,
+            min_grade=min_grade,
+            authentic_only=authentic_only,
+            pure_sahih_only=pure_sahih_only,
+        ):
+            _VALID_TEXTIDS.add(tid)
+            accepted_ids.append(tid)
+        else:
+            _VALID_TEXTIDS.discard(tid)
+            rejected_ids.append(tid)
+
+    if persist:
+        with open(_CORPUS_PATH, "w", encoding="utf-8") as f:
+            json.dump(sorted(_VALID_TEXTIDS), f, ensure_ascii=False)
+        with open(_GRADES_PATH, "w", encoding="utf-8") as f:
+            json.dump(dict(sorted(_PER_HADITH_GRADES.items())), f, ensure_ascii=False, indent=2)
+
+    return {
+        "total_processed": len(normalized_items),
+        "accepted": len(accepted_ids),
+        "rejected": len(rejected_ids),
+        "accepted_ids": accepted_ids,
+        "rejected_ids": rejected_ids,
+        "corpus_size": len(_VALID_TEXTIDS),
+        "grades_count": len(_PER_HADITH_GRADES),
+        "persisted": persist,
+    }
+
+
+def import_graded_hadiths_file(
+    json_path: str,
+    *,
+    book: Optional[str] = None,
+    min_grade: str = "hasan",
+    authentic_only: bool = True,
+    pure_sahih_only: bool = False,
+    persist: bool = False,
+) -> Dict:
+    """Load a graded hadith JSON file and import it through the M10 authenticity filter."""
+    with open(json_path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    return import_graded_hadiths(
+        data,
+        book=book,
+        min_grade=min_grade,
+        authentic_only=authentic_only,
+        pure_sahih_only=pure_sahih_only,
+        persist=persist,
+    )

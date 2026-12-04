@@ -1,13 +1,21 @@
-"""zor-tee: Truth Enforcement Engine library (v2.2 Deep Hardened — 18 layers + Isnad + Manhaj).
+"""zor-tee: Truth Enforcement Engine (v10.6.0 — 18-Layer Guard, M10, Isnad & Manhaj).
 
-A Python library for checking LLM responses about Islam against 18 verification layers,
-filtering M10 canonical sources, analyzing Isnad chains, building structured Manhaj
-reasoning pathways for LLMs, and unmasking sectarian infiltration.
+Deterministic, pure-Python verification library for validating LLM responses
+against authentic Islamic sources (Qur'an & verified Sunnah), analyzing Isnad
+chains, building structured Manhaj reasoning pathways, and managing signed
+knowledge stores.
 """
 
 from zor_tee.guard import check, Verdict
 from zor_tee.seed import build, verify, Seed
-from zor_tee.m10 import coverage, M10Result, catalog_summary
+from zor_tee.m10 import (
+    coverage,
+    M10Result,
+    catalog_summary,
+    normalize_hadith_grade,
+    import_graded_hadiths,
+    import_graded_hadiths_file,
+)
 from zor_tee.dna import evaluate, DNAConfig, DNAResult
 from zor_tee.cascade import propagate, CascadeResult
 from zor_tee.isnad import analyze_chain, compare_hadiths, ChainAnalysis, ComparisonResult
@@ -50,6 +58,7 @@ __all__ = [
     "check", "Verdict",
     "build", "verify", "Seed",
     "coverage", "M10Result", "catalog_summary",
+    "normalize_hadith_grade", "import_graded_hadiths", "import_graded_hadiths_file",
     "evaluate", "DNAConfig", "DNAResult",
     "propagate", "CascadeResult",
     "analyze_chain", "compare_hadiths", "ChainAnalysis", "ComparisonResult",

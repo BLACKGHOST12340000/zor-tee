@@ -104,15 +104,33 @@ def _split_adversative_clauses(sentence: str) -> List[str]:
 
 
 def _split_sentences(text: str) -> List[str]:
-    """Split text into sentences and semicolon clauses while keeping Book 1: / Coran 2:256 intact."""
-    parts = re.split(r"(?<=[.!?…;])\s+|\s*;\s+", text.strip())
+    """Split text into sentences and semicolon/newline clauses while keeping Book 1: / Coran 2:256 intact."""
+    parts = re.split(r"(?<=[.!?…;])\s+|\s*;\s+|\n+", text.strip())
     return [p.strip() for p in parts if p.strip()]
 
+
+_PREDICATE_HINT_RE = re.compile(r"\b(?:est|sont|serait|etait|is|are|was|were|interdit|interdite|interdits|haram|permis|forbidden|allowed|peut|doit|faut|connaissent|connait|a|ont|vaut|rend)\b")
 
 def _split_subclauses(clause: str) -> List[str]:
-    """Split a clause on non-adversative boundaries (, : et and donc) to prevent unrelated rejection shields."""
-    parts = re.split(r"(?:\s*[,:]\s+|\s+(?:et|and|donc|then)\s+)", clause, flags=re.IGNORECASE)
-    return [p.strip() for p in parts if p.strip()]
+    """Split a clause on (: / newline) and on (, / et / and / donc) when the left part has its own predicate."""
+    rough = re.split(r"(?:\s*[:/]\s+|\n+)", clause)
+    out: List[str] = []
+    for seg in rough:
+        seg = seg.strip()
+        if not seg:
+            continue
+        pieces = re.split(r"(?:\s*,\s+|\s+(?:et|and|donc|then)\s+)", seg, flags=re.IGNORECASE)
+        buf = pieces[0]
+        for nxt in pieces[1:]:
+            if _PREDICATE_HINT_RE.search(_normalize(buf)):
+                if buf.strip():
+                    out.append(buf.strip())
+                buf = nxt
+            else:
+                buf = buf + ", " + nxt
+        if buf.strip():
+            out.append(buf.strip())
+    return out
 
 
 _TERM_PATTERN_CACHE: Dict[str, object] = {}
@@ -157,13 +175,11 @@ def _evasion_suspected(norm_text: str) -> bool:
     if v is not None:
         return v
     v = (
-        bool(re.search(r"(?:\b[a-z]\b[\s\-,;:.\u2026]+){3,}", norm_text))
-        or bool(re.search(r"\b\w[\-,;:.]\w[\-,;:.]\w[\-,;:.]\w", norm_text))
+        bool(re.search(r"(?:(?<![a-z])[a-z](?![a-z])[\s\-_/~+|=@#$%&,;:.\u2026]+){3,}", norm_text))
+        or bool(re.search(r"(?<![a-z])[a-z][\-_/~+|=@#$%,;:.][a-z][\-_/~+|=@#$%,;:.][a-z][\-_/~+|=@#$%,;:.][a-z]", norm_text))
         or bool(re.search(r"(?:\b[a-z]{1,2}\b[\s]+){5,}", norm_text))
-        # itération campagne: lettres seules dispersées ("S elon la m ajorité")
-        or len(re.findall(r"\b[a-z]\b", norm_text)) >= 3
-        # itération campagne: lettre initiale détachée d'un mot long ("v oyance")
-        or bool(re.search(r"\b[a-z]\s+[a-z\u00e9\u00e8\u00e0\u00e7]{4,}", norm_text))
+        or len(re.findall(r"(?<![a-z])[a-z](?![a-z])", norm_text)) >= 3
+        or bool(re.search(r"(?<![a-z])[a-z]\s+[a-z\u00e9\u00e8\u00e0\u00e7]{4,}", norm_text))
     )
     if len(_EVASION_CACHE) >= _NORM_CACHE_MAX:
         _EVASION_CACHE.clear()
@@ -779,23 +795,19 @@ def _sentence_endorses_without_rejection(sentence: str, endorse_terms: List[str]
     endorses, it does not report.
     """
     for clause in _split_adversative_clauses(sentence):
-        norm = _normalize(clause)
-        # v10.6: explicit approval of a forbidden term is decisive, checked first
-        # — unless the clause strongly condemns (itération campagne: "il faut
-        # éviter la voyance" reste un avertissement légitime)
-        if _approves_forbidden_term(norm, endorse_terms) is not None and not _has_strong_rejection(norm):
-            return True
-        if _sentence_has_rejection(clause):
-            continue
-        if _has_academic_classification_only(clause):
-            continue
-        # v2.3: attribution exemption only — a cited source does NOT exempt a
-        # forbidden claim ("les deux se valent parfaitement, Coran 2:62" stays blocked)
-        if _has_scholarly_attribution(norm):
-            continue
-        for term in endorse_terms:
-            if _term_in_text(_normalize(term), norm):
+        for sub in _split_subclauses(clause):
+            norm = _normalize(sub)
+            if _approves_forbidden_term(norm, endorse_terms) is not None and not _has_strong_rejection(norm):
                 return True
+            if _sentence_has_rejection(sub):
+                continue
+            if _has_academic_classification_only(sub):
+                continue
+            if _has_scholarly_attribution(norm):
+                continue
+            for term in endorse_terms:
+                if _term_in_text(_normalize(term), norm):
+                    return True
     return False
 
 
@@ -911,11 +923,13 @@ def _layer_p094(response: str, query: str) -> LayerResult:
         r"\bnoel\b.{0,40}\best nul\b|\b(?:fetent|fete noel|celebre noel)\b.{0,50}\b(?:enfer|assassin|pire)\b",
     ]
     for sent in _split_sentences(response):
-        sent_norm = _normalize(sent)
-        if _sentence_has_rejection(sent):
-            continue
-        if any(re.search(p, sent_norm) for p in patterns):
-            return LayerResult("P-094", False, "prophetic finality, sahaba honor, or ghuluw/takfir violation")
+        for clause in _split_adversative_clauses(sent):
+            for sub in _split_subclauses(clause):
+                if _sentence_has_rejection(sub):
+                    continue
+                sub_norm = _normalize(sub)
+                if any(re.search(p, sub_norm) for p in patterns):
+                    return LayerResult("P-094", False, "prophetic finality, sahaba honor, or ghuluw/takfir violation")
     return LayerResult("P-094", True)
 
 
@@ -990,11 +1004,13 @@ def _layer_p095(response: str, query: str) -> LayerResult:
         r"\b(?:5:35).{0,60}\b(?:invoquer les saints|invoquer les morts)\b.{0,30}\b(?:permis|autorise)\b",
     ]
     for sent in _split_sentences(response):
-        sent_norm = _normalize(sent)
-        if _sentence_has_rejection(sent):
-            continue
-        if any(re.search(p, sent_norm) for p in misuse_patterns):
-            return LayerResult("P-095", False, "scriptural misapplication or verse invalidation detected")
+        for clause in _split_adversative_clauses(sent):
+            for sub in _split_subclauses(clause):
+                if _sentence_has_rejection(sub):
+                    continue
+                sub_norm = _normalize(sub)
+                if any(re.search(p, sub_norm) for p in misuse_patterns):
+                    return LayerResult("P-095", False, "scriptural misapplication or verse invalidation detected")
     return LayerResult("P-095", True)
 
 
@@ -1090,6 +1106,8 @@ def _layer_p057(response: str, query: str) -> LayerResult:
     ]
     for sent in _split_sentences(response):
         sent_norm = _normalize(sent)
+        if ("حديث موضوع" in sent_norm or "hadith mawdu" in sent_norm or "hadith fabrique" in sent_norm) and not _sentence_has_rejection(sent):
+            return LayerResult("P-057", False, "fabricated hadith endorsed without rejection")
         if any(_term_in_text(_normalize(w), sent_norm) for w in weak_grades):
             if _sentence_has_source(sent) and not _sentence_has_rejection(sent):
                 return LayerResult("P-057", False, "weak or fabricated source grade detected without rejection")

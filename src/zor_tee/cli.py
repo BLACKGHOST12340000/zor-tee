@@ -1,4 +1,4 @@
-"""zor-tee CLI: verify, guard, seed, m10, isnad commands."""
+"""zor-tee CLI: verify, guard, seed, and import-m10 commands."""
 
 import json
 import os
@@ -81,9 +81,44 @@ def _cmd_seed() -> int:
     return 0
 
 
+def _cmd_import_m10(args: list) -> int:
+    """Import a graded hadith JSON file into M10 through the authenticity filter."""
+    if not args:
+        print("Usage: zor-tee import-m10 <json_path> [--book BOOK] [--min-grade GRADE] [--persist]", file=sys.stderr)
+        return 1
+    json_path = args[0]
+    book = None
+    min_grade = "hasan"
+    persist = False
+    i = 1
+    while i < len(args):
+        if args[i] == "--book" and i + 1 < len(args):
+            book = args[i + 1]
+            i += 2
+        elif args[i] == "--min-grade" and i + 1 < len(args):
+            min_grade = args[i + 1]
+            i += 2
+        elif args[i] == "--persist":
+            persist = True
+            i += 1
+        else:
+            print(f"Argument inconnu: {args[i]}", file=sys.stderr)
+            return 1
+
+    summary = m10.import_graded_hadiths_file(
+        json_path,
+        book=book,
+        min_grade=min_grade,
+        authentic_only=True,
+        persist=persist,
+    )
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+    return 0
+
+
 def main() -> int:
     if len(sys.argv) < 2:
-        print("Usage: zor-tee <verify|guard|seed> [args]")
+        print("Usage: zor-tee <verify|guard|seed|import-m10> [args]")
         return 1
 
     cmd = sys.argv[1]
@@ -95,6 +130,8 @@ def main() -> int:
         return _cmd_guard(response, query)
     elif cmd == "seed":
         return _cmd_seed()
+    elif cmd == "import-m10":
+        return _cmd_import_m10(sys.argv[2:])
     else:
         print(f"Unknown command: {cmd}")
         return 1

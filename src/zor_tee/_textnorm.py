@@ -36,6 +36,9 @@ _CONFUSABLE_MAP = str.maketrans({
     "κ": "k", "Κ": "k", "ρ": "p", "Ρ": "p", "τ": "t", "Τ": "t",
     "υ": "u", "Υ": "u", "α": "a", "Α": "a", "σ": "s", "Σ": "s",
     "ϵ": "e", "Ε": "e", "ϲ": "c", "Ϲ": "c",
+    # Extended Latin / IPA / Cyrillic-extended / Armenian lookalikes
+    "ɑ": "a", "ɡ": "g", "ӏ": "l", "Ӏ": "l", "ԁ": "d", "ԛ": "q",
+    "ԝ": "w", "ı": "i", "օ": "o",
 })
 
 _STRIP_AFFIX_RE = re.compile(r"[\W_]+")
@@ -56,13 +59,13 @@ def _base_normalize(text: str) -> str:
     """De-confuse, NFKD-fold, de-accent, lowercase, collapse whitespace."""
     text = strip_invisible(text).translate(_CONFUSABLE_MAP)
     nfkd = unicodedata.normalize("NFKD", text.lower())
-    stripped = "".join(c for c in nfkd if not unicodedata.combining(c))
+    stripped = "".join(c for c in nfkd if not unicodedata.combining(c) and unicodedata.category(c) != "Mn")
     return re.sub(r"\s+", " ", stripped).strip()
 
 
 _COMPACT_CACHE: "dict[str, str]" = {}
 _COMPACT_CACHE_MAX = 4096
-_SEP_INNER_RE = re.compile(r"[-_\u2010-\u2015.*\u2022\u00b7\u2027,;:!?\u2026\u00ab\u00bb()\"']+")
+_SEP_INNER_RE = re.compile(r"[-_/~+|=@#$%^&\\<>`\u2010-\u2015.*\u2022\u00b7\u2027,;:!?\u2026\u00ab\u00bb()\"']+")
 
 
 def compact(text: str) -> str:

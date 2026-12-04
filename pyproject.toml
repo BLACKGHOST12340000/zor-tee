@@ -5,18 +5,34 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "zor-tee"
 version = "10.6.0"
-description = "Truth Enforcement Engine - a Python library for verifying responses against authentic Islamic sources"
+description = "Truth Enforcement Engine: deterministic 18-layer verification, M10 canonical corpus filtering, Isnad chain analysis, and Manhaj guardrails for LLM outputs"
 readme = "README.md"
 requires-python = ">=3.8"
 license = { text = "MIT" }
 authors = [{ name = "ZOR-TEE Contributors" }]
-keywords = ["islamic", "verification", "guard", "llm", "safety"]
+keywords = [
+    "islamic-sources",
+    "hadith-verification",
+    "isnad",
+    "llm-guardrails",
+    "safety",
+    "verification",
+]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
     "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
-    "Topic :: Software Development :: Libraries",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Security",
+    "Topic :: Text Processing :: Linguistic",
+    "Typing :: Typed",
 ]
 
 [project.scripts]
