@@ -250,9 +250,14 @@ def analyze_chain(
     adam_shudhudh = not shadh_flag
     adam_illah = not illah_flag
 
-    # 1. Check root narrator (should be a Sahabi, tabaqah 1)
+    # 1. Check root narrator (should be a Sahabi, tabaqah 1) and minimum chain length
     root = profiles[0]
     sahabi = root.name if root.grade == "sahabi" or root.tabaqah == 1 else None
+    if len(links) == 1:
+        ittisal = False
+        adam_illah = False
+        defect_codes.append("MUALLAQ_SINGLE_LINK")
+        defects.append(f"Mu'allaq : la chaîne se réduit à un seul maillon ({root.name}) — isnad complet absent.")
     if root.tabaqah == 2 and root.grade != "sahabi":
         ittisal = False
         defect_codes.append("MURSAL")

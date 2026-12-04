@@ -95,7 +95,7 @@ def build(node_id: str = "default", secret: Optional[str] = None,
         "created": datetime.now(timezone.utc).isoformat(),
         "purpose": "response_verification",
     }
-    if ttl_seconds:
+    if ttl_seconds is not None:
         from datetime import timedelta
         payload["expires_at"] = (datetime.now(timezone.utc) + timedelta(seconds=ttl_seconds)).isoformat()
     sig = _sign(payload, key)
@@ -128,7 +128,7 @@ def verify(seed: Seed, secret: Optional[str] = None) -> bool:
             exp_dt = datetime.fromisoformat(str(exp))
             if exp_dt.tzinfo is None:
                 exp_dt = exp_dt.replace(tzinfo=timezone.utc)
-            if datetime.now(timezone.utc) > exp_dt:
+            if datetime.now(timezone.utc) >= exp_dt:
                 return False  # expired seed (audit H-06)
         except (ValueError, TypeError):
             return False  # unparseable expiry: fail closed

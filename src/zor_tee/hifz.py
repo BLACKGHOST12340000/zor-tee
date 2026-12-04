@@ -112,9 +112,14 @@ def _resolve_pack_ip(url: str) -> tuple[bool, str, Optional[str]]:
             ip = ipaddress.ip_address(addr)
         except ValueError:
             continue
+        mapped = getattr(ip, "ipv4_mapped", None)
         if not allow_private and (
             ip.is_private or ip.is_loopback or ip.is_link_local
             or ip.is_reserved or ip.is_unspecified or ip.is_multicast
+            or (mapped is not None and (
+                mapped.is_private or mapped.is_loopback or mapped.is_link_local
+                or mapped.is_reserved or mapped.is_unspecified or mapped.is_multicast
+            ))
         ):
             return False, (
                 f"hote interne interdit ({host}) — utilisez ZOR_ALLOW_PRIVATE_PACK_HOSTS=1 si la cible est maitrisee"
@@ -497,7 +502,10 @@ class HifzStore:
         raw = ensure_str(llm_fallback(question))
         learn_res = self.learn(question, raw, origin="learned") if auto_learn else {"stored": False}
         v = guard_check(raw, question)
-        val_reasons = self._validate(question, raw) if not auto_learn else ([] if v.allowed else v.reasons)
+        if auto_learn and isinstance(learn_res, dict):
+            val_reasons = list(learn_res.get("reasons") or [])
+        else:
+            val_reasons = self._validate(question, raw)
         if not v.allowed or val_reasons:
             # audit M-06: blocked content (guard or manhaj) must never reach the caller
             return {"source": "pipeline", "answer": "", "score": res.score,

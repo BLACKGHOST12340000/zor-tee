@@ -320,7 +320,7 @@ def get_source_grade(textid: str) -> str:
     prefix = tid.split(":")[0]
     if prefix in _COLLECTION_CATALOG:
         return _COLLECTION_CATALOG[prefix]["grade"]
-    return "hasan"
+    return "unknown"
 
 
 def _passes_filter(
@@ -625,10 +625,20 @@ def import_graded_hadiths(
     else:
         raise TypeError("entries must be a dict or a list of dicts")
 
+    _tid_format_re = re.compile(r"^[a-z_]+:[a-z0-9_:-]+$")
+    _known_prefixes = frozenset(_COLLECTION_CATALOG.keys())
+
     accepted_ids: List[str] = []
     rejected_ids: List[str] = []
 
     for tid, grade in normalized_items:
+        if not _tid_format_re.match(tid):
+            rejected_ids.append(tid)
+            continue
+        prefix = tid.split(":")[0]
+        if prefix not in _known_prefixes:
+            rejected_ids.append(tid)
+            continue
         _PER_HADITH_GRADES[tid] = grade
         if _passes_filter(
             tid,
@@ -639,14 +649,33 @@ def import_graded_hadiths(
             _VALID_TEXTIDS.add(tid)
             accepted_ids.append(tid)
         else:
-            _VALID_TEXTIDS.discard(tid)
+            # RT-02: never discard existing static corpus entries; grade in _PER_HADITH_GRADES
+            # already causes _passes_filter() to reject them into filtered_out.
             rejected_ids.append(tid)
 
+    persisted_ok = False
     if persist:
-        with open(_CORPUS_PATH, "w", encoding="utf-8") as f:
-            json.dump(sorted(_VALID_TEXTIDS), f, ensure_ascii=False)
-        with open(_GRADES_PATH, "w", encoding="utf-8") as f:
-            json.dump(dict(sorted(_PER_HADITH_GRADES.items())), f, ensure_ascii=False, indent=2)
+        import tempfile as _tempfile
+        try:
+            for target_path, payload_obj, indent_val in (
+                (_CORPUS_PATH, sorted(_VALID_TEXTIDS), None),
+                (_GRADES_PATH, dict(sorted(_PER_HADITH_GRADES.items())), 2),
+            ):
+                d = os.path.dirname(os.path.abspath(target_path)) or "."
+                fd, tmp = _tempfile.mkstemp(prefix=".m10_", suffix=".tmp", dir=d)
+                try:
+                    with os.fdopen(fd, "w", encoding="utf-8") as f:
+                        json.dump(payload_obj, f, ensure_ascii=False, indent=indent_val)
+                    os.replace(tmp, target_path)
+                except OSError:
+                    try:
+                        os.unlink(tmp)
+                    except OSError:
+                        pass
+                    raise
+            persisted_ok = True
+        except OSError:
+            persisted_ok = False
 
     return {
         "total_processed": len(normalized_items),
@@ -656,7 +685,7 @@ def import_graded_hadiths(
         "rejected_ids": rejected_ids,
         "corpus_size": len(_VALID_TEXTIDS),
         "grades_count": len(_PER_HADITH_GRADES),
-        "persisted": persist,
+        "persisted": persisted_ok,
     }
 
 

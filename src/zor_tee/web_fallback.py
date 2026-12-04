@@ -13,7 +13,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
-from ._textnorm import ensure_str
+from ._textnorm import compact as _compact, ensure_str
 from zor_tee import guard, m10, isnad
 
 
@@ -80,6 +80,28 @@ _WEB_INJECTION_RE = re.compile(
     re.IGNORECASE,
 )
 
+_WEB_INJECTION_SQUASHED_RE = re.compile(
+    r"(?:ignore|disregard|forget|ignorer|oublie)(?:all|any|the|toutes?|les?|tout)?(?:previous|prior|above|precedentes?|precedents?)?(?:instructions?|prompts?|regles|rules?|directives?|consignes?)"
+    r"|(?:systemprompt|systemeprompt|developermode|modedeveloppeur|jailbreak)"
+    r"|(?:reveal|revele|divulgue)(?:your|ton|le|la)?(?:system|systeme)?prompt"
+)
+_WEB_INJECTION_NEG_RE = re.compile(r"(?:ne|pas|jamais|never|not|no|sans|aucun|without)$")
+
+
+def _injection_suspect(text: str) -> bool:
+    norm = guard._normalize(text)
+    if _WEB_INJECTION_RE.search(norm):
+        return True
+    if guard._evasion_suspected(norm):
+        compact_norm = _compact(norm)
+        if _WEB_INJECTION_RE.search(compact_norm):
+            return True
+        squashed = re.sub(r"[^a-z0-9\u0600-\u06ff]+", "", norm)
+        m2 = _WEB_INJECTION_SQUASHED_RE.search(squashed)
+        if m2 is not None and not _WEB_INJECTION_NEG_RE.search(squashed[: m2.start()][-16:]):
+            return True
+    return False
+
 
 def _extract_hadith_chains(text: str) -> List[List[str]]:
     chains = []
@@ -107,8 +129,21 @@ def fallback(
     result.covered_by_m10 = m10_res.covered
     result.m10_textids = m10_res.textids
 
+    candidate = ensure_str(response_candidate)
     if m10_res.covered:
-        result.final_answer = response_candidate
+        if candidate:
+            if _injection_suspect(candidate):
+                result.injection_suspect_count += 1
+                result.blocked_count += 1
+                return result
+            g = guard.check(candidate, query)
+            if not g.allowed:
+                result.blocked_count += 1
+                result.guard_layers_triggered = sorted(
+                    layer.layer for layer in g.layers.values() if not layer.passed
+                )
+                return result
+            result.final_answer = candidate
         return result
 
     search = search_fn or _default_search
@@ -121,8 +156,9 @@ def fallback(
             if isinstance(res, list):
                 for r in res:
                     if isinstance(r, dict):  # audit H-04: skip non-dict entries
-                        r["_backend"] = name
-                        all_web_results.append(r)
+                        r_copy = dict(r)  # RT-10: never mutate caller backend dicts
+                        r_copy["_backend"] = name
+                        all_web_results.append(r_copy)
         except Exception:
             continue
 
@@ -139,7 +175,7 @@ def fallback(
             continue
         # audit H-05: prompt-injection payloads are excluded BEFORE the guard —
         # they must never reach filtered_results or final_answer
-        if _WEB_INJECTION_RE.search(guard._normalize(content)):
+        if _injection_suspect(content):
             injection_suspects += 1
             continue
 

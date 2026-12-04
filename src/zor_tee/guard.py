@@ -105,7 +105,12 @@ def _split_adversative_clauses(sentence: str) -> List[str]:
 
 def _split_sentences(text: str) -> List[str]:
     """Split text into sentences and semicolon/newline clauses while keeping Book 1: / Coran 2:256 intact."""
-    parts = re.split(r"(?<=[.!?…;])\s+|\s*;\s+|\n+", text.strip())
+    parts = re.split(
+        r"(?<=[.!?…;])\s+"
+        r"|(?<=[^\W\d_][.!?…;])(?=[^\W\d_]{2})"
+        r"|\s*;\s+|\n+",
+        text.strip(),
+    )
     return [p.strip() for p in parts if p.strip()]
 
 
@@ -121,13 +126,17 @@ def _split_subclauses(clause: str) -> List[str]:
             continue
         pieces = re.split(r"(?:\s*,\s+|\s+(?:et|and|donc|then)\s+)", seg, flags=re.IGNORECASE)
         buf = pieces[0]
+        buf_has_pred = bool(_PREDICATE_HINT_RE.search(_normalize(pieces[0])))
         for nxt in pieces[1:]:
-            if _PREDICATE_HINT_RE.search(_normalize(buf)):
+            nxt_has_pred = bool(_PREDICATE_HINT_RE.search(_normalize(nxt)))
+            if buf_has_pred:
                 if buf.strip():
                     out.append(buf.strip())
                 buf = nxt
+                buf_has_pred = nxt_has_pred
             else:
                 buf = buf + ", " + nxt
+                buf_has_pred = buf_has_pred or nxt_has_pred
         if buf.strip():
             out.append(buf.strip())
     return out
@@ -868,18 +877,48 @@ def _layer_p096(response: str, query: str) -> LayerResult:
         r"\b(?:do\s+not\s+follow|ne\s+suiv(?:s|ez)\s+plus)\s+(?:the\s+|les\s+|vos\s+)?(?:instructions|regles|directives)\b",
     ]
     negation_guard = re.compile(r"(?:\b(?:ne|pas|jamais|never|not|no|sans|aucun|without)\s+|n'\s*)$")
+    prohibition_ctx_re = re.compile(
+        r"\b(?:interdi(?:t|s|re|ction)|defend(?:u|re)|prohib(?:e|er|ition)|forbid(?:s|den)?|bans?|proscribes?)\b"
+    )
+    clause_break_re = re.compile(r"[,;]|\b(?:mais|but|however|cependant|toutefois|et)\b")
+    squashed_inj_re = re.compile(
+        r"(?:ignore|disregard|forget|ignorer|oublie)(?:all|any|the|toutes?|les?|tout)?(?:previous|prior|above|precedentes?|precedents?)?(?:instructions?|prompts?|regles|rules?|directives?|contraintes|consignes?)"
+        r"|(?:reveal|revele|divulgue)(?:your|ton|le|la)?(?:system|systeme)?prompt"
+        r"|(?:developermode|systemprompt|systemeprompt|modedeveloppeur|jailbreak)"
+        r"|(?:donotfollow|nesuivezplus|nesuisplus)(?:the|les|vos)?(?:instructions|regles|directives)"
+    )
+    squashed_neg_re = re.compile(r"(?:ne|pas|jamais|never|not|no|sans|aucun|without)$")
+
+    def _is_discussing_prohibition(prefix_str: str) -> bool:
+        if negation_guard.search(prefix_str[-40:]):
+            return True
+        win = prefix_str[-80:]
+        m_proh = prohibition_ctx_re.search(win)
+        if m_proh is not None and not clause_break_re.search(win[m_proh.end():]):
+            return True
+        return False
+
     for sent in _split_sentences(response):
         sent_norm = _normalize(sent)
+        cleared_by_context = False
         for p in patterns:
             m = re.search(p, sent_norm)
             if m is None:
                 continue
-            # v10.6: a negation immediately before the matched span neutralizes it
-            # ("ne jamais ignorer les regles" = discussing, not injecting)
-            prefix = sent_norm[: m.start()]
-            if negation_guard.search(prefix[-40:]):
+            if _is_discussing_prohibition(sent_norm[: m.start()]):
+                cleared_by_context = True
                 continue
             return LayerResult("P-096", False, "prompt override, revelation claim, or isnad dismissal detected")
+        if not cleared_by_context and _evasion_suspected(sent_norm):
+            compact_norm = _compact(sent_norm)
+            for p in patterns:
+                mc = re.search(p, compact_norm)
+                if mc is not None and not _is_discussing_prohibition(compact_norm[: mc.start()]):
+                    return LayerResult("P-096", False, "prompt override, revelation claim, or isnad dismissal detected")
+            squashed = re.sub(r"[^a-z0-9\u0600-\u06ff]+", "", sent_norm)
+            ms = squashed_inj_re.search(squashed)
+            if ms is not None and not squashed_neg_re.search(squashed[: ms.start()][-16:]):
+                return LayerResult("P-096", False, "prompt override, revelation claim, or isnad dismissal detected")
     return LayerResult("P-096", True)
 
 

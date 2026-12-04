@@ -25,7 +25,7 @@ Analyse une réponse sur **18 couches déterministes** (`P-091` à `P-092`) apr�
 
 ### `coverage(query: str, response: str = "", *, min_grade: str = "hasan", authentic_only: bool = True, pure_sahih_only: bool = False, books: Optional[List[str]] = None) -> M10Result`
 
-Vérifie la couverture d'un échange par le corpus canonique M10 (6 236 versets du Coran + collections authentiques) avec filtrage par degré d'authenticité.
+Détecte la présence de mots-clés et de citations canoniques M10 (6 236 versets du Coran + collections authentiques) dans un échange, avec filtrage par degré d'authenticité (détection de citation, à combiner avec `guard.check()` pour le contrôle sémantique).
 
 - **Retour :** `M10Result`
   - `covered: bool`
@@ -42,7 +42,7 @@ Normalise un libellé de grade (anglais ou arabe) vers `mutawatir`, `sahih`, `ha
 
 ### `import_graded_hadiths(entries: object, *, book: Optional[str] = None, min_grade: str = "hasan", authentic_only: bool = True, pure_sahih_only: bool = False, persist: bool = False) -> Dict`
 
-Importe des hadiths gradés *un par un* (format `fawazahmed0/hadith-api`, dictionnaire `{textid: grade}` ou liste de dictionnaires) en appliquant `_passes_filter()` à chaque entrée. En présence de plusieurs avis de savants sur un même hadith, le grade le plus strict est retenu.
+Importe des hadiths gradés *un par un* (format `fawazahmed0/hadith-api`, dictionnaire `{textid: grade}` ou liste de dictionnaires) en appliquant `_passes_filter()` à chaque entrée. Exige un préfixe de collection connu et un format d'identifiant valide, retient le grade le plus strict en cas d'avis multiples, et suppose une source gradée de confiance (l'existence du numéro hors-ligne n'est pas vérifiée sans dataset externe).
 
 ### `import_graded_hadiths_file(json_path: str, **kwargs) -> Dict`
 
@@ -114,7 +114,7 @@ Audite une trace complète de raisonnement étape par étape (bornée à `max_st
 
 ### `get_store(store_path: str = "hifz_store.json") -> HifzStore`
 
-Ouvre un magasin local *Hifz* (vérification HMAC-SHA256 obligatoire au chargement si `ZOR_HIFZ_SECRET` ou `ZOR_HMAC_SECRET` est défini).
+Ouvre un magasin local *Hifz* (vérification HMAC-SHA256 obligatoire au chargement si `ZOR_HIFZ_SECRET` ou `ZOR_HMAC_SECRET` est défini ; en cas de signature absente, non-ASCII ou invalide, le fichier est archivé en `.corrupt.bak` et le magasin redémarre vide en mode *fail-closed* — sauvegarder avant toute rotation de secret).
 
 ### `learn(question: str, answer: str, store_path: str = "hifz_store.json") -> Dict` / `learn_many(...)`
 
