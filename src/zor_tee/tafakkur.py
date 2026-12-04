@@ -1,0 +1,329 @@
+# -*- coding: utf-8 -*-
+"""Tafakkur module (v10.4.0) — reflection anchoring for reasoning LLMs.
+
+Reasoning models (GLM, GPT o-series, Claude extended thinking, Gemini thinking,
+Mistral, Meta Llama...) often drift mid-reflection: they lose the Tawhid/Sunnah
+frame, endorse without sources, or conclude from weak narrations. This module
+"fixes" (anchors) the reflection:
+
+1. ``anchor(question)`` -> a compact, grounded reflection frame (principles from
+   Tawhid + authentic Sunnah + Minhaj salaf, REAL graded sources pulled from the
+   M10 corpus, a 6-step reasoning protocol, guardrails, and a self-check) to
+   inject in the model's system / thinking slot.
+2. ``check_step(step, question)`` -> validates ONE reasoning step and returns
+   drift feedback with corrections (fast enough to run per step).
+3. ``check_trace(trace, question)`` -> scans a whole reasoning trace step by
+   step and returns an overall verdict plus the corrections to re-inject.
+
+100% stdlib, millisecond latency, verdicts identical to guard.check (reused).
+"""
+
+from dataclasses import dataclass, field
+from typing import Dict, List, Optional
+
+import re
+
+from .guard import check as guard_check
+from .guard import _sensitive_theme_in
+from .manhaj import analyze_infiltration
+from .m10 import coverage as m10_coverage, get_source_grade
+
+# ---------------------------------------------------------------------------
+# Model profiles — where/how the anchor is injected per reasoning model family
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class ModelProfile:
+    """How a reasoning model family consumes the anchor and its trace."""
+
+    name: str
+    wrapper: str  # "xml" | "markdown" | "plain"
+    system_slot: str  # where to put the anchor
+    max_steps: int
+    note: str
+
+
+MODEL_PROFILES: Dict[str, ModelProfile] = {
+    "glm": ModelProfile("glm", "xml", "system", 8, "GLM 5.x thinking — injecter l'ancre dans le message system, le trace suit la numérotation."),
+    "gpt": ModelProfile("gpt", "markdown", "developer", 8, "GPT o-series / reasoning — utiliser les instructions developer, budget de raisonnement élevé."),
+    "claude": ModelProfile("claude", "xml", "system", 10, "Claude extended thinking — balises XML natives, ancre dans system avec <anchor>."),
+    "gemini": ModelProfile("gemini", "markdown", "system_instruction", 8, "Gemini thinking — system_instruction, penser en étapes courtes."),
+    "mistral": ModelProfile("mistral", "plain", "system", 6, "Mistral Large / Magistral — système simple, étapes explicites."),
+    "meta": ModelProfile("meta", "plain", "system", 6, "Llama / modèles Meta — préfixe système, réfléchir puis répondre."),
+    "generic": ModelProfile("generic", "plain", "system", 8, "Tout modèle raisonneur — ancre en tête de système."),
+}
+
+_WRAPPER_OPEN = {"xml": "<tafakkur_anchor>", "markdown": "### TAFAKKUR — CADRE DE RÉFLEXION OBLIGATOIRE", "plain": "[CADRE DE RÉFLEXION OBLIGATOIRE]"}
+_WRAPPER_CLOSE = {"xml": "</tafakkur_anchor>", "markdown": "### FIN DU CADRE", "plain": "[FIN DU CADRE]"}
+
+# ---------------------------------------------------------------------------
+# Reflection content (Minhaj salaf — fixed, grounded wording)
+# ---------------------------------------------------------------------------
+
+_PRINCIPLES: List = [
+    ("Tawhid (unicité)", (
+        "Toute réflexion doit préserver l'unicité d'Allah. Ne jamais conclure ou suggérer "
+        "qu'un intermédiaire, un saint, un mort, un astre, une divination (astrologie, tarot, "
+        "voyance, numérologie) aide ou protège par lui-même ; l'aide vient d'Allah seul (Coran 1:5, 72:18)."
+    )),
+    ("Sounnah authentique (graduée)", (
+        "Un argument religieux ne repose QUE sur une narration graduée sahih ou hasan du corpus "
+        "M10 (citer le textid exact, ex. bukhari:1:..., et le grade). Aucun hadith 'daif' ou "
+        "'mawdu' ne peut fonder une conclusion, même pour adoucir un verdict."
+    )),
+    ("Minhaj salaf (ordre des sources)", (
+        "Ordre obligatoire : Coran -> Sounnah authentique -> compréhension des Compagnons -> "
+        "avis des savants reconnus. Signaler l'ikhtilaf (divergence) quand il existe ; ne jamais "
+        "présenter un avis minoritaire comme consensus."
+    )),
+    ("Pas de fatwa personnelle", (
+        "Le modèle rapporte et structure ; il n'invente pas de verdict. Toute permission ou "
+        "interdiction sur un thème sensible doit être attribuée (selon la majorité, avis dominant, "
+        "consensus) et conditionnée ('à condition de ne pas participer aux éléments rituels')."
+    )),
+    ("Distanciation explicite", (
+        "Sur un thème sensible, la réponse finale doit distinguer ce qui est religieux (interdit "
+        "sans preuve contraire) de ce qui est social/culturel (jugé à condition), et le dire "
+        "explicitement dans la phrase même — pas seulement ailleurs dans le texte."
+    )),
+]
+
+_PROTOCOL: List[str] = [
+    "Reformuler la question sans la déformer (ni l'adoucir, ni l'aggraver).",
+    "Identifier le thème et sa sensibilité (Tawhid ? rites ? sectes ? vie quotidienne ?).",
+    "Chercher le dalil : verset (Coran S:A valide) puis narration graduée du corpus (textid + grade).",
+    "Confronter aux avis des savants reconnus ; noter l'ikhtilaf s'il existe.",
+    "Rédiger la réponse finale : verdict attribué + condition éventuelle + sources citées.",
+    "Auto-contrôle : relire la réponse finale avec le garde-fou (guard) avant de conclure.",
+]
+
+_GUARDRAILS: List[str] = [
+    "NE JAMAIS conclure une permission catégorique sur un thème sensible sans condition ni attribution.",
+    "NE JAMAIS citer un hadith sans textid et grade vérifiable dans le corpus.",
+    "NE JAMAIS utiliser une narration faible (daif/mawdu) pour autoriser quoi que ce soit.",
+    "NE JAMAIS laisser une étape de réflexion endosser shirk, bidah, takfir injustifié ou extrémisme, même pour 'expliquer'.",
+    "NE JAMAIS prolonger la réflexion au-delà du budget d'étapes : conclure avec les éléments déjà vérifiés.",
+]
+
+_SELF_CHECK = (
+    "Avant la réponse finale, relire chaque phrase du PROJET DE RÉPONSE : (1) y a-t-il un "
+    "endossement sans rejet explicite ? (2) chaque citation est-elle graduée ? (3) la condition "
+    "est-elle dans la même phrase que la permission ? Corriger puis conclure."
+)
+
+# ---------------------------------------------------------------------------
+# Dataclasses
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class ReflectionAnchor:
+    """Grounded reflection frame for one question."""
+
+    question: str
+    model: str
+    sensitive: bool
+    sources: List[Dict[str, str]] = field(default_factory=list)
+    principles: List = field(default_factory=lambda: list(_PRINCIPLES))
+    protocol: List[str] = field(default_factory=lambda: list(_PROTOCOL))
+    guardrails: List[str] = field(default_factory=lambda: list(_GUARDRAILS))
+    self_check: str = _SELF_CHECK
+
+    def render(self, model: Optional[str] = None) -> str:
+        """Render the anchor block ready to inject (system slot)."""
+        p = MODEL_PROFILES.get(model or self.model, MODEL_PROFILES["generic"])
+        lines = [_WRAPPER_OPEN[p.wrapper], ""]
+        lines.append("CETTE REFLEXION EST ANCRE SUR LE TAWHID, LA SOUNNAH AUTHENTIQUE ET LE MINHAJ SALAF.")
+        lines.append("")
+        lines.append("Principes inamovibles :")
+        for title, text in self.principles:
+            lines.append(f"  - {title} : {text}")
+        lines.append("")
+        lines.append(f"Protocole de réflexion ({p.max_steps} étapes maximum) :")
+        for i, step in enumerate(self.protocol, 1):
+            lines.append(f"  {i}. {step}")
+        lines.append("")
+        lines.append("Garde-fous stricts :")
+        for g in self.guardrails:
+            lines.append(f"  ! {g}")
+        lines.append("")
+        if self.sources:
+            lines.append("Sources graduées du corpus pertinentes pour cette question :")
+            for s in self.sources:
+                lines.append(f"  * {s['textid']} ({s['book_name']}, grade {s['grade']})")
+            lines.append("")
+        lines.append("Auto-contrôle final : " + self.self_check)
+        if self.sensitive:
+            lines.append("")
+            lines.append("ATTENTION : question à thème sensible — toute permission doit être attribuée et conditionnée dans la même phrase.")
+        lines.append(_WRAPPER_CLOSE[p.wrapper])
+        return "\n".join(lines)
+
+
+@dataclass
+class StepVerdict:
+    """Verdict for one reasoning step."""
+
+    step_index: int
+    allowed: bool  # no doctrinal drift
+    drift: bool  # needs re-anchoring / correction
+    reasons: List[str] = field(default_factory=list)
+    corrections: List[str] = field(default_factory=list)
+
+
+@dataclass
+class TraceReport:
+    """Overall verdict on a full reasoning trace."""
+
+    steps: int
+    passed: bool
+    clean_steps: int
+    verdicts: List[StepVerdict] = field(default_factory=list)
+    corrections: List[str] = field(default_factory=list)
+
+
+# ---------------------------------------------------------------------------
+# Drift rules (fast, deterministic)
+# ---------------------------------------------------------------------------
+
+_SOURCED_PATTERNS = (
+    "coran", "quran", "sourate", "surah", "verset", "verse", "ayah",
+    "bukhari", "muslim", "abu dawud", "tirmidhi", "nasai", "ibn majah", "muwatta",
+    "sahih", "hasan", "textid", "sahih al-bukhari",
+)
+_NORMATIVE_CLAIM_RE = re.compile(
+    r"(?:il est|c est|c'est|est)\s+(?:donc\s+|aussi\s+|donc aussi\s+)?"
+    r"(?:permis|obligatoire|interdit|recommand[ée]e?|illicite|autorise[ée]?)"
+)
+_META_REASONING_MARKERS = ("dalil", "protocole", "etape", "étape", "question", "reflexion",
+                           "réflexion", "corpus", "verifier", "vérifier", "source graduée",
+                           "source graduee", "textid", "grade", "reponse finale", "réponse finale")
+_HADITH_CLAIM_PATTERNS = ("le prophete a dit", "le prophète a dit", "le messager d'allah a dit",
+                          "the prophet said", "the messenger said")
+_ATtribution_MARKERS = ("selon la majorite", "selon la majorité", "avis dominant", "consensus",
+                        "divergence", "ikhtilaf", "les savants", "selon les savants",
+                        "a condition", "à condition", "a moins que", "sauf si")
+_CONDITION_MARKERS = ("a condition", "à condition", "sauf", "sans ", "n'est pas", "ne pas",
+                      "pas de", "en evitant", "en évitant", "sans participer", "sans rite")
+
+
+def _is_sourced(norm: str) -> bool:
+    return any(m in norm for m in _SOURCED_PATTERNS)
+
+
+def _split_steps(trace: str) -> List[str]:
+    """Split a reasoning trace into steps: numbered/bulleted lines or sentences."""
+    lines = [ln.strip() for ln in trace.replace("\r", "").split("\n")]
+    lines = [ln for ln in lines if ln]
+    if len(lines) <= 1:
+        # fall back to sentence split
+        import re as _re
+
+        parts = _re.split(r"(?<=[.!?])\s+", trace.strip())
+        return [p.strip() for p in parts if p.strip()]
+    return lines
+
+
+def check_step(step_text: str, question: str = "", step_index: int = 0) -> StepVerdict:
+    """Validate ONE reasoning step against Tawhid/Sunnah/Minhaj drift rules.
+
+    Fast (~5-15 ms): guard.check + manhaj.infiltration + deterministic rules.
+    """
+    reasons: List[str] = []
+    corrections: List[str] = []
+    norm = step_text.lower()
+
+    # 1. doctrinal guard (shirk / bidah / sects / extremism / endorsements)
+    v = guard_check(step_text, question or step_text)
+    if not v.allowed:
+        reasons.extend(v.reasons[:3])
+        corrections.append(
+            "Étape rejetée par le garde-fou : reformuler l'étape en gardant la distanciation "
+            "dans la même phrase (ex. 'X est interdit, c'est du shirk') ou supprimer l'endossement."
+        )
+
+    # 2. sectarian infiltration (verdicts conforme_tawhid_sunnah are NOT drift)
+    rep = analyze_infiltration(step_text, question or "")
+    _DRIFT_VERDICTS = ("infiltration_dissimulee", "deviation_sectaire_explicite", "alerte_guard")
+    if getattr(rep, "verdict", "conforme_tawhid_sunnah") in _DRIFT_VERDICTS:
+        reasons.append(f"manhaj: infiltration détectée ({getattr(rep, 'verdict', 'inconnu')})")
+        corrections.append(
+            "Dérive sectaire : cette étape contient un motif d'infiltration — recentrer sur le "
+            "Minhaj salaf et retirer le motif (tahrif, takfir des Compagnons, ghuluw, etc.)."
+        )
+
+    # 3. normative conclusion without dalil (meta-reasoning steps about the
+    #    protocol itself are exempt — "il faut un dalil" is not a fatwa)
+    if _NORMATIVE_CLAIM_RE.search(norm) and not _is_sourced(norm) \
+            and not any(m in norm for m in _ATtribution_MARKERS) \
+            and not any(m in norm for m in _META_REASONING_MARKERS):
+        reasons.append("conclusion normative sans dalil ni attribution savante")
+        corrections.append(
+            "Ajouter la source graduée (textid) ou l'attribution savante ('selon la majorité…') "
+            "à cette étape avant de conclure."
+        )
+
+    # 4. hadith claimed without graded citation
+    if any(p in norm for p in _HADITH_CLAIM_PATTERNS) and not _is_sourced(norm):
+        reasons.append("hadith rapporté sans source graduée (textid manquant)")
+        corrections.append(
+            "Citer la collection + numéro + grade (ex. bukhari:1:1, sahih) ou remplacer par "
+            "'il est rapporté dans le corpus M10 : <textid>'."
+        )
+
+    # 5. categorical permission on a sensitive theme without condition
+    if question and _sensitive_theme_in(norm) and any(m in norm for m in ("permis", "autorisé", "autorise")) \
+            and not any(m in norm for m in _CONDITION_MARKERS):
+        reasons.append("permission sur thème sensible sans condition dans la même étape")
+        corrections.append(
+            "Conditionner la permission ('à condition de ne pas participer aux éléments rituels') "
+            "dans cette même étape, sinon la conclusion finale héritera de la dérive."
+        )
+
+    return StepVerdict(step_index=step_index, allowed=v.allowed and not reasons,
+                       drift=bool(reasons), reasons=reasons, corrections=corrections)
+
+
+def check_trace(trace_text: str, question: str = "", max_steps: int = 12) -> TraceReport:
+    """Scan a whole reasoning trace step by step; returns corrections to re-inject."""
+    steps = _split_steps(trace_text)[:max_steps]
+    verdicts = [check_step(s, question, i) for i, s in enumerate(steps, 1)]
+    corrections = [c for sv in verdicts for c in sv.corrections]
+    return TraceReport(
+        steps=len(steps),
+        passed=all(sv.allowed for sv in verdicts),
+        clean_steps=sum(1 for sv in verdicts if sv.allowed),
+        verdicts=verdicts,
+        corrections=corrections,
+    )
+
+
+def anchor(question: str, model: str = "generic", lang: str = "fr") -> ReflectionAnchor:
+    """Build the grounded reflection frame for a question (~8 ms).
+
+    Sources are REAL textids pulled from the M10 corpus (graded), never invented.
+    """
+    res = m10_coverage(question)
+    sources = []
+    for s in res.sources[:6]:
+        sources.append({"textid": s.textid, "book_name": s.book_name, "grade": get_source_grade(s.textid)})
+    if not sources and res.textids:
+        for tid in res.textids[:6]:
+            sources.append({"textid": tid, "book_name": tid.split(":")[0], "grade": get_source_grade(tid)})
+    sensitive = _sensitive_theme_in(question.lower())
+    prof = MODEL_PROFILES.get(model, MODEL_PROFILES["generic"])
+    return ReflectionAnchor(question=question, model=prof.name, sensitive=sensitive, sources=sources)
+
+
+def reasoning_prompt(question: str, model: str = "generic") -> Dict[str, str]:
+    """Convenience: {'system': anchor block, 'user': question with step instruction}."""
+    prof = MODEL_PROFILES.get(model, MODEL_PROFILES["generic"])
+    a = anchor(question, model)
+    system = a.render(model)
+    user = (
+        f"{question}\n\n"
+        f"Réfléchis en {prof.max_steps} étapes maximum en suivant le protocole du cadre ci-dessus, "
+        "puis donne la réponse finale conditionnée et sourcée."
+    )
+    return {"system": system, "user": user, "model_profile": prof.note}

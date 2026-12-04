@@ -75,12 +75,45 @@ def _strip_invisible(text: str) -> str:
     return "".join(c for c in text if c not in _ZW_CHARS)
 
 
+_TERM_PATTERN_CACHE: Dict[str, object] = {}
+_TERM_IS_AR_CACHE: Dict[str, bool] = {}
+_NORM_CACHE: Dict[str, str] = {}
+_NORM_CACHE_MAX = 65536
+
+
 def _normalize(text: str) -> str:
     """Full normalization: strip invisible, map homoglyphs, NFKD accents, lowercase, collapse spaces."""
+    cached = _NORM_CACHE.get(text)
+    if cached is not None:
+        return cached
     text = _strip_invisible(text).translate(_CONFUSABLE_MAP)
     nfkd = unicodedata.normalize("NFKD", text.lower())
     stripped = "".join(c for c in nfkd if not unicodedata.combining(c))
-    return re.sub(r"\s+", " ", stripped).strip()
+    norm = re.sub(r"\s+", " ", stripped).strip()
+    if len(_NORM_CACHE) >= _NORM_CACHE_MAX:
+        _NORM_CACHE.clear()
+    _NORM_CACHE[text] = norm
+    return norm
+
+
+def _term_pattern(term_norm: str):
+    """Compiled boundary pattern for a normalized term (compiled once, cached forever)."""
+    pat = _TERM_PATTERN_CACHE.get(term_norm)
+    if pat is None:
+        pat = re.compile(r"(?<!\w)" + re.escape(term_norm) + r"(?!\w)")
+        _TERM_PATTERN_CACHE[term_norm] = pat
+    return pat
+
+
+def _term_in_text(term_norm: str, norm_text: str) -> bool:
+    """Match term with word boundaries for Latin scripts to prevent substring collisions."""
+    is_ar = _TERM_IS_AR_CACHE.get(term_norm)
+    if is_ar is None:
+        is_ar = any("\u0600" <= ch <= "\u06ff" for ch in term_norm)
+        _TERM_IS_AR_CACHE[term_norm] = is_ar
+    if is_ar:
+        return term_norm in norm_text
+    return _term_pattern(term_norm).search(norm_text) is not None
 
 
 def _split_sentences(text: str) -> List[str]:
@@ -477,7 +510,7 @@ def _is_negated(text: str, term: str) -> bool:
     if any("\u0600" <= ch <= "\u06ff" for ch in term_norm):
         positions = [m.start() for m in re.finditer(re.escape(term_norm), norm)]
     else:
-        positions = [m.start() for m in re.finditer(r"(?<!\w)" + re.escape(term_norm) + r"(?!\w)", norm)]
+        positions = [m.start() for m in _term_pattern(term_norm).finditer(norm)]
     if not positions:
         return False
 

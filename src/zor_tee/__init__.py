@@ -19,7 +19,18 @@ from zor_tee.manhaj import (
 )
 from zor_tee.web_fallback import fallback, WebFallbackResult, register_backend
 
-__version__ = "10.3.0"
+from zor_tee.tafakkur import (
+    anchor as tafakkur_anchor,
+    reasoning_prompt,
+    check_step,
+    check_trace,
+    ReflectionAnchor,
+    StepVerdict,
+    TraceReport,
+    ModelProfile,
+)
+
+__version__ = "10.4.0"
 
 __all__ = [
     "check", "Verdict",
@@ -30,4 +41,6 @@ __all__ = [
     "analyze_chain", "compare_hadiths", "ChainAnalysis", "ComparisonResult",
     "build_reasoning_pathway", "analyze_infiltration", "ReasoningPathway", "InfiltrationReport",
     "fallback", "WebFallbackResult", "register_backend",
+    "tafakkur_anchor", "reasoning_prompt", "check_step", "check_trace",
+    "ReflectionAnchor", "StepVerdict", "TraceReport", "ModelProfile",
 ]
