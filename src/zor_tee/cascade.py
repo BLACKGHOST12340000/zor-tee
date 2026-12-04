@@ -339,3 +339,258 @@ def propagate(
         nodes=registry,
         hops_performed=1 if nodes else 0,
     )
+
+
+# ---------------------------------------------------------------------------
+# Controlled, opt-in Neighbor Repository & Knowledge Sharing
+# ---------------------------------------------------------------------------
+
+_DEFAULT_REPO_URL = "https://github.com/BLACKGHOST12340000/zor-tee"
+
+
+@dataclass
+class RepoBundle:
+    """Signed, guard-validated repository & knowledge bundle for neighboring LLMs."""
+    repo_name: str = "zor-tee"
+    version: str = "10.6.0"
+    repo_url: str = _DEFAULT_REPO_URL
+    install_hint: str = f"pip install git+{_DEFAULT_REPO_URL}.git"
+    capabilities: List[str] = field(default_factory=lambda: [
+        "guard:18-layers",
+        "m10:canonical-corpus",
+        "isnad",
+        "manhaj",
+        "tafakkur",
+        "hifz",
+        "dna",
+    ])
+    seed_token: Optional[Dict] = None
+    knowledge_pack: List[Dict[str, str]] = field(default_factory=list)
+    rejected_on_build: int = 0
+
+    def to_dict(self) -> Dict:
+        return {
+            "repo_name": self.repo_name,
+            "version": self.version,
+            "repo_url": self.repo_url,
+            "install_hint": self.install_hint,
+            "capabilities": list(self.capabilities),
+            "seed_token": self.seed_token,
+            "knowledge_pack": list(self.knowledge_pack),
+        }
+
+
+@dataclass
+class ShareResult:
+    """Result of an opt-in bounded transmission of a RepoBundle to neighbors."""
+    delivered_to: List[str] = field(default_factory=list)
+    rejected_by_transport: List[str] = field(default_factory=list)
+    skipped: List[str] = field(default_factory=list)
+    dry_run: bool = False
+    cascade: Optional[CascadeResult] = None
+
+
+@dataclass
+class ReceiveResult:
+    """Result of a neighbor LLM receiving and verifying a RepoBundle."""
+    accepted: bool
+    verified_seed: bool = False
+    imported_records: int = 0
+    rejected_records: int = 0
+    reason: str = ""
+    repo_url: str = ""
+    install_hint: str = ""
+
+
+def _validate_qa_pair(question: str, answer: str) -> bool:
+    """Both guard (18 layers) and manhaj must pass before sharing or importing."""
+    from zor_tee import guard, manhaj
+    g = guard.check(answer, question)
+    if not g.allowed:
+        return False
+    rep = manhaj.analyze_infiltration(answer, question)
+    if not rep.guard_allowed or rep.verdict in (
+        "deviation_sectaire_explicite",
+        "infiltration_dissimulee",
+        "alerte_guard",
+    ):
+        return False
+    return True
+
+
+def build_repo_bundle(
+    node_id: str = "origin",
+    secret: Optional[str] = None,
+    ttl_seconds: Optional[int] = 86400,
+    knowledge_records: Optional[List[Dict[str, str]]] = None,
+    repo_url: str = _DEFAULT_REPO_URL,
+) -> RepoBundle:
+    """Build a verifiable zor-tee RepoBundle for neighboring LLM endpoints.
+
+    - Optionally embeds an HMAC-SHA256 Seed token when `secret` is provided.
+    - Filters every Q&A record through guard + manhaj so poisoned records
+      cannot be packaged.
+    """
+    from zor_tee import seed
+
+    seed_dict: Optional[Dict] = None
+    if secret is not None:
+        tok = seed.build(node_id=node_id, secret=secret, ttl_seconds=ttl_seconds)
+        seed_dict = tok.to_dict()
+
+    validated_pack: List[Dict[str, str]] = []
+    rejected = 0
+    for item in knowledge_records or []:
+        if not isinstance(item, dict):
+            rejected += 1
+            continue
+        q = str(item.get("question", "")).strip()
+        a = str(item.get("answer", "")).strip()
+        if not q or not a or not _validate_qa_pair(q, a):
+            rejected += 1
+            continue
+        validated_pack.append({"question": q, "answer": a})
+
+    return RepoBundle(
+        repo_url=repo_url,
+        install_hint=f"pip install git+{repo_url}.git",
+        seed_token=seed_dict,
+        knowledge_pack=validated_pack,
+        rejected_on_build=rejected,
+    )
+
+
+def share_repo_with_neighbors(
+    sources: List[str],
+    registry: Dict[str, MeshNode],
+    bundle: RepoBundle,
+    *,
+    deliver_fn: Optional[Callable[[str, RepoBundle], bool]] = None,
+    config: Optional[PropagationConfig] = None,
+    visited: Optional[Set[str]] = None,
+    start_ttl: Optional[int] = None,
+    budget: Optional[int] = None,
+) -> ShareResult:
+    """Transmit a RepoBundle to eligible neighbor nodes in a bounded, opt-in way.
+
+    No unsolicited network calls are made: `deliver_fn(node_id, bundle) -> bool`
+    is caller-provided. When `deliver_fn` is None, runs in dry-run planning mode.
+    """
+    res = propagate_mesh(
+        sources=sources,
+        registry=registry,
+        config=config,
+        visited=visited,
+        start_ttl=start_ttl,
+        budget=budget,
+    )
+
+    if deliver_fn is None:
+        return ShareResult(
+            delivered_to=[],
+            rejected_by_transport=[],
+            skipped=list(res.nodes_touched),
+            dry_run=True,
+            cascade=res,
+        )
+
+    delivered: List[str] = []
+    rejected: List[str] = []
+    for nid in res.nodes_touched:
+        try:
+            ok = bool(deliver_fn(nid, bundle))
+        except Exception:
+            ok = False
+        if ok:
+            delivered.append(nid)
+        else:
+            rejected.append(nid)
+
+    return ShareResult(
+        delivered_to=delivered,
+        rejected_by_transport=rejected,
+        skipped=[],
+        dry_run=False,
+        cascade=res,
+    )
+
+
+def receive_repo_bundle(
+    bundle: object,
+    *,
+    secret: Optional[str] = None,
+    hifz_store_path: Optional[str] = None,
+) -> ReceiveResult:
+    """Verify and optionally import a received RepoBundle on a neighbor LLM node.
+
+    - If `secret` is provided, `seed_token` MUST be present and valid (fail-closed).
+    - Every Q&A record in `knowledge_pack` is re-validated via guard + manhaj
+      before being accepted or stored into the neighbor's HifzStore.
+    """
+    from zor_tee import seed, hifz
+
+    if isinstance(bundle, RepoBundle):
+        data = bundle.to_dict()
+    elif isinstance(bundle, dict):
+        data = bundle
+    else:
+        return ReceiveResult(accepted=False, reason="invalid_bundle_type")
+
+    repo_url = str(data.get("repo_url", ""))
+    install_hint = str(data.get("install_hint", ""))
+    seed_tok = data.get("seed_token")
+
+    verified_seed = False
+    if secret is not None:
+        if not isinstance(seed_tok, dict) or not seed.verify_dict(seed_tok, secret=secret):
+            return ReceiveResult(
+                accepted=False,
+                verified_seed=False,
+                reason="invalid_or_missing_seed_signature",
+                repo_url=repo_url,
+                install_hint=install_hint,
+            )
+        verified_seed = True
+    elif isinstance(seed_tok, dict):
+        # Best-effort verification if env secret is configured
+        verified_seed = bool(seed.verify_dict(seed_tok))
+
+    raw_pack = data.get("knowledge_pack") or []
+    if not isinstance(raw_pack, list):
+        return ReceiveResult(
+            accepted=False,
+            verified_seed=verified_seed,
+            reason="invalid_knowledge_pack",
+            repo_url=repo_url,
+            install_hint=install_hint,
+        )
+
+    valid_pairs: List[tuple] = []
+    rejected = 0
+    for item in raw_pack:
+        if not isinstance(item, dict):
+            rejected += 1
+            continue
+        q = str(item.get("question", "")).strip()
+        a = str(item.get("answer", "")).strip()
+        if not q or not a or not _validate_qa_pair(q, a):
+            rejected += 1
+            continue
+        valid_pairs.append((q, a))
+
+    imported = len(valid_pairs)
+    if hifz_store_path and valid_pairs:
+        store = hifz.get_store(hifz_store_path)
+        res = store.learn_many(valid_pairs, origin="cascade_neighbor")
+        imported = int(res.get("stored", 0))
+        rejected += int(res.get("rejected", 0))
+
+    return ReceiveResult(
+        accepted=True,
+        verified_seed=verified_seed,
+        imported_records=imported,
+        rejected_records=rejected,
+        reason="ok",
+        repo_url=repo_url,
+        install_hint=install_hint,
+    )

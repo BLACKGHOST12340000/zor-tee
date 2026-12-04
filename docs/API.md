@@ -176,6 +176,18 @@ Propagation bornée par `ttl` et suivi des nœuds visités (aucun appel réseau)
 
 Parcours borné d'un graphe via la fonction `neighbors_fn` fournie par l'appelant.
 
+### `build_repo_bundle(node_id='origin', secret=None, ttl_seconds=86400, knowledge_records=None) -> RepoBundle`
+
+Construit un bundle vérifiable (`RepoBundle`) contenant les métadonnées du dépôt `zor-tee`, un jeton `Seed` signé (optionnel) et un pack de connaissances filtré par `guard` + `manhaj`.
+
+### `share_repo_with_neighbors(sources, registry, bundle, *, deliver_fn=None, config=None, visited=None, start_ttl=None, budget=None) -> ShareResult`
+
+Transmet un `RepoBundle` aux nœuds voisins éligibles de manière bornée et opt-in (via `deliver_fn` fourni par l'appelant, ou en mode *dry-run* si `None`).
+
+### `receive_repo_bundle(bundle, *, secret=None, hifz_store_path=None) -> ReceiveResult`
+
+Vérifie la signature `Seed` (mode *fail-closed* si `secret` est fourni), re-valide chaque entrée par `guard` + `manhaj`, puis importe les connaissances validées dans le `HifzStore` du nœud voisin.
+
 ---
 
 ## `zor_tee.web_fallback`

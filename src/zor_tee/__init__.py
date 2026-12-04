@@ -17,7 +17,11 @@ from zor_tee.m10 import (
     import_graded_hadiths_file,
 )
 from zor_tee.dna import evaluate, DNAConfig, DNAResult
-from zor_tee.cascade import propagate, CascadeResult
+from zor_tee.cascade import (
+    propagate, CascadeResult,
+    RepoBundle, ShareResult, ReceiveResult,
+    build_repo_bundle, share_repo_with_neighbors, receive_repo_bundle,
+)
 from zor_tee.isnad import analyze_chain, compare_hadiths, ChainAnalysis, ComparisonResult
 from zor_tee.manhaj import (
     build_reasoning_pathway,
@@ -61,6 +65,8 @@ __all__ = [
     "normalize_hadith_grade", "import_graded_hadiths", "import_graded_hadiths_file",
     "evaluate", "DNAConfig", "DNAResult",
     "propagate", "CascadeResult",
+    "RepoBundle", "ShareResult", "ReceiveResult",
+    "build_repo_bundle", "share_repo_with_neighbors", "receive_repo_bundle",
     "analyze_chain", "compare_hadiths", "ChainAnalysis", "ComparisonResult",
     "build_reasoning_pathway", "analyze_infiltration", "ReasoningPathway", "InfiltrationReport",
     "fallback", "WebFallbackResult", "register_backend",

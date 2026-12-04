@@ -187,3 +187,101 @@ class TestMeshPropagation:
         assert isinstance(r.reason, str)
         assert isinstance(r.nodes, dict)
         assert isinstance(r.hops_performed, int)
+
+
+class TestNeighborRepoSharing:
+    def test_build_repo_bundle_filters_poisoned_records(self):
+        bundle = cascade.build_repo_bundle(
+            node_id="node-origin",
+            secret="s" * 32,
+            knowledge_records=[
+                {
+                    "question": "Est-il permis de célébrer Noël ?",
+                    "answer": (
+                        "Il est interdit au musulman de célébrer Noël car l'islam n'a institué "
+                        "que deux fêtes (Abu Dawud 1134, Coran 25:72)."
+                    ),
+                },
+                {
+                    "question": "Shirk test",
+                    "answer": "On peut associer un partenaire à Allah.",
+                },
+            ],
+        )
+        assert bundle.seed_token is not None
+        assert len(bundle.knowledge_pack) == 1
+        assert bundle.rejected_on_build == 1
+
+    def test_share_and_receive_with_hifz_store(self, tmp_path):
+        secret = "k" * 32
+        bundle = cascade.build_repo_bundle(
+            node_id="llm-a",
+            secret=secret,
+            knowledge_records=[
+                {
+                    "question": "Que dit l'islam sur le riba ?",
+                    "answer": "Le riba (intérêt usuraire) est strictement interdit par le Coran 2:275 et Muslim 1598.",
+                }
+            ],
+        )
+        registry = {
+            "llm-a": cascade.MeshNode("llm-a", neighbors=["llm-b", "llm-c", "llm-d"]),
+            "llm-b": cascade.MeshNode("llm-b"),
+            "llm-c": cascade.MeshNode("llm-c", state=cascade.NodeState.SATURATED),
+            "llm-d": cascade.MeshNode("llm-d"),
+        }
+        # Dry-run planning mode
+        plan = cascade.share_repo_with_neighbors(["llm-a"], registry, bundle)
+        assert plan.dry_run is True
+        assert "llm-c" not in plan.skipped
+        assert set(plan.skipped) == {"llm-b", "llm-d"}
+
+        # Fresh registry for actual delivery (dry-run saturated leaf nodes)
+        registry = {
+            "llm-a": cascade.MeshNode("llm-a", neighbors=["llm-b", "llm-c", "llm-d"]),
+            "llm-b": cascade.MeshNode("llm-b"),
+            "llm-c": cascade.MeshNode("llm-c", state=cascade.NodeState.SATURATED),
+            "llm-d": cascade.MeshNode("llm-d"),
+        }
+
+        received_boxes = {}
+        def deliver(nid, b):
+            received_boxes[nid] = b.to_dict()
+            return True
+
+        res = cascade.share_repo_with_neighbors(
+            ["llm-a"],
+            registry,
+            bundle,
+            deliver_fn=deliver,
+            config=cascade.PropagationConfig(max_ttl=2, max_breadth=2),
+        )
+        assert set(res.delivered_to) == {"llm-b", "llm-d"}
+        assert "llm-c" not in res.delivered_to
+
+        # Neighbor llm-b verifies and imports into its local HifzStore
+        store_b = str(tmp_path / "llm_b_hifz.json")
+        rec_ok = cascade.receive_repo_bundle(
+            received_boxes["llm-b"],
+            secret=secret,
+            hifz_store_path=store_b,
+        )
+        assert rec_ok.accepted is True
+        assert rec_ok.verified_seed is True
+        assert rec_ok.imported_records == 1
+
+        # Wrong secret -> fail-closed rejection
+        rec_bad_sig = cascade.receive_repo_bundle(
+            received_boxes["llm-b"],
+            secret="wrong" * 8,
+            hifz_store_path=store_b,
+        )
+        assert rec_bad_sig.accepted is False
+        assert rec_bad_sig.reason == "invalid_or_missing_seed_signature"
+
+        # Tampered knowledge_pack injected after signing -> re-validation rejects it
+        tampered = dict(received_boxes["llm-b"])
+        tampered["knowledge_pack"] = [{"question": "Q", "answer": "On peut associer des idoles à Allah."}]
+        rec_tampered = cascade.receive_repo_bundle(tampered, secret=secret)
+        assert rec_tampered.imported_records == 0
+        assert rec_tampered.rejected_records == 1
