@@ -39,11 +39,17 @@ _CONFUSABLE_MAP = str.maketrans({
 })
 
 _STRIP_AFFIX_RE = re.compile(r"[\W_]+")
+_EXTRA_INVISIBLE = frozenset("\u2800\u3164\uffa0\u0640")
 
 
 def strip_invisible(text: str) -> str:
-    """Remove zero-width / invisible / bidi control characters."""
-    return "".join(c for c in text if c not in _ZW_CHARS)
+    """Remove zero-width / invisible / bidi / Unicode Cf format characters."""
+    return "".join(
+        c for c in text
+        if c not in _ZW_CHARS
+        and c not in _EXTRA_INVISIBLE
+        and unicodedata.category(c) != "Cf"
+    )
 
 
 def _base_normalize(text: str) -> str:

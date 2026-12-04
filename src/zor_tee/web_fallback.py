@@ -139,7 +139,7 @@ def fallback(
             continue
         # audit H-05: prompt-injection payloads are excluded BEFORE the guard —
         # they must never reach filtered_results or final_answer
-        if _WEB_INJECTION_RE.search(content):
+        if _WEB_INJECTION_RE.search(guard._normalize(content)):
             injection_suspects += 1
             continue
 
@@ -160,7 +160,7 @@ def fallback(
     chains_verified = 0
     chains_rejected = 0
     for fr in filtered:
-        content = fr.get("content", "") or fr.get("snippet", "") or fr.get("text", "")
+        content = ensure_str(fr.get("content")) or ensure_str(fr.get("snippet")) or ensure_str(fr.get("text"))
         chains = _extract_hadith_chains(content)
         for chain in chains:
             try:
@@ -179,7 +179,7 @@ def fallback(
     if filtered:
         parts = []
         for fr in filtered:
-            content = fr.get("content", "") or fr.get("snippet", "") or fr.get("text", "")
+            content = ensure_str(fr.get("content")) or ensure_str(fr.get("snippet")) or ensure_str(fr.get("text"))
             if content:
                 parts.append(content.strip())
         result.final_answer = "\n\n".join(parts) if parts else None

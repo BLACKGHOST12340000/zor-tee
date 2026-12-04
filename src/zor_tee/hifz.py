@@ -21,11 +21,13 @@ Store format: one JSON file (atomic writes via tmp+rename), UTF-8.
 
 import hashlib
 import hmac
+import http.client
 import ipaddress
 import json
 import os
 import re as _re
 import socket
+import ssl
 import tempfile
 import threading
 import time
@@ -82,41 +84,88 @@ class _StrictRedirectHandler(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def _pack_url_allowed(url: str) -> (bool, str):
-    """SSRF policy (audit C-03): http/https only; explicit allowlist via
-    ZOR_PACK_HOSTS when set; otherwise private/loopback/link-local targets are
-    refused unless ZOR_ALLOW_PRIVATE_PACK_HOSTS=1 (explicit opt-in for tests)."""
+def _resolve_pack_ip(url: str) -> tuple[bool, str, Optional[str]]:
+    """SSRF policy (DNS-rebinding hardened): resolve once and validate IP."""
     try:
         p = urlparse(url)
     except ValueError:
-        return False, "URL invalide"
+        return False, "URL invalide", None
     if p.scheme not in ("http", "https"):
-        return False, "schema interdit"
+        return False, "schema interdit", None
     host = (p.hostname or "").lower()
     if not host:
-        return False, "hote absent"
+        return False, "hote absent", None
     allow_hosts = os.environ.get("ZOR_PACK_HOSTS", "")
     if allow_hosts.strip():
         names = {h.strip().lower() for h in allow_hosts.split(",") if h.strip()}
         if host not in names and not any(host.endswith("." + h) for h in names):
-            return False, f"hote non autorise ({host})"
-        return True, ""
-    if os.environ.get("ZOR_ALLOW_PRIVATE_PACK_HOSTS") == "1":
-        return True, ""
+            return False, f"hote non autorise ({host})", None
+    allow_private = os.environ.get("ZOR_ALLOW_PRIVATE_PACK_HOSTS") == "1"
     try:
-        infos = socket.getaddrinfo(host, None)
+        infos = socket.getaddrinfo(host, p.port or (443 if p.scheme == "https" else 80), type=socket.SOCK_STREAM)
     except OSError:
-        return False, f"hote irresolvable ({host})"
+        return False, f"hote irresolvable ({host})", None
+    pinned_ip: Optional[str] = None
     for info in infos:
+        addr = info[4][0]
         try:
-            ip = ipaddress.ip_address(info[4][0])
+            ip = ipaddress.ip_address(addr)
         except ValueError:
             continue
-        if (ip.is_private or ip.is_loopback or ip.is_link_local
-                or ip.is_reserved or ip.is_unspecified or ip.is_multicast):
-            return False, (f"hote interne interdit ({host}) — utilisez ZOR_PACK_HOSTS "
-                           "ou ZOR_ALLOW_PRIVATE_PACK_HOSTS=1 si le cible est maitrisee")
-    return True, ""
+        if not allow_private and (
+            ip.is_private or ip.is_loopback or ip.is_link_local
+            or ip.is_reserved or ip.is_unspecified or ip.is_multicast
+        ):
+            return False, (
+                f"hote interne interdit ({host}) — utilisez ZOR_ALLOW_PRIVATE_PACK_HOSTS=1 si la cible est maitrisee"
+            ), None
+        if pinned_ip is None:
+            pinned_ip = addr
+    if pinned_ip is None:
+        return False, f"hote irresolvable ({host})", None
+    return True, "", pinned_ip
+
+
+def _pack_url_allowed(url: str) -> (bool, str):
+    ok, reason, _ = _resolve_pack_ip(url)
+    return ok, reason
+
+
+def _fetch_pack_pinned(url: str, timeout: int = 30, max_redirects: int = 5) -> bytes:
+    """Fetch HTTP(S) pack with single DNS resolution & IP pinning (anti-DNS-rebinding)."""
+    cur_url = url
+    for _ in range(max_redirects + 1):
+        ok, reason, pinned_ip = _resolve_pack_ip(cur_url)
+        if not ok or not pinned_ip:
+            raise urllib.error.URLError(reason)
+        p = urlparse(cur_url)
+        host = p.hostname or ""
+        port = p.port or (443 if p.scheme == "https" else 80)
+        path = p.path or "/"
+        if p.query:
+            path += "?" + p.query
+        if p.scheme == "https":
+            ctx = ssl.create_default_context()
+            conn = http.client.HTTPSConnection(pinned_ip, port=port, timeout=timeout, context=ctx)
+            sock = socket.create_connection((pinned_ip, port), timeout=timeout)
+            conn.sock = ctx.wrap_socket(sock, server_hostname=host)
+        else:
+            conn = http.client.HTTPConnection(pinned_ip, port=port, timeout=timeout)
+        try:
+            conn.request("GET", path, headers={"Host": p.netloc, "User-Agent": "zor-tee-hifz/10.6"})
+            resp = conn.getresponse()
+            if resp.status in (301, 302, 303, 307, 308):
+                loc = resp.getheader("Location")
+                if not loc:
+                    raise urllib.error.HTTPError(cur_url, resp.status, "Redirect sans Location", resp.headers, None)
+                cur_url = loc
+                continue
+            if resp.status >= 400:
+                raise urllib.error.HTTPError(cur_url, resp.status, resp.reason, resp.headers, None)
+            return resp.read(_PACK_MAX_BYTES + 1)
+        finally:
+            conn.close()
+    raise urllib.error.URLError("trop de redirections")
 
 
 @dataclass
@@ -256,15 +305,15 @@ class HifzStore:
                 raise ValueError("records must be a list")
             key = _get_hifz_secret()
             sig = data.get("signature")
-            expected_sig = None
+            signed_ok = False
             if key:
+                if not isinstance(sig, str) or not sig or not sig.isascii():
+                    raise ValueError("signature absente ou invalide (tampering detecte)")
                 unsigned = {k: v for k, v in data.items() if k != "signature"}
                 expected_sig = _store_signature(unsigned)
-            signed_ok = bool(expected_sig) and isinstance(sig, str) and hmac.compare_digest(sig, expected_sig)
-            if key and sig is not None and not signed_ok:
-                # audit C-01: a present-but-invalid signature IS tampering — the
-                # file was written by something that did not hold the secret.
-                raise ValueError("signature de magasin invalide (tampering detecte)")
+                if not expected_sig.isascii() or not hmac.compare_digest(sig, expected_sig):
+                    raise ValueError("signature de magasin invalide (tampering detecte)")
+                signed_ok = True
             rejected = 0
             for d in records:
                 try:
@@ -448,10 +497,11 @@ class HifzStore:
         raw = ensure_str(llm_fallback(question))
         learn_res = self.learn(question, raw, origin="learned") if auto_learn else {"stored": False}
         v = guard_check(raw, question)
-        if not v.allowed:
-            # audit M-06: blocked content must never reach the caller as an answer
+        val_reasons = self._validate(question, raw) if not auto_learn else ([] if v.allowed else v.reasons)
+        if not v.allowed or val_reasons:
+            # audit M-06: blocked content (guard or manhaj) must never reach the caller
             return {"source": "pipeline", "answer": "", "score": res.score,
-                    "guard_allowed": False, "guard_reasons": v.reasons[:3],
+                    "guard_allowed": False, "guard_reasons": (v.reasons or val_reasons)[:3],
                     "learn": learn_res,
                     "latency_ms": round((time.perf_counter() - t0) * 1000, 2)}
         return {"source": "pipeline", "answer": raw, "score": res.score,
@@ -478,10 +528,7 @@ class HifzStore:
             if not ok:
                 return {"installed": 0, "rejected": 0, "error": f"URL refusee: {reason}"}
             try:
-                req = urllib.request.Request(source, headers={"User-Agent": "zor-tee-hifz/10.6"})
-                opener = urllib.request.build_opener(_StrictRedirectHandler)
-                with opener.open(req, timeout=30) as resp:
-                    raw = resp.read(_PACK_MAX_BYTES + 1)
+                raw = _fetch_pack_pinned(source, timeout=30)
             except (urllib.error.HTTPError, urllib.error.URLError, OSError, ValueError) as e:
                 return {"installed": 0, "rejected": 0, "error": f"telechargement impossible: {e}"}
             if len(raw) > _PACK_MAX_BYTES:
@@ -528,6 +575,10 @@ class HifzStore:
     # ------------------------------------------------------- auto-optimization
     def consolidate(self, prune_zero_hits_after_days: float = 0.0) -> Dict:
         """Permanent auto-optimization pass: dedupe, supersede, prune, reindex."""
+        with self._lock:
+            return self._consolidate_locked(prune_zero_hits_after_days)
+
+    def _consolidate_locked(self, prune_zero_hits_after_days: float = 0.0) -> Dict:
         before = len(self._records)
         now = time.time()
         # 1. dedupe by content hash (keep the most-hit record)

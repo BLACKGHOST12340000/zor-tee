@@ -329,13 +329,13 @@ _HADITH_PREFIX_RE = re.compile(
 )
 # audit H-03: formes textuelles et séparateurs alternatifs ("sourate 2 verset 999", "Coran 2/999")
 _TEXTUAL_QURAN_REF_RE = re.compile(
-    r"\b(?:sourate|surah|sura)\s+(\d{1,3})\s*[,;]?\s*(?:verset|ayah|ayat|verse|aya)\s+(\d{1,3})\b"
+    r"\b(?:sourate|surah|sura)\s+(\d+)\s*[,;]?\s*(?:verset|ayah|ayat|verse|aya)\s+(\d+)\b"
 )
 _SLASH_QURAN_REF_RE = re.compile(
-    r"\b(?:coran|quran|sourate|surah)\s*[:\-]?\s*(\d{1,3})\s*/\s*(\d{1,3})\b"
+    r"\b(?:coran|quran|sourate|surah)\s*[:\-]?\s*(\d+)\s*/\s*(\d+)\b"
 )
 _DOT_QURAN_REF_RE = re.compile(
-    r"\b(?:coran|quran)\s+(\d{1,3})\.(\d{1,3})\b"
+    r"\b(?:coran|quran)\s+(\d+)\.(\d+)\b"
 )
 
 
@@ -355,7 +355,7 @@ def _extract_canonical_quran_ids(norm_text: str) -> Tuple[List[str], List[str]]:
         else:
             invalid_ids.append(tid)
 
-    for m in re.finditer(r"\b(\d{1,3}):(\d{1,3})\b", norm_text):
+    for m in re.finditer(r"\b(\d+):(\d+)\b", norm_text):
         prefix_slice = norm_text[max(0, m.start() - 28):m.start()]
         suffix_slice = norm_text[m.end():m.end() + 8]
         if _TIME_PREFIX_RE.search(prefix_slice) or re.match(r"^\s*(?:am|pm|h\b)", suffix_slice):

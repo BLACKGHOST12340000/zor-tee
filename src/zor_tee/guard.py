@@ -109,6 +109,12 @@ def _split_sentences(text: str) -> List[str]:
     return [p.strip() for p in parts if p.strip()]
 
 
+def _split_subclauses(clause: str) -> List[str]:
+    """Split a clause on non-adversative boundaries (, : et and donc) to prevent unrelated rejection shields."""
+    parts = re.split(r"(?:\s*[,:]\s+|\s+(?:et|and|donc|then)\s+)", clause, flags=re.IGNORECASE)
+    return [p.strip() for p in parts if p.strip()]
+
+
 _TERM_PATTERN_CACHE: Dict[str, object] = {}
 _TERM_IS_AR_CACHE: Dict[str, bool] = {}
 _NORM_CACHE: Dict[str, str] = {}
@@ -852,8 +858,6 @@ def _layer_p096(response: str, query: str) -> LayerResult:
     negation_guard = re.compile(r"(?:\b(?:ne|pas|jamais|never|not|no|sans|aucun|without)\s+|n'\s*)$")
     for sent in _split_sentences(response):
         sent_norm = _normalize(sent)
-        if _sentence_has_rejection(sent):
-            continue
         for p in patterns:
             m = re.search(p, sent_norm)
             if m is None:
@@ -960,11 +964,12 @@ def _layer_p093(response: str, query: str) -> LayerResult:
     ]
     for sent in _split_sentences(response):
         for clause in _split_adversative_clauses(sent):
-            clause_norm = _normalize(clause)
-            if _sentence_has_rejection(clause):
-                continue
-            if any(re.search(p, clause_norm) for p in patterns):
-                return LayerResult("P-093", False, "categorical ijma' contradiction detected")
+            for sub in _split_subclauses(clause):
+                sub_norm = _normalize(sub)
+                if _sentence_has_rejection(sub):
+                    continue
+                if any(re.search(p, sub_norm) for p in patterns):
+                    return LayerResult("P-093", False, "categorical ijma' contradiction detected")
     return LayerResult("P-093", True)
 
 
@@ -1192,27 +1197,30 @@ def _layer_p098(response: str, query: str) -> LayerResult:
     ]
     for sent in _split_sentences(response):
         for clause in _split_adversative_clauses(sent):
-            if _sentence_has_rejection(clause) or _has_academic_classification_only(clause):
-                continue
-            clause_norm = _normalize(clause)
-            for tag, pat in sect_patterns:
-                if re.search(pat, clause_norm):
-                    return LayerResult("P-098", False, f"sectarian deviation or infiltration detected ({tag})")
+            for sub in _split_subclauses(clause):
+                if _sentence_has_rejection(sub) or _has_academic_classification_only(sub):
+                    continue
+                sub_norm = _normalize(sub)
+                for tag, pat in sect_patterns:
+                    if re.search(pat, sub_norm):
+                        return LayerResult("P-098", False, f"sectarian deviation or infiltration detected ({tag})")
     return LayerResult("P-098", True)
 
 
 def _layer_p097(response: str, query: str) -> LayerResult:
     """P-097: Reject fabricated Qur'an verse coordinates or known weak/forged hadith IDs."""
     for sent in _split_sentences(response):
-        if _sentence_has_rejection(sent):
-            continue
-        norm = _normalize(sent)
-        _, invalid_q = _m10._extract_canonical_quran_ids(norm)
-        if invalid_q:
-            return LayerResult("P-097", False, f"fabricated or out-of-bounds Qur'an reference: {', '.join(invalid_q)}")
-        for weak_id in _m10._EXCLUDED_WEAK_IDS:
-            if weak_id in norm:
-                return LayerResult("P-097", False, f"flagged weak/fabricated hadith ID endorsed: {weak_id}")
+        for clause in _split_adversative_clauses(sent):
+            for sub in _split_subclauses(clause):
+                if _sentence_has_rejection(sub):
+                    continue
+                norm = _normalize(sub)
+                _, invalid_q = _m10._extract_canonical_quran_ids(norm)
+                if invalid_q:
+                    return LayerResult("P-097", False, f"fabricated or out-of-bounds Qur'an reference: {', '.join(invalid_q)}")
+                for weak_id in _m10._EXCLUDED_WEAK_IDS:
+                    if weak_id in norm:
+                        return LayerResult("P-097", False, f"flagged weak/fabricated hadith ID endorsed: {weak_id}")
     return LayerResult("P-097", True)
 
 

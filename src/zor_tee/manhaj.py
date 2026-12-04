@@ -407,13 +407,14 @@ def analyze_infiltration(text: str, query: str = "") -> InfiltrationReport:
         matched_markers: List[str] = []
         for sent in sentences:
             for clause in guard._split_adversative_clauses(sent):
-                if guard._sentence_has_rejection(clause) or guard._has_academic_classification_only(clause):
-                    continue
-                clause_norm = guard._normalize(clause)
-                for pat, desc in sect["patterns"]:
-                    if re.search(pat, clause_norm):
-                        if desc not in matched_markers:
-                            matched_markers.append(desc)
+                for sub in guard._split_subclauses(clause):
+                    if guard._sentence_has_rejection(sub) or guard._has_academic_classification_only(sub):
+                        continue
+                    sub_norm = guard._normalize(sub)
+                    for pat, desc in sect["patterns"]:
+                        if re.search(pat, sub_norm):
+                            if desc not in matched_markers:
+                                matched_markers.append(desc)
         if matched_markers:
             detections.append(
                 SectDetection(
