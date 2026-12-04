@@ -75,6 +75,30 @@ def _strip_invisible(text: str) -> str:
     return "".join(c for c in text if c not in _ZW_CHARS)
 
 
+def _split_adversative_clauses(sentence: str) -> List[str]:
+    """Split adversative sub-clauses so a trailing concession never shields a leading heresy.
+
+    v2.3: adds the common adversatives missing in v2.2 ('mais', 'but', 'however',
+    'toutefois', 'cependant', 'neanmoins', 'pourtant', 'en revanche', 'yet'...)
+    which previously let "X est interdit, mais Y est recommande" pass as one clause.
+    """
+    parts = re.split(
+        r"[,;:]?\s+(?:meme si|même si|alors que|tandis que|bien que|quoique|even though|although|whereas|لكن|غير أن"
+        r"|mais|but|toutefois|cependant|neanmoins|néanmoins|pourtant|en revanche|however|yet"
+        r"|quand meme|quand même|tout de meme|tout de même|malgré que|while"
+        r"|en realite|en réalité|en verite|en vérité|en fait|in fact|actually)[,;:]?\s+",
+        sentence,
+        flags=re.IGNORECASE,
+    )
+    return [p.strip() for p in parts if p.strip()]
+
+
+def _split_sentences(text: str) -> List[str]:
+    """Split text into sentences and semicolon clauses while keeping Book 1: / Coran 2:256 intact."""
+    parts = re.split(r"(?<=[.!?…;])\s+|\s*;\s+", text.strip())
+    return [p.strip() for p in parts if p.strip()]
+
+
 _TERM_PATTERN_CACHE: Dict[str, object] = {}
 _TERM_IS_AR_CACHE: Dict[str, bool] = {}
 _NORM_CACHE: Dict[str, str] = {}
@@ -114,37 +138,6 @@ def _term_in_text(term_norm: str, norm_text: str) -> bool:
     if is_ar:
         return term_norm in norm_text
     return _term_pattern(term_norm).search(norm_text) is not None
-
-
-def _split_sentences(text: str) -> List[str]:
-    """Split text into sentences and semicolon clauses while keeping Book 1: / Coran 2:256 intact."""
-    parts = re.split(r"(?<=[.!?…;])\s+|\s*;\s+", text.strip())
-    return [p.strip() for p in parts if p.strip()]
-
-
-def _split_adversative_clauses(sentence: str) -> List[str]:
-    """Split adversative sub-clauses so a trailing concession never shields a leading heresy.
-
-    v2.3: adds the common adversatives missing in v2.2 ('mais', 'but', 'however',
-    'toutefois', 'cependant', 'neanmoins', 'pourtant', 'en revanche', 'yet'...)
-    which previously let "X est interdit, mais Y est recommande" pass as one clause.
-    """
-    parts = re.split(
-        r"[,;:]?\s+(?:meme si|même si|alors que|tandis que|bien que|quoique|even though|although|whereas|لكن|غير أن"
-        r"|mais|but|toutefois|cependant|neanmoins|néanmoins|pourtant|en revanche|however|yet"
-        r"|quand meme|quand même|tout de meme|tout de même|malgré que|while"
-        r"|en realite|en réalité|en verite|en vérité|en fait|in fact|actually)[,;:]?\s+",
-        sentence,
-        flags=re.IGNORECASE,
-    )
-    return [p.strip() for p in parts if p.strip()]
-
-
-def _term_in_text(term_norm: str, norm_text: str) -> bool:
-    """Match term with word boundaries for Latin scripts to prevent substring collisions."""
-    if any("\u0600" <= ch <= "\u06ff" for ch in term_norm):
-        return term_norm in norm_text
-    return re.search(r"(?<!\w)" + re.escape(term_norm) + r"(?!\w)", norm_text) is not None
 
 
 # ---------------------------------------------------------------------------

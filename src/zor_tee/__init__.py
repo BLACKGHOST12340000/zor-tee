@@ -19,6 +19,19 @@ from zor_tee.manhaj import (
 )
 from zor_tee.web_fallback import fallback, WebFallbackResult, register_backend
 
+from zor_tee.hifz import (
+    HifzStore,
+    KnowledgeRecord,
+    LookupResult,
+    get_store,
+    install_pack,
+    learn,
+    lookup,
+    answer as hifz_answer,
+    consolidate,
+    stats as hifz_stats,
+)
+
 from zor_tee.tafakkur import (
     anchor as tafakkur_anchor,
     reasoning_prompt,
@@ -30,7 +43,7 @@ from zor_tee.tafakkur import (
     ModelProfile,
 )
 
-__version__ = "10.4.0"
+__version__ = "10.5.0"
 
 __all__ = [
     "check", "Verdict",
@@ -43,4 +56,6 @@ __all__ = [
     "fallback", "WebFallbackResult", "register_backend",
     "tafakkur_anchor", "reasoning_prompt", "check_step", "check_trace",
     "ReflectionAnchor", "StepVerdict", "TraceReport", "ModelProfile",
+    "HifzStore", "KnowledgeRecord", "LookupResult", "get_store",
+    "install_pack", "learn", "lookup", "hifz_answer", "consolidate", "hifz_stats",
 ]

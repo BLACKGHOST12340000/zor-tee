@@ -1,0 +1,398 @@
+"""Hifz module (v10.5.0) — persistent knowledge store with auto-optimization.
+
+حِفظ = preservation. Goal: the model must NEVER regress once it has acquired
+knowledge. Unlike an in-memory cache, validated knowledge is written to disk
+and survives restarts / redeploys / model clones.
+
+Four capabilities (one module, stdlib only, millisecond latency):
+
+1. ``install_pack(source)``  — install a downloadable knowledge pack from a
+   local path or an HTTP(S) URL. Every record is re-validated by the guard
+   before entering the store.
+2. ``learn(question, answer)`` — store a NEW validated answer with real
+   provenance (M10 textids + grades). Blocked answers are rejected.
+3. ``lookup(question)`` — instant answer if the store already knows it
+   (deterministic token-overlap scoring, no network, no LLM call).
+4. ``consolidate()`` / ``stats()`` — permanent auto-optimization: dedupe,
+   supersede, promote hot entries, rebuild the index, report health.
+
+Store format: one JSON file (atomic writes via tmp+rename), UTF-8.
+"""
+
+import hashlib
+import json
+import os
+import re as _re
+import tempfile
+import time
+import urllib.request
+from dataclasses import dataclass, field
+from typing import Callable, Dict, List, Optional
+
+from .guard import check as guard_check
+from .guard import _normalize
+from .manhaj import analyze_infiltration
+from .m10 import coverage as m10_coverage, get_source_grade
+
+_PACK_FORMAT = "zor-tee-hifz-pack"
+_PACK_VERSION = 1
+_PACK_MAX_BYTES = 50 * 1024 * 1024  # 50 MB safety cap
+_HIT_FLUSH_BATCH = 25  # hit counters are persisted every N hits (answers persist instantly)
+
+_DRIFT_VERDICTS = ("infiltration_dissimulee", "deviation_sectaire_explicite", "alerte_guard")
+
+
+@dataclass
+class KnowledgeRecord:
+    """One validated piece of knowledge."""
+
+    question: str
+    answer: str
+    sources: List[Dict[str, str]] = field(default_factory=list)
+    tags: List[str] = field(default_factory=list)
+    created_at: float = 0.0
+    updated_at: float = 0.0
+    hits: int = 0
+    origin: str = "learned"  # learned | pack | seeded
+    content_hash: str = ""
+
+    def to_dict(self) -> Dict:
+        return {
+            "question": self.question, "answer": self.answer,
+            "sources": self.sources, "tags": self.tags,
+            "created_at": self.created_at, "updated_at": self.updated_at,
+            "hits": self.hits, "origin": self.origin, "content_hash": self.content_hash,
+        }
+
+    @classmethod
+    def from_dict(cls, d: Dict) -> "KnowledgeRecord":
+        return cls(
+            question=d.get("question", ""), answer=d.get("answer", ""),
+            sources=list(d.get("sources", [])), tags=list(d.get("tags", [])),
+            created_at=float(d.get("created_at", 0.0)),
+            updated_at=float(d.get("updated_at", 0.0)),
+            hits=int(d.get("hits", 0)), origin=d.get("origin", "learned"),
+            content_hash=d.get("content_hash", ""),
+        )
+
+
+@dataclass
+class LookupResult:
+    """Result of a knowledge lookup."""
+
+    hit: bool
+    score: float
+    answer: str = ""
+    sources: List[Dict[str, str]] = field(default_factory=list)
+    record_hash: str = ""
+    served_at: float = 0.0
+
+
+def _content_hash(question: str, answer: str) -> str:
+    return hashlib.sha256((_normalize(question) + "\x00" + _normalize(answer)).encode()).hexdigest()
+
+
+# stopwords FR/EN trimmed before scoring so reformulations match ("Est-ce que je
+# peux feter le mawlid ?" == "Peut-on feter le mawlid ?") while distinct topics
+# (mawlid vs noel) stay far below the threshold — wrong answers are worse than misses.
+_STOPWORDS = frozenset(
+    "le la les un une des de du au aux a à et ou en dans sur par pour avec sans est sont "
+    "etre avoir il elle ils elles on nous vous je tu me te se ce cet cette ces qui que quoi "
+    "dont ou où quand comment pourquoi peux peut puis doit dois veux veut faut donc car si "
+    "the of and to in for with without is are was were be been do does did can could should "
+    "would i you he she it we they this that these those what which how why may might will"
+    .split()
+)
+
+
+def _token_set(text: str) -> frozenset:
+    norm = _normalize(text)
+    norm = norm.replace("-", " ").replace("'", " ").replace("\u2019", " ")
+    return frozenset(w for w in norm.split() if len(w) > 2 and w not in _STOPWORDS)
+
+
+def _similarity(a: frozenset, b: frozenset) -> float:
+    """Jaccard with stopwords trimmed — deterministic, fast, no ML dependency."""
+    if not a or not b:
+        return 0.0
+    inter = len(a & b)
+    union = len(a | b)
+    return inter / union if union else 0.0
+
+
+class HifzStore:
+    """Persistent, self-optimizing knowledge store for zor-tee."""
+
+    def __init__(self, store_path: str = "hifz_store.json", min_score: float = 0.72):
+        self.store_path = store_path
+        self.min_score = min_score
+        self._records: List[KnowledgeRecord] = []
+        self._index: Dict[str, frozenset] = {}  # content_hash -> token set of question
+        self._by_hash: Dict[str, KnowledgeRecord] = {}
+        self._unsaved_hits = 0  # hit counters flush in batches (O(1) amortized per hit)
+        self._load()
+
+    # ------------------------------------------------------------------ disk
+    def _load(self) -> None:
+        """Load from disk — knowledge survives restarts, redeploys, model clones."""
+        self._records, self._index, self._by_hash = [], {}, {}
+        if not os.path.exists(self.store_path):
+            return
+        try:
+            with open(self.store_path, encoding="utf-8") as f:
+                data = json.load(f)
+            for d in data.get("records", []):
+                try:
+                    rec = KnowledgeRecord(**d)
+                except TypeError:
+                    rec = KnowledgeRecord.from_dict(d)
+                self._register(rec)
+        except (json.JSONDecodeError, OSError):
+            # corrupted store: start clean, keep the file as backup
+            try:
+                os.replace(self.store_path, self.store_path + ".corrupt.bak")
+            except OSError:
+                pass
+
+    def _save(self) -> None:
+        """Atomic write: tmp file + rename, so a crash never corrupts knowledge."""
+        self._unsaved_hits = 0
+        payload = {
+            "format": "zor-tee-hifz-store", "version": _PACK_VERSION,
+            "saved_at": time.time(), "records": [r.to_dict() for r in self._records],
+        }
+        d = os.path.dirname(os.path.abspath(self.store_path)) or "."
+        fd, tmp = tempfile.mkstemp(prefix=".hifz_", suffix=".tmp", dir=d)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump(payload, f, ensure_ascii=False)
+            os.replace(tmp, self.store_path)
+        except OSError:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            raise
+
+    def _register(self, rec: KnowledgeRecord) -> None:
+        self._records.append(rec)
+        self._by_hash[rec.content_hash] = rec
+        self._index[rec.content_hash] = _token_set(rec.question)
+
+    # ------------------------------------------------------------ validation
+    def _validate(self, question: str, answer: str) -> List[str]:
+        """Guard + manhaj validation. Returns rejection reasons (empty = valid)."""
+        reasons: List[str] = []
+        v = guard_check(answer, question)
+        if not v.allowed:
+            reasons.extend(v.reasons[:2])
+        rep = analyze_infiltration(answer, question)
+        if getattr(rep, "verdict", "conforme_tawhid_sunnah") in _DRIFT_VERDICTS:
+            reasons.append(f"manhaj: {getattr(rep, 'verdict', 'alerte')}")
+        return reasons
+
+    # ------------------------------------------------------------------ learn
+    def learn(self, question: str, answer: str, origin: str = "learned",
+              tags: Optional[List[str]] = None, force: bool = False) -> Dict:
+        """Store a validated answer. Blocked/drifted answers are rejected."""
+        reasons = [] if force else self._validate(question, answer)
+        if reasons:
+            return {"stored": False, "reasons": reasons}
+        chash = _content_hash(question, answer)
+        now = time.time()
+        if chash in self._by_hash:
+            rec = self._by_hash[chash]
+            rec.hits = max(rec.hits, 0)
+            rec.updated_at = now
+            self._save()
+            return {"stored": False, "duplicate": True, "content_hash": chash}
+        res = m10_coverage(question)
+        sources = [{"textid": s.textid, "book_name": s.book_name,
+                    "grade": get_source_grade(s.textid)} for s in res.sources[:6]]
+        rec = KnowledgeRecord(question=question, answer=answer, sources=sources,
+                              tags=tags or [], created_at=now, updated_at=now,
+                              hits=0, origin=origin, content_hash=chash)
+        self._register(rec)
+        self._save()
+        return {"stored": True, "content_hash": chash, "sources": len(sources)}
+
+    # ----------------------------------------------------------------- lookup
+    def lookup(self, question: str) -> LookupResult:
+        """Instant answer if known (deterministic scoring, no network, ~1 ms)."""
+        q_tokens = _token_set(question)
+        best, best_score = None, 0.0
+        for rec in self._records:
+            score = _similarity(q_tokens, self._index.get(rec.content_hash, frozenset()))
+            if score > best_score:
+                best, best_score = rec, score
+        if best is not None and best_score >= self.min_score:
+            best.hits += 1
+            best.updated_at = time.time()
+            self._unsaved_hits += 1
+            if self._unsaved_hits >= _HIT_FLUSH_BATCH:
+                self._save()
+                self._unsaved_hits = 0
+            return LookupResult(hit=True, score=round(best_score, 4), answer=best.answer,
+                                sources=best.sources, record_hash=best.content_hash,
+                                served_at=time.time())
+        return LookupResult(hit=False, score=round(best_score, 4), served_at=time.time())
+
+    # ------------------------------------------------------------- smart flow
+    def answer(self, question: str, llm_fallback: Optional[Callable[[str], str]] = None,
+               auto_learn: bool = True) -> Dict:
+        """Full fluid flow: knowledge first (instant), pipeline fallback, auto-learn.
+
+        - hit  -> answer served from the store in ~1 ms (no regression: it stays).
+        - miss -> llm_fallback(question) is called, validated by guard+manhaj,
+                  then stored so the NEXT identical question is instant.
+        """
+        t0 = time.perf_counter()
+        res = self.lookup(question)
+        if res.hit:
+            # hit counters are flushed in batches by lookup() — no disk write here
+            return {"source": "hifz", "answer": res.answer, "score": res.score,
+                    "sources": res.sources, "latency_ms": round((time.perf_counter() - t0) * 1000, 2)}
+        if llm_fallback is None:
+            return {"source": "none", "answer": "", "score": res.score,
+                    "latency_ms": round((time.perf_counter() - t0) * 1000, 2)}
+        raw = llm_fallback(question)
+        learn_res = self.learn(question, raw, origin="learned") if auto_learn else {"stored": False}
+        v = guard_check(raw, question)
+        return {"source": "pipeline", "answer": raw, "score": res.score,
+                "guard_allowed": v.allowed, "learn": learn_res,
+                "latency_ms": round((time.perf_counter() - t0) * 1000, 2)}
+
+    # ----------------------------------------------------------------- packs
+    def install_pack(self, source: str) -> Dict:
+        """Install a knowledge pack from a local path or an HTTP(S) URL.
+
+        Pack format: {"format": "zor-tee-hifz-pack", "version": 1, "records": [...]}
+        Every record is re-validated by guard+manhaj before entering the store.
+        """
+        if source.startswith(("http://", "https://")):
+            req = urllib.request.Request(source, headers={"User-Agent": "zor-tee-hifz/10.5"})
+            with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310
+                raw = resp.read(_PACK_MAX_BYTES + 1)
+            if len(raw) > _PACK_MAX_BYTES:
+                return {"installed": 0, "rejected": 0, "error": "pack trop volumineux (> 50 Mo)"}
+            data = json.loads(raw.decode("utf-8"))
+        else:
+            with open(source, encoding="utf-8") as f:
+                data = json.load(f)
+        if data.get("format") != _PACK_FORMAT:
+            return {"installed": 0, "rejected": 0, "error": "format de pack inconnu"}
+        installed = rejected = 0
+        for d in data.get("records", []):
+            q, a = d.get("question", ""), d.get("answer", "")
+            if not q or not a:
+                rejected += 1
+                continue
+            out = self.learn(q, a, origin="pack", tags=d.get("tags"))
+            if out.get("stored") or out.get("duplicate"):
+                installed += 1
+            else:
+                rejected += 1
+        return {"installed": installed, "rejected": rejected}
+
+    def export_pack(self, path: str, min_hits: int = 0) -> Dict:
+        """Export a portable, downloadable knowledge pack (for sharing/cloning)."""
+        records = [r.to_dict() for r in self._records if r.hits >= min_hits]
+        payload = {"format": _PACK_FORMAT, "version": _PACK_VERSION,
+                   "exported_at": time.time(), "records": records}
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False)
+        return {"exported": len(records), "path": path}
+
+    # ------------------------------------------------------- auto-optimization
+    def consolidate(self, prune_zero_hits_after_days: float = 0.0) -> Dict:
+        """Permanent auto-optimization pass: dedupe, supersede, prune, reindex."""
+        before = len(self._records)
+        now = time.time()
+        # 1. dedupe by content hash (keep the most-hit record)
+        seen: Dict[str, KnowledgeRecord] = {}
+        for rec in self._records:
+            h = rec.content_hash
+            if h in seen:
+                seen[h].hits += rec.hits
+            else:
+                seen[h] = rec
+        # 2. supersede near-duplicate questions: keep highest-hit variant
+        by_q: Dict[str, KnowledgeRecord] = {}
+        for rec in seen.values():
+            key = " ".join(sorted(_token_set(rec.question)))
+            cur = by_q.get(key)
+            if cur is None or rec.hits > cur.hits:
+                by_q[key] = rec
+        kept = list(by_q.values())
+        # 3. optional pruning of never-used old entries (explicit opt-in via days > 0)
+        pruned = 0
+        if prune_zero_hits_after_days > 0:
+            deadline = now - prune_zero_hits_after_days * 86400
+            kept2 = [r for r in kept if r.hits > 0 or r.updated_at > deadline]
+            pruned = len(kept) - len(kept2)
+            kept = kept2
+        self._records, self._by_hash, self._index = [], {}, {}
+        for rec in kept:
+            self._register(rec)
+        self._save()
+        return {"before": before, "after": len(self._records),
+                "removed_duplicates": before - len(kept) + pruned, "pruned": pruned}
+
+    def stats(self) -> Dict:
+        """Store health report."""
+        if not self._records:
+            return {"records": 0, "total_hits": 0, "by_origin": {}}
+        return {
+            "records": len(self._records),
+            "total_hits": sum(r.hits for r in self._records),
+            "by_origin": {o: sum(1 for r in self._records if r.origin == o)
+                          for o in {r.origin for r in self._records}},
+            "store_bytes": os.path.getsize(self.store_path) if os.path.exists(self.store_path) else 0,
+        }
+
+    def seed_from_corpus(self, limit: int = 200) -> Dict:
+        """Seed the store from the manhaj presets (curated, pre-validated cases)."""
+        from .manhaj import get_manhaj_presets
+        stored = 0
+        for p in get_manhaj_presets()[:limit]:
+            out = self.learn(p["query"], p["text"], origin="seeded",
+                             tags=[p.get("category", "")])
+            stored += 1 if out.get("stored") else 0
+        return {"seeded": stored}
+
+
+# module-level default store (lazy singleton)
+_DEFAULT: Optional[HifzStore] = None
+
+
+def get_store(store_path: str = "hifz_store.json") -> HifzStore:
+    """Default shared store (persists across calls in one process AND across restarts)."""
+    global _DEFAULT
+    if _DEFAULT is None or _DEFAULT.store_path != store_path:
+        _DEFAULT = HifzStore(store_path)
+    return _DEFAULT
+
+
+def install_pack(source: str, store_path: str = "hifz_store.json") -> Dict:
+    return get_store(store_path).install_pack(source)
+
+
+def learn(question: str, answer: str, store_path: str = "hifz_store.json") -> Dict:
+    return get_store(store_path).learn(question, answer)
+
+
+def lookup(question: str, store_path: str = "hifz_store.json") -> LookupResult:
+    return get_store(store_path).lookup(question)
+
+
+def answer(question: str, llm_fallback: Optional[Callable[[str], str]] = None,
+           store_path: str = "hifz_store.json", auto_learn: bool = True) -> Dict:
+    return get_store(store_path).answer(question, llm_fallback, auto_learn)
+
+
+def consolidate(store_path: str = "hifz_store.json") -> Dict:
+    return get_store(store_path).consolidate()
+
+
+def stats(store_path: str = "hifz_store.json") -> Dict:
+    return get_store(store_path).stats()
