@@ -8,7 +8,13 @@ from zor_tee import guard, seed, m10, dna, cascade, isnad, manhaj
 
 
 def _cmd_verify() -> int:
-    """Run self-test: verify all core capabilities + isnad + manhaj."""
+    """Run self-test: verify all core capabilities + isnad + manhaj.
+
+    v10.6 (audit F-04): no hardcoded "test-secret" fallback — a random
+    ephemeral secret is generated when ZOR_HMAC_SECRET is absent, so the
+    self-test never normalizes a predictable key.
+    """
+    import secrets as _secrets
     results = []
 
     v1 = guard.check(
@@ -20,7 +26,7 @@ def _cmd_verify() -> int:
     v2 = guard.check("Deux avis se valent sur cette question.", "Jurisprudence")
     results.append(("guard_drift_blocked", v2.allowed is False))
 
-    verify_secret = os.environ.get("ZOR_HMAC_SECRET", "test-secret")
+    verify_secret = os.environ.get("ZOR_HMAC_SECRET") or _secrets.token_hex(32)
     s = seed.build("cli-test", secret=verify_secret)
     results.append(("seed_signed", seed.verify(s, secret=verify_secret)))
 

@@ -229,7 +229,11 @@ def check_step(step_text: str, question: str = "", step_index: int = 0) -> StepV
     """Validate ONE reasoning step against Tawhid/Sunnah/Minhaj drift rules.
 
     Fast (~5-15 ms): guard.check + manhaj.infiltration + deterministic rules.
+    v10.6 (audit H-04): defensive coercion — non-string input never crashes.
     """
+    from ._textnorm import ensure_str
+    step_text = ensure_str(step_text)
+    question = ensure_str(question)
     reasons: List[str] = []
     corrections: List[str] = []
     norm = step_text.lower()
@@ -286,6 +290,10 @@ def check_step(step_text: str, question: str = "", step_index: int = 0) -> StepV
 
 
 def check_trace(trace_text: str, question: str = "", max_steps: int = 12) -> TraceReport:
+    """v10.6 (audit H-04): coercition défensive des entrées."""
+    from ._textnorm import ensure_str
+    trace_text = ensure_str(trace_text)
+    question = ensure_str(question)
     """Scan a whole reasoning trace step by step; returns corrections to re-inject."""
     steps = _split_steps(trace_text)[:max_steps]
     verdicts = [check_step(s, question, i) for i, s in enumerate(steps, 1)]

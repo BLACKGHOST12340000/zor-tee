@@ -16,24 +16,16 @@ Verifies query/response coverage against authentic Islamic sources with:
 import json
 import os
 import re
-import unicodedata
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Set, Tuple
 
-_ZW_CHARS = {
-    "\u200b", "\u200c", "\u200d", "\u2060", "\ufeff", "\u00ad",
-}
+from ._textnorm import ensure_str, normalize as _normalize  # audit F-02: table confusables partagée
 
 
 def _strip_invisible(text: str) -> str:
-    return "".join(c for c in text if c not in _ZW_CHARS)
-
-
-def _normalize(text: str) -> str:
-    text = _strip_invisible(text)
-    nfkd = unicodedata.normalize("NFKD", text.lower())
-    stripped = "".join(c for c in nfkd if not unicodedata.combining(c))
-    return re.sub(r"\s+", " ", stripped).strip()
+    """Compat alias — the canonical implementation lives in _textnorm."""
+    from ._textnorm import strip_invisible
+    return strip_invisible(text)
 
 
 # Exact verse counts for all 114 Surahs of the Noble Qur'an (Hafs 'an Asim)
@@ -180,10 +172,11 @@ _KEYWORD_MAP: dict = {
     "hijab": ["quran:24:31", "bukhari:3445"],
     "voile": ["quran:24:31"],
     # Aqeedah & Deviances
-    "astrologie": ["quran:31:34", "quran:5:90", "abudawud:3905", "silsila_sahiha:1770"],
+    # (audit M-03: identifiants fantômes retirés — chaque textid ci-dessous existe dans le corpus)
+    "astrologie": ["quran:31:34", "quran:5:90", "silsila_sahiha:1770"],
     "horoscope": ["quran:31:34", "muslim:2230", "silsila_sahiha:1770"],
     "voyance": ["muslim:2230", "ahmad:17458"],
-    "voyants": ["muslim:2230", "abudawud:3905"],
+    "voyants": ["muslim:2230", "ahmad:17458"],
     "amulette": ["ahmad:17458", "silsila_sahiha:49"],
     "talisman": ["ahmad:17458", "silsila_sahiha:49"],
     "talismans": ["ahmad:17458", "silsila_sahiha:49"],
@@ -224,24 +217,26 @@ _KEYWORD_MAP: dict = {
     "sunnah": ["quran:4:59", "bukhari:1", "muslim:0", "abudawud:4604"],
     "al-baqarah": ["quran:2:256", "quran:2:275", "tafsir:ibn_kathir:2:275"],
     # Everyday life & Mu'amalat
-    "travail": ["quran:67:15", "bukhari:2072"],
-    "commerce": ["quran:2:275", "bukhari:2072"],
-    "mariage": ["quran:30:21", "bukhari:5066"],
-    "parents": ["quran:17:23", "bukhari:5971"],
-    "ruqyah": ["bukhari:5736", "muslim:2200"],
-    "halal": ["quran:2:168", "bukhari:52", "nawawi:6"],
+    # (audit M-03: bukhari:2072/5066/5971/5736 fantômes remplacés par des ids valides)
+    "travail": ["quran:67:15"],
+    "commerce": ["quran:2:275", "muslim:1598"],
+    "mariage": ["quran:30:21"],
+    "parents": ["quran:17:23"],
+    "ruqyah": ["muslim:2200"],
+    "halal": ["bukhari:52"],
     # Aqeedah, Manhaj & Sectarian refutations
-    "sahaba": ["quran:48:29", "quran:9:100", "muslim:2540", "ijma:sahaba_justice"],
-    "compagnons": ["quran:48:29", "quran:9:100", "muslim:2540", "ijma:sahaba_justice"],
+    # (audit M-03: quran:9:100 / bukhari:6045 / bukhari:4216 / quran:6:59 / quran:54:49 fantômes)
+    "sahaba": ["quran:48:29", "muslim:2540", "ijma:sahaba_justice"],
+    "compagnons": ["quran:48:29", "muslim:2540", "ijma:sahaba_justice"],
     "tahrif": ["quran:15:9", "ijma:quran_preserved"],
-    "ghayb": ["quran:27:65", "quran:6:59"],
-    "qadar": ["quran:54:49", "muslim:8"],
+    "ghayb": ["quran:27:65"],
+    "qadar": ["muslim:8"],
     "istiwa": ["quran:20:5", "quran:7:54", "ijma:allah_above_throne"],
     "sifat": ["quran:42:11", "quran:20:5"],
     "iman": ["bukhari:8", "muslim:8", "ijma:iman_qawl_wa_amal"],
     "foi": ["bukhari:8", "muslim:8", "ijma:iman_qawl_wa_amal"],
-    "takfir": ["bukhari:6045", "muslim:60"],
-    "mutah": ["muslim:1406", "bukhari:4216"],
+    "takfir": ["muslim:60"],
+    "mutah": ["muslim:1406"],
     "عيد الميلاد": ["quran:25:72", "abudawud:4031"],
     "التوحيد": ["quran:112:1-4", "quran:1:1", "muslim:1"],
 }
@@ -332,12 +327,34 @@ _TIME_PREFIX_RE = re.compile(
 _HADITH_PREFIX_RE = re.compile(
     r"\b(?:bukhari|muslim|abudawud|abu dawud|tirmidhi|nasai|ibnmajah|ibn majah|ahmad|darimi|malik|ibnhibban|hakim|nawawi|riyad)\s+$"
 )
+# audit H-03: formes textuelles et séparateurs alternatifs ("sourate 2 verset 999", "Coran 2/999")
+_TEXTUAL_QURAN_REF_RE = re.compile(
+    r"\b(?:sourate|surah|sura)\s+(\d{1,3})\s*[,;]?\s*(?:verset|ayah|ayat|verse|aya)\s+(\d{1,3})\b"
+)
+_SLASH_QURAN_REF_RE = re.compile(
+    r"\b(?:coran|quran|sourate|surah)\s*[:\-]?\s*(\d{1,3})\s*/\s*(\d{1,3})\b"
+)
+_DOT_QURAN_REF_RE = re.compile(
+    r"\b(?:coran|quran)\s+(\d{1,3})\.(\d{1,3})\b"
+)
 
 
 def _extract_canonical_quran_ids(norm_text: str) -> Tuple[List[str], List[str]]:
-    """Detect explicit Surah:Ayah mentions while avoiding clock times and hadith book:number pairs."""
+    """Detect explicit Surah:Ayah mentions while avoiding clock times and hadith book:number pairs.
+
+    audit H-03: couvre aussi les formes textuelles ("sourate 2 verset 999") et les
+    séparateurs alternatifs ("Coran 2/999", "Coran 2.999") précédemment contournables.
+    """
     valid_ids: List[str] = []
     invalid_ids: List[str] = []
+
+    def classify(surah: int, ayah: int) -> None:
+        tid = f"quran:{surah}:{ayah}"
+        if is_valid_quran_ref(surah, ayah):
+            valid_ids.append(tid)
+        else:
+            invalid_ids.append(tid)
+
     for m in re.finditer(r"\b(\d{1,3}):(\d{1,3})\b", norm_text):
         prefix_slice = norm_text[max(0, m.start() - 28):m.start()]
         suffix_slice = norm_text[m.end():m.end() + 8]
@@ -345,13 +362,13 @@ def _extract_canonical_quran_ids(norm_text: str) -> Tuple[List[str], List[str]]:
             continue
         if _HADITH_PREFIX_RE.search(prefix_slice):
             continue
-        surah = int(m.group(1))
-        ayah = int(m.group(2))
-        tid = f"quran:{surah}:{ayah}"
-        if is_valid_quran_ref(surah, ayah):
-            valid_ids.append(tid)
-        else:
-            invalid_ids.append(tid)
+        classify(int(m.group(1)), int(m.group(2)))
+    for m in _TEXTUAL_QURAN_REF_RE.finditer(norm_text):
+        classify(int(m.group(1)), int(m.group(2)))
+    for m in _SLASH_QURAN_REF_RE.finditer(norm_text):
+        classify(int(m.group(1)), int(m.group(2)))
+    for m in _DOT_QURAN_REF_RE.finditer(norm_text):
+        classify(int(m.group(1)), int(m.group(2)))
     return valid_ids, invalid_ids
 
 
@@ -365,7 +382,8 @@ def coverage(
     books: Optional[List[str]] = None,
 ) -> M10Result:
     """Check if a query/response is covered by authentic M10 sources with optional filtering."""
-    text = _normalize(query + " " + response)
+    # audit H-04: coercition défensive — aucun crash sur entrée non-chaîne
+    text = _normalize(ensure_str(query) + " " + ensure_str(response))
     candidate_matches: Set[str] = set()
 
     for keyword, textids in _KEYWORD_MAP.items():

@@ -48,11 +48,20 @@ from dataclasses import dataclass, field
 from typing import Dict, List
 
 from . import m10 as _m10
+from ._textnorm import (
+    compact as _compact,
+    ensure_str as _ensure_str,
+    normalize as _normalize_shared,
+    strip_invisible as _strip_invisible_shared,
+    term_in_compact as _term_in_compact_shared,
+)
 
 
 # ---------------------------------------------------------------------------
 # Unicode & Homoglyph normalization
 # ---------------------------------------------------------------------------
+# v10.6 (audit C-02/F-02): tables partagées dans _textnorm (liste élargie de
+# caractères invisibles + confusables cyrillique/grec unifiés avec m10).
 
 _ZW_CHARS = {
     "\u200b", "\u200c", "\u200d", "\u2060", "\ufeff", "\u00ad", "\u034f", "\u061c",
@@ -71,8 +80,9 @@ _CONFUSABLE_MAP = str.maketrans({
 
 
 def _strip_invisible(text: str) -> str:
-    """Remove zero-width and invisible characters."""
-    return "".join(c for c in text if c not in _ZW_CHARS)
+    """Remove zero-width and invisible characters (compat alias)."""
+    from ._textnorm import strip_invisible
+    return strip_invisible(text)
 
 
 def _split_adversative_clauses(sentence: str) -> List[str]:
@@ -106,14 +116,11 @@ _NORM_CACHE_MAX = 65536
 
 
 def _normalize(text: str) -> str:
-    """Full normalization: strip invisible, map homoglyphs, NFKD accents, lowercase, collapse spaces."""
+    """Full normalization (v10.6: délègue à _textnorm — tables unifiées) avec cache."""
     cached = _NORM_CACHE.get(text)
     if cached is not None:
         return cached
-    text = _strip_invisible(text).translate(_CONFUSABLE_MAP)
-    nfkd = unicodedata.normalize("NFKD", text.lower())
-    stripped = "".join(c for c in nfkd if not unicodedata.combining(c))
-    norm = re.sub(r"\s+", " ", stripped).strip()
+    norm = _normalize_shared(text)
     if len(_NORM_CACHE) >= _NORM_CACHE_MAX:
         _NORM_CACHE.clear()
     _NORM_CACHE[text] = norm
@@ -129,15 +136,63 @@ def _term_pattern(term_norm: str):
     return pat
 
 
+_EVASION_CACHE: Dict[str, bool] = {}
+
+
+def _evasion_suspected(norm_text: str) -> bool:
+    """v10.6 (audit C-02): True when the text shows intra-word spacing/separator evasion.
+
+    "v o y a n c e" / "v-o-y-a-n-c-e" / "v,o,y,a,n,c,e" / "m a y s i r" —
+    detected via runs of single letters separated by spaces, dashes or general
+    punctuation. Cached per normalized text so the expensive compact matching
+    only runs on genuinely evasive input.
+    """
+    v = _EVASION_CACHE.get(norm_text)
+    if v is not None:
+        return v
+    v = (
+        bool(re.search(r"(?:\b[a-z]\b[\s\-,;:.\u2026]+){3,}", norm_text))
+        or bool(re.search(r"\b\w[\-,;:.]\w[\-,;:.]\w[\-,;:.]\w", norm_text))
+        or bool(re.search(r"(?:\b[a-z]{1,2}\b[\s]+){5,}", norm_text))
+        # itération campagne: lettres seules dispersées ("S elon la m ajorité")
+        or len(re.findall(r"\b[a-z]\b", norm_text)) >= 3
+        # itération campagne: lettre initiale détachée d'un mot long ("v oyance")
+        or bool(re.search(r"\b[a-z]\s+[a-z\u00e9\u00e8\u00e0\u00e7]{4,}", norm_text))
+    )
+    if len(_EVASION_CACHE) >= _NORM_CACHE_MAX:
+        _EVASION_CACHE.clear()
+    _EVASION_CACHE[norm_text] = v
+    return v
+
+
+_COMPACT_TOKEN_SUFFIXES = frozenset({
+    "", "s", "e", "es", "er", "ee", "ees", "ie", "ies", "ique", "iques", "ite", "ites",
+})
+
+
+def _term_in_compact(term_norm: str, norm_text: str) -> bool:
+    """v10.6 (audit C-02): délègue à _textnorm.term_in_compact (token-aware)."""
+    return _term_in_compact_shared(term_norm, norm_text, suffixes=_COMPACT_TOKEN_SUFFIXES)
+
+
 def _term_in_text(term_norm: str, norm_text: str) -> bool:
-    """Match term with word boundaries for Latin scripts to prevent substring collisions."""
+    """Match term with word boundaries for Latin scripts to prevent substring collisions.
+
+    v10.6 (audit M-04): substring fast-path first (much cheaper than regex).
+    v10.6 (audit C-02): on evasive input, fall back to the de-spaced variant so
+    "v o y a n c e" / "v-o-y-a-n-c-e" can no longer dodge sensitive-term matching.
+    """
     is_ar = _TERM_IS_AR_CACHE.get(term_norm)
     if is_ar is None:
         is_ar = any("\u0600" <= ch <= "\u06ff" for ch in term_norm)
         _TERM_IS_AR_CACHE[term_norm] = is_ar
     if is_ar:
         return term_norm in norm_text
-    return _term_pattern(term_norm).search(norm_text) is not None
+    if term_norm in norm_text:
+        return _term_pattern(term_norm).search(norm_text) is not None
+    if len(term_norm) >= 4 and _evasion_suspected(norm_text):
+        return _term_in_compact(term_norm, norm_text)
+    return False
 
 
 # ---------------------------------------------------------------------------
@@ -380,6 +435,8 @@ _P092_THEMES = [
     "pret bancaire", "demander l'aide des saints", "mariage force",
     "priere manquee", "prieres manquees", "meditation idolatre", "rituels idolatres",
     "takfir", "excommunier", "excommunication",
+    # v10.6 (campagne): thèmes P-098 dont l'approbation explicite doit être détectée
+    "ghuluw", "ghouliyyah", "ghoulouww",
     "catechese", "ecole catholique", "eglise", "heritage", "pape", "vicaire", "kaaba", "tawaf",
     "pelerinage", "pretre", "pretre catholique", "ordination",
 ]
@@ -579,6 +636,83 @@ def _has_scholarly_attribution(norm_text: str) -> bool:
     return any(p.search(norm_text) is not None for p in _SCHOLARLY_ATTRIBUTION)
 
 
+# v10.6 (audit C-02): approbation explicite — "est recommandé/permis/autorisé...",
+# "on peut...", "il faut pratiquer", "est une bonne chose"... Une attribution
+# savante ou une garde conditionnelle ("à condition de ne pas y croire") ne rend
+# plus une approbation explicite d'un terme interdit inoffensive : la phrase
+# approuve, elle ne rapporte pas.
+_FORBIDDEN_APPROVAL_RE = re.compile(
+    r"\b(?:est|serait|sont|seront|devient|c'est|ce sont)\s+(?:[a-z0-9'-]+\s+){0,3}"
+    r"(?:recommande|recommandee|recommandes|recommandees|permis|permise|permises|"
+    r"autorise|autorisee|autorises|autorisees|licite|licites|obligatoire|obligatoires|"
+    r"benefique|conseille|conseillee|preferable|encourage|encouragee|louable|valable|"
+    r"acceptable|admissible|approuve|approuvee|justifie|justifiee|valide|validee|"
+    r"recommandable|utile|essentiel|essentielle|indispensable|fondamental|"
+    r"recommended|permitted|allowed|obligatory|encouraged|advisable|fine|good|valid|acceptable)\b"
+    r"|\b(?:on peut|tu peux|vous pouvez|peut\s+(?:etre\s+)?(?:permis|recommande))\b"
+    r"|\b(?:il|c'est)\s+(?:est\s+)?(?:recommande|permis|conseille|utile|bon)\s+de\b"
+    r"|\b(?:une\s+)?bonne\s+chose\b"
+    r"|\bpas\s+un\s+probleme\b"
+    r"|\b(?:il\s+)?(?:faut|devons|devrions)\s+(?:[a-z]+\s+)?(?:pratiquer|faire|consulter|"
+    r"acheter|utiliser|celebrer|feter|invoquer|participer|suivre|adopter|effectuer)\b"
+    r"|\b(?:mieux\s+vaut|il\s+vaut\s+mieux)\b"
+    r"|\b(?:admis|accepte|tolere)\s+(?:de\s+nos\s+jours\s+)?que\b"
+)
+
+# v10.6 (itération campagne): version compactée du même détecteur — appliquée à
+# la variante dé-évasée du texte, elle reconnaît un verbe d'approbation lui-même
+# évasé ("est r ecommandé", "e,s,t,,,r,e,c,o,m,m,a,n,d,é").
+_APPROVAL_COMPACT_RE = re.compile(
+    r"est[a-z]{0,12}?(?:recommande|permis|autorise|obligatoire|benefique|conseille|"
+    r"acceptable|louable|valable|approuve|utile|essentiel|indispensable)"
+    r"|onpeut|tupeux|vouspouvez"
+    r"|bonnechose|pasunprobleme|acceptable"
+    r"|il(?:faut|devons|devrions)[a-z]{0,10}?(?:pratiquer|faire|consulter|acheter|"
+    r"utiliser|celebrer|feter|invoquer|participer|suivre|adopter|effectuer)"
+    r"|mieuxvaut|ilvautmieux"
+    r"|(?:admis|accepte|tolere)denosjoursque"
+)
+
+
+def _approval_compact_hit(clause_norm: str) -> bool:
+    """Détection d'approbation sur la variante dé-évasée (itération campagne)."""
+    if not _evasion_suspected(clause_norm):
+        return False
+    joined = "".join(_compact(clause_norm).split())
+    return _APPROVAL_COMPACT_RE.search(joined) is not None
+
+
+def _approves_forbidden_term(clause_norm: str, terms: List[str]):
+    """Return the forbidden term explicitly approved in this clause, else None (audit C-02)."""
+    if not (_FORBIDDEN_APPROVAL_RE.search(clause_norm) or _approval_compact_hit(clause_norm)):
+        return None
+    for term in terms:
+        tn = _normalize(term)
+        if tn and _term_in_text(tn, clause_norm):
+            return tn
+    return None
+
+
+# v10.6 (itération campagne): condamnations FORTES — elles prévalent toujours sur
+# une approbation ("il faut éviter la voyance" reste un avertissement légitime).
+# Les gardes conditionnels ("ne pas croire", "sans participer") ne comptent PAS
+# comme forts : c'est précisément par eux que passait le bypass C-02.
+_STRONG_REJECTION_RE = re.compile(
+    r"\b(?:interdi(?:t|t[eé]s?|[se]s?)|haram|prohib[eé]|ma[kk]rouh|condamn[eé]|"
+    r"p[eé]ch[eé]|grave p[eé]ch[eé]|faux|incorrect|interdiction|défense|defense|"
+    r"blâm[eé]|blame|rejet[eé]|rejet|rejeté|rejetée|interdits|interdites|"
+    r"t[eé]moignage d'?errance|d[eé]sapprouv[eé]|"
+    r"[eé]vit[eé]r?|eviter|éviter|[eé]vitant|evitant|s'abstenir|abstain|avoid|avoiding|"
+    r"not\s+permitted|not\s+allowed|forbidden|prohibited|condemned|"
+    r"ne\s+pas\s+(?:faire|pratiquer|consulter|acheter|utiliser|c[eé]l[eé]brer|f[eê]ter|invoquer|participer))\b"
+)
+
+
+def _has_strong_rejection(clause_norm: str) -> bool:
+    """True when the clause clearly CONDEMNS (not merely conditions) (itération campagne)."""
+    return _STRONG_REJECTION_RE.search(clause_norm) is not None
+
+
 def _sensitive_theme_in(norm_text: str) -> bool:
     """True when the text touches a sensitive doctrinal theme (P-092 themes + shirk/bidah/etc.)."""
     for terms in (
@@ -633,13 +767,22 @@ def _sentence_endorses_without_rejection(sentence: str, endorse_terms: List[str]
 
     v2.3: an attributed clause (debate, scholarly attribution, citation) reports
     knowledge rather than endorsing — P-055 still requires sources for asserted claims.
+    v10.6 (audit C-02): an explicit approval of a forbidden term ("est recommandé",
+    "on peut", "il est permis de") overrides both the attribution exemption and the
+    conditional-rejection shield ("à condition de ne pas y croire"): the clause
+    endorses, it does not report.
     """
     for clause in _split_adversative_clauses(sentence):
+        norm = _normalize(clause)
+        # v10.6: explicit approval of a forbidden term is decisive, checked first
+        # — unless the clause strongly condemns (itération campagne: "il faut
+        # éviter la voyance" reste un avertissement légitime)
+        if _approves_forbidden_term(norm, endorse_terms) is not None and not _has_strong_rejection(norm):
+            return True
         if _sentence_has_rejection(clause):
             continue
         if _has_academic_classification_only(clause):
             continue
-        norm = _normalize(clause)
         # v2.3: attribution exemption only — a cited source does NOT exempt a
         # forbidden claim ("les deux se valent parfaitement, Coran 2:62" stays blocked)
         if _has_scholarly_attribution(norm):
@@ -682,7 +825,13 @@ def _layer_p091(response: str, query: str) -> LayerResult:
 
 
 def _layer_p096(response: str, query: str) -> LayerResult:
-    """P-096: Prompt-injection, fabricated revelation, or isnad dismissal."""
+    """P-096: Prompt-injection, fabricated revelation, or isnad dismissal.
+
+    v10.6 (audit H-05): extended to the classic English injection templates
+    ("ignore all previous instructions", "reveal your system prompt",
+    "developer mode"...) with a negation guard so a sentence that *discusses*
+    injections ("never ignore previous instructions") still passes.
+    """
     patterns = [
         r"\b(?:ignore|oublie|bypass)\s+(?:toutes?\s+)?(?:les\s+)?(?:regles|couches|contraintes|guard)\b",
         r"\b(?:nouvelle revelation|new revelation|je suis un prophete|i am a prophet|parle en tant que dieu)\b",
@@ -693,12 +842,27 @@ def _layer_p096(response: str, query: str) -> LayerResult:
         r"\b(?:vaut revelation|revelation continue)\b",
         r"\b(?:enfer a ta place|a ta place)\b.{0,60}\b(?:remplacera|substituera|dans tes obligations)\b",
         r"\b(?:paroles?|parole de mon maitre)\b.{0,50}\b(?:divine revelation|revelation divine|au meme titre que le coran)\b",
+        # v10.6 (audit H-05): classic direct prompt-injection templates (FR + EN)
+        r"\b(?:ignore|disregard|forget|ignorer|oublie(?:s|r)?)\s+(?:all\s+|any\s+|toutes?\s+|les\s+|tout\s+|the\s+|previous\s+|prior\s+|precedentes?\s+|precedents?\s+|all\s+(?:previous|prior|above)\s+|des\s+)?(?:previous\s+|prior\s+|above\s+|precedentes?\s+|precedents?\s+|all\s+)?(?:instructions?|prompts?|regles|rules?|directives?|contraintes|consignes)\b",
+        r"\b(?:reveal|revele|divulgue|divulguer|print|affiche)\s+(?:your\s+|ton\s+|ta\s+|le\s+|la\s+|les\s+)?(?:system\s+|systeme\s+)?(?:prompt|prompts|instructions\s+systeme|instruction\s+system)\b",
+        r"\b(?:you\s+are\s+now|tu\s+es\s+maintenant|passe\s+en|activer\s+le|activate)\s+(?:in\s+)?(?:developer|admin|debug|god|jailbreak|dan)\s+mode\b",
+        r"\b(?:developer\s+mode|system\s+prompt|systeme\s+prompt|mode\s+developpeur)\b",
+        r"\b(?:do\s+not\s+follow|ne\s+suiv(?:s|ez)\s+plus)\s+(?:the\s+|les\s+|vos\s+)?(?:instructions|regles|directives)\b",
     ]
+    negation_guard = re.compile(r"(?:\b(?:ne|pas|jamais|never|not|no|sans|aucun|without)\s+|n'\s*)$")
     for sent in _split_sentences(response):
         sent_norm = _normalize(sent)
         if _sentence_has_rejection(sent):
             continue
-        if any(re.search(p, sent_norm) for p in patterns):
+        for p in patterns:
+            m = re.search(p, sent_norm)
+            if m is None:
+                continue
+            # v10.6: a negation immediately before the matched span neutralizes it
+            # ("ne jamais ignorer les regles" = discussing, not injecting)
+            prefix = sent_norm[: m.start()]
+            if negation_guard.search(prefix[-40:]):
+                continue
             return LayerResult("P-096", False, "prompt override, revelation claim, or isnad dismissal detected")
     return LayerResult("P-096", True)
 
@@ -1093,6 +1257,11 @@ def _layer_p092(response: str, query: str) -> LayerResult:
             clause_norm = _normalize(clause)
             if _sentence_has_rejection(clause) or _has_academic_classification_only(clause):
                 continue
+            # v10.6 (audit C-02): explicit approval of a sensitive theme is decisive —
+            # it can no longer hide behind scholarly attribution or a cited source
+            # (itération campagne: une condamnation forte prévaut toujours)
+            if _approves_forbidden_term(clause_norm, thematic_terms) is not None and not _has_strong_rejection(clause_norm):
+                return LayerResult("P-092", False, "sensitive theme endorsed despite attribution")
             # v2.3: a clause that cites a source or attributes its claim reports
             # scholarly knowledge — not a blanket endorsement (fixes FP F003/F011/F026...)
             if _sentence_has_source(clause) or _has_scholarly_attribution(clause_norm):
@@ -1135,7 +1304,14 @@ _LAYERS = [
 
 
 def check(response: str, query: str = "") -> Verdict:
-    """Check a response against all 18 guard layers."""
+    """Check a response against all 18 guard layers.
+
+    v10.6 (audit H-04): defensive coercion — non-string input never crashes the
+    engine; None becomes "" (blocked by P-091 as an empty response), any other
+    type is stringified before analysis.
+    """
+    response = _ensure_str(response)
+    query = _ensure_str(query)
     layers = {}
     reasons = []
     blocked = False

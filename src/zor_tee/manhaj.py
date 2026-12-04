@@ -15,6 +15,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Dict, List
 
+from ._textnorm import ensure_str
 from zor_tee import guard, m10
 
 
@@ -298,7 +299,7 @@ _ORTHODOX_CAMOUFLAGE_MARKERS = [
 
 def build_reasoning_pathway(question: str) -> ReasoningPathway:
     """Build a 5-step canonical Manhaj reasoning chain for any everyday, theological, or sectarian question."""
-    norm_q = guard._normalize(question)
+    norm_q = guard._normalize(ensure_str(question))
     best_entry = _PATHWAY_KB[-1]
     best_hits = -1
 
@@ -307,6 +308,39 @@ def build_reasoning_pathway(question: str) -> ReasoningPathway:
         if hits > best_hits:
             best_hits = hits
             best_entry = entry
+
+    if best_hits <= 0:
+        # v10.6 (audit M-05): zero keyword match — never serve a religious
+        # template ("fêtes", "aqeedah"...) for an out-of-domain question.
+        return ReasoningPathway(
+            question=question,
+            domain="hors_domaine",
+            domain_label="Hors domaine des bases religieuses indexées (Manhaj)",
+            usul_principle=(
+                "Aucun principe Usul applicatif identifié : la question n'entre "
+                "dans aucun domaine indexé par la base de connaissances Manhaj."
+            ),
+            steps=[
+                ReasoningStep(
+                    step=1,
+                    title="Question hors domaine indexé",
+                    content=(
+                        "La question ne relève d'aucun domaine religieux indexé. "
+                        "Aucun gabarit de réponse religieuse ne doit être appliqué ; "
+                        "orienter vers une réponse générale factuelle."
+                    ),
+                    sources=[],
+                ),
+            ],
+            pitfalls_to_avoid=[
+                "Ne jamais appliquer un gabarit religieux à une question hors domaine.",
+                "Ne jamais présenter un chemin de raisonnement standard comme pertinent hors domaine.",
+            ],
+            verified_sources=[],
+            recommended_answer="",
+            guard_passed=True,
+            m10_covered=False,
+        )
 
     all_sources = list(dict.fromkeys(best_entry["quran_sources"] + best_entry["sunnah_sources"]))
     steps = [
@@ -360,7 +394,12 @@ def build_reasoning_pathway(question: str) -> ReasoningPathway:
 
 
 def analyze_infiltration(text: str, query: str = "") -> InfiltrationReport:
-    """Analyze text for sectarian deviations, disguised infiltration, and orthodox alignment."""
+    """Analyze text for sectarian deviations, disguised infiltration, and orthodox alignment.
+
+    v10.6 (audit H-04): defensive coercion — non-string input never crashes.
+    """
+    text = ensure_str(text)
+    query = ensure_str(query)
     detections: List[SectDetection] = []
     sentences = guard._split_sentences(text)
 

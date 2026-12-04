@@ -184,13 +184,17 @@ def resolve_narrator(link: ChainLinkInput) -> NarratorProfile:
             tadlis_tier=link.tadlis_tier if link.tadlis_tier is not None else base.tadlis_tier,
             notes=base.notes,
         )
+    # v10.6 (audit F-03): an unknown narrator is "majhul" by definition of mustalah —
+    # defaulting to "thiqah" (reliable) graded forged chains far too generously.
+    # majhul_hal (score 2) keeps the chain da'if until a real grade is provided.
     return NarratorProfile(
         name=link.narrator.strip(),
-        grade=link.grade or "thiqah",
+        grade=link.grade or "majhul_hal",
         tabaqah=link.tabaqah if link.tabaqah is not None else 4,
         death_year_ah=link.death_year_ah,
         is_mudallis=bool(link.is_mudallis),
         tadlis_tier=link.tadlis_tier or 0,
+        notes="narrateur inconnu du registre Rijal (grade par défaut: majhul)",
     )
 
 

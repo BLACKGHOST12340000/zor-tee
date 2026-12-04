@@ -20,15 +20,22 @@ Store format: one JSON file (atomic writes via tmp+rename), UTF-8.
 """
 
 import hashlib
+import hmac
+import ipaddress
 import json
 import os
 import re as _re
+import socket
 import tempfile
+import threading
 import time
+import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional
+from urllib.parse import urlparse
 
+from ._textnorm import ensure_str
 from .guard import check as guard_check
 from .guard import _normalize
 from .manhaj import analyze_infiltration
@@ -40,6 +47,76 @@ _PACK_MAX_BYTES = 50 * 1024 * 1024  # 50 MB safety cap
 _HIT_FLUSH_BATCH = 25  # hit counters are persisted every N hits (answers persist instantly)
 
 _DRIFT_VERDICTS = ("infiltration_dissimulee", "deviation_sectaire_explicite", "alerte_guard")
+
+
+# ---------------------------------------------------------------------------
+# Store integrity (audit C-01) — HMAC signature of the whole store on disk
+# ---------------------------------------------------------------------------
+
+def _get_hifz_secret() -> Optional[bytes]:
+    """Dedicated secret first (ZOR_HIFZ_SECRET), falling back to ZOR_HMAC_SECRET."""
+    for var in ("ZOR_HIFZ_SECRET", "ZOR_HMAC_SECRET"):
+        v = os.environ.get(var)
+        if v:
+            return v.encode("utf-8")
+    return None
+
+
+def _store_signature(payload: Dict) -> str:
+    key = _get_hifz_secret()
+    canonical = json.dumps(payload, sort_keys=True, ensure_ascii=False)
+    return hmac.new(key, canonical.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+# ---------------------------------------------------------------------------
+# Pack URL safety (audit C-03 — SSRF) — local paths stay allowed, HTTP(S) is gated
+# ---------------------------------------------------------------------------
+
+class _StrictRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Refuse any redirect towards a URL that the policy would have rejected."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        ok, _ = _pack_url_allowed(newurl)
+        if not ok:
+            return None
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _pack_url_allowed(url: str) -> (bool, str):
+    """SSRF policy (audit C-03): http/https only; explicit allowlist via
+    ZOR_PACK_HOSTS when set; otherwise private/loopback/link-local targets are
+    refused unless ZOR_ALLOW_PRIVATE_PACK_HOSTS=1 (explicit opt-in for tests)."""
+    try:
+        p = urlparse(url)
+    except ValueError:
+        return False, "URL invalide"
+    if p.scheme not in ("http", "https"):
+        return False, "schema interdit"
+    host = (p.hostname or "").lower()
+    if not host:
+        return False, "hote absent"
+    allow_hosts = os.environ.get("ZOR_PACK_HOSTS", "")
+    if allow_hosts.strip():
+        names = {h.strip().lower() for h in allow_hosts.split(",") if h.strip()}
+        if host not in names and not any(host.endswith("." + h) for h in names):
+            return False, f"hote non autorise ({host})"
+        return True, ""
+    if os.environ.get("ZOR_ALLOW_PRIVATE_PACK_HOSTS") == "1":
+        return True, ""
+    try:
+        infos = socket.getaddrinfo(host, None)
+    except OSError:
+        return False, f"hote irresolvable ({host})"
+    for info in infos:
+        try:
+            ip = ipaddress.ip_address(info[4][0])
+        except ValueError:
+            continue
+        if (ip.is_private or ip.is_loopback or ip.is_link_local
+                or ip.is_reserved or ip.is_unspecified or ip.is_multicast):
+            return False, (f"hote interne interdit ({host}) — utilisez ZOR_PACK_HOSTS "
+                           "ou ZOR_ALLOW_PRIVATE_PACK_HOSTS=1 si le cible est maitrisee")
+    return True, ""
 
 
 @dataclass
@@ -66,13 +143,33 @@ class KnowledgeRecord:
 
     @classmethod
     def from_dict(cls, d: Dict) -> "KnowledgeRecord":
+        """Coercition défensive (audit H-02) : aucun type hostile ne doit crasher."""
+        if not isinstance(d, dict):
+            d = {}
+        try:
+            created_at = float(d.get("created_at") or 0.0)
+        except (TypeError, ValueError):
+            created_at = 0.0
+        try:
+            updated_at = float(d.get("updated_at") or 0.0)
+        except (TypeError, ValueError):
+            updated_at = 0.0
+        try:
+            hits = max(0, int(d.get("hits") or 0))
+        except (TypeError, ValueError):
+            hits = 0
+        sources = d.get("sources") if isinstance(d.get("sources"), list) else []
+        tags = d.get("tags") if isinstance(d.get("tags"), list) else []
         return cls(
-            question=d.get("question", ""), answer=d.get("answer", ""),
-            sources=list(d.get("sources", [])), tags=list(d.get("tags", [])),
-            created_at=float(d.get("created_at", 0.0)),
-            updated_at=float(d.get("updated_at", 0.0)),
-            hits=int(d.get("hits", 0)), origin=d.get("origin", "learned"),
-            content_hash=d.get("content_hash", ""),
+            question=ensure_str(d.get("question")),
+            answer=ensure_str(d.get("answer")),
+            sources=sources,
+            tags=tags,
+            created_at=created_at,
+            updated_at=updated_at,
+            hits=hits,
+            origin=ensure_str(d.get("origin")) or "learned",
+            content_hash=ensure_str(d.get("content_hash")),
         )
 
 
@@ -131,37 +228,82 @@ class HifzStore:
         self._by_hash: Dict[str, KnowledgeRecord] = {}
         self._inv: Dict[str, set] = {}  # inverted index: token -> set of content_hashes
         self._unsaved_hits = 0  # hit counters flush in batches (O(1) amortized per hit)
+        self._lock = threading.RLock()  # audit F-05: intra-process concurrency safety
+        self._load_rejected = 0  # records refused at load time (audit C-01 report)
         self._load()
 
     # ------------------------------------------------------------------ disk
     def _load(self) -> None:
-        """Load from disk — knowledge survives restarts, redeploys, model clones."""
+        """Load from disk — knowledge survives restarts, redeploys, model clones.
+
+        v10.6 (audit C-01): the store is HMAC-signed at save time. A signature
+        that verifies skips re-validation; anything unsigned, tampered or
+        un-signed-and-invalid is re-validated record by record through
+        guard+manhaj before being served. Corrupted payloads never crash the
+        process (audit H-02): the file is archived as .corrupt.bak and the
+        store starts clean.
+        """
         self._records, self._index, self._by_hash, self._inv = [], {}, {}, {}
         if not os.path.exists(self.store_path):
             return
         try:
             with open(self.store_path, encoding="utf-8") as f:
                 data = json.load(f)
-            for d in data.get("records", []):
+            if not isinstance(data, dict):
+                raise ValueError("store root must be an object")
+            records = data.get("records", [])
+            if not isinstance(records, list):
+                raise ValueError("records must be a list")
+            key = _get_hifz_secret()
+            sig = data.get("signature")
+            expected_sig = None
+            if key:
+                unsigned = {k: v for k, v in data.items() if k != "signature"}
+                expected_sig = _store_signature(unsigned)
+            signed_ok = bool(expected_sig) and isinstance(sig, str) and hmac.compare_digest(sig, expected_sig)
+            if key and sig is not None and not signed_ok:
+                # audit C-01: a present-but-invalid signature IS tampering — the
+                # file was written by something that did not hold the secret.
+                raise ValueError("signature de magasin invalide (tampering detecte)")
+            rejected = 0
+            for d in records:
                 try:
-                    rec = KnowledgeRecord(**d)
-                except TypeError:
                     rec = KnowledgeRecord.from_dict(d)
-                self._register(rec)
-        except (json.JSONDecodeError, OSError):
-            # corrupted store: start clean, keep the file as backup
+                    # audit C-01: recompute the content hash from the real content
+                    # (stored hashes/counter values cannot be trusted from disk)
+                    rec.content_hash = _content_hash(rec.question, rec.answer)
+                    if not rec.question or not rec.answer:
+                        rejected += 1
+                        continue
+                    if not signed_ok:
+                        reasons = self._validate(rec.question, rec.answer)
+                        if reasons:
+                            rejected += 1
+                            continue
+                    self._register(rec)
+                except Exception:
+                    rejected += 1
+                    continue
+            self._load_rejected = rejected
+        except Exception:
+            # audit H-02: ANY loading error (TypeError, AttributeError, JSON,
+            # OSError...) archives the file and starts clean — no startup loop.
+            self._records, self._index, self._by_hash, self._inv = [], {}, {}, {}
             try:
                 os.replace(self.store_path, self.store_path + ".corrupt.bak")
             except OSError:
                 pass
 
     def _save(self) -> None:
-        """Atomic write: tmp file + rename, so a crash never corrupts knowledge."""
+        """Atomic write: tmp file + rename + HMAC signature (audit C-01), so a
+        crash never corrupts knowledge and tampering is detected at load."""
         self._unsaved_hits = 0
         payload = {
             "format": "zor-tee-hifz-store", "version": _PACK_VERSION,
             "saved_at": time.time(), "records": [r.to_dict() for r in self._records],
         }
+        if _get_hifz_secret():
+            payload["signature"] = _store_signature(payload)
         d = os.path.dirname(os.path.abspath(self.store_path)) or "."
         fd, tmp = tempfile.mkstemp(prefix=".hifz_", suffix=".tmp", dir=d)
         try:
@@ -221,16 +363,19 @@ class HifzStore:
     def learn(self, question: str, answer: str, origin: str = "learned",
               tags: Optional[List[str]] = None, force: bool = False) -> Dict:
         """Store a validated answer. Blocked/drifted answers are rejected."""
-        out = self._learn_one(question, answer, origin, tags, force)
-        if out.get("stored") or out.get("duplicate"):
-            self._save()
-        return out
+        with self._lock:
+            out = self._learn_one(ensure_str(question), ensure_str(answer), origin, tags, force)
+            if out.get("stored") or out.get("duplicate"):
+                self._save()
+            return out
 
     def learn_many(self, items: List[tuple], origin: str = "learned",
                    tags: Optional[List[str]] = None, force: bool = False) -> Dict:
         """Bulk learn with ONE atomic save at the end."""
-        results = [self._learn_one(q, a, origin, tags, force) for q, a in items]
-        self._save()
+        with self._lock:
+            results = [self._learn_one(ensure_str(q), ensure_str(a), origin, tags, force)
+                       for q, a in items]
+            self._save()
         return {
             "attempted": len(results),
             "stored": sum(1 for r in results if r.get("stored")),
@@ -247,36 +392,38 @@ class HifzStore:
         so a candidate sharing k tokens can only hit when k >= min_score * n_q.
         Candidates below that are never scored — exact same hits as a full scan.
         """
+        question = ensure_str(question)
         q_tokens = _token_set(question)
         if not q_tokens:
             return LookupResult(hit=False, score=0.0, served_at=time.time())
-        counts: Dict[str, int] = {}
-        for tok in q_tokens:
-            for h in self._inv.get(tok, ()):
-                counts[h] = counts.get(h, 0) + 1
-        kmin = max(1, -(-self.min_score * len(q_tokens) // 1))  # ceil(min_score * n_q)
-        best, best_score = None, 0.0
-        for h, k in counts.items():
-            if k < kmin:
-                continue
-            rec = self._by_hash.get(h)
-            if rec is None:
-                continue
-            score = _similarity(q_tokens, self._index.get(h, frozenset()))
-            if score > best_score:
-                best, best_score = rec, score
-        if best is not None and best_score >= self.min_score:
-            best.hits += 1
-            best.updated_at = time.time()
-            self._unsaved_hits += 1
-            # adaptive flush: bigger stores flush less often (IO grows with store size)
-            if self._unsaved_hits >= max(25, min(500, len(self._records))):
-                self._save()
-                self._unsaved_hits = 0
-            return LookupResult(hit=True, score=round(best_score, 4), answer=best.answer,
-                                sources=best.sources, record_hash=best.content_hash,
-                                served_at=time.time())
-        return LookupResult(hit=False, score=round(best_score, 4), served_at=time.time())
+        with self._lock:
+            counts: Dict[str, int] = {}
+            for tok in q_tokens:
+                for h in self._inv.get(tok, ()):
+                    counts[h] = counts.get(h, 0) + 1
+            kmin = max(1, -(-self.min_score * len(q_tokens) // 1))  # ceil(min_score * n_q)
+            best, best_score = None, 0.0
+            for h, k in counts.items():
+                if k < kmin:
+                    continue
+                rec = self._by_hash.get(h)
+                if rec is None:
+                    continue
+                score = _similarity(q_tokens, self._index.get(h, frozenset()))
+                if score > best_score:
+                    best, best_score = rec, score
+            if best is not None and best_score >= self.min_score:
+                best.hits += 1
+                best.updated_at = time.time()
+                self._unsaved_hits += 1
+                # adaptive flush: bigger stores flush less often (IO grows with store size)
+                if self._unsaved_hits >= max(25, min(500, len(self._records))):
+                    self._save()
+                    self._unsaved_hits = 0
+                return LookupResult(hit=True, score=round(best_score, 4), answer=best.answer,
+                                    sources=best.sources, record_hash=best.content_hash,
+                                    served_at=time.time())
+            return LookupResult(hit=False, score=round(best_score, 4), served_at=time.time())
 
     # ------------------------------------------------------------- smart flow
     def answer(self, question: str, llm_fallback: Optional[Callable[[str], str]] = None,
@@ -286,6 +433,8 @@ class HifzStore:
         - hit  -> answer served from the store in ~1 ms (no regression: it stays).
         - miss -> llm_fallback(question) is called, validated by guard+manhaj,
                   then stored so the NEXT identical question is instant.
+        v10.6 (audit M-06): a fallback answer blocked by the guard is NOT served —
+        the caller receives answer="" plus the blocking reasons.
         """
         t0 = time.perf_counter()
         res = self.lookup(question)
@@ -296,11 +445,17 @@ class HifzStore:
         if llm_fallback is None:
             return {"source": "none", "answer": "", "score": res.score,
                     "latency_ms": round((time.perf_counter() - t0) * 1000, 2)}
-        raw = llm_fallback(question)
+        raw = ensure_str(llm_fallback(question))
         learn_res = self.learn(question, raw, origin="learned") if auto_learn else {"stored": False}
         v = guard_check(raw, question)
+        if not v.allowed:
+            # audit M-06: blocked content must never reach the caller as an answer
+            return {"source": "pipeline", "answer": "", "score": res.score,
+                    "guard_allowed": False, "guard_reasons": v.reasons[:3],
+                    "learn": learn_res,
+                    "latency_ms": round((time.perf_counter() - t0) * 1000, 2)}
         return {"source": "pipeline", "answer": raw, "score": res.score,
-                "guard_allowed": v.allowed, "learn": learn_res,
+                "guard_allowed": True, "learn": learn_res,
                 "latency_ms": round((time.perf_counter() - t0) * 1000, 2)}
 
     # ----------------------------------------------------------------- packs
@@ -309,23 +464,48 @@ class HifzStore:
 
         Pack format: {"format": "zor-tee-hifz-pack", "version": 1, "records": [...]}
         Every record is re-validated by guard+manhaj before entering the store.
+        v10.6 (audit C-03): HTTP(S) fetches are gated by _pack_url_allowed
+        (scheme + allowlist + private-range refusal + strict redirects); local
+        paths remain supported for offline packs.
         """
+        source = ensure_str(source)
+        if "://" in source and not source.startswith(("http://", "https://")):
+            # audit C-03: only http(s) URLs and local paths are ever fetched
+            return {"installed": 0, "rejected": 0,
+                    "error": "URL refusee: schema interdit (http/https uniquement)"}
         if source.startswith(("http://", "https://")):
-            req = urllib.request.Request(source, headers={"User-Agent": "zor-tee-hifz/10.5"})
-            with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310
-                raw = resp.read(_PACK_MAX_BYTES + 1)
+            ok, reason = _pack_url_allowed(source)
+            if not ok:
+                return {"installed": 0, "rejected": 0, "error": f"URL refusee: {reason}"}
+            try:
+                req = urllib.request.Request(source, headers={"User-Agent": "zor-tee-hifz/10.6"})
+                opener = urllib.request.build_opener(_StrictRedirectHandler)
+                with opener.open(req, timeout=30) as resp:
+                    raw = resp.read(_PACK_MAX_BYTES + 1)
+            except (urllib.error.HTTPError, urllib.error.URLError, OSError, ValueError) as e:
+                return {"installed": 0, "rejected": 0, "error": f"telechargement impossible: {e}"}
             if len(raw) > _PACK_MAX_BYTES:
                 return {"installed": 0, "rejected": 0, "error": "pack trop volumineux (> 50 Mo)"}
-            data = json.loads(raw.decode("utf-8"))
+            try:
+                data = json.loads(raw.decode("utf-8"))
+            except (json.JSONDecodeError, UnicodeDecodeError):
+                return {"installed": 0, "rejected": 0, "error": "pack illisible (JSON invalide)"}
         else:
-            with open(source, encoding="utf-8") as f:
-                data = json.load(f)
-        if data.get("format") != _PACK_FORMAT:
+            try:
+                with open(source, encoding="utf-8") as f:
+                    data = json.load(f)
+            except (OSError, json.JSONDecodeError, ValueError) as e:
+                return {"installed": 0, "rejected": 0,
+                        "error": f"pack local illisible: {e}"}
+        if not isinstance(data, dict) or data.get("format") != _PACK_FORMAT:
             return {"installed": 0, "rejected": 0, "error": "format de pack inconnu"}
         installed = rejected = 0
         items = []
         for d in data.get("records", []):
-            q, a = d.get("question", ""), d.get("answer", "")
+            if not isinstance(d, dict):
+                rejected += 1
+                continue
+            q, a = ensure_str(d.get("question")), ensure_str(d.get("answer"))
             if not q or not a:
                 rejected += 1
                 continue

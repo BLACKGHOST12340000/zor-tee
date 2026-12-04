@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zor-tee"
-version = "10.5.0"
+version = "10.6.0"
 description = "Truth Enforcement Engine - a Python library for verifying responses against authentic Islamic sources"
 readme = "README.md"
 requires-python = ">=3.8"

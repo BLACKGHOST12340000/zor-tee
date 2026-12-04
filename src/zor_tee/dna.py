@@ -82,7 +82,7 @@ def build_dpo_pair(
     if config.gate_p035 and not m10_result.covered:
         return None
 
-    # Double safety gate: the chosen response must ALSO pass all 16 guard layers
+    # Double safety gate: the chosen response must ALSO pass all 18 guard layers
     if config.gate_p035:
         guard_verdict = guard_check(chosen, question)
         if not guard_verdict.allowed:

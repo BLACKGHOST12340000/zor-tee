@@ -57,11 +57,13 @@ def test_hadith_chain_verified():
 
 
 def test_register_backend():
-    """Backend registration works."""
+    """Backend registration works (v10.6: and cleans up after itself — audit M-01)."""
     web_fallback.register_backend("test", lambda q: [{"content": "test"}])
     assert len(web_fallback._WEB_SEARCH_BACKENDS) == 1
     name, fn = web_fallback._WEB_SEARCH_BACKENDS[0]
     assert name == "test"
+    web_fallback.unregister_backend("test")
+    assert len(web_fallback._WEB_SEARCH_BACKENDS) == 0
 
 
 class TestWebFallback:
@@ -96,13 +98,13 @@ class TestWebFallback:
     def test_backend_registration(self):
         web_fallback.register_backend("test", lambda q: [{"content": "test"}])
         assert len(web_fallback._WEB_SEARCH_BACKENDS) == 1
+        # v10.6 (audit M-01): same-name re-registration replaces, never duplicates
+        web_fallback.register_backend("test", lambda q: [{"content": "test2"}])
+        assert len(web_fallback._WEB_SEARCH_BACKENDS) == 1
+        web_fallback.unregister_backend("test")
+        assert len(web_fallback._WEB_SEARCH_BACKENDS) == 0
 
 
 if __name__ == "__main__":
-    test_m10_covered_no_web_search()
-    test_m10_not_covered_triggers_web_search()
-    test_mock_clean_content_passes_guard()
-    test_mock_shirk_content_blocked()
-    test_hadith_chain_verified()
-    test_register_backend()
-    print("All web_fallback tests passed")
+    import pytest
+    raise SystemExit(pytest.main([__file__, "-q"]))

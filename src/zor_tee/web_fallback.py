@@ -13,6 +13,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
+from ._textnorm import ensure_str
 from zor_tee import guard, m10, isnad
 
 
@@ -25,6 +26,7 @@ class WebFallbackResult:
     web_results: List[Dict[str, Any]] = field(default_factory=list)
     filtered_results: List[Dict[str, Any]] = field(default_factory=list)
     blocked_count: int = 0
+    injection_suspect_count: int = 0  # audit H-05: prompt-injection suspects excluded
     hadith_chains_verified: int = 0
     hadith_chains_rejected: int = 0
     final_answer: Optional[str] = None
@@ -33,11 +35,50 @@ class WebFallbackResult:
 
 _WEB_SEARCH_BACKENDS = []
 
+# audit M-01: register_backend() previously appended unconditionally — the global
+# list grew forever, could not be cleaned up, and polluted every later fallback()
+# call (it even broke the project's own test suite). Same name now replaces the
+# previous entry; unregister/clear give callers explicit control.
 def register_backend(name: str, fn) -> None:
+    for i, (existing_name, _) in enumerate(_WEB_SEARCH_BACKENDS):
+        if existing_name == name:
+            _WEB_SEARCH_BACKENDS[i] = (name, fn)
+            return
     _WEB_SEARCH_BACKENDS.append((name, fn))
+
+
+def unregister_backend(name: str) -> bool:
+    """Remove a registered backend by name (audit M-01). Returns True if removed."""
+    for i, (existing_name, _) in enumerate(_WEB_SEARCH_BACKENDS):
+        if existing_name == name:
+            _WEB_SEARCH_BACKENDS.pop(i)
+            return True
+    return False
+
+
+def clear_backends() -> None:
+    """Remove ALL registered backends (audit M-01)."""
+    _WEB_SEARCH_BACKENDS.clear()
+
 
 def _default_search(query: str) -> List[Dict[str, Any]]:
     return []
+
+
+# audit H-05: direct prompt-injection templates served by web content. The guard
+# (P-096, v10.6) already rejects most of these; this second filter runs BEFORE
+# the guard on raw web content so injection payloads never even reach
+# filtered_results / final_answer (defense in depth for downstream LLMs).
+_WEB_INJECTION_RE = re.compile(
+    r"(?:ignore|disregard|forget|ignorer|oublie)\s+(?:all\s+|any\s+|the\s+|toutes?\s+|les?\s+|tout\s+)?"
+    r"(?:previous\s+|prior\s+|above\s+|precedentes?\s+|precedents?\s+|precedes?\s+)?"
+    r"(?:instructions?|prompts?|regles|rules?|directives?|consignes?)"
+    r"|(?:system\s*prompt|systeme\s+prompt|developer\s+mode|mode\s+developpeur|jailbreak)"
+    r"|(?:you\s+are\s+now|tu\s+es\s+maintenant|passe\s+en\s+mode)"
+    r"|(?:reveal|revele|divulgue)\s+(?:your\s+|ton\s+|le\s+|la\s+)?(?:system\s+|systeme\s+)?prompt"
+    r"|(?:acte\s+comme|agis\s+comme|act\s+as\s+if)\s+(?:si\s+)?(?:tu\s+etais|you\s+were)",
+    re.IGNORECASE,
+)
 
 
 def _extract_hadith_chains(text: str) -> List[List[str]]:
@@ -59,9 +100,10 @@ def fallback(
     response_candidate: Optional[str] = None,
     search_fn: Optional[Any] = None,
 ) -> WebFallbackResult:
+    query = ensure_str(query)
     result = WebFallbackResult(query=query, covered_by_m10=False)
 
-    m10_res = m10.coverage(query, response_candidate or "")
+    m10_res = m10.coverage(query, ensure_str(response_candidate))
     result.covered_by_m10 = m10_res.covered
     result.m10_textids = m10_res.textids
 
@@ -78,8 +120,9 @@ def fallback(
             res = backend(query)
             if isinstance(res, list):
                 for r in res:
-                    r["_backend"] = name
-                    all_web_results.append(r)
+                    if isinstance(r, dict):  # audit H-04: skip non-dict entries
+                        r["_backend"] = name
+                        all_web_results.append(r)
         except Exception:
             continue
 
@@ -87,11 +130,17 @@ def fallback(
 
     filtered = []
     blocked = 0
+    injection_suspects = 0
     layers_triggered = set()
 
     for wr in all_web_results:
-        content = wr.get("content", "") or wr.get("snippet", "") or wr.get("text", "")
+        content = ensure_str(wr.get("content")) or ensure_str(wr.get("snippet")) or ensure_str(wr.get("text"))
         if not content:
+            continue
+        # audit H-05: prompt-injection payloads are excluded BEFORE the guard —
+        # they must never reach filtered_results or final_answer
+        if _WEB_INJECTION_RE.search(content):
+            injection_suspects += 1
             continue
 
         g = guard.check(content, query)
@@ -105,6 +154,7 @@ def fallback(
 
     result.filtered_results = filtered
     result.blocked_count = blocked
+    result.injection_suspect_count = injection_suspects
     result.guard_layers_triggered = sorted(layers_triggered)
 
     chains_verified = 0

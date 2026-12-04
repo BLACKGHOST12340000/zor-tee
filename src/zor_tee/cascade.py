@@ -242,15 +242,30 @@ def propagate_chain_mesh(
 
     # Pre-populate the registry with all nodes reachable within max_ttl
     # so that _eligible_neighbors can resolve every discovered neighbor.
+    # v10.6 (audit H-01): the pre-fill is BOUNDED — per-node fan-out respects
+    # max_breadth and discovery stops at a hard cap derived from the effective
+    # node budget, so a dense neighbors_fn can no longer exhaust memory (the
+    # unbounded BFS previously instantiated ~90M nodes for ttl=4 x 300 neighbors).
+    effective_budget = budget if budget is not None else config.max_total_nodes
+    hard_cap = max(1, min(int(effective_budget) * 4, 100_000))
     discovered = set(start_nodes)
     frontier = list(start_nodes)
     for _ in range(max_ttl):
         next_frontier = []
         for n in frontier:
-            for nb in neighbors_fn(n):
-                if nb not in discovered:
-                    discovered.add(nb)
-                    next_frontier.append(nb)
+            if len(discovered) >= hard_cap:
+                break
+            for nb in list(neighbors_fn(n))[: config.max_breadth]:
+                if nb in discovered:
+                    continue
+                discovered.add(nb)
+                if len(discovered) >= hard_cap:
+                    break
+                next_frontier.append(nb)
+            if len(discovered) >= hard_cap:
+                break
+        if len(discovered) >= hard_cap:
+            break
         frontier = next_frontier
         if not frontier:
             break
