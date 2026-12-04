@@ -129,13 +129,14 @@ class HifzStore:
         self._records: List[KnowledgeRecord] = []
         self._index: Dict[str, frozenset] = {}  # content_hash -> token set of question
         self._by_hash: Dict[str, KnowledgeRecord] = {}
+        self._inv: Dict[str, set] = {}  # inverted index: token -> set of content_hashes
         self._unsaved_hits = 0  # hit counters flush in batches (O(1) amortized per hit)
         self._load()
 
     # ------------------------------------------------------------------ disk
     def _load(self) -> None:
         """Load from disk — knowledge survives restarts, redeploys, model clones."""
-        self._records, self._index, self._by_hash = [], {}, {}
+        self._records, self._index, self._by_hash, self._inv = [], {}, {}, {}
         if not os.path.exists(self.store_path):
             return
         try:
@@ -177,7 +178,10 @@ class HifzStore:
     def _register(self, rec: KnowledgeRecord) -> None:
         self._records.append(rec)
         self._by_hash[rec.content_hash] = rec
-        self._index[rec.content_hash] = _token_set(rec.question)
+        tokens = _token_set(rec.question)
+        self._index[rec.content_hash] = tokens
+        for tok in tokens:
+            self._inv.setdefault(tok, set()).add(rec.content_hash)
 
     # ------------------------------------------------------------ validation
     def _validate(self, question: str, answer: str) -> List[str]:
@@ -192,9 +196,9 @@ class HifzStore:
         return reasons
 
     # ------------------------------------------------------------------ learn
-    def learn(self, question: str, answer: str, origin: str = "learned",
-              tags: Optional[List[str]] = None, force: bool = False) -> Dict:
-        """Store a validated answer. Blocked/drifted answers are rejected."""
+    def _learn_one(self, question: str, answer: str, origin: str = "learned",
+                   tags: Optional[List[str]] = None, force: bool = False) -> Dict:
+        """Store a validated answer (no save). Blocked/drifted answers are rejected."""
         reasons = [] if force else self._validate(question, answer)
         if reasons:
             return {"stored": False, "reasons": reasons}
@@ -204,7 +208,6 @@ class HifzStore:
             rec = self._by_hash[chash]
             rec.hits = max(rec.hits, 0)
             rec.updated_at = now
-            self._save()
             return {"stored": False, "duplicate": True, "content_hash": chash}
         res = m10_coverage(question)
         sources = [{"textid": s.textid, "book_name": s.book_name,
@@ -213,23 +216,61 @@ class HifzStore:
                               tags=tags or [], created_at=now, updated_at=now,
                               hits=0, origin=origin, content_hash=chash)
         self._register(rec)
-        self._save()
         return {"stored": True, "content_hash": chash, "sources": len(sources)}
+
+    def learn(self, question: str, answer: str, origin: str = "learned",
+              tags: Optional[List[str]] = None, force: bool = False) -> Dict:
+        """Store a validated answer. Blocked/drifted answers are rejected."""
+        out = self._learn_one(question, answer, origin, tags, force)
+        if out.get("stored") or out.get("duplicate"):
+            self._save()
+        return out
+
+    def learn_many(self, items: List[tuple], origin: str = "learned",
+                   tags: Optional[List[str]] = None, force: bool = False) -> Dict:
+        """Bulk learn with ONE atomic save at the end."""
+        results = [self._learn_one(q, a, origin, tags, force) for q, a in items]
+        self._save()
+        return {
+            "attempted": len(results),
+            "stored": sum(1 for r in results if r.get("stored")),
+            "duplicates": sum(1 for r in results if r.get("duplicate")),
+            "rejected": sum(1 for r in results if not r.get("stored") and not r.get("duplicate")),
+            "results": results,
+        }
 
     # ----------------------------------------------------------------- lookup
     def lookup(self, question: str) -> LookupResult:
-        """Instant answer if known (deterministic scoring, no network, ~1 ms)."""
+        """Instant answer if known (deterministic scoring, no network, ~0.1 ms).
+
+        Inverted index + threshold pruning: Jaccard = k/union with union >= n_q,
+        so a candidate sharing k tokens can only hit when k >= min_score * n_q.
+        Candidates below that are never scored — exact same hits as a full scan.
+        """
         q_tokens = _token_set(question)
+        if not q_tokens:
+            return LookupResult(hit=False, score=0.0, served_at=time.time())
+        counts: Dict[str, int] = {}
+        for tok in q_tokens:
+            for h in self._inv.get(tok, ()):
+                counts[h] = counts.get(h, 0) + 1
+        kmin = max(1, -(-self.min_score * len(q_tokens) // 1))  # ceil(min_score * n_q)
         best, best_score = None, 0.0
-        for rec in self._records:
-            score = _similarity(q_tokens, self._index.get(rec.content_hash, frozenset()))
+        for h, k in counts.items():
+            if k < kmin:
+                continue
+            rec = self._by_hash.get(h)
+            if rec is None:
+                continue
+            score = _similarity(q_tokens, self._index.get(h, frozenset()))
             if score > best_score:
                 best, best_score = rec, score
         if best is not None and best_score >= self.min_score:
             best.hits += 1
             best.updated_at = time.time()
             self._unsaved_hits += 1
-            if self._unsaved_hits >= _HIT_FLUSH_BATCH:
+            # adaptive flush: bigger stores flush less often (IO grows with store size)
+            if self._unsaved_hits >= max(25, min(500, len(self._records))):
                 self._save()
                 self._unsaved_hits = 0
             return LookupResult(hit=True, score=round(best_score, 4), answer=best.answer,
@@ -282,16 +323,17 @@ class HifzStore:
         if data.get("format") != _PACK_FORMAT:
             return {"installed": 0, "rejected": 0, "error": "format de pack inconnu"}
         installed = rejected = 0
+        items = []
         for d in data.get("records", []):
             q, a = d.get("question", ""), d.get("answer", "")
             if not q or not a:
                 rejected += 1
                 continue
-            out = self.learn(q, a, origin="pack", tags=d.get("tags"))
-            if out.get("stored") or out.get("duplicate"):
-                installed += 1
-            else:
-                rejected += 1
+            items.append((q, a))
+        if items:
+            res = self.learn_many(items, origin="pack", tags=None)
+            installed = res["stored"] + res["duplicates"]
+            rejected += res["rejected"]
         return {"installed": installed, "rejected": rejected}
 
     def export_pack(self, path: str, min_hits: int = 0) -> Dict:
@@ -331,7 +373,7 @@ class HifzStore:
             kept2 = [r for r in kept if r.hits > 0 or r.updated_at > deadline]
             pruned = len(kept) - len(kept2)
             kept = kept2
-        self._records, self._by_hash, self._index = [], {}, {}
+        self._records, self._by_hash, self._index, self._inv = [], {}, {}, {}
         for rec in kept:
             self._register(rec)
         self._save()
@@ -379,6 +421,10 @@ def install_pack(source: str, store_path: str = "hifz_store.json") -> Dict:
 
 def learn(question: str, answer: str, store_path: str = "hifz_store.json") -> Dict:
     return get_store(store_path).learn(question, answer)
+
+
+def learn_many(items, origin="learned", store_path="hifz_store.json", tags=None, force=False):
+    return get_store(store_path).learn_many(items, origin=origin, tags=tags, force=force)
 
 
 def lookup(question: str, store_path: str = "hifz_store.json") -> LookupResult:

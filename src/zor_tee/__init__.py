@@ -26,6 +26,7 @@ from zor_tee.hifz import (
     get_store,
     install_pack,
     learn,
+    learn_many,
     lookup,
     answer as hifz_answer,
     consolidate,
@@ -57,5 +58,5 @@ __all__ = [
     "tafakkur_anchor", "reasoning_prompt", "check_step", "check_trace",
     "ReflectionAnchor", "StepVerdict", "TraceReport", "ModelProfile",
     "HifzStore", "KnowledgeRecord", "LookupResult", "get_store",
-    "install_pack", "learn", "lookup", "hifz_answer", "consolidate", "hifz_stats",
+    "install_pack", "learn", "learn_many", "lookup", "hifz_answer", "consolidate", "hifz_stats",
 ]

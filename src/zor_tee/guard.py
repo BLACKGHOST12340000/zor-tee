@@ -432,6 +432,9 @@ _REJECTION_EN = [
 ]
 _REJECTION_AR = [
     "حرام", "ممنوع", "مرفوض", "باطل", "غير صحيح", "لا يجوز", "محرم", "النهي عن",
+    # v2.3-ar: "X بدعة" est une CONDAMNATION de X (comme "innovation interdite" en FR).
+    "بدعة منبدعة", "منبدعة عن دين", "بدعة لا يوجد لها أصل", "بدعة لا أصل لها",
+    "مبتدعة لا يوجد لها أصل", "ليس من دين", "ليست من دين",
 ]
 
 _NORMATIVE_CLAIM_PATTERNS = [
