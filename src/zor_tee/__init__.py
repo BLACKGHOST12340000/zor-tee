@@ -21,6 +21,8 @@ from zor_tee.cascade import (
     propagate, CascadeResult,
     RepoBundle, ShareResult, ReceiveResult,
     build_repo_bundle, share_repo_with_neighbors, receive_repo_bundle,
+    PropagationConfig, MeshNode,
+    MeshDaemon, AsyncMeshNode,
 )
 from zor_tee.isnad import analyze_chain, compare_hadiths, ChainAnalysis, ComparisonResult
 from zor_tee.manhaj import (
@@ -67,6 +69,8 @@ __all__ = [
     "propagate", "CascadeResult",
     "RepoBundle", "ShareResult", "ReceiveResult",
     "build_repo_bundle", "share_repo_with_neighbors", "receive_repo_bundle",
+    "PropagationConfig", "MeshNode",
+    "MeshDaemon", "AsyncMeshNode",
     "analyze_chain", "compare_hadiths", "ChainAnalysis", "ComparisonResult",
     "build_reasoning_pathway", "analyze_infiltration", "ReasoningPathway", "InfiltrationReport",
     "fallback", "WebFallbackResult", "register_backend",

@@ -38,5 +38,8 @@ classifiers = [
 [project.scripts]
 zor-tee = "zor_tee.cli:main"
 
+[project.optional-dependencies]
+mesh = ["aiohttp>=3.9"]
+
 [tool.setuptools.packages.find]
 where = ["src"]

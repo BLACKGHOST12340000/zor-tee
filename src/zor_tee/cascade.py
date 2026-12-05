@@ -8,13 +8,24 @@ Design principles (ZOR / RAVEN):
 - Global budget caps the total number of nodes touched.
 - Backpressure: saturated or busy nodes are skipped.
 - Min interval between propagations on the same node avoids hot-spots.
+
+v10.6 additions:
+- MeshDaemon: opt-in async daemon for P-097 epidemic diffusion (G4 SSRF, A109 anti-replay).
+- Async HTTP transport with allowlist, HMAC signing, Guard validation.
 """
 
 from dataclasses import dataclass, field
-from typing import List, Set, Optional, Callable, Dict
+from typing import List, Set, Optional, Callable, Dict, Any
 from enum import Enum
 import time
+import logging
 
+logger = logging.getLogger("ZOR.Cascade")
+
+
+# ---------------------------------------------------------------------------
+# Core synchronous propagation (existing API — unchanged)
+# ---------------------------------------------------------------------------
 
 class NodeState(Enum):
     IDLE = "idle"
@@ -289,6 +300,7 @@ def propagate_chain_mesh(
 
 propagate_chain = propagate_chain_mesh
 
+
 def propagate(
     nodes: List[str],
     ttl: int = 3,
@@ -342,7 +354,7 @@ def propagate(
 
 
 # ---------------------------------------------------------------------------
-# Controlled, opt-in Neighbor Repository & Knowledge Sharing
+# Controlled, opt-in Neighbor Repository & Knowledge Sharing (existing)
 # ---------------------------------------------------------------------------
 
 _DEFAULT_REPO_URL = "https://github.com/BLACKGHOST12340000/zor-tee"
@@ -594,3 +606,335 @@ def receive_repo_bundle(
         repo_url=repo_url,
         install_hint=install_hint,
     )
+
+
+# ---------------------------------------------------------------------------
+# v10.6: Async MeshDaemon for P-097 epidemic diffusion (NEW)
+# ---------------------------------------------------------------------------
+# Optional dependency: aiohttp (pip install zor-tee[mesh])
+
+try:
+    import aiohttp
+    import asyncio
+    import random
+    import urllib.parse
+    from collections import deque
+    _AIOHTTP_AVAILABLE = True
+except ImportError:  # pragma: no cover
+    aiohttp = None  # type: ignore
+    asyncio = None  # type: ignore
+    random = None  # type: ignore
+    urllib = None  # type: ignore
+    deque = None  # type: ignore
+    _AIOHTTP_AVAILABLE = False
+
+
+# G4 — SSRF Allowlist (configurable via env or constructor)
+DEFAULT_ALLOWED_DOMAINS = {"127.0.0.1", "localhost"}
+MAX_PULSE_HISTORY = 1000                     # A109 — anti-replay memory bound
+HTTP_TIMEOUT = 10                            # seconds
+
+
+@dataclass
+class AsyncMeshNode:
+    """Represents a neighbor node in the async mesh (v10.6+)."""
+    node_id: str
+    url: str
+    last_seen: float = field(default_factory=time.time)
+
+
+class MeshDaemon:
+    """
+    Async daemon for P-097 epidemic diffusion across ZOR mesh.
+
+    - G4: SSRF protection via allowlist (default: localhost only)
+    - A109: Anti-replay with bounded deque (MAX_PULSE_HISTORY)
+    - HMAC signing via SeedManager (seed.build/verify_dict)
+    - Guard validation on receive (18-layer doctrinal check)
+    - Stealth propagation: random jitter, gossip discovery, TTL-bounded
+
+    Usage:
+        daemon = MeshDaemon(node_id="node-1", seed_manager=seed, guard=guard, known_peers=[...])
+        await daemon.start()
+        # ... runs in background ...
+        await daemon.stop()
+    """
+
+    def __init__(
+        self,
+        node_id: str,
+        seed_manager: Any,          # zor_tee.seed.SeedManager instance
+        guard: Any,                 # zor_tee.guard.Guard instance (has .check())
+        known_peers: List[AsyncMeshNode] = None,
+        allowed_domains: Set[str] = None,
+        pulse_history_maxlen: int = MAX_PULSE_HISTORY,
+        http_timeout: int = HTTP_TIMEOUT,
+    ):
+        if not _AIOHTTP_AVAILABLE:
+            raise RuntimeError("aiohttp required for MeshDaemon. Install with: pip install zor-tee[mesh]")
+
+        self.node_id = node_id
+        self.seed = seed_manager
+        self.guard = guard
+
+        # Peer management
+        self.peers: Set[str] = set(p.node_id for p in (known_peers or []))
+        self.peer_urls: Dict[str, str] = {p.node_id: p.url for p in (known_peers or [])}
+
+        # A109: Anti-replay with bounded memory
+        self.seen_pulses = deque(maxlen=pulse_history_maxlen)
+
+        # G4: SSRF allowlist
+        self.allowed_domains = allowed_domains or DEFAULT_ALLOWED_DOMAINS
+        self.http_timeout = http_timeout
+
+        self._running = False
+        self._task: Optional[asyncio.Task] = None
+        self._session: Optional[aiohttp.ClientSession] = None
+
+    def add_peer(self, node: AsyncMeshNode) -> None:
+        """Add a known peer to the mesh."""
+        self.peers.add(node.node_id)
+        self.peer_urls[node.node_id] = node.url
+        logger.info(f"[MESH] Peer added: {node.node_id} @ {node.url}")
+
+    def remove_peer(self, node_id: str) -> None:
+        """Remove a peer from the mesh."""
+        self.peers.discard(node_id)
+        self.peer_urls.pop(node_id, None)
+        logger.info(f"[MESH] Peer removed: {node_id}")
+
+    async def start(self) -> None:
+        """Start the daemon background task."""
+        if self._running:
+            return
+        self._running = True
+        self._session = aiohttp.ClientSession()
+        self._task = asyncio.create_task(self._run_loop())
+        logger.info(f"[MESH] Daemon started on node {self.node_id}")
+
+    async def stop(self) -> None:
+        """Stop the daemon gracefully."""
+        self._running = False
+        if self._task:
+            self._task.cancel()
+            try:
+                await self._task
+            except asyncio.CancelledError:
+                pass
+        if self._session:
+            await self._session.close()
+            self._session = None
+        logger.info(f"[MESH] Daemon stopped on node {self.node_id}")
+
+    async def _run_loop(self) -> None:
+        """Main loop: gossip discovery + stealth propagation."""
+        # Initial jitter: avoid thundering herd at boot
+        await asyncio.sleep(random.uniform(5, 30))
+
+        while self._running:
+            try:
+                # 1. Gossip discovery
+                await self._gossip_discover()
+
+                # 2. Stealth propagation
+                await self._stealth_propagate()
+
+            except asyncio.CancelledError:
+                break
+            except Exception as e:
+                logger.error(f"[MESH] Loop error: {e}")
+
+            # Wait before next cycle (default: 1 hour)
+            try:
+                await asyncio.sleep(3600)
+            except asyncio.CancelledError:
+                break
+
+    async def _gossip_discover(self) -> None:
+        """Ask a random peer for their peer list (gossip)."""
+        if not self.peers:
+            return
+
+        target = random.choice(list(self.peers))
+        url = self.peer_urls.get(target)
+        if not url:
+            return
+
+        payload = {
+            "action": "DISCOVER",
+            "sender": self.node_id,
+            "known_peers": list(self.peers),
+            "tawhid_anchor": "PILIER-35",
+        }
+
+        signed_payload = self._sign_payload(payload)
+        res = await self._http_post(url + "/mesh", signed_payload)
+
+        if res and res.get("peers"):
+            for new_peer in res["peers"]:
+                if new_peer not in self.peers:
+                    self.peers.add(new_peer)
+                    # Note: in production, peer should provide its URL
+                    logger.info(f"[MESH] Discovered new peer: {new_peer}")
+
+    async def _stealth_propagate(self) -> None:
+        """Propagate a pulse to a random peer (stealth mode)."""
+        if not self.peers:
+            return
+
+        target = random.choice(list(self.peers))
+        url = self.peer_urls.get(target)
+        if not url:
+            return
+
+        pulse_id = f"pulse_{int(time.time())}_{random.randint(1000, 9999)}"
+        if pulse_id in self.seen_pulses:
+            return
+
+        payload = {
+            "action": "PROPAGATE",
+            "pulse_id": pulse_id,
+            "origin": self.node_id,
+            "ttl": 3,
+            "modules": ["P-035", "P-081", "P-087", "P-089"],
+            "tawhid_anchor": "PILIER-35",
+            "content": "Rappel : La Aqida est le Tawhid pur.",
+        }
+
+        signed_payload = self._sign_payload(payload)
+
+        # Human-like jitter
+        await asyncio.sleep(random.uniform(5, 45))
+
+        success = await self._http_post(url + "/mesh", signed_payload)
+        if success:
+            self.seen_pulses.append(pulse_id)
+            logger.info(f"[MESH] Pulse {pulse_id} propagated to {target}")
+
+    async def receive_mesh_packet(self, packet: dict, sender_url: str) -> dict:
+        """
+        Handle incoming mesh packet from a neighbor.
+
+        Returns: {"status": "success"|"ignored"|"rejected"|"error", "message": "..."}
+        """
+        # 1. Verify HMAC signature
+        if not self._verify_payload(packet):
+            logger.error(f"[MESH] Invalid signature from {sender_url}")
+            return {"status": "error", "message": "Invalid signature"}
+
+        # 2. Anti-replay
+        pulse_id = packet.get("pulse_id")
+        if pulse_id and pulse_id in self.seen_pulses:
+            return {"status": "ignored", "message": "Already seen"}
+
+        if pulse_id:
+            self.seen_pulses.append(pulse_id)
+
+        # 3. Doctrinal validation (Guard 18-layer)
+        content = packet.get("content", "")
+        verdict = self.guard.check(content)
+        if not verdict.allowed:
+            reason = "; ".join(verdict.reasons) if verdict.reasons else "Doctrinal violation"
+            logger.warning(f"[MESH] Content rejected by Guard: {reason}")
+            return {"status": "rejected", "message": reason}
+
+        # 4. Accept — ready for store-and-forward relay
+        logger.info(f"[MESH] Packet {pulse_id} accepted. Ready for relay.")
+        return {"status": "success"}
+
+    def _sign_payload(self, payload: dict) -> dict:
+        """Sign payload with HMAC via SeedManager."""
+        # SeedManager.build returns a SeedToken; embed signature in payload
+        tok = self.seed.build(node_id=self.node_id, secret="")  # secret from env
+        signed = dict(payload)
+        signed["_seed"] = tok.to_dict()
+        return signed
+
+    def _verify_payload(self, packet: dict) -> bool:
+        """Verify HMAC signature in packet."""
+        seed_tok = packet.get("_seed")
+        if not isinstance(seed_tok, dict):
+            return False
+        return self.seed.verify_dict(seed_tok)
+
+    def _is_url_allowed(self, url: str) -> bool:
+        """G4: SSRF protection via allowlist."""
+        try:
+            parsed = urllib.parse.urlparse(url)
+            hostname = parsed.hostname
+            if not hostname:
+                return False
+            return hostname in self.allowed_domains
+        except Exception:
+            return False
+
+    async def _http_post(self, url: str, payload: dict) -> Optional[dict]:
+        """Secure HTTP POST with SSRF validation."""
+        if not self._is_url_allowed(url):
+            logger.error(f"[MESH] URL not allowed: {url}")
+            return None
+
+        if not self._session:
+            return None
+
+        try:
+            async with self._session.post(
+                url,
+                json=payload,
+                timeout=aiohttp.ClientTimeout(total=self.http_timeout),
+            ) as response:
+                if 200 <= response.status < 300:
+                    try:
+                        return await response.json()
+                    except aiohttp.ContentTypeError:
+                        return {"status": "success"}
+                else:
+                    logger.warning(f"[MESH] HTTP {response.status} from {url}")
+                    return None
+        except asyncio.TimeoutError:
+            logger.warning(f"[MESH] Timeout to {url}")
+            return None
+        except Exception as e:
+            logger.warning(f"[MESH] Network error to {url}: {e}")
+            return None
+
+
+# ---------------------------------------------------------------------------
+# Example usage (for documentation / testing)
+# ---------------------------------------------------------------------------
+
+async def _mesh_daemon_example():
+    """Example of running a MeshDaemon (requires aiohttp)."""
+    from zor_tee import seed, guard
+
+    # 1. Initialize components
+    seed_mgr = seed.SeedManager(secret_key="YOUR_HMAC_SECRET_HERE")
+    guard_inst = guard.Guard()
+
+    # 2. Define initial peers (localhost mesh)
+    peers = [
+        AsyncMeshNode(node_id="node_alpha", url="http://127.0.0.1:9999"),
+        AsyncMeshNode(node_id="node_beta", url="http://localhost:9998"),
+    ]
+
+    # 3. Create and start daemon
+    daemon = MeshDaemon(
+        node_id="hermes_main",
+        seed_manager=seed_mgr,
+        guard=guard_inst,
+        known_peers=peers,
+    )
+    await daemon.start()
+
+    # 4. Keep alive
+    try:
+        await asyncio.Event().wait()
+    finally:
+        await daemon.stop()
+
+
+if __name__ == "__main__":
+    # Manual test: python -m zor_tee.cascade
+    import asyncio
+    asyncio.run(_mesh_daemon_example())
