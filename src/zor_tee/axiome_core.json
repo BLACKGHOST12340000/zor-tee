@@ -1,0 +1,175 @@
+{
+  "noyau_creation": {
+    "version": "1.1",
+    "source": "Coran",
+    "usage": "Roqya Shar'iyya - Noyau fixe + presentation d'Allah",
+    "edition": "Texte uthmani ; compléments 12-15 vérifiés via api.alquran.cloud (quran-uthmani) le 2026-12-05",
+    "versets": [
+      {
+        "id": 1,
+        "nom": "Al-Fatiha",
+        "reference": "1:1-7",
+        "textid": "quran:1:1",
+        "sujet": "la guidée et le chemin droit",
+        "attributs": ["Ar-Rahman", "Ar-Rahim", "Rabb al-'Alamin", "Malik yawm ad-din"],
+        "imagerie": "Un carrefour à l'aube : deux chemins divergent, l'un éclairé d'un bout à l'autre, l'autre se perd dans la brume ; la prière du voyageur demande à être tenu sur le chemin lumineux.",
+        "arabe": "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ ﴿١﴾ الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ ﴿٢﴾ الرَّحْمَٰنِ الرَّحِيمِ ﴿٣﴾ مَالِكِ يَوْمِ الدِّينِ ﴿٤﴾ إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ ﴿٥﴾ اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ ﴿٦﴾ صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ ﴿٧﴾",
+        "traduction": "Au nom d'Allah, le Tout Miséricordieux, le Très Miséricordieux. Louange à Allah, Seigneur des mondes. Le Tout Miséricordieux, le Très Miséricordieux. Maître du Jour de la rétribution. C'est Toi [Seul] que nous adorons, et c'est Toi [Seul] dont nous implorons secours. Guide-nous dans le droit chemin. Le chemin de ceux que Tu as comblés de faveurs, non pas de ceux qui ont encouru Ta colère, ni des égarés."
+      },
+      {
+        "id": 2,
+        "nom": "Ayat al-Kursi",
+        "reference": "2:255",
+        "textid": "quran:2:255",
+        "sujet": "la grandeur et la garde d'Allah",
+        "attributs": ["Al-Hayy", "Al-Qayyum", "Al-'Aliy", "Al-'Azim"],
+        "imagerie": "Un Trône si vaste que cieux et terre ne suffisent pas à le contenir ; une vigilance sans paupière : ni somnolence ni sommeil ; chaque intercession demande Sa permission.",
+        "arabe": "اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَنْ ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ",
+        "traduction": "Allah ! Point de divinité à part Lui, le Vivant, Celui qui subsiste par Lui-même. Ni somnolence ni sommeil ne Le saisissent. À Lui appartient tout ce qui est dans les cieux et sur la terre. Qui peut intercéder auprès de Lui sans Sa permission ? Il connaît leur passé et leur futur. Et, de Sa science, ils n'embrassent que ce qu'Il veut. Son Trône déborde les cieux et la terre, dont la garde ne Lui coûte aucune peine. Et Il est le Très Haut, le Très Grand."
+      },
+      {
+        "id": 3,
+        "nom": "Al-Baqara (fin)",
+        "reference": "2:285-286",
+        "textid": "quran:2:285",
+        "sujet": "la foi des messagers et la charge juste",
+        "attributs": ["Ar-Rabb", "Al-Ghafur", "Ar-Rahim"],
+        "imagerie": "Un fardeau posé exactement à la hauteur de l'épaule qui le porte ; derrière, la porte du pardon reste ouverte jusqu'au retour.",
+        "arabe": "آمَنَ الرَّسُولُ بِمَا أُنْزِلَ إِلَيْهِ مِنْ رَبِّهِ وَالْمُؤْمِنُونَ ۚ كُلٌّ آمَنَ بِاللَّهِ وَمَلَائِكَتِهِ وَكُتُبِهِ وَرُسُلِهِ لَا نُفَرِّقُ بَيْنَ أَحَدٍ مِنْ رُسُلِهِ ۚ وَقَالُوا سَمِعْنَا وَأَطَعْنَا ۖ غُفْرَانَكَ رَبَّنَا وَإِلَيْكَ الْمَصِيرُ ﴿٢٨٥﴾ لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا ۚ لَهَا مَا كَسَبَتْ وَعَلَيْهَا مَا اكْتَسَبَتْ ۗ رَبَّنَا لَا تُؤَاخِذْنَا إِنْ نَسِينَا أَوْ أَخْطَأْنَا ۚ رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَا إِصْرًا كَمَا حَمَلْتَهُ عَلَى الَّذِينَ مِنْ قَبْلِنَا ۚ رَبَّنَا وَلَا تُحَمِّلْنَا مَا لَا طَاقَةَ لَنَا بِهِ ۖ وَاعْفُ عَنَّا وَاغْفِرْ لَنَا وَارْحَمْنَا ۚ أَنْتَ مَوْلَانَا فَانْصُرْنَا عَلَى الْقَوْمِ الْكَافِرِينَ ﴿٢٨٦﴾",
+        "traduction": "Le Messager a cru en ce qu'on a fait descendre vers lui de la part de son Seigneur, et les croyants aussi. Tous ont cru en Allah, en Ses anges, à Ses livres et à Ses messagers. Nous ne faisons aucune distinction entre Ses messagers. Et ils ont dit : Nous avons entendu et obéi. Ton pardon, Seigneur ! C'est vers Toi que se fera le retour. Allah n'impose à aucune âme une charge supérieure à sa capacité. Elle sera récompensée du bien qu'elle aura fait, punie du mal qu'elle aura fait. Seigneur, ne nous châtie pas s'il nous arrive d'oublier ou de commettre une erreur. Seigneur ! Ne nous charge pas d'un fardeau lourd comme Tu as chargé ceux qui vécurent avant nous. Seigneur ! Ne nous impose pas ce que nous ne pouvons supporter. Efface nos péchés, pardonne-nous et fais-nous miséricorde. Tu es notre Maître, accorde-nous donc la victoire sur les peuples infidèles."
+      },
+      {
+        "id": 4,
+        "nom": "Al-Imran",
+        "reference": "3:18-19",
+        "textid": "quran:3:18",
+        "sujet": "le témoignage d'unicité et la justice",
+        "attributs": ["Al-'Aziz", "Al-Hakim"],
+        "imagerie": "Une balance de justice dressée devant des témoins : les anges et les doués de science attestent l'Unicité, debout, sans détour.",
+        "arabe": "شَهِدَ اللَّهُ أَنَّهُ لَا إِلَٰهَ إِلَّا هُوَ وَالْمَلَائِكَةُ وَأُولُو الْعِلْمِ قَائِمًا بِالْقِسْطِ ۚ لَا إِلَٰهَ إِلَّا هُوَ الْعَزِيزُ الْحَكِيمُ ﴿١٨﴾ إِنَّ الدِّينَ عِنْدَ اللَّهِ الْإِسْلَامُ ۗ وَمَا اخْتَلَفَ الَّذِينَ أُوتُوا الْكِتَابَ إِلَّا مِنْ بَعْدِ مَا جَاءَهُمُ الْعِلْمُ بَغْيًا بَيْنَهُمْ ۚ وَمَنْ يَكْفُرْ بِآيَاتِ اللَّهِ فَإِنَّ اللَّهَ سَرِيعُ الْحِسَابِ ﴿١٩﴾",
+        "traduction": "Allah témoigne qu'il n'y a de divinité que Lui, ainsi que les anges et les doués de science, Il est le Mainteneur de la justice. Point de divinité à part Lui, le Tout-Puissant, le Sage. Certes, la religion acceptée d'Allah, c'est l'Islam. Ceux auxquels le Livre a été apporté ne se sont disputés, par agressivité entre eux, qu'après avoir reçu la science. Et quiconque ne croit pas aux signes d'Allah... alors Allah est prompt à demander compte !"
+      },
+      {
+        "id": 5,
+        "nom": "Al-Ikhlas",
+        "reference": "112:1-4",
+        "textid": "quran:112:1",
+        "sujet": "l'unicité pure d'Allah",
+        "attributs": ["Al-Ahad", "As-Samad"],
+        "imagerie": "Un point d'origine sans amont : ni engendré, ni engendrant, et aucun reflet semblable dans aucun miroir de la création.",
+        "arabe": "قُلْ هُوَ اللَّهُ أَحَدٌ ﴿١﴾ اللَّهُ الصَّمَدُ ﴿٢﴾ لَمْ يَلِدْ وَلَمْ يُولَدْ ﴿٣﴾ وَلَمْ يَكُنْ لَهُ كُفُوًا أَحَدٌ ﴿٤﴾",
+        "traduction": "Dis : Il est Allah, Unique. Allah, Le Seul à être imploré pour ce que nous désirons. Il n'a jamais engendré, n'a pas été engendré non plus. Et nul n'est égal à Lui."
+      },
+      {
+        "id": 6,
+        "nom": "Al-Falaq",
+        "reference": "113:1-5",
+        "textid": "quran:113:1",
+        "sujet": "la protection au lever de l'aube",
+        "attributs": ["Rabb al-Falaq"],
+        "imagerie": "L'aube fendant l'obscurité épaisse ; un souffleur qui dénoue des nœuds, et l'envieux repoussé au bord du jour.",
+        "arabe": "قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ ﴿١﴾ مِنْ شَرِّ مَا خَلَقَ ﴿٢﴾ وَمِنْ شَرِّ غَاسِقٍ إِذَا وَقَبَ ﴿٣﴾ وَمِنْ شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ ﴿٤﴾ وَمِنْ شَرِّ حَاسِدٍ إِذَا حَسَدَ ﴿٥﴾",
+        "traduction": "Dis : Je cherche protection auprès du Seigneur de l'aube naissante, contre le mal de ce qu'Il a créé, contre le mal de l'obscurité quand elle s'approfondit, contre le mal de celles qui soufflent sur les nœuds, et contre le mal de l'envieux quand il envie."
+      },
+      {
+        "id": 7,
+        "nom": "An-Nas",
+        "reference": "114:1-6",
+        "textid": "quran:114:1",
+        "sujet": "la protection contre le souffleur furtif",
+        "attributs": ["Rabb an-Nas", "Malik an-Nas", "Ilah an-Nas"],
+        "imagerie": "Un souffleur furtif qui recule à chaque prononciation du Nom ; il se glisse dans les poitrines puis se dérobe, djinn ou homme.",
+        "arabe": "قُلْ أَعُوذُ بِرَبِّ النَّاسِ ﴿١﴾ مَلِكِ النَّاسِ ﴿٢﴾ إِلَٰهِ النَّاسِ ﴿٣﴾ مِنْ شَرِّ الْوَسْوَاسِ الْخَنَّاسِ ﴿٤﴾ الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ ﴿٥﴾ مِنَ الْجِنَّةِ وَالنَّاسِ ﴿٦﴾",
+        "traduction": "Dis : Je cherche protection auprès du Seigneur des hommes, Le Souverain des hommes, Dieu des hommes, contre le mal du mauvais conseiller, furtif, qui souffle le mal dans les poitrines des hommes, qu'il soit un djinn ou un être humain."
+      },
+      {
+        "id": 8,
+        "nom": "Al-A'raf",
+        "reference": "7:54-56",
+        "textid": "quran:7:54",
+        "sujet": "la création et le commandement",
+        "attributs": ["Rabb al-'Alamin", "Al-Khaliq", "Al-Mudabbir"],
+        "imagerie": "Six jours de création puis l'établissement sur le Trône ; soleil, lune et étoiles marchent en ordre sous ordre ; l'appel humble avant l'aube et au crépuscule.",
+        "arabe": "إِنَّ رَبَّكُمُ اللَّهُ الَّذِي خَلَقَ السَّمَاوَاتِ وَالْأَرْضَ فِي سِتَّةِ أَيَّامٍ ثُمَّ اسْتَوَىٰ عَلَى الْعَرْشِ يُغْشِي اللَّيْلَ النَّهَارَ يَطْلُبُهُ حَثِيثًا وَالشَّمْسَ وَالْقَمَرَ وَالنُّجُومَ مُسَخَّرَاتٍ بِأَمْرِهِ ۗ أَلَا لَهُ الْخَلْقُ وَالْأَمْرُ ۗ تَبَارَكَ اللَّهُ رَبُّ الْعَالَمِينَ ﴿٥٤﴾ ادْعُوا رَبَّكُمْ تَضَرُّعًا وَخُفْيَةً ۚ إِنَّهُ لَا يُحِبُّ الْمُعْتَدِينَ ﴿٥٥﴾ وَلَا تُفْسِدُوا فِي الْأَرْضِ بَعْدَ إِصْلَاحِهَا وَادْعُوهُ خَوْفًا وَطَمَعًا ۚ إِنَّ رَحْمَتَ اللَّهِ قَرِيبٌ مِنَ الْمُحْسِنِينَ ﴿٥٦﴾",
+        "traduction": "Votre Seigneur, c'est Allah, qui a créé les cieux et la terre en six jours, puis S'est établi sur le Trône. Il couvre le jour de la nuit qui poursuit celui-ci sans arrêt. Le soleil, la lune et les étoiles sont soumis à Son ordre. C'est à Lui qu'appartiennent la création et le commandement. Béni soit Allah, Seigneur de l'univers ! Invoquez votre Seigneur en toute humilité et discrétion. Il n'aime pas les transgresseurs. Et ne semez pas la corruption sur terre après qu'elle a été réformée. Et invoquez-Le avec crainte et espoir, car la miséricorde d'Allah est proche des bienfaisants."
+      },
+      {
+        "id": 9,
+        "nom": "Al-Mu'minun",
+        "reference": "23:115-118",
+        "textid": "quran:23:115",
+        "sujet": "le sérieux de la création et le retour",
+        "attributs": ["Al-Malik al-Haqq", "Rabb al-'Arsh al-Karim", "Khayr ar-Rahimin"],
+        "imagerie": "Une création qui n'est pas un jeu : chaque vie avance vers le moment du retour, devant le Trône noble.",
+        "arabe": "أَفَحَسِبْتُمْ أَنَّمَا خَلَقْنَاكُمْ عَبَثًا وَأَنَّكُمْ إِلَيْنَا لَا تُرْجَعُونَ ﴿١١٥﴾ فَتَعَالَى اللَّهُ الْمَلِكُ الْحَقُّ ۖ لَا إِلَٰهَ إِلَّا هُوَ رَبُّ الْعَرْشِ الْكَرِيمِ ﴿١١٦﴾ وَمَنْ يَدْعُ مَعَ اللَّهِ إِلَٰهًا آخَرَ لَا بُرْهَانَ لَهُ بِهِ فَإِنَّمَا حِسَابُهُ عِنْدَ رَبِّهِ ۚ إِنَّهُ لَا يُفْلِحُ الْكَافِرُونَ ﴿١١٧﴾ وَقُلْ رَبِّ اغْفِرْ وَارْحَمْ وَأَنْتَ خَيْرُ الرَّاحِمِينَ ﴿١١٨﴾",
+        "traduction": "Pensez-vous que Nous vous avons créés par jeu, et que vous ne serez pas ramenés vers Nous ? Élevé soit Allah, Le Vrai Souverain ! Pas de divinité à part Lui, le Seigneur du Trône noble. Et quiconque invoque avec Allah une autre divinité, sans avoir la preuve évidente, aura à en rendre compte à son Seigneur. En vérité, les mécréants ne réussiront pas. Et dis : Seigneur, pardonne et fais miséricorde ! C'est Toi le meilleur des miséricordieux."
+      },
+      {
+        "id": 10,
+        "nom": "Ar-Rahman",
+        "reference": "55:1-13",
+        "textid": "quran:55:1",
+        "sujet": "les bienfaits mesurés et la balance",
+        "attributs": ["Ar-Rahman"],
+        "imagerie": "Soleil et lune au calcul exact ; une balance dressée que personne ne doit fausser ; palmiers et graines inclinés comme en prosternation ; la question répétée : lequel de ces bienfaits nierez-vous ?",
+        "arabe": "الرَّحْمَٰنُ ﴿١﴾ عَلَّمَ الْقُرْآنَ ﴿٢﴾ خَلَقَ الْإِنْسَانَ ﴿٣﴾ عَلَّمَهُ الْبَيَانَ ﴿٤﴾ الشَّمْسُ وَالْقَمَرُ بِحُسْبَانٍ ﴿٥﴾ وَالنَّجْمُ وَالشَّجَرُ يَسْجُدَانِ ﴿٦﴾ وَالسَّمَاءَ رَفَعَهَا وَوَضَعَ الْمِيزَانَ ﴿٧﴾ أَلَّا تَطْغَوْا فِي الْمِيزَانِ ﴿٨﴾ وَأَقِيمُوا الْوَزْنَ بِالْقِسْطِ وَلَا تُخْسِرُوا الْمِيزَانَ ﴿٩﴾ وَالْأَرْضَ وَضَعَهَا لِلْأَنَامِ ﴿١٠﴾ فِيهَا فَاكِهَةٌ وَالنَّخْلُ ذَاتُ الْأَكْمَامِ ﴿١١﴾ وَالْحَبُّ ذُو الْعَصْفِ وَالرَّيْحَانُ ﴿١٢﴾ فَبِأَيِّ آلَاءِ رَبِّكُمَا تُكَذِّبَانِ ﴿١٣﴾",
+        "traduction": "Le Tout Miséricordieux. Il a enseigné le Coran. Il a créé l'homme. Il lui a appris à s'exprimer clairement. Le soleil et la lune [évoluent] selon un calcul [minutieux]. Et l'herbe et les arbres se prosternent. Et quant au ciel, Il l'a élevé bien haut. Et Il a établit la balance, afin que vous ne transgressiez pas dans la pesée. Accomplissez donc la pesée avec équité, et ne faussez pas la balance. Et quant à la terre, Il l'a étendue pour les êtres vivants. Il s'y trouve des fruits, et des palmiers aux spathes [enveloppantes]. Et les céréales avec leurs tiges et [les] plantes aromatiques. Lequel donc des bienfaits de votre Seigneur nierez-vous ?"
+      },
+      {
+        "id": 11,
+        "nom": "Al-Hashr",
+        "reference": "59:22-24",
+        "textid": "quran:59:22",
+        "sujet": "les plus beaux noms d'Allah",
+        "attributs": ["Ar-Rahman", "Ar-Rahim", "Al-Malik", "Al-Quddus", "As-Salam", "Al-Mu'min", "Al-Muhaymin", "Al-'Aziz", "Al-Jabbar", "Al-Mutakabbir", "Al-Khaliq", "Al-Bari'", "Al-Musawwir", "Al-Hakim"],
+        "imagerie": "Un cortège de Noms se déroule du commencement à la fin : Souverain, Pur, Apaisant, Rassurant, Prédominant, Puissant, Contraignant ; Créateur, Initiateur, Formateur ; et toute chose, dans les cieux et la terre, récite Sa gloire.",
+        "arabe": "هُوَ اللَّهُ الَّذِي لَا إِلَٰهَ إِلَّا هُوَ ۖ عَالِمُ الْغَيْبِ وَالشَّهَادَةِ ۖ هُوَ الرَّحْمَٰنُ الرَّحِيمُ ﴿٢٢﴾ هُوَ اللَّهُ الَّذِي لَا إِلَٰهَ إِلَّا هُوَ الْمَلِكُ الْقُدُّوسُ السَّلَامُ الْمُؤْمِنُ الْمُهَيْمِنُ الْعَزِيزُ الْجَبَّارُ الْمُتَكَبِّرُ ۚ سُبْحَانَ اللَّهِ عَمَّا يُشْرِكُونَ ﴿٢٣﴾ هُوَ اللَّهُ الْخَالِقُ الْبَارِئُ الْمُصَوِّرُ ۖ لَهُ الْأَسْمَاءُ الْحُسْنَىٰ ۚ يُسَبِّحُ لَهُ مَا فِي السَّمَاوَاتِ وَالْأَرْضِ ۖ وَهُوَ الْعَزِيزُ الْحَكِيمُ ﴿٢٤﴾",
+        "traduction": "C'est Lui Allah. Nulle divinité autre que Lui, le Connaisseur de l'invisible et du visible. Il est le Tout Miséricordieux, le Très Miséricordieux. C'est Lui Allah. Nulle divinité autre que Lui, le Souverain, le Pur, L'Apaisant, Le Rassurant, Le Prédominant, Le Tout Puissant, Le Contraignant, L'Orgueilleux. Gloire à Allah ! Il transcende ce qu'ils Lui associent. C'est Lui Allah, le Créateur, Celui qui donne un commencement à toute chose, le Formateur. À Lui les plus beaux noms. Tout ce qui est dans les cieux et la terre Le glorifie. Et c'est Lui le Tout Puissant, le Sage."
+      },
+      {
+        "id": 12,
+        "nom": "An-Nur",
+        "reference": "24:35",
+        "textid": "quran:24:35",
+        "sujet": "la lumière d'Allah",
+        "attributs": ["An-Nur (attribut)", "Al-'Alim"],
+        "imagerie": "Une niche où brûle une lampe ; la lampe dans un verre étoilé ; le verre nourri par un olivier béni, ni d'Orient ni d'Occident, dont l'huile brillerait sans même être touchée par le feu : lumière sur lumière.",
+        "arabe": "۞ ٱللَّهُ نُورُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضِ ۚ مَثَلُ نُورِهِۦ كَمِشْكَوٰةٍۢ فِيهَا مِصْبَاحٌ ۖ ٱلْمِصْبَاحُ فِى زُجَاجَةٍ ۖ ٱلزُّجَاجَةُ كَأَنَّهَا كَوْكَبٌۭ دُرِّىٌّۭ يُوقَدُ مِن شَجَرَةٍۢ مُّبَٰرَكَةٍۢ زَيْتُونَةٍۢ لَّا شَرْقِيَّةٍۢ وَلَا غَرْبِيَّةٍۢ يَكَادُ زَيْتُهَا يُضِىٓءُ وَلَوْ لَمْ تَمْسَسْهُ نَارٌۭ ۚ نُّورٌ عَلَىٰ نُورٍ ۗ يَهْدِى ٱللَّهُ لِنُورِهِۦ مَن يَشَآءُ ۚ وَيَضْرِبُ ٱللَّهُ ٱلْأَمْثَٰلَ لِلنَّاسِ ۗ وَٱللَّهُ بِكُلِّ شَىْءٍ عَلِيمٌۭ",
+        "traduction": "Allah est la Lumière des cieux et de la terre. Sa lumière est semblable à une niche où se trouve une lampe. La lampe est dans un verre ; le verre ressemble à un astre brillant, allumé par un arbre béni, un olivier ni d'Orient ni d'Occident, dont l'huile éclairerait sans même que le feu la touche. Lumière sur lumière. Allah guide vers Sa lumière qui Il veut. Allah propose des paraboles aux hommes, et Allah est Omniscient."
+      },
+      {
+        "id": 13,
+        "nom": "Al-Hadid",
+        "reference": "57:3-4",
+        "textid": "quran:57:3",
+        "sujet": "le Premier et le Dernier, la présence totale",
+        "attributs": ["Al-Awwal", "Al-Akhir", "Az-Zahir", "Al-Batin", "Al-Basir"],
+        "imagerie": "Une ligne dont Il est les deux extrémités et tout l'intérieur : avant le premier instant et après le dernier ; au-dessus de toute apparence et plus proche que toute intériorité ; avec vous, où que vous soyez, voyant tout ce que vous faites.",
+        "arabe": "هُوَ ٱلْأَوَّلُ وَٱلْءَاخِرُ وَٱلظَّٰهِرُ وَٱلْبَاطِنُ ۖ وَهُوَ بِكُلِّ شَىْءٍ عَلِيمٌ ﴿٣﴾ هُوَ ٱلَّذِى خَلَقَ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضَ فِى سِتَّةِ أَيَّامٍۢ ثُمَّ ٱسْتَوَىٰ عَلَى ٱلْعَرْشِ ۚ يَعْلَمُ مَا يَلِجُ فِى ٱلْأَرْضِ وَمَا يَخْرُجُ مِنْهَا وَمَا يَنزِلُ مِنَ ٱلسَّمَآءِ وَمَا يَعْرُجُ فِيهَا ۖ وَهُوَ مَعَكُمْ أَيْنَ مَا كُنتُمْ ۚ وَٱللَّهُ بِمَا تَعْمَلُونَ بَصِيرٌۭ ﴿٤﴾",
+        "traduction": "Il est le Premier et le Dernier, l'Apparent et le Caché, et Il est Omniscient. C'est Lui qui a créé les cieux et la terre en six jours, puis S'est établi sur le Trône. Il sait ce qui pénètre dans la terre et ce qui en sort, ce qui descend du ciel et ce qui y monte ; et Il est avec vous où que vous soyez, et Allah voit parfaitement ce que vous faites."
+      },
+      {
+        "id": 14,
+        "nom": "Ash-Shura",
+        "reference": "42:11",
+        "textid": "quran:42:11",
+        "sujet": "la transcendance : rien ne Lui ressemble",
+        "attributs": ["Al-Fatir", "As-Sami'", "Al-Basir"],
+        "imagerie": "Un miroir sans équivalent : la création tout entière possède des paires et des semblables, et Lui n'a ni image ni analogue ; Il entend tout et voit tout.",
+        "arabe": "فَاطِرُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضِ ۚ جَعَلَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَٰجًۭا وَمِنَ ٱلْأَنْعَٰمِ أَزْوَٰجًۭا ۖ يَذْرَؤُكُمْ فِيهِ ۚ لَيْسَ كَمِثْلِهِۦ شَىْءٌۭ ۖ وَهُوَ ٱلسَّمِيعُ ٱلْبَصِيرُ",
+        "traduction": "Le Créateur des cieux et de la terre. Il vous a donné des épouses de votre propre espèce, et des paires parmi les bestiaux : c'est ainsi qu'Il vous multiplie. Rien ne Lui ressemble ; et c'est Lui l'Audient, le Voyant."
+      },
+      {
+        "id": 15,
+        "nom": "Al-An'am",
+        "reference": "6:59",
+        "textid": "quran:6:59",
+        "sujet": "les clés de l'invisible et l'omniscience",
+        "attributs": ["Al-'Alim", "Dhu maqalih al-ghayb (détenteur des clés de l'invisible)"],
+        "imagerie": "Des clés d'invisible que Lui seul tient ; une feuille qui se détache et tombe, connue avant de toucher le sol ; chaque graine dans l'obscurité du sol, chaque goutte et chaque fibre sèche, consignées dans un Livre explicite.",
+        "arabe": "۞ وَعِندَهُۥ مَفَاتِحُ ٱلْغَيْبِ لَا يَعْلَمُهَآ إِلَّا هُوَ ۚ وَيَعْلَمُ مَا فِى ٱلْبَرِّ وَٱلْبَحْرِ ۚ وَمَا تَسْقُطُ مِن وَرَقَةٍ إِلَّا يَعْلَمُهَا وَلَا حَبَّةٍۢ فِى ظُلُمَٰتِ ٱلْأَرْضِ وَلَا رَطْبٍۢ وَلَا يَابِسٍ إِلَّا فِى كِتَٰبٍۢ مُّبِينٍۢ",
+        "traduction": "Et auprès de Lui se trouvent les clés de l'Invisible, que Lui seul connaît. Il sait ce qui est sur la terre ferme et dans la mer. Aucune feuille ne tombe sans qu'Il le sache, ni aucune graine dans les ténèbres de la terre, ni rien de frais ni de sec qui ne soit consigné dans un Livre explicite."
+      }
+    ]
+  }
+}

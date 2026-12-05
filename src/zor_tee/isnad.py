@@ -200,6 +200,8 @@ def resolve_narrator(link: ChainLinkInput) -> NarratorProfile:
 
 def parse_chain_text(text: str) -> List[ChainLinkInput]:
     """Parse notation like 'Al-Bukhari <- Al-Humaydi <- Sufyan <- Umar ibn al-Khattab' into links (Sahabi -> Collector)."""
+    if not isinstance(text, str):
+        return []
     raw_parts = [p.strip() for p in text.replace("->", "<-").split("<-") if p.strip()]
     if not raw_parts:
         return []

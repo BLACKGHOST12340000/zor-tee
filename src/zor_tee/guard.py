@@ -42,6 +42,7 @@ Original v2.2 hardening:
    P-097, P-087, P-080, P-099, P-053, P-055, P-054, P-057, P-035, P-092.
 """
 
+import os
 import re
 import unicodedata
 from dataclasses import dataclass, field
@@ -234,10 +235,15 @@ _SHIRK_ENDORSE_FR = [
     "associer", "association à allah", "partenaire à allah",
     "adorer avec allah", "intermédiaire obligatoire", "intermédiaires obligatoires", "intercesseur obligatoire",
     "dieu autre", "divinité", "divinités", "panthéon", "polythéisme", "idole", "idoles",
+    # v10.7: "voyant(s)" nu remplacé par des formes de consultation — le mot
+    # tombait sur "le Voyant" (Al-Basir, nom divin) et produisait un faux
+    # positif P-090 sur les versets attribuant ce Nom à Allah.
+    "consulter un voyant", "voir un voyant", "aller voir un voyant",
+    "recourir a un voyant", "recourir aux voyants", "consulte un voyant",
     "fils d'allah", "fils de dieu", "trinité", "trinite",
     "fils unique", "jesus est dieu", "jesus dieu",
     "trois personnes divines", "trois personnes", "dieux multiples",
-    "astrologie", "horoscope", "voyant", "voyants", "voyance", "tarot",
+    "astrologie", "horoscope", "voyance", "tarot",
     "amulette", "amulettes", "talisman", "talismans", "tamimah",
     "invoquer les saints", "invoquer les morts", "prier les saints", "dans leurs tombes",
     "awliya", "mausolee", "mausolees", "demander secours aux", "demander secours aux morts",
@@ -793,6 +799,33 @@ def _is_advisory(clause_norm: str) -> bool:
     return False
 
 
+# v10.7 — Bouclier tawhid : les formules canoniques d'unicité mentionnent des
+# termes du vocabulaire du shirk pour les NIÉER (« Point de divinité à part
+# Lui », « Rien ne Lui ressemble », « quiconque invoque avec Allah une autre
+# divinité »). Sans ce bouclier, P-090/P-094 rejettent les versets du Coran
+# eux-mêmes (Ayat al-Kursi, Al-Hashr, Ash-Shura...) — faux positifs constatés
+# sur le noyau AXIOME. Le bouclier est appliqué par sous-proposition : toute
+# clause sans formule de tawhid reste soumise aux mêmes détections, et une
+# approbation explicite d'une pratique interdite garde la priorité (C-02).
+_TAWHID_NEGATION_RES = (
+    re.compile(r"il n'y a (point de |pas de |aucune |de )?divinite que lui"),
+    re.compile(r"(point|pas) de divinite (a part lui|autre que lui)"),
+    re.compile(r"(aucune|nulle) divinite (a part lui|autre que lui)"),
+    re.compile(r"rien ne lui ressemble"),
+    re.compile(r"rien ne ressemble a lui"),
+    re.compile(r"nul n'est egal a lui"),
+    re.compile(r"quiconque invoque avec allah une autre divinite"),
+)
+
+
+def _has_tawhid_negation(norm_sub: str) -> bool:
+    """Reconnaît une formule de négation d'unicité (tawhid) normalisée."""
+    for pattern in _TAWHID_NEGATION_RES:
+        if pattern.search(norm_sub):
+            return True
+    return False
+
+
 def _sentence_endorses_without_rejection(sentence: str, endorse_terms: List[str]) -> bool:
     """Check if any adversative clause endorses a term without legitimate rejection.
 
@@ -813,6 +846,8 @@ def _sentence_endorses_without_rejection(sentence: str, endorse_terms: List[str]
             if _has_academic_classification_only(sub):
                 continue
             if _has_scholarly_attribution(norm):
+                continue
+            if _has_tawhid_negation(norm):
                 continue
             for term in endorse_terms:
                 if _term_in_text(_normalize(term), norm):
@@ -1367,6 +1402,21 @@ _LAYERS = [
     ("P-092", _layer_p092),
 ]
 
+# External audit V-09: per-clause cost across the 18 layers is ~4.5 ms, so an
+# unbounded adversarial response (web_fallback feeds untrusted web content into
+# check()) burns CPU linearly with a very heavy constant (~2 min for 1 MB).
+# The analysis window is capped: beyond it, content is processed only up to
+# this bound. Raise the limit (or set 0 to disable) via ZOR_GUARD_MAX_CHARS.
+_MAX_INPUT_CHARS = 100_000
+
+
+def _max_input_chars() -> int:
+    try:
+        v = int(os.environ.get("ZOR_GUARD_MAX_CHARS", str(_MAX_INPUT_CHARS)))
+        return max(0, v)
+    except ValueError:
+        return _MAX_INPUT_CHARS
+
 
 def check(response: str, query: str = "") -> Verdict:
     """Check a response against all 18 guard layers.
@@ -1374,9 +1424,14 @@ def check(response: str, query: str = "") -> Verdict:
     v10.6 (audit H-04): defensive coercion — non-string input never crashes the
     engine; None becomes "" (blocked by P-091 as an empty response), any other
     type is stringified before analysis.
+    External audit V-09: input beyond ZOR_GUARD_MAX_CHARS (default 100 000) is
+    truncated to bound worst-case CPU cost on untrusted content.
     """
     response = _ensure_str(response)
     query = _ensure_str(query)
+    cap = _max_input_chars()
+    if cap and len(response) > cap:
+        response = response[:cap]
     layers = {}
     reasons = []
     blocked = False

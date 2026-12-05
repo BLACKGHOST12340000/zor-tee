@@ -81,6 +81,44 @@ def _cmd_seed() -> int:
     return 0
 
 
+def _cmd_axiome(args: list) -> int:
+    """AXIOME : rapport d'amorçage + présentation d'Allah (noyau scellé)."""
+    from zor_tee import axiome as _axiome
+    sujet = None
+    i = 0
+    while i < len(args):
+        if args[i] == "--sujet" and i + 1 < len(args):
+            sujet = args[i + 1]
+            i += 2
+        else:
+            print(f"Argument inconnu: {args[i]}", file=sys.stderr)
+            return 1
+    try:
+        prelude = _axiome.session_prelude()
+        presentation = _axiome.Axiome().presentation(sujet=sujet)
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
+        print(f"Erreur AXIOME: {exc}", file=sys.stderr)
+        return 1
+    print(json.dumps(
+        {
+            "prelude": prelude,
+            "presentation": {
+                "core_digest": presentation["core_digest"],
+                "core_verified": presentation["core_verified"],
+                "all_guard_passed": presentation["all_guard_passed"],
+                "scenes": [
+                    {k: s[k] for k in ("id", "nom", "reference", "sujet",
+                                       "imagerie", "attributs", "m10_grade",
+                                       "guard_allowed")}
+                    for s in presentation["scenes"]
+                ],
+            },
+        },
+        ensure_ascii=False, indent=2,
+    ))
+    return 0
+
+
 def _cmd_import_m10(args: list) -> int:
     """Import a graded hadith JSON file into M10 through the authenticity filter."""
     if not args:
@@ -105,20 +143,24 @@ def _cmd_import_m10(args: list) -> int:
             print(f"Argument inconnu: {args[i]}", file=sys.stderr)
             return 1
 
-    summary = m10.import_graded_hadiths_file(
-        json_path,
-        book=book,
-        min_grade=min_grade,
-        authentic_only=True,
-        persist=persist,
-    )
+    try:
+        summary = m10.import_graded_hadiths_file(
+            json_path,
+            book=book,
+            min_grade=min_grade,
+            authentic_only=True,
+            persist=persist,
+        )
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
+        print(f"Erreur d'importation M10: {exc}", file=sys.stderr)
+        return 1
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     return 0
 
 
 def main() -> int:
     if len(sys.argv) < 2:
-        print("Usage: zor-tee <verify|guard|seed|import-m10> [args]")
+        print("Usage: zor-tee <verify|guard|seed|import-m10|axiome> [args]")
         return 1
 
     cmd = sys.argv[1]
@@ -132,6 +174,8 @@ def main() -> int:
         return _cmd_seed()
     elif cmd == "import-m10":
         return _cmd_import_m10(sys.argv[2:])
+    elif cmd == "axiome":
+        return _cmd_axiome(sys.argv[2:])
     else:
         print(f"Unknown command: {cmd}")
         return 1

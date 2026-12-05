@@ -33,6 +33,13 @@ from zor_tee.manhaj import (
 )
 from zor_tee.web_fallback import fallback, WebFallbackResult, register_backend
 
+from zor_tee.axiome import (
+    Axiome, Scene, AxiomeError,
+    load_core, core_digest, verify_core,
+    boot_sequence, boot_report, session_prelude,
+    PINNED_CORE_SHA256,
+)
+
 from zor_tee.hifz import (
     HifzStore,
     KnowledgeRecord,
@@ -58,7 +65,7 @@ from zor_tee.tafakkur import (
     ModelProfile,
 )
 
-__version__ = "10.6.0"
+__version__ = "10.7.0"
 
 __all__ = [
     "check", "Verdict",
@@ -78,4 +85,8 @@ __all__ = [
     "ReflectionAnchor", "StepVerdict", "TraceReport", "ModelProfile",
     "HifzStore", "KnowledgeRecord", "LookupResult", "get_store",
     "install_pack", "learn", "learn_many", "lookup", "hifz_answer", "consolidate", "hifz_stats",
+    "Axiome", "Scene", "AxiomeError",
+    "load_core", "core_digest", "verify_core",
+    "boot_sequence", "boot_report", "session_prelude",
+    "PINNED_CORE_SHA256",
 ]

@@ -132,7 +132,12 @@ def verify(seed: Seed, secret: Optional[str] = None) -> bool:
                 return False  # expired seed (audit H-06)
         except (ValueError, TypeError):
             return False  # unparseable expiry: fail closed
-    expected = _sign(seed.payload, key)
+    try:
+        expected = _sign(seed.payload, key)
+    except (TypeError, ValueError):
+        # audit V-11 (ZOR-2026-005): a payload that cannot be canonically
+        # serialized must fail closed instead of raising out of verify().
+        return False
     # audit H-04: hex digests are always ASCII — a non-ASCII signature can
     # never be valid, and hmac.compare_digest raises on non-ASCII strings.
     if not seed.signature.isascii() or not expected.isascii():
@@ -167,3 +172,82 @@ def verify_dict(data: Dict, secret: Optional[str] = None) -> bool:
         algo = "HMAC-SHA256"
     seed = Seed(payload=data_copy, signature=sig, algorithm=algo)
     return verify(seed, secret)
+
+
+class SeedManager:
+    """Stateful HMAC-SHA256 manager for Seed tokens and mesh packet payloads."""
+
+    def __init__(self, secret_key: Optional[str] = None):
+        self._secret_key = secret_key
+
+    def _require_key(self, secret: Optional[str] = None) -> bytes:
+        key = _get_secret(secret if secret is not None else self._secret_key)
+        if not key:
+            raise ValueError(
+                "ZOR_HMAC_SECRET not set and no secret provided. "
+                "Configure a strong HMAC secret before signing."
+            )
+        if len(key) < 8:
+            raise ValueError("HMAC secret too short (< 8 bytes).")
+        return key
+
+    def build(
+        self,
+        node_id: str = "default",
+        secret: Optional[str] = None,
+        ttl_seconds: Optional[int] = 86400,
+    ) -> Seed:
+        eff_secret = secret if secret not in (None, "") else self._secret_key
+        return build(node_id=node_id, secret=eff_secret, ttl_seconds=ttl_seconds)
+
+    def verify(self, seed_obj: Seed, secret: Optional[str] = None) -> bool:
+        eff_secret = secret if secret not in (None, "") else self._secret_key
+        return verify(seed_obj, secret=eff_secret)
+
+    def verify_dict(self, data: Dict, secret: Optional[str] = None) -> bool:
+        eff_secret = secret if secret not in (None, "") else self._secret_key
+        return verify_dict(data, secret=eff_secret)
+
+    def sign_payload(self, payload: Dict, node_id: str,
+                     secret: Optional[str] = None) -> Dict:
+        """Sign an entire packet dictionary (including embedded _seed token)."""
+        key = self._require_key(secret)
+        tok = self.build(node_id=node_id, secret=secret)
+        signed = {k: v for k, v in payload.items() if k not in ("_seed", "_payload_sig")}
+        signed["_seed"] = tok.to_dict()
+        canonical = json.dumps(
+            signed, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+        ).encode("utf-8")
+        signed["_payload_sig"] = hmac.new(key, canonical, hashlib.sha256).hexdigest()
+        return signed
+
+    def verify_payload(self, packet: Dict, secret: Optional[str] = None) -> bool:
+        """Verify both the embedded _seed token and the full-packet HMAC signature."""
+        if not isinstance(packet, dict):
+            return False
+        seed_tok = packet.get("_seed")
+        sig = packet.get("_payload_sig")
+        if not isinstance(seed_tok, dict) or not isinstance(sig, str) or not sig:
+            return False
+        if not sig.isascii():
+            return False
+        eff_secret = secret if secret not in (None, "") else self._secret_key
+        if not self.verify_dict(seed_tok, secret=eff_secret):
+            return False
+        key = _get_secret(eff_secret)
+        if not key:
+            return False
+        body = {k: v for k, v in packet.items() if k != "_payload_sig"}
+        try:
+            canonical = json.dumps(
+                body, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+            ).encode("utf-8")
+        except (TypeError, ValueError):
+            # round-2 hardening (T-2b): a non-serializable body must fail
+            # closed — verify_payload() is called from MeshDaemon.receive_mesh_packet
+            # and must never crash on hostile types.
+            return False
+        expected = hmac.new(key, canonical, hashlib.sha256).hexdigest()
+        if not expected.isascii():
+            return False
+        return hmac.compare_digest(sig, expected)

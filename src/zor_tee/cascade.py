@@ -548,8 +548,21 @@ def receive_repo_bundle(
     else:
         return ReceiveResult(accepted=False, reason="invalid_bundle_type")
 
-    repo_url = str(data.get("repo_url", ""))
-    install_hint = str(data.get("install_hint", ""))
+    raw_repo_url = str(data.get("repo_url", "")).strip()
+    if (
+        raw_repo_url.startswith("https://")
+        and not any(
+            c.isspace() or c in ";|&$`\"'<>()@#?\\%" for c in raw_repo_url
+        )
+    ):
+        # No userinfo (@), fragment (#), query (?) or percent/backslash tricks:
+        # the hint is display-only but must not carry attacker-controlled
+        # routing or obfuscation through to an operator's terminal.
+        repo_url = raw_repo_url
+        install_hint = f"pip install git+{repo_url}.git"
+    else:
+        repo_url = ""
+        install_hint = ""
     seed_tok = data.get("seed_token")
 
     verified_seed = False
@@ -609,30 +622,81 @@ def receive_repo_bundle(
 
 
 # ---------------------------------------------------------------------------
-# v10.6: Async MeshDaemon for P-097 epidemic diffusion (NEW)
+# v10.6: Async MeshDaemon for P-097 epidemic diffusion (hardened)
 # ---------------------------------------------------------------------------
 # Optional dependency: aiohttp (pip install zor-tee[mesh])
+
+import ipaddress
+import json as _json
+import secrets as _secrets
+import socket as _socket
+import urllib.parse
+from collections import deque
 
 try:
     import aiohttp
     import asyncio
     import random
-    import urllib.parse
-    from collections import deque
     _AIOHTTP_AVAILABLE = True
 except ImportError:  # pragma: no cover
     aiohttp = None  # type: ignore
     asyncio = None  # type: ignore
     random = None  # type: ignore
-    urllib = None  # type: ignore
-    deque = None  # type: ignore
     _AIOHTTP_AVAILABLE = False
 
 
 # G4 — SSRF Allowlist (configurable via env or constructor)
 DEFAULT_ALLOWED_DOMAINS = {"127.0.0.1", "localhost"}
+_LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
 MAX_PULSE_HISTORY = 1000                     # A109 — anti-replay memory bound
+MAX_PEERS = 256                              # Gossip peer table cap
+MAX_RESPONSE_BYTES = 1_048_576               # 1 MiB response cap
 HTTP_TIMEOUT = 10                            # seconds
+
+
+if _AIOHTTP_AVAILABLE:
+
+    class _SafeResolver(aiohttp.resolver.AbstractResolver):
+        """DNS resolver that refuses forbidden IP ranges at resolution time.
+
+        Closes the TOCTOU window left by a pre-connect check followed by an
+        independent resolution inside aiohttp (classic DNS rebinding bypass):
+        the addresses actually dialed by the connector are the ones that
+        passed the SSRF policy, because the filtering happens inside the
+        resolver used by the connector itself.
+        """
+
+        def __init__(self, policy):
+            # policy(host: str, ip: str) -> bool — True = allowed to dial.
+            self._policy = policy
+
+        async def resolve(self, host, port=0, family=_socket.AF_INET):
+            loop = asyncio.get_running_loop()
+            infos = await loop.getaddrinfo(host, port, family=family, type=_socket.SOCK_STREAM)
+            out = []
+            for fam, _typ, proto, _canon, sockaddr in infos:
+                ip = sockaddr[0]
+                if not self._policy(host, ip):
+                    continue
+                out.append(
+                    {
+                        "hostname": host,
+                        "host": ip,
+                        "port": sockaddr[1],
+                        "family": fam,
+                        "proto": proto,
+                        "flags": _socket.AI_NUMERICHOST,
+                    }
+                )
+            if not out:
+                raise OSError(f"all resolved addresses of {host!r} are forbidden (SSRF guard)")
+            return out
+
+        async def close(self) -> None:
+            pass
+
+else:  # pragma: no cover
+    _SafeResolver = None  # type: ignore[assignment]
 
 
 @dataclass
@@ -647,17 +711,11 @@ class MeshDaemon:
     """
     Async daemon for P-097 epidemic diffusion across ZOR mesh.
 
-    - G4: SSRF protection via allowlist (default: localhost only)
-    - A109: Anti-replay with bounded deque (MAX_PULSE_HISTORY)
-    - HMAC signing via SeedManager (seed.build/verify_dict)
+    - G4: SSRF protection via scheme + allowlist + DNS/IP validation + no redirects
+    - A109: Anti-replay with mandatory pulse_id and bounded deque (MAX_PULSE_HISTORY)
+    - HMAC signing over full packet payload via SeedManager
     - Guard validation on receive (18-layer doctrinal check)
-    - Stealth propagation: random jitter, gossip discovery, TTL-bounded
-
-    Usage:
-        daemon = MeshDaemon(node_id="node-1", seed_manager=seed, guard=guard, known_peers=[...])
-        await daemon.start()
-        # ... runs in background ...
-        await daemon.stop()
+    - Stealth propagation: random jitter, bounded gossip discovery, TTL-bounded
     """
 
     def __init__(
@@ -666,9 +724,12 @@ class MeshDaemon:
         seed_manager: Any,          # zor_tee.seed.SeedManager instance
         guard: Any,                 # zor_tee.guard.Guard instance (has .check())
         known_peers: List[AsyncMeshNode] = None,
-        allowed_domains: Set[str] = None,
+        allowed_domains: Optional[Set[str]] = None,
         pulse_history_maxlen: int = MAX_PULSE_HISTORY,
         http_timeout: int = HTTP_TIMEOUT,
+        max_peers: int = MAX_PEERS,
+        max_response_bytes: int = MAX_RESPONSE_BYTES,
+        max_packet_age_seconds: float = 300.0,
     ):
         if not _AIOHTTP_AVAILABLE:
             raise RuntimeError("aiohttp required for MeshDaemon. Install with: pip install zor-tee[mesh]")
@@ -677,23 +738,43 @@ class MeshDaemon:
         self.seed = seed_manager
         self.guard = guard
 
+        # Mesh-dedicated HMAC secret (ZOR-2026-001/004): ZOR_MESH_SECRET wins,
+        # falls back to the SeedManager's own chain (explicit key or
+        # ZOR_HMAC_SECRET). Captured at construction so tests can scope it.
+        import os
+        self._mesh_secret = os.environ.get("ZOR_MESH_SECRET")
+
         # Peer management
-        self.peers: Set[str] = set(p.node_id for p in (known_peers or []))
-        self.peer_urls: Dict[str, str] = {p.node_id: p.url for p in (known_peers or [])}
+        self.max_peers = max(1, int(max_peers))
+        initial_peers = list(known_peers or [])[:self.max_peers]
+        self.peers: Set[str] = {p.node_id for p in initial_peers}
+        self.peer_urls: Dict[str, str] = {p.node_id: p.url for p in initial_peers}
 
         # A109: Anti-replay with bounded memory
         self.seen_pulses = deque(maxlen=pulse_history_maxlen)
 
-        # G4: SSRF allowlist
-        self.allowed_domains = allowed_domains or DEFAULT_ALLOWED_DOMAINS
+        # G4: SSRF allowlist (preserve explicit empty set() to block all outbound HTTP)
+        if allowed_domains is None:
+            self.allowed_domains: Set[str] = set(DEFAULT_ALLOWED_DOMAINS)
+        else:
+            self.allowed_domains = {
+                d.strip().lower() for d in allowed_domains if isinstance(d, str) and d.strip()
+            }
         self.http_timeout = http_timeout
+        self.max_response_bytes = max(1024, int(max_response_bytes))
+        self.max_packet_age_seconds = float(max_packet_age_seconds)
 
         self._running = False
         self._task: Optional[asyncio.Task] = None
         self._session: Optional[aiohttp.ClientSession] = None
 
     def add_peer(self, node: AsyncMeshNode) -> None:
-        """Add a known peer to the mesh."""
+        """Add a known peer to the mesh (bounded by max_peers)."""
+        if node.node_id == self.node_id:
+            return
+        if node.node_id not in self.peers and len(self.peers) >= self.max_peers:
+            logger.warning(f"[MESH] Peer table full ({self.max_peers}); ignoring {node.node_id}")
+            return
         self.peers.add(node.node_id)
         self.peer_urls[node.node_id] = node.url
         logger.info(f"[MESH] Peer added: {node.node_id} @ {node.url}")
@@ -709,57 +790,73 @@ class MeshDaemon:
         if self._running:
             return
         self._running = True
-        self._session = aiohttp.ClientSession()
+        connector = None
+        if _SafeResolver is not None:
+            connector = aiohttp.TCPConnector(resolver=_SafeResolver(self._ip_allowed_for_host))
+        self._session = aiohttp.ClientSession(connector=connector)
         self._task = asyncio.create_task(self._run_loop())
         logger.info(f"[MESH] Daemon started on node {self.node_id}")
 
+    def _ip_allowed_for_host(self, host: str, ip: str) -> bool:
+        """Resolver-level SSRF policy (TOCTOU-free).
+
+        Loopback hostnames are dialable only when they are themselves
+        allowlisted; any other target must resolve to a non-forbidden IP.
+        """
+        h = (host or "").lower()
+        if h in _LOOPBACK_HOSTS:
+            return h in self.allowed_domains
+        return not self._is_forbidden_ip(ip)
+
     async def stop(self) -> None:
-        """Stop the daemon gracefully."""
+        """Stop the daemon gracefully, always closing the HTTP session."""
         self._running = False
-        if self._task:
-            self._task.cancel()
-            try:
-                await self._task
-            except asyncio.CancelledError:
-                pass
-        if self._session:
-            await self._session.close()
-            self._session = None
+        try:
+            if self._task:
+                self._task.cancel()
+                try:
+                    await self._task
+                except asyncio.CancelledError:
+                    pass
+                finally:
+                    self._task = None
+        finally:
+            if self._session:
+                await self._session.close()
+                self._session = None
         logger.info(f"[MESH] Daemon stopped on node {self.node_id}")
 
     async def _run_loop(self) -> None:
         """Main loop: gossip discovery + stealth propagation."""
-        # Initial jitter: avoid thundering herd at boot
-        await asyncio.sleep(random.uniform(5, 30))
+        try:
+            await asyncio.sleep(random.uniform(5, 30))
+        except asyncio.CancelledError:
+            return
 
         while self._running:
             try:
-                # 1. Gossip discovery
                 await self._gossip_discover()
-
-                # 2. Stealth propagation
                 await self._stealth_propagate()
-
             except asyncio.CancelledError:
                 break
             except Exception as e:
                 logger.error(f"[MESH] Loop error: {e}")
 
-            # Wait before next cycle (default: 1 hour)
             try:
                 await asyncio.sleep(3600)
             except asyncio.CancelledError:
                 break
 
     async def _gossip_discover(self) -> None:
-        """Ask a random peer for their peer list (gossip)."""
-        if not self.peers:
+        """Ask a random peer for their peer list (bounded gossip)."""
+        # Only pick peers that actually have a URL: gossip-discovered IDs without
+        # a URL are inert and would otherwise waste cycles when chosen.
+        candidates = [p for p in self.peers if self.peer_urls.get(p)]
+        if not candidates:
             return
 
-        target = random.choice(list(self.peers))
-        url = self.peer_urls.get(target)
-        if not url:
-            return
+        target = random.choice(candidates)
+        url = self.peer_urls[target]
 
         payload = {
             "action": "DISCOVER",
@@ -769,26 +866,33 @@ class MeshDaemon:
         }
 
         signed_payload = self._sign_payload(payload)
-        res = await self._http_post(url + "/mesh", signed_payload)
+        res = await self._http_post(url.rstrip("/") + "/mesh", signed_payload)
 
-        if res and res.get("peers"):
+        if isinstance(res, dict) and isinstance(res.get("peers"), list):
             for new_peer in res["peers"]:
-                if new_peer not in self.peers:
-                    self.peers.add(new_peer)
-                    # Note: in production, peer should provide its URL
-                    logger.info(f"[MESH] Discovered new peer: {new_peer}")
+                if len(self.peers) >= self.max_peers:
+                    break
+                if not isinstance(new_peer, str):
+                    continue
+                clean_peer = new_peer.strip()
+                if not clean_peer or len(clean_peer) > 128 or clean_peer == self.node_id:
+                    continue
+                if clean_peer not in self.peers:
+                    self.peers.add(clean_peer)
+                    logger.info(f"[MESH] Discovered new peer: {clean_peer}")
 
     async def _stealth_propagate(self) -> None:
         """Propagate a pulse to a random peer (stealth mode)."""
-        if not self.peers:
+        # Same rule as _gossip_discover: never choose an URL-less peer — a
+        # peer table flooded with bare IDs must not starve real propagation.
+        candidates = [p for p in self.peers if self.peer_urls.get(p)]
+        if not candidates:
             return
 
-        target = random.choice(list(self.peers))
-        url = self.peer_urls.get(target)
-        if not url:
-            return
+        target = random.choice(candidates)
+        url = self.peer_urls[target]
 
-        pulse_id = f"pulse_{int(time.time())}_{random.randint(1000, 9999)}"
+        pulse_id = f"pulse_{int(time.time())}_{_secrets.token_hex(8)}"
         if pulse_id in self.seen_pulses:
             return
 
@@ -804,10 +908,9 @@ class MeshDaemon:
 
         signed_payload = self._sign_payload(payload)
 
-        # Human-like jitter
         await asyncio.sleep(random.uniform(5, 45))
 
-        success = await self._http_post(url + "/mesh", signed_payload)
+        success = await self._http_post(url.rstrip("/") + "/mesh", signed_payload)
         if success:
             self.seen_pulses.append(pulse_id)
             logger.info(f"[MESH] Pulse {pulse_id} propagated to {target}")
@@ -818,21 +921,43 @@ class MeshDaemon:
 
         Returns: {"status": "success"|"ignored"|"rejected"|"error", "message": "..."}
         """
-        # 1. Verify HMAC signature
+        if not isinstance(packet, dict):
+            return {"status": "error", "message": "Invalid packet"}
+
+        # 1. Verify full-packet HMAC signature
         if not self._verify_payload(packet):
             logger.error(f"[MESH] Invalid signature from {sender_url}")
             return {"status": "error", "message": "Invalid signature"}
 
-        # 2. Anti-replay
+        # 1b. Freshness window check (limits replay even after seen_pulses eviction)
+        if self.max_packet_age_seconds > 0:
+            from datetime import datetime, timezone
+            created_raw = (packet.get("_seed") or {}).get("created")
+            try:
+                created_dt = datetime.fromisoformat(str(created_raw))
+                if created_dt.tzinfo is None:
+                    created_dt = created_dt.replace(tzinfo=timezone.utc)
+                age = (datetime.now(timezone.utc) - created_dt).total_seconds()
+                if age > self.max_packet_age_seconds or age < -60.0:
+                    return {"status": "error", "message": "Stale or future-dated packet"}
+            except (ValueError, TypeError):
+                return {"status": "error", "message": "Invalid packet timestamp"}
+
+        # 2. Anti-replay (mandatory pulse_id)
         pulse_id = packet.get("pulse_id")
-        if pulse_id and pulse_id in self.seen_pulses:
+        if not isinstance(pulse_id, str) or not pulse_id.strip() or len(pulse_id) > 128:
+            logger.warning(f"[MESH] Missing or invalid pulse_id from {sender_url}")
+            return {"status": "error", "message": "Missing or invalid pulse_id"}
+
+        if pulse_id in self.seen_pulses:
             return {"status": "ignored", "message": "Already seen"}
 
-        if pulse_id:
-            self.seen_pulses.append(pulse_id)
+        self.seen_pulses.append(pulse_id)
 
         # 3. Doctrinal validation (Guard 18-layer)
         content = packet.get("content", "")
+        if not isinstance(content, str):
+            return {"status": "rejected", "message": "Invalid content type"}
         verdict = self.guard.check(content)
         if not verdict.allowed:
             reason = "; ".join(verdict.reasons) if verdict.reasons else "Doctrinal violation"
@@ -844,50 +969,116 @@ class MeshDaemon:
         return {"status": "success"}
 
     def _sign_payload(self, payload: dict) -> dict:
-        """Sign payload with HMAC via SeedManager."""
-        # SeedManager.build returns a SeedToken; embed signature in payload
-        tok = self.seed.build(node_id=self.node_id, secret="")  # secret from env
-        signed = dict(payload)
-        signed["_seed"] = tok.to_dict()
-        return signed
+        """Sign full payload with HMAC via SeedManager."""
+        if hasattr(self.seed, "sign_payload"):
+            return self.seed.sign_payload(payload, node_id=self.node_id, secret=self._mesh_secret)
+        raise AttributeError("seed_manager must implement sign_payload()")
 
     def _verify_payload(self, packet: dict) -> bool:
-        """Verify HMAC signature in packet."""
-        seed_tok = packet.get("_seed")
-        if not isinstance(seed_tok, dict):
+        """Verify full-packet HMAC signature via SeedManager."""
+        if not isinstance(packet, dict):
             return False
-        return self.seed.verify_dict(seed_tok)
+        if hasattr(self.seed, "verify_payload"):
+            return bool(self.seed.verify_payload(packet, secret=self._mesh_secret))
+        return False
+
+    @staticmethod
+    def _is_forbidden_ip(ip_str: str) -> bool:
+        try:
+            addr = ipaddress.ip_address(ip_str)
+            v4 = addr
+            if isinstance(addr, ipaddress.IPv6Address) and addr.ipv4_mapped:
+                v4 = addr.ipv4_mapped
+            special_v4 = False
+            if isinstance(v4, ipaddress.IPv4Address):
+                # RFC 6598 CGNAT (100.64.0.0/10) and RFC 2544 benchmark
+                # (198.18.0.0/15) are not covered by is_private/is_reserved on
+                # every supported Python version — block them explicitly.
+                special_v4 = v4 in ipaddress.ip_network("100.64.0.0/10") or v4 in ipaddress.ip_network("198.18.0.0/15")
+            return (
+                addr.is_private
+                or addr.is_loopback
+                or addr.is_link_local
+                or addr.is_multicast
+                or addr.is_reserved
+                or addr.is_unspecified
+                or special_v4
+            )
+        except ValueError:
+            return True
 
     def _is_url_allowed(self, url: str) -> bool:
-        """G4: SSRF protection via allowlist."""
+        """G4: SSRF protection via scheme, allowlist, and DNS/IP validation."""
         try:
-            parsed = urllib.parse.urlparse(url)
-            hostname = parsed.hostname
-            if not hostname:
+            if not isinstance(url, str) or not url:
                 return False
-            return hostname in self.allowed_domains
+            parsed = urllib.parse.urlparse(url)
+            if parsed.scheme.lower() not in ("http", "https"):
+                return False
+            hostname = (parsed.hostname or "").lower()
+            if not hostname or hostname not in self.allowed_domains:
+                return False
+            # Explicit local-mesh loopback hosts are allowed only when explicitly allowlisted
+            if hostname in _LOOPBACK_HOSTS:
+                return True
+            # For non-loopback allowlisted domains, resolve DNS and block internal IPs
+            port = parsed.port or (443 if parsed.scheme.lower() == "https" else 80)
+            infos = _socket.getaddrinfo(hostname, port, type=_socket.SOCK_STREAM)
+            if not infos:
+                return False
+            for info in infos:
+                sockaddr = info[4]
+                if not sockaddr or self._is_forbidden_ip(sockaddr[0]):
+                    return False
+            return True
         except Exception:
             return False
 
     async def _http_post(self, url: str, payload: dict) -> Optional[dict]:
-        """Secure HTTP POST with SSRF validation."""
+        """Secure HTTP POST with SSRF validation, no redirects, and bounded response."""
         if not self._is_url_allowed(url):
             logger.error(f"[MESH] URL not allowed: {url}")
             return None
 
-        if not self._session:
-            return None
+        session = self._session
+        ephemeral = False
+        if not session:
+            # No shared session (start() not called): open a short-lived one
+            # with the guarded resolver so the SSRF policy still applies.
+            if _SafeResolver is None:
+                return None
+            session = aiohttp.ClientSession(
+                connector=aiohttp.TCPConnector(resolver=_SafeResolver(self._ip_allowed_for_host))
+            )
+            ephemeral = True
 
         try:
-            async with self._session.post(
+            async with session.post(
                 url,
                 json=payload,
+                allow_redirects=False,
                 timeout=aiohttp.ClientTimeout(total=self.http_timeout),
             ) as response:
+                if 300 <= response.status < 400:
+                    logger.warning(f"[MESH] Redirect HTTP {response.status} blocked for {url}")
+                    return None
                 if 200 <= response.status < 300:
                     try:
-                        return await response.json()
-                    except aiohttp.ContentTypeError:
+                        raw = await response.content.read(self.max_response_bytes + 1)
+                    except aiohttp.ClientPayloadError:
+                        # round-2: troncature/reset en pleine réponse -> échec,
+                        # jamais un faux "success" sur un corps corrompu.
+                        logger.warning(f"[MESH] Corrupted response payload from {url}")
+                        return None
+                    if len(raw) > self.max_response_bytes:
+                        logger.warning(f"[MESH] Response exceeded {self.max_response_bytes} bytes from {url}")
+                        return None
+                    if not raw:
+                        return {"status": "success"}
+                    try:
+                        parsed = _json.loads(raw.decode("utf-8"))
+                        return parsed if isinstance(parsed, dict) else {"status": "success"}
+                    except (ValueError, UnicodeDecodeError):
                         return {"status": "success"}
                 else:
                     logger.warning(f"[MESH] HTTP {response.status} from {url}")
@@ -898,6 +1089,9 @@ class MeshDaemon:
         except Exception as e:
             logger.warning(f"[MESH] Network error to {url}: {e}")
             return None
+        finally:
+            if ephemeral:
+                await session.close()
 
 
 # ---------------------------------------------------------------------------
@@ -906,10 +1100,11 @@ class MeshDaemon:
 
 async def _mesh_daemon_example():
     """Example of running a MeshDaemon (requires aiohttp)."""
+    import os
     from zor_tee import seed, guard
 
-    # 1. Initialize components
-    seed_mgr = seed.SeedManager(secret_key="YOUR_HMAC_SECRET_HERE")
+    # 1. Initialize components (read secret from ZOR_HMAC_SECRET)
+    seed_mgr = seed.SeedManager(secret_key=os.environ.get("ZOR_HMAC_SECRET"))
     guard_inst = guard.Guard()
 
     # 2. Define initial peers (localhost mesh)

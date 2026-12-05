@@ -1,6 +1,7 @@
 """DNA module (v2 hardened): Truth DNA Learner with Guard + M10 P-035 double gate."""
 
 import hashlib
+import json
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Dict, List, Optional
@@ -92,7 +93,7 @@ def build_dpo_pair(
     if config.gate_p035 and not valid_ids:
         return None
 
-    pair_id = hashlib.sha256((question + chosen).encode("utf-8")).hexdigest()[:16]
+    pair_id = hashlib.sha256(json.dumps([question, chosen], ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
 
     return DPOPair(
         pair_id=pair_id,
@@ -100,7 +101,7 @@ def build_dpo_pair(
         chosen=chosen,
         rejected=rejected,
         chosen_source_ids=valid_ids,
-        gate_p035_passed=True,
+        gate_p035_passed=bool(config.gate_p035),
     )
 
 

@@ -312,6 +312,8 @@ def anchor(question: str, model: str = "generic", lang: str = "fr") -> Reflectio
 
     Sources are REAL textids pulled from the M10 corpus (graded), never invented.
     """
+    from ._textnorm import ensure_str
+    question = ensure_str(question)
     res = m10_coverage(question)
     sources = []
     for s in res.sources[:6]:
@@ -326,6 +328,8 @@ def anchor(question: str, model: str = "generic", lang: str = "fr") -> Reflectio
 
 def reasoning_prompt(question: str, model: str = "generic") -> Dict[str, str]:
     """Convenience: {'system': anchor block, 'user': question with step instruction}."""
+    from ._textnorm import ensure_str
+    question = ensure_str(question)
     prof = MODEL_PROFILES.get(model, MODEL_PROFILES["generic"])
     a = anchor(question, model)
     system = a.render(model)

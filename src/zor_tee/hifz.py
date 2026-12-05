@@ -48,6 +48,10 @@ _PACK_VERSION = 1
 _PACK_MAX_BYTES = 50 * 1024 * 1024  # 50 MB safety cap
 _HIT_FLUSH_BATCH = 25  # hit counters are persisted every N hits (answers persist instantly)
 
+# External audit V-08a: stdlib is_private() does not flag CGNAT 100.64/10 —
+# blocked explicitly so the SSRF policy does not depend on stdlib version drift.
+_EXTRA_PRIVATE_V4 = [ipaddress.ip_network("100.64.0.0/10")]
+
 _DRIFT_VERDICTS = ("infiltration_dissimulee", "deviation_sectaire_explicite", "alerte_guard")
 
 
@@ -113,9 +117,11 @@ def _resolve_pack_ip(url: str) -> tuple[bool, str, Optional[str]]:
         except ValueError:
             continue
         mapped = getattr(ip, "ipv4_mapped", None)
+        cgnat = ip.version == 4 and any(ip in net for net in _EXTRA_PRIVATE_V4)
         if not allow_private and (
             ip.is_private or ip.is_loopback or ip.is_link_local
             or ip.is_reserved or ip.is_unspecified or ip.is_multicast
+            or cgnat
             or (mapped is not None and (
                 mapped.is_private or mapped.is_loopback or mapped.is_link_local
                 or mapped.is_reserved or mapped.is_unspecified or mapped.is_multicast
@@ -139,11 +145,16 @@ def _pack_url_allowed(url: str) -> (bool, str):
 def _fetch_pack_pinned(url: str, timeout: int = 30, max_redirects: int = 5) -> bytes:
     """Fetch HTTP(S) pack with single DNS resolution & IP pinning (anti-DNS-rebinding)."""
     cur_url = url
+    original_scheme = urlparse(url).scheme
     for _ in range(max_redirects + 1):
         ok, reason, pinned_ip = _resolve_pack_ip(cur_url)
         if not ok or not pinned_ip:
             raise urllib.error.URLError(reason)
         p = urlparse(cur_url)
+        # External audit (N-1 follow-up): never follow a redirect that downgrades
+        # https -> http (confidentiality/integrity of the pack channel).
+        if original_scheme == "https" and p.scheme == "http":
+            raise urllib.error.URLError("downgrade https->http refuse")
         host = p.hostname or ""
         port = p.port or (443 if p.scheme == "https" else 80)
         path = p.path or "/"
@@ -312,13 +323,29 @@ class HifzStore:
             sig = data.get("signature")
             signed_ok = False
             if key:
-                if not isinstance(sig, str) or not sig or not sig.isascii():
-                    raise ValueError("signature absente ou invalide (tampering detecte)")
-                unsigned = {k: v for k, v in data.items() if k != "signature"}
-                expected_sig = _store_signature(unsigned)
-                if not expected_sig.isascii() or not hmac.compare_digest(sig, expected_sig):
-                    raise ValueError("signature de magasin invalide (tampering detecte)")
-                signed_ok = True
+                if sig is None or sig == "":
+                    # External audit V-10: a signed store whose signature disappeared
+                    # is treated as tampering (project invariant, kept) — load
+                    # nothing. The file is LEFT IN PLACE (external audit: the old
+                    # code renamed it to .corrupt.bak, silently hiding recoverable
+                    # knowledge when an operator merely adds a secret later); a
+                    # warning makes the situation explicit.
+                    import warnings as _w
+                    _w.warn(
+                        "hifz: store '%s' has no signature while a secret is "
+                        "configured — refused (possible tampering). File kept "
+                        "in place for manual recovery." % self.store_path,
+                        stacklevel=3,
+                    )
+                    return
+                elif not isinstance(sig, str) or not sig.isascii():
+                    raise ValueError("signature invalide (tampering detecte)")
+                else:
+                    unsigned = {k: v for k, v in data.items() if k != "signature"}
+                    expected_sig = _store_signature(unsigned)
+                    if not expected_sig.isascii() or not hmac.compare_digest(sig, expected_sig):
+                        raise ValueError("signature de magasin invalide (tampering detecte)")
+                    signed_ok = True
             rejected = 0
             for d in records:
                 try:

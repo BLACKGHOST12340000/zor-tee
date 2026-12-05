@@ -639,6 +639,14 @@ def import_graded_hadiths(
         if prefix not in _known_prefixes:
             rejected_ids.append(tid)
             continue
+        # External audit V-06: Qur'anic coordinates (114 surahs / 6236 ayat, Hafs)
+        # and Ijma' entries are canonically fixed — a third-party grades file must
+        # NEVER demote them (a demoted verse is silently excluded from coverage,
+        # which flips topics into web_fallback). Demotion of graded hadith books
+        # stays allowed (RT-02 behaviour, covered by the regression suite).
+        if prefix in ("quran", "ijma"):
+            rejected_ids.append(tid)
+            continue
         _PER_HADITH_GRADES[tid] = grade
         if _passes_filter(
             tid,
