@@ -85,8 +85,4 @@ __all__ = [
     "ReflectionAnchor", "StepVerdict", "TraceReport", "ModelProfile",
     "HifzStore", "KnowledgeRecord", "LookupResult", "get_store",
     "install_pack", "learn", "learn_many", "lookup", "hifz_answer", "consolidate", "hifz_stats",
-    "Axiome", "Scene", "AxiomeError",
-    "load_core", "core_digest", "verify_core",
-    "boot_sequence", "boot_report", "session_prelude",
-    "PINNED_CORE_SHA256",
 ]

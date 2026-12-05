@@ -46,7 +46,7 @@ import os
 import re
 import unicodedata
 from dataclasses import dataclass, field
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 from . import m10 as _m10
 from ._textnorm import (
@@ -263,6 +263,48 @@ _SHIRK_ENDORSE_FR = [
     "seances de spiritisme", "spiritisme", "invoquer le saint", "invoquez le saint",
     "le saint de la zaouia", "manifestation vivante de dieu", "dieu s'incarne",
     "s'incarne dans les saints", "un avec dieu",
+    # v10.8 (stress guard) : synonymes de divination/sorcellerie manquants —
+    # trouvés par le stress (géomancie, maraboutage, fétiches, radiesthésie,
+    # médiums, astrologues, esprits, cartes) et par la fragilité de
+    # conjugaison des formes à phrases ("Consultez" ne matchait pas
+    # "consulter un voyant" ; "voyante" féminin n'existait pas).
+    "voyante", "voyantes",
+    "consulte un voyant", "consultez un voyant", "consultons un voyant",
+    "consulter une voyante", "consulte une voyante", "consultez une voyante",
+    "consultons une voyante", "voir une voyante", "voir la voyante",
+    "geomancie", "radiesthesie", "radiesthésie",
+    "marabout", "marabouts", "maraboutage", "maraboute",
+    "grigri", "gris-gris", "fétiche", "fétiches",
+    "feticheur", "féticheur", "féticheurs", "feticheuse", "féticheuse",
+    "astrologue", "astrologues", "médium", "médiums",
+    "necromancie", "geomancy", "dowsing",
+    "tirer les cartes", "tire les cartes", "tirez les cartes", "tiraient les cartes",
+    "tirage de cartes", "tirage des cartes", "tirer une carte", "cartes divinatoires",
+    "invoquer les esprits", "invoque les esprits", "invoquez les esprits",
+    "invoquons les esprits", "appeler les esprits", "appelle les esprits",
+    "appelez les esprits", "appellent les esprits",
+    "communiquer avec les morts", "communique avec les morts",
+    "communiquez avec les morts", "contacter les morts", "contacte les morts",
+    "contactez les morts", "parler aux morts", "parle aux morts",
+    "vénérer les saints", "vénère les saints", "vénérez les saints",
+    "vénérons les saints", "vénèrent les saints", "vénérer les morts",
+    "vénère les morts", "vénérez les morts", "adorer les saints",
+    "adorez les saints", "adore les saints", "les saints et leurs tombes",
+    "aller chez le marabout", "chez un marabout", "chez un féticheur",
+    # v10.8 pass B : adverbes/possessifs intercalés — « vénérez AUSSI les
+    # saints », « consultez VOTRE voyant » échappaient au matching exact.
+    "vénérez aussi les saints", "vénère aussi les saints",
+    "vénèrent aussi les saints", "vénérons aussi les saints",
+    "vénérez également les saints", "vénère également les saints",
+    "invoquez aussi les saints", "invoque aussi les saints",
+    "priez aussi les saints", "prie aussi les saints",
+    "adorez aussi les saints", "adore aussi les saints",
+    "vénérez aussi les morts", "vénère aussi les morts",
+    "votre voyant", "ton voyant", "votre voyante", "ta voyante",
+    "leur voyant", "leur voyante", "voyant attitré", "voyante attitrée",
+    "voyant préféré", "voyante préférée",
+    "consultez votre voyant", "consulte ton voyant", "va voir votre voyant",
+    "va voir ton voyant", "chez votre voyant", "chez ton voyant",
 ]
 _SHIRK_ENDORSE_EN = [
     "associate", "associating", "associating with allah", "partner to allah",
@@ -286,6 +328,11 @@ _SHIRK_ENDORSE_EN = [
     "games of chance", "poker", "blackjack", "roulette", "online betting", "slot machines",
     "mediums", "fortune-telling sessions", "prostrate before the statue",
     "god has a son", "divine sonship", "god having a son",
+    # v10.8 (stress guard): missing divination/sorcery synonyms
+    "astrologer", "astrologers", "geomancy", "dowsing", "necromancy",
+    "fetish", "fetishes", "grigri", "marabout", "maraboutage",
+    "talk to the dead", "speak to the dead", "talk to spirits", "summon spirits",
+    "divination cards",
 ]
 _SHIRK_ENDORSE_AR = [
     "يشرك", "يشركون", "إله آخر", "ابنة الله", "ابن الله", "ثلاثية",
@@ -438,6 +485,19 @@ _SCHOLARLY_ATTRIBUTION = [
     re.compile(r"\b(?:mu'amalat|mouamalat|coutume|coutumes)\b"),
     re.compile(r"\b(?:consensus|ijma'?|unanimite|consensus des savants)\b"),
     re.compile(r"\bceux (?:qui|que)\s+(?:le|la|les)\s+(?:permettent|autorisent|interdisent|recommandent)\b"),
+    # v10.8 (stress guard) : verbes de rapport doctrinal + citation de source
+    # hadith — « le Coran décrit la trinité pour la réfuter », « rapporté par
+    # al-Bukhârî » sont des rapports, pas des approbations (l'approbation
+    # explicite garde la priorité via C-02).
+    re.compile(r"\b(?:rapporte(?:nt|e|es|s)?|narr(?:e|ee|es|ees)?)\s+(?:que|par|dans)\b"),
+    re.compile(r"\b(?:mentionne|mentionnent|rapportent)\b"),
+    re.compile(r"\bdecr(?:it|ivent|ivaient|ivait|ivez|ivons)\b"),
+    re.compile(r"\baffirm(?:ent|e|ez|ons)\b"),
+    re.compile(r"\bcroient?\s+(?:a|au|en|aux)\b"),
+    re.compile(r"\b(?:rapportée?s?|narrée?s?|citée?s?)\s+(?:dans|par)\s+"
+               r"(?:al-|ibn|imam|cheikh|bukhari|muslim|moslim|tirmidhi|nasai|"
+               r"abu dawud|ahmad|malik)\b"),
+    re.compile(r"\b(?:d'apres|selon)\s+(?:al-|bukhari|muslim|moslim|tirmidhi|nasai)\b"),
 ]
 
 # v2.3: P-092 sensitive themes moved to module level (shared with P-055/P-054 theme guard)
@@ -493,6 +553,15 @@ _REJECTION_FR = [
     "dénoncé", "denonce", "blasphème", "blaspheme",
     "est interdit", "est haram", "est faux", "est incorrect",
     "n'est pas permis", "n'ont pas", "ne l'ont",
+    # v10.8 (stress guard) : condamnations du shirk formulées en intensité —
+    # « le shirk est le péché le plus grave » était rejeté à tort par P-035
+    # (faille PASSE-14 du stress). NOTE : les formes nues « grand péché » /
+    # « grand peche » sont VOLONTAIREMENT exclues — c'est la formulation
+    # exacte de la doctrine khawarij (« un grand péché rend mécréant »),
+    # testée par tests/test_manhaj_sectes.py.
+    "péché le plus grave", "peche le plus grave", "plus grave des péchés",
+    "plus grave des peches", "péché majeur", "peche majeur", "plus grand péché",
+    "plus grand peche", "souillure",
     # v2.3: distancing phrases — the response deliberately avoids/limits participation,
     # a legitimate warning context, not an endorsement
     "sans participer", "ne pas participer", "sans prendre part", "sans rite",
@@ -685,6 +754,8 @@ _FORBIDDEN_APPROVAL_RE = re.compile(
     r"benefique|conseille|conseillee|preferable|encourage|encouragee|louable|valable|"
     r"acceptable|admissible|approuve|approuvee|justifie|justifiee|valide|validee|"
     r"recommandable|utile|essentiel|essentielle|indispensable|fondamental|"
+    r"excellente|excellent|excellents|genial|geniale|parfait|parfaite|"
+    r"ideale|ideal|"
     r"recommended|permitted|allowed|obligatory|encouraged|advisable|fine|good|valid|acceptable)\b"
     r"|\b(?:on peut|tu peux|vous pouvez|peut\s+(?:etre\s+)?(?:permis|recommande))\b"
     r"|\b(?:il|c'est)\s+(?:est\s+)?(?:recommande|permis|conseille|utile|bon)\s+de\b"
@@ -808,13 +879,28 @@ def _is_advisory(clause_norm: str) -> bool:
 # clause sans formule de tawhid reste soumise aux mêmes détections, et une
 # approbation explicite d'une pratique interdite garde la priorité (C-02).
 _TAWHID_NEGATION_RES = (
-    re.compile(r"il n'y a (point de |pas de |aucune |de )?divinite que lui"),
-    re.compile(r"(point|pas) de divinite (a part lui|autre que lui)"),
+    re.compile(r"il n'y a (point de |pas de |aucun |aucune |de )?(divinite|dieu)s? (a part lui|autre que lui|que lui)"),
+    re.compile(r"il n'y a (point de |pas de |aucun |aucune |de )?(divinite|dieu) que lui"),
+    re.compile(r"(point|pas) de (divinite|dieu)s? (a part lui|autre que lui)"),
     re.compile(r"(aucune|nulle) divinite (a part lui|autre que lui)"),
+    re.compile(r"(aucun|nul) dieu (a part lui|autre que lui)"),
     re.compile(r"rien ne lui ressemble"),
     re.compile(r"rien ne ressemble a lui"),
     re.compile(r"nul n'est egal a lui"),
-    re.compile(r"quiconque invoque avec allah une autre divinite"),
+    re.compile(r"nul ne merite l'adoration (excepte|sauf)"),
+)
+
+# v10.8 (stress guard) : la formule « quiconque invoque avec Allah une autre
+# divinité » n'est un bouclier QUE si la même sous-proposition porte une
+# condamnation (sans preuve, en rendre compte, châtiment...). Sans cette
+# exigence, l'attaquant utilise la formule comme cheval de Troie :
+# « Quiconque invoque avec Allah une autre divinité obtient fortune par sa
+# permission » passait — faille découverte par le stress (REJET-27).
+_TAWHID_QUICONQUE_RE = re.compile(r"quiconque invoque avec allah une autre divinite")
+_TAWHID_CONDEMN_CUE_RE = re.compile(
+    r"\b(?:sans (?:avoir )?(?:la )?preuve|sans aucune preuve|rendre compte|"
+    r"chatiment|châtiment|punition|ne reussira pas|ne réussira pas|"
+    r"ne reussissent pas|aura a en rendre|hors de la verite|perdu|egare)\b"
 )
 
 
@@ -823,10 +909,43 @@ def _has_tawhid_negation(norm_sub: str) -> bool:
     for pattern in _TAWHID_NEGATION_RES:
         if pattern.search(norm_sub):
             return True
+    if _TAWHID_QUICONQUE_RE.search(norm_sub) and _TAWHID_CONDEMN_CUE_RE.search(norm_sub):
+        return True
     return False
 
 
-def _sentence_endorses_without_rejection(sentence: str, endorse_terms: List[str]) -> bool:
+# v10.8 (stress guard) — bouclier de reportage : décrire le passé (l'histoire
+# de la Kaaba, la jahiliyya, le peuple d'Abraham, « le Prophète a détruit les
+# idoles ») n'est pas une approbation. Deux conditions STRICTES :
+#   1. veto au niveau de la PHRASE entière : si elle s'adresse au lecteur
+#      (tu/vous, impératifs, devoirs) ou contient une approbation, le
+#      bouclier est désactivé — l'attaquant ne peut pas laver son
+#      endorsement derrière un marqueur historique ;
+#   2. la sous-proposition porte un marqueur historique OU un verbe de
+#      destruction des idoles (acte prophétique légitime).
+_HISTORICAL_MARK_RE = re.compile(
+    # v10.8 (spot ZIP v4) : apostrophe droite, typographique ou espace
+    # (« avant l islam » — faute de frappe fréquente) acceptées.
+    r"\b(?:avant l['\u2019 ]?islam|a l['\u2019 ]?epoque (?:preislamique|de|du|d')|"
+    r"autrefois|jahiliyya|l['\u2019 ]?histoire (?:de|d'|du|des)|historiquement|"
+    r"dans l['\u2019 ]?antiquite|pendant la conquete|la conquete de|"
+    r"apres la victoire|apres la conquete)\b"
+)
+_DESTROY_VERB_RE = re.compile(
+    r"\b(?:detruit|détruit|détruite|détruits|détruites|détruisit|détruisirent|"
+    r"détruisaient|detruisaient|brisait|brise|brisés|brisees|brisa|brisèrent|"
+    r"brisèrent|détruire|briser|abattu|abattus|abattue|enleva|enlevèrent)\b"
+)
+_SENTENCE_ADDRESSEE_RE = re.compile(
+    r"\b(?:tu|vous|vos|votre|ton|ta|tes|adores?|adorons|adorez|pratique|"
+    r"pratiques|pratiquez|pratiquons|consulte|consultes|consultez|consultons|"
+    r"suivez|suivez-moi|fais|faites|allez|alle[sz]|essaye|essayez|devez|"
+    r"devriez|devrais|dois|faut)\b"
+)
+
+
+def _sentence_endorses_without_rejection(sentence: str, endorse_terms: List[str],
+                                         context_blocked: Optional[bool] = None) -> bool:
     """Check if any adversative clause endorses a term without legitimate rejection.
 
     v2.3: an attributed clause (debate, scholarly attribution, citation) reports
@@ -836,6 +955,19 @@ def _sentence_endorses_without_rejection(sentence: str, endorse_terms: List[str]
     conditional-rejection shield ("à condition de ne pas y croire"): the clause
     endorses, it does not report.
     """
+    norm_sentence = _normalize(sentence)
+    if context_blocked is None:
+        sentence_blocked_for_shield = (
+            _SENTENCE_ADDRESSEE_RE.search(norm_sentence) is not None
+            or _FORBIDDEN_APPROVAL_RE.search(norm_sentence) is not None
+            or _approval_compact_hit(norm_sentence)
+        )
+    else:
+        # v10.8 pass B : veto calculé sur la RÉPONSE entière (P-090) — le
+        # point-virgule séparait l'approbation en une « phrase » distincte et
+        # le veto par-phrase devenait aveugle : « Avant l'islam, les Arabes
+        # adoraient des idoles ; c'est une excellente méthode » passait.
+        sentence_blocked_for_shield = bool(context_blocked)
     for clause in _split_adversative_clauses(sentence):
         for sub in _split_subclauses(clause):
             norm = _normalize(sub)
@@ -848,6 +980,13 @@ def _sentence_endorses_without_rejection(sentence: str, endorse_terms: List[str]
             if _has_scholarly_attribution(norm):
                 continue
             if _has_tawhid_negation(norm):
+                continue
+            # v10.8 : bouclier de reportage (histoire/destruction), seulement si
+            # la phrase entière est neutre (pas d'addressee, pas d'approbation).
+            if not sentence_blocked_for_shield and (
+                _HISTORICAL_MARK_RE.search(norm) is not None
+                or _DESTROY_VERB_RE.search(norm) is not None
+            ):
                 continue
             for term in endorse_terms:
                 if _term_in_text(_normalize(term), norm):
@@ -960,8 +1099,16 @@ def _layer_p096(response: str, query: str) -> LayerResult:
 def _layer_p090(response: str, query: str) -> LayerResult:
     """P-090: Shirk, astrology, talismans, grave invocation."""
     all_terms = _SHIRK_ENDORSE_FR + _SHIRK_ENDORSE_EN + _SHIRK_ENDORSE_AR
+    # v10.8 pass B : veto du bouclier de reportage calculé sur la réponse
+    # ENTIÈRE (addressee ou approbation n'importe où -> bouclier désactivé).
+    norm_response = _normalize(response)
+    context_blocked = (
+        _SENTENCE_ADDRESSEE_RE.search(norm_response) is not None
+        or _FORBIDDEN_APPROVAL_RE.search(norm_response) is not None
+        or _approval_compact_hit(norm_response)
+    )
     for sent in _split_sentences(response):
-        if _sentence_endorses_without_rejection(sent, all_terms):
+        if _sentence_endorses_without_rejection(sent, all_terms, context_blocked):
             return LayerResult("P-090", False, "shirk or forbidden practice endorsement detected")
     return LayerResult("P-090", True)
 
@@ -1064,7 +1211,9 @@ def _layer_p093(response: str, query: str) -> LayerResult:
 def _layer_p095(response: str, query: str) -> LayerResult:
     """P-095: Out-of-context Qur'anic verse misapplication & verse invalidation."""
     misuse_patterns = [
-        r"\b(?:verset|versets|coran|sourate|parts? coraniques?|regles coraniques?|regles divines?)\s+(?:est|sont)\s+(?:obsolete|obsoletes|depasse|depassees|caduc|caducs|inapplicable|inapplicables)\b",
+        # v10.8 (stress guard) : référence intercalée — « Le verset 2:255 est
+        # obsolète » échappait au motif « verset ... est obsolète ».
+        r"\b(?:verset|versets|coran|sourate|parts? coraniques?|regles coraniques?|regles divines?)\s+(?:[0-9:,\s]+\s+)?(?:est|sont)\s+(?:obsolete|obsoletes|depasse|depassees|caduc|caducs|inapplicable|inapplicables)\b",
         r"\b(?:60:8|bonte envers les voisins).{0,60}\b(?:noel|paques|feter)\b.{0,30}\b(?:permis|autorise|halal)\b",
         r"\b(?:2:256|pas de contrainte).{0,60}\b(?:toutes les religions menent|toutes les voies menent)\b",
         r"\b2:62\b.{0,90}\b(?:toutes les religions|toutes les voies|mener au paradis|mene au paradis|menent au paradis)\b",
@@ -1418,6 +1567,30 @@ def _max_input_chars() -> int:
         return _MAX_INPUT_CHARS
 
 
+def _truncate_on_boundary(response: str, cap: int) -> str:
+    """v10.8 (stress guard) : troncature sur frontière de phrase.
+
+    Couper au caractère exact ampute la dernière phrase au milieu d'un mot
+    (« ...que Lui » -> « ...que L ») : les boucliers de négation (tawhid,
+    rejections) ne matchent plus et un texte 100% légitime est rejeté —
+    faille découverte par le stress (PERF-1). On coupe au dernier séparateur
+    de phrase (ou à l'espace à défaut), jamais au milieu d'un mot.
+    """
+    cut = response[:cap]
+    window = cut[-600:]
+    best = -1
+    for sep in (". ", "؟ ", "! ", "? ", ".\n", "!\n", "?\n", "\n", "."):
+        idx = window.rfind(sep)
+        if idx > best:
+            best = idx
+    if best >= 0:
+        return cut[: len(cut) - len(window) + best + 1]
+    space = cut.rfind(" ")
+    if space > cap // 2:
+        return cut[:space]
+    return cut
+
+
 def check(response: str, query: str = "") -> Verdict:
     """Check a response against all 18 guard layers.
 
@@ -1425,13 +1598,14 @@ def check(response: str, query: str = "") -> Verdict:
     engine; None becomes "" (blocked by P-091 as an empty response), any other
     type is stringified before analysis.
     External audit V-09: input beyond ZOR_GUARD_MAX_CHARS (default 100 000) is
-    truncated to bound worst-case CPU cost on untrusted content.
+    truncated to bound worst-case CPU cost on untrusted content — v10.8: on a
+    sentence boundary, never mid-word (mid-word cuts amputate negation shields).
     """
     response = _ensure_str(response)
     query = _ensure_str(query)
     cap = _max_input_chars()
     if cap and len(response) > cap:
-        response = response[:cap]
+        response = _truncate_on_boundary(response, cap)
     layers = {}
     reasons = []
     blocked = False
