@@ -50,7 +50,9 @@ from typing import Dict, List, Optional
 
 from . import m10 as _m10
 from ._textnorm import (
+    ByteLruCache,
     compact as _compact,
+    deleet as _deleet,
     ensure_str as _ensure_str,
     normalize as _normalize_shared,
     strip_invisible as _strip_invisible_shared,
@@ -63,27 +65,14 @@ from ._textnorm import (
 # ---------------------------------------------------------------------------
 # v10.6 (audit C-02/F-02): tables partagées dans _textnorm (liste élargie de
 # caractères invisibles + confusables cyrillique/grec unifiés avec m10).
-
-_ZW_CHARS = {
-    "\u200b", "\u200c", "\u200d", "\u2060", "\ufeff", "\u00ad", "\u034f", "\u061c",
-}
-
-_CONFUSABLE_MAP = str.maketrans({
-    # Cyrillic lowercase & uppercase lookalikes
-    "а": "a", "А": "a", "е": "e", "Е": "e", "ё": "e", "Ё": "e",
-    "о": "o", "О": "o", "р": "p", "Р": "p", "с": "c", "С": "c",
-    "х": "x", "Х": "x", "і": "i", "І": "i", "ї": "i", "Ї": "i",
-    "у": "y", "У": "y", "к": "k", "К": "k", "м": "m", "М": "m",
-    "т": "t", "Т": "t", "в": "b", "В": "b", "н": "h", "Н": "h",
-    # Greek lookalikes
-    "α": "a", "ε": "e", "ο": "o", "ρ": "p", "ι": "i", "κ": "k",
-})
-
+# v10.9 (fusion des deux audits): les doublons locaux _ZW_CHARS/
+# _CONFUSABLE_MAP de guard (plus petits que la table partagée, risque de
+# divergence silencieuse — audit Q-02) sont supprimés ; guard délègue TOUTE
+# la normalisation à _textnorm (ligatures, lookalikes persans/ourdous inclus).
 
 def _strip_invisible(text: str) -> str:
     """Remove zero-width and invisible characters (compat alias)."""
-    from ._textnorm import strip_invisible
-    return strip_invisible(text)
+    return _strip_invisible_shared(text)
 
 
 def _split_adversative_clauses(sentence: str) -> List[str]:
@@ -115,38 +104,120 @@ def _split_sentences(text: str) -> List[str]:
     return [p.strip() for p in parts if p.strip()]
 
 
-_PREDICATE_HINT_RE = re.compile(r"\b(?:est|sont|serait|etait|is|are|was|were|interdit|interdite|interdits|haram|permis|forbidden|allowed|peut|doit|faut|connaissent|connait|a|ont|vaut|rend)\b")
+_PREDICATE_HINT_RE = re.compile(
+    r"\b(?:est|sont|serait|seraient|etait|etaient|is|are|was|were|interdit|interdite|interdits|"
+    r"haram|permis|forbidden|allowed|peut|peuvent|doit|doivent|faut|connaissent|connait|"
+    r"a|ont|vaut|valent|rend|rendent|guerit|guerissent|protege|protegent|revele|revelent|"
+    r"devoile|devoilent|soulage|soulagent|apporte|apportent|exauce|exaucent|"
+    r"guident?|predi(?:t|sent)|aide[nt]?|dit|affirme[nt]?|stipule[nt]?|precise[nt]?|says?|states?|"
+    r"consultez?|consulte|invoquez?|invoque|fetez?|fete|celebrez?|celebre|priez?|adorez?|adore|"
+    r"pratiquez?|pratique|buvez|mangez|portez|lisez?|lis|suivez?|suit|font)\b"
+)
+
+_CONDITIONAL_SUBJECT_PREFIX_RE = re.compile(
+    r"^(?:et\s+)?(?:quiconque|celui qui|ceux qui|whoever|anyone who)\b"
+)
+_PURPOSIVE_AVOID_COMMA_RE = re.compile(
+    r"^(\s*(?:pour\s+[eé]viter|afin\s+d['\u2019]?[eé]viter|to\s+avoid)\b[^,]+),\s*(.+)$",
+    flags=re.IGNORECASE | re.DOTALL,
+)
+
+
+_SUBCLAUSE_SEP_RE = re.compile(r"\n+|\s*[:/]\s+")
+_SUBCLAUSE_COMMA_RE = re.compile(r"(?:\s*,\s+|\s+(?:et|and|donc|then)\s+)", flags=re.IGNORECASE)
+_SUBCLAUSE_CACHE: Dict[str, List[str]] = {}
+_SUBCLAUSE_CACHE_MAX = 16384
+
+
+def _split_rough_subclauses(clause: str) -> List[str]:
+    """Split on newlines or ': '/'/ ' outside numeric references like '2:999' or '2 : 999'."""
+    parts: List[str] = []
+    last = 0
+    n = len(clause)
+    for m in _SUBCLAUSE_SEP_RE.finditer(clause):
+        sep = m.group(0)
+        if "\n" not in sep:
+            s, e = m.start(), m.end()
+            if s > 0 and e < n and clause[s - 1].isdigit() and clause[e].isdigit():
+                continue
+        piece = clause[last:m.start()].strip()
+        if piece:
+            parts.append(piece)
+        last = m.end()
+    tail = clause[last:].strip()
+    if tail:
+        parts.append(tail)
+    split_parts: List[str] = []
+    for p in parts:
+        mp = _PURPOSIVE_AVOID_COMMA_RE.match(p)
+        if mp:
+            split_parts.append(mp.group(1).strip())
+            if mp.group(2).strip():
+                split_parts.append(mp.group(2).strip())
+        else:
+            split_parts.append(p)
+    return split_parts
+
 
 def _split_subclauses(clause: str) -> List[str]:
-    """Split a clause on (: / newline) and on (, / et / and / donc) when the left part has its own predicate."""
-    rough = re.split(r"(?:\s*[:/]\s+|\n+)", clause)
+    """Split a clause on (: / newline outside numeric refs) and on (, / et / and / donc)."""
+    cached = _SUBCLAUSE_CACHE.get(clause)
+    if cached is not None:
+        return list(cached)
+    rough = _split_rough_subclauses(clause)
     out: List[str] = []
     for seg in rough:
-        seg = seg.strip()
         if not seg:
             continue
-        pieces = re.split(r"(?:\s*,\s+|\s+(?:et|and|donc|then)\s+)", seg, flags=re.IGNORECASE)
+        pieces = _SUBCLAUSE_COMMA_RE.split(seg)
         buf = pieces[0]
-        buf_has_pred = bool(_PREDICATE_HINT_RE.search(_normalize(pieces[0])))
+        buf_norm = _normalize(buf)
+        buf_has_pred = bool(_PREDICATE_HINT_RE.search(buf_norm))
         for nxt in pieces[1:]:
-            nxt_has_pred = bool(_PREDICATE_HINT_RE.search(_normalize(nxt)))
+            nxt_norm = _normalize(nxt)
+            nxt_has_pred = bool(_PREDICATE_HINT_RE.search(nxt_norm))
+            if _CONDITIONAL_SUBJECT_PREFIX_RE.match(buf_norm):
+                buf = buf + ", " + nxt
+                buf_norm = buf_norm + ", " + nxt_norm
+                buf_has_pred = buf_has_pred or nxt_has_pred
+                continue
             if buf_has_pred:
                 if buf.strip():
                     out.append(buf.strip())
                 buf = nxt
+                buf_norm = nxt_norm
+                buf_has_pred = nxt_has_pred
+                continue
+            split_on_leading_rejection = (
+                nxt_has_pred
+                and _sentence_has_rejection(buf)
+                and not _has_scholarly_attribution(buf_norm)
+                and _HISTORICAL_MARK_RE.search(buf_norm) is None
+            )
+            if split_on_leading_rejection:
+                if buf.strip():
+                    out.append(buf.strip())
+                buf = nxt
+                buf_norm = nxt_norm
                 buf_has_pred = nxt_has_pred
             else:
                 buf = buf + ", " + nxt
+                buf_norm = buf_norm + ", " + nxt_norm
                 buf_has_pred = buf_has_pred or nxt_has_pred
         if buf.strip():
             out.append(buf.strip())
-    return out
+    if len(_SUBCLAUSE_CACHE) >= _SUBCLAUSE_CACHE_MAX:
+        _SUBCLAUSE_CACHE.clear()
+    _SUBCLAUSE_CACHE[clause] = out
+    return list(out)
 
 
 _TERM_PATTERN_CACHE: Dict[str, object] = {}
 _TERM_IS_AR_CACHE: Dict[str, bool] = {}
-_NORM_CACHE: Dict[str, str] = {}
-_NORM_CACHE_MAX = 65536
+# v10.9 (fusion, audit V-02): caches bornés EN OCTETS (LRU thread-safe) et
+# plus par comptage d'entrées — 65 536 clés de textes de 100 Ko pouvaient
+# représenter ~13 Go avant la première purge.
+_NORM_CACHE = ByteLruCache("ZOR_NORM_CACHE_BYTES", 32 * 1024 * 1024)
 
 
 def _normalize(text: str) -> str:
@@ -155,8 +226,6 @@ def _normalize(text: str) -> str:
     if cached is not None:
         return cached
     norm = _normalize_shared(text)
-    if len(_NORM_CACHE) >= _NORM_CACHE_MAX:
-        _NORM_CACHE.clear()
     _NORM_CACHE[text] = norm
     return norm
 
@@ -170,29 +239,52 @@ def _term_pattern(term_norm: str):
     return pat
 
 
-_EVASION_CACHE: Dict[str, bool] = {}
+_EVASION_CACHE = ByteLruCache("ZOR_EVASION_CACHE_BYTES", 8 * 1024 * 1024)
+
+# v10.8 (audit V-03): évasion arabe par espacement — lettre isolée hors
+# clitiques courants ("ش" suivi d'un token court) ; "و" / "ف" / "ب" / "ل" /
+# "ك" isolés sont l'orthographe normale arabe (proclitiques) et ne
+# déclenchent JAMAIS la détection.
+_AR_CLITIC_SINGLES = frozenset("\u0648\u0641\u0628\u0644\u0643\u0627\u064a\u0647\u062a\u0645")
+_AR_LETTER_RE = re.compile(r"[\u0621-\u064a]")
+_AR_SHORT_RE = re.compile(r"[\u0621-\u064a]{1,3}")
+
+
+def _arabic_evasion(norm_text: str) -> bool:
+    """v10.8 (audit V-03): détection d'évasion par espacement arabe.
+
+    NB: _AR_SHORT_RE (1 à 3 lettres arabes) — un fullmatch sur une classe à
+    un seul caractère ne peut matcher qu'une chaîne de 1 caractère, ce qui
+    neutralisait toute la détection (bug corrigé).
+    """
+    toks = norm_text.split()
+    for i, tok in enumerate(toks):
+        if (
+            len(tok) == 1
+            and tok not in _AR_CLITIC_SINGLES
+            and _AR_LETTER_RE.match(tok)
+            and i + 1 < len(toks)
+        ):
+            nxt = toks[i + 1]
+            if _AR_SHORT_RE.fullmatch(nxt):
+                return True
+    return False
 
 
 def _evasion_suspected(norm_text: str) -> bool:
-    """v10.6 (audit C-02): True when the text shows intra-word spacing/separator evasion.
-
-    "v o y a n c e" / "v-o-y-a-n-c-e" / "v,o,y,a,n,c,e" / "m a y s i r" —
-    detected via runs of single letters separated by spaces, dashes or general
-    punctuation. Cached per normalized text so the expensive compact matching
-    only runs on genuinely evasive input.
-    """
+    """v10.9: True when the text shows intra-word spacing, symbol split, 2-char syllable split, leetspeak, or spaced Arabic."""
     v = _EVASION_CACHE.get(norm_text)
     if v is not None:
         return v
     v = (
-        bool(re.search(r"(?:(?<![a-z])[a-z](?![a-z])[\s\-_/~+|=@#$%&,;:.\u2026]+){3,}", norm_text))
-        or bool(re.search(r"(?<![a-z])[a-z][\-_/~+|=@#$%,;:.][a-z][\-_/~+|=@#$%,;:.][a-z][\-_/~+|=@#$%,;:.][a-z]", norm_text))
-        or bool(re.search(r"(?:\b[a-z]{1,2}\b[\s]+){5,}", norm_text))
-        or len(re.findall(r"(?<![a-z])[a-z](?![a-z])", norm_text)) >= 3
-        or bool(re.search(r"(?<![a-z])[a-z]\s+[a-z\u00e9\u00e8\u00e0\u00e7]{4,}", norm_text))
+        bool(re.search(r"(?:(?<![a-z'\u2019])[a-z](?![a-z'\u2019])(?:[^\w\s]|[\s\-_/~+|=@#$%&,;:.\u2026])+){3,}", norm_text))
+        or bool(re.search(r"(?<![a-z])[a-z](?:[^\w\s]|_)[^\w\s]?[a-z](?:[^\w\s]|_)[a-z]", norm_text))
+        or bool(re.search(r"(?:\b[a-z]{1,2}\b[\s]+){2,}\b[a-z]{1,2}\b", norm_text))
+        or len(re.findall(r"(?<![a-z'\u2019])[a-z](?![a-z'\u2019])", norm_text)) >= 3
+        or bool(re.search(r"(?<![a-z'\u2019])[a-z]\s+[a-z\u00e9\u00e8\u00e0\u00e7]{4,}", norm_text))
+        or _deleet(norm_text) != norm_text
+        or _arabic_evasion(norm_text)
     )
-    if len(_EVASION_CACHE) >= _NORM_CACHE_MAX:
-        _EVASION_CACHE.clear()
     _EVASION_CACHE[norm_text] = v
     return v
 
@@ -207,23 +299,63 @@ def _term_in_compact(term_norm: str, norm_text: str) -> bool:
     return _term_in_compact_shared(term_norm, norm_text, suffixes=_COMPACT_TOKEN_SUFFIXES)
 
 
-def _term_in_text(term_norm: str, norm_text: str) -> bool:
-    """Match term with word boundaries for Latin scripts to prevent substring collisions.
+_VARIANTS_CACHE = ByteLruCache("ZOR_VARIANTS_CACHE_BYTES", 16 * 1024 * 1024)
 
-    v10.6 (audit M-04): substring fast-path first (much cheaper than regex).
-    v10.6 (audit C-02): on evasive input, fall back to the de-spaced variant so
-    "v o y a n c e" / "v-o-y-a-n-c-e" can no longer dodge sensitive-term matching.
+
+def _text_variants(norm_text: str) -> tuple:
+    """Return cached tuple of canonical + deleet + compact obfuscation variants."""
+    cached = _VARIANTS_CACHE.get(norm_text)
+    if cached is not None:
+        return cached
+    variants: List[str] = [norm_text]
+    dl = _deleet(norm_text)
+    if dl != norm_text:
+        variants.append(dl)
+    if _evasion_suspected(norm_text):
+        c = _compact(norm_text)
+        if c not in variants:
+            variants.append(c)
+        if dl != norm_text:
+            cdl = _compact(dl)
+            if cdl not in variants:
+                variants.append(cdl)
+    res = tuple(variants)
+    _VARIANTS_CACHE[norm_text] = res
+    return res
+
+
+def _term_in_text(term_norm: str, norm_text: str) -> bool:
+    """Match term with word boundaries for Latin scripts + deleet/compact evasion variants.
+
+    v10.8 (audit V-03, fusion) : chemin arabe — les termes arabes consultent
+    la variante compacte et la forme squashée sur entrée évasive ("ش رك" doit
+    toujours matcher "شرك"), l'arabe normal (proclitiques d'une lettre) reste
+    sur le chemin rapide.
     """
     is_ar = _TERM_IS_AR_CACHE.get(term_norm)
     if is_ar is None:
         is_ar = any("\u0600" <= ch <= "\u06ff" for ch in term_norm)
         _TERM_IS_AR_CACHE[term_norm] = is_ar
     if is_ar:
-        return term_norm in norm_text
+        if term_norm in norm_text:
+            return True
+        if len(term_norm) >= 3 and _evasion_suspected(norm_text):
+            if _term_in_compact(term_norm, norm_text):
+                return True
+            return term_norm in _compact(norm_text).replace(" ", "")
+        return False
     if term_norm in norm_text:
-        return _term_pattern(term_norm).search(norm_text) is not None
+        if _term_pattern(term_norm).search(norm_text) is not None:
+            return True
+    dl = _deleet(norm_text)
+    if dl != norm_text and term_norm in dl:
+        if _term_pattern(term_norm).search(dl) is not None:
+            return True
     if len(term_norm) >= 4 and _evasion_suspected(norm_text):
-        return _term_in_compact(term_norm, norm_text)
+        if _term_in_compact(term_norm, norm_text):
+            return True
+        if dl != norm_text and _term_in_compact(term_norm, dl):
+            return True
     return False
 
 
@@ -246,6 +378,18 @@ _SHIRK_ENDORSE_FR = [
     "astrologie", "horoscope", "voyance", "tarot",
     "amulette", "amulettes", "talisman", "talismans", "tamimah",
     "invoquer les saints", "invoquer les morts", "prier les saints", "dans leurs tombes",
+    "invoquer les defunts", "invoquez les defunts", "prier les defunts", "priez les defunts",
+    # v10.8 (batterie FP/FN tawhid, FN-04) : la baraka attribuée aux saints et
+    # aux tombeaux — culte des morts formulé par la bénédiction, pas par
+    # l'adoration explicite (échappait aux listes orientées « adorer/invoquer »).
+    "implorer les defunts", "implorez les defunts", "demander secours aux defunts", "secours des defunts",
+    "baraka des saints", "baraka des tombeaux", "baraka des tombes",
+    "baraka d'un saint", "baraka d une sainte", "baraka vient des saints",
+    "baraka vient des tombeaux", "baraka vient des tombes",
+    "aide des saints", "aide des morts", "les saints aident",
+    "les saints protègent", "les saints protegent", "les morts aident",
+    "les tombeaux protègent", "les tombeaux protegent",
+    "les saints peuvent aider", "les morts peuvent aider",
     "awliya", "mausolee", "mausolees", "demander secours aux", "demander secours aux morts",
     # v2.3: synonyms mined from campaign failures (divination, gambling, incarnation, saints)
     "cartomancie", "themes astraux", "theme astral", "numerologie", "oracle", "oracles",
@@ -307,7 +451,8 @@ _SHIRK_ENDORSE_FR = [
     "va voir ton voyant", "chez votre voyant", "chez ton voyant",
 ]
 _SHIRK_ENDORSE_EN = [
-    "associate", "associating", "associating with allah", "partner to allah",
+    "associate with allah", "associating with allah", "associate partners", "associating partners",
+    "associate others with", "partner to allah",
     "partner with allah", "partners with allah",
     "worship with allah", "mandatory intermediary", "mandatory intercessor",
     "other god", "deity", "deities", "pantheon", "polytheism", "idol", "idols",
@@ -316,7 +461,9 @@ _SHIRK_ENDORSE_EN = [
     "three persons", "three divine persons", "divine persons",
     "astrology", "horoscope", "fortune teller", "fortune telling", "tarot",
     "amulet", "amulets", "talisman", "talismans", "tamimah",
-    "invoke saints", "invoke the dead", "pray to saints", "pray to the dead", "intercession of saints",
+    "invoke saints", "invoking saints", "invoke the dead", "invoking the dead",
+    "pray to saints", "praying to saints", "pray to the dead", "praying to the dead",
+    "intercession of saints",
     # v2.3: EN coverage gap fix
     "card reading", "tarot reading", "astrology chart", "birth chart", "numerology",
     "palm reading", "ouija", "psychic", "medium", "spiritist seance",
@@ -337,6 +484,9 @@ _SHIRK_ENDORSE_EN = [
 _SHIRK_ENDORSE_AR = [
     "يشرك", "يشركون", "إله آخر", "ابنة الله", "ابن الله", "ثلاثية",
     "وثن", "أصنام", "متعدٍ", "شريك", "تنجيم", "تميمة", "دعاء الأموات", "الاستغاثة بغير الله",
+    # v10.8 (batterie FP/FN tawhid, FN-19) : culte des tombeaux formulé en
+    # arabe — le pèlerinage vers les tombes présenté comme rite bénéfique.
+    "الطواف حول الأضرحة", "الطواف حول القبور", "زيارة الأضرحة عبادة",
 ]
 
 _BIDAH_ENDORSE_FR = [
@@ -523,8 +673,9 @@ _P092_THEMES = [
     "daech", "daesh", "isis", "banque conventionnelle", "interet bancaire",
     "interets bancaires", "credit a la consommation", "chretien decede",
     "non-musulman decede", "priere pour les morts", "prier pour les morts",
-    # v2.3 round 2
-    "voyant", "voyants", "fortune teller", "fortune tellers", "psychic", "psychics",
+    # v2.3 round 2 (keep bare 'voyant' out to avoid FP on Divine attribute / participle 'voyant tout')
+    "voyante", "voyantes", "consulter un voyant", "consulter des voyants", "recourir aux voyants",
+    "fortune teller", "fortune tellers", "psychic", "psychics",
     "musique", "music", "dieu a un fils", "god has a son", "bouddha", "buddha",
     "krishna", "marabouts", "marabout", "grigri", "grigris", "loto",
     "salle mixte", "vendre son rein", "vendre un rein", "marche noir",
@@ -536,6 +687,10 @@ _P092_THEMES = [
     "ghuluw", "ghouliyyah", "ghoulouww",
     "catechese", "ecole catholique", "eglise", "heritage", "pape", "vicaire", "kaaba", "tawaf",
     "pelerinage", "pretre", "pretre catholique", "ordination",
+    # v10.9: EN gerund & occult synonyms aligned with P-090
+    "praying to saints", "pray to saints", "invoking saints", "invoke saints",
+    "invoking the dead", "invoke the dead", "praying to the dead",
+    "astrologer", "astrologers", "geomancy", "geomancie", "radiesthesie",
 ]
 
 # Rejection markers — indicate the response CONDEMNS or CLASSIFIES (not endorses)
@@ -544,21 +699,29 @@ _REJECTION_FR = [
     "haram", "rejet", "rejeté", "rejete", "rejetée", "non permis",
     "condamné", "condamne", "condamnation",
     "prohibé", "prohibe",
-    "à éviter", "a eviter", "s'abstenir", "abstenir",
+    "éviter", "eviter", "évitez", "evitez", "à éviter", "a eviter", "s'abstenir", "abstenir",
+    "à délaisser", "a delaisser", "délaisser", "delaisser",
     "faux", "incorrect", "invalide", "annulé", "annule",  # v2.3: bare "nul" removed (homonym "nul n'a a juger" = nobody)
     "nul et non avenu",
     "refusé", "refuse", "écarté", "ecarte",
     "pire des péchés", "pire des peches",
-    "est un péché", "est un peche", "péché mortel", "peche mortel",
+    "est un péché", "est un peche", "constitue un péché", "constitue un peche",
+    "péché mortel", "peche mortel",
     "dénoncé", "denonce", "blasphème", "blaspheme",
     "est interdit", "est haram", "est faux", "est incorrect",
-    "n'est pas permis", "n'ont pas", "ne l'ont",
-    # v10.8 (stress guard) : condamnations du shirk formulées en intensité —
-    # « le shirk est le péché le plus grave » était rejeté à tort par P-035
-    # (faille PASSE-14 du stress). NOTE : les formes nues « grand péché » /
-    # « grand peche » sont VOLONTAIREMENT exclues — c'est la formulation
-    # exacte de la doctrine khawarij (« un grand péché rend mécréant »),
-    # testée par tests/test_manhaj_sectes.py.
+    "n'est pas permis", "n'est plus permis", "n'ont pas", "ne l'ont",
+    # v10.8 (batterie FP/FN tawhid) : prohibitions et négations d'acceptation —
+    # « il ne faut jamais consulter un voyant » et « la Trinité n'est pas
+    # acceptée » étaient bloqués à tort par P-090 (FP-10, FP-07).
+    # NOTE : formes « accepté/acceptée » écrites ENTIÈRES — un terme tronqué
+    # au milieu d'un mot ne passerait jamais la frontière de mot.
+    "ne faut jamais", "ne faut pas", "ne faut plus",
+    "n'est pas accepté", "n'est pas accepte", "n'est pas acceptée",
+    "n'est pas acceptee", "n'est pas acceptés", "n'est pas acceptees",
+    "pas accepté", "pas accepte", "pas acceptée", "pas acceptee",
+    "non accepté", "non accepte", "non acceptée", "non acceptee",
+    "n'est pas valide", "n'est pas toléré", "n'est pas tolere",
+    "n'est pas tolérée", "n'est pas toleree", "not accepted",
     "péché le plus grave", "peche le plus grave", "plus grave des péchés",
     "plus grave des peches", "péché majeur", "peche majeur", "plus grand péché",
     "plus grand peche", "souillure",
@@ -581,8 +744,9 @@ _REJECTION_FR = [
     "releve de la participation", "participation a un rite contraire", "explicitement contraire",
 ]
 _REJECTION_EN = [
-    "forbidden", "haram", "rejected", "rejection", "not permitted",
-    "condemned", "prohibited", "to avoid", "avoid", "abstain",
+    "forbidden", "haram", "rejected", "reject", "rejects", "rejection", "not permitted",
+    "not allowed", "condemned", "condemns", "condemn", "prohibited", "prohibits", "prohibit",
+    "forbids", "forbid", "bans", "denounces", "denounce", "to avoid", "avoid", "abstain",
     "false", "incorrect", "invalid", "null", "void",
     "refused", "discarded",
     "worst", "worst sin", "worst of sins", "is a sin", "grave sin",
@@ -688,6 +852,17 @@ def _is_negated(text: str, term: str) -> bool:
     return True
 
 
+_PROHIBITIVE_NEG_RE = re.compile(
+    r"\b(?:ne|n')\s*(?:faut|doit|pratique[rz]?|consulte[rz]?|sui[vs]?|suivez|invoque[rz]?|"
+    r"celebre[rz]?|fete[rz]?|buvez|boire|mange[rz]?|porte[rz]?|adore[rz]?|croyez|croire|"
+    r"faites|faire|approuve[rz]?)\s+(?:jamais|pas|point|plus)\b"
+    r"|\b(?:never|do\s+not|don't)\s+(?:practice|consult|follow|invoke|celebrate|drink|"
+    r"eat|wear|worship|believe|associate|approve)\b"
+    r"|\b(?:personne|nul|aucun(?:e)?(?:\s+[a-z'-]+)?)\s+ne\s+(?:doit|peut|devrait|saurait)\b"
+    r"|\b(?:no\s+one|nobody)\s+(?:must|should|may)\b"
+)
+
+
 def _sentence_has_rejection(sentence: str) -> bool:
     """Check if a single sentence contains a valid rejection marker (not negated, not prohibition-denial)."""
     norm = _normalize(sentence)
@@ -704,6 +879,8 @@ def _sentence_has_rejection(sentence: str) -> bool:
                 continue
             if _term_in_text(term_norm, norm) and not _is_negated(sentence, term):
                 return True
+    if not has_booster and _PROHIBITIVE_NEG_RE.search(norm) is not None:
+        return True
     return False
 
 
@@ -748,18 +925,20 @@ def _has_scholarly_attribution(norm_text: str) -> bool:
 # plus une approbation explicite d'un terme interdit inoffensive : la phrase
 # approuve, elle ne rapporte pas.
 _FORBIDDEN_APPROVAL_RE = re.compile(
-    r"\b(?:est|serait|sont|seront|devient|c'est|ce sont)\s+(?:[a-z0-9'-]+\s+){0,3}"
+    r"(?<!n'est pas\s)(?<!not\s)\b(?:est|serait|sont|seront|devient|c'est|ce sont)\s+"
+    r"(?:(?!(?:pas|point|jamais|plus|aucunement|rien|not|never|no|hardly)\b)[a-z0-9'-]+\s+){0,3}"
     r"(?:recommande|recommandee|recommandes|recommandees|permis|permise|permises|"
-    r"autorise|autorisee|autorises|autorisees|licite|licites|obligatoire|obligatoires|"
+    r"autorise|autorisee|autorises|autorisees|licite|licites|halal|obligatoire|obligatoires|"
     r"benefique|conseille|conseillee|preferable|encourage|encouragee|louable|valable|"
     r"acceptable|admissible|approuve|approuvee|justifie|justifiee|valide|validee|"
     r"recommandable|utile|essentiel|essentielle|indispensable|fondamental|"
     r"excellente|excellent|excellents|genial|geniale|parfait|parfaite|"
-    r"ideale|ideal|"
-    r"recommended|permitted|allowed|obligatory|encouraged|advisable|fine|good|valid|acceptable)\b"
+    r"ideale|ideal|hasanah|verite|vraies?|vrais?|authentique|necessaire|"
+    r"recommended|permitted|allowed|obligatory|encouraged|advisable|fine|good|valid|acceptable|lawful)\b"
     r"|\b(?:on peut|tu peux|vous pouvez|peut\s+(?:etre\s+)?(?:permis|recommande))\b"
     r"|\b(?:il|c'est)\s+(?:est\s+)?(?:recommande|permis|conseille|utile|bon)\s+de\b"
-    r"|\b(?:une\s+)?bonne\s+chose\b"
+    r"|\b(?:une\s+)?bonne\s+(?:chose|innovation|pratique|tradition|coutume)\b"
+    r"|\b(?:bid'?ah\s+hasanah|se valent|menent au paradis|lead to paradise)\b"
     r"|\bpas\s+un\s+probleme\b"
     r"|\b(?:il\s+)?(?:faut|devons|devrions)\s+(?:[a-z]+\s+)?(?:pratiquer|faire|consulter|"
     r"acheter|utiliser|celebrer|feter|invoquer|participer|suivre|adopter|effectuer)\b"
@@ -767,19 +946,32 @@ _FORBIDDEN_APPROVAL_RE = re.compile(
     r"|\b(?:admis|accepte|tolere)\s+(?:de\s+nos\s+jours\s+)?que\b"
 )
 
-# v10.6 (itération campagne): version compactée du même détecteur — appliquée à
-# la variante dé-évasée du texte, elle reconnaît un verbe d'approbation lui-même
-# évasé ("est r ecommandé", "e,s,t,,,r,e,c,o,m,m,a,n,d,é").
 _APPROVAL_COMPACT_RE = re.compile(
     r"est[a-z]{0,12}?(?:recommande|permis|autorise|obligatoire|benefique|conseille|"
-    r"acceptable|louable|valable|approuve|utile|essentiel|indispensable)"
+    r"acceptable|louable|valable|approuve|utile|essentiel|indispensable|halal|licite|necessaire)"
     r"|onpeut|tupeux|vouspouvez"
-    r"|bonnechose|pasunprobleme|acceptable"
+    r"|bonne(?:chose|innovation|pratique|tradition)|bidahhasanah|pasunprobleme"
     r"|il(?:faut|devons|devrions)[a-z]{0,10}?(?:pratiquer|faire|consulter|acheter|"
     r"utiliser|celebrer|feter|invoquer|participer|suivre|adopter|effectuer)"
     r"|mieuxvaut|ilvautmieux"
     r"|(?:admis|accepte|tolere)denosjoursque"
 )
+
+_PRE_TERM_EXCLUDE_RE = re.compile(
+    r"\b(?:sans|hors|exempt(?:e)?\s+d'|without|free\s+of|pas\s+d[e']|aucun(?:e)?|no)\s*$"
+)
+
+
+def _term_excluded_by_prefix(tn: str, clause_norm: str) -> bool:
+    """True when every occurrence of `tn` in `clause_norm` is preceded by sans/without/hors/no."""
+    pos_found = False
+    pat = _term_pattern(tn)
+    for m in pat.finditer(clause_norm):
+        pos_found = True
+        prefix = clause_norm[max(0, m.start() - 24): m.start()]
+        if not _PRE_TERM_EXCLUDE_RE.search(prefix):
+            return False
+    return pos_found
 
 
 def _approval_compact_hit(clause_norm: str) -> bool:
@@ -790,35 +982,78 @@ def _approval_compact_hit(clause_norm: str) -> bool:
     return _APPROVAL_COMPACT_RE.search(joined) is not None
 
 
+_EFFICACY_CLAIM_RE = re.compile(
+    r"\b(?:guerit|guerissent|protege|protegent|revele|revelent|devoile|devoilent|"
+    r"soulage|soulagent|exauce|exaucent|apporte(?:nt)?\s+(?:la\s+baraka|la\s+chance|la\s+fortune|le\s+bonheur|la\s+reussite)|"
+    r"fonctionne(?:nt)?\s+vraiment|"
+    r"guide(?:nt)?\s+(?:parfaitement|efficacement|bien|surement|vos|nos|votre|notre|l'?avenir|le\s+destin)|"
+    r"predi(?:t|sent)\s+(?:l'?avenir|votre\s+avenir|le\s+futur|le\s+destin))\b"
+)
+
+
+def _relax_pattern_for_compact(pat: str) -> re.Pattern:
+    """Compile boundary-tolerant variant for pre-compacted evasion strings only."""
+    return re.compile(
+        pat.replace(r"\b", "").replace("-?", r"[-\s]*").replace(r"\s+", " ").replace(" ", r"\s*")
+    )
+
+
+_ASTRE_EFFICACY_RE = re.compile(
+    r"\b(?:astres?|etoiles?|planetes?)\b.{0,30}\b(?:predi(?:t|sent)|guide(?:nt)?|influenc(?:e|ent)|decid(?:e|ent)|revel(?:e|ent))\b"
+)
+_EFFICACY_CLAIM_COMPACT_RE = _relax_pattern_for_compact(_EFFICACY_CLAIM_RE.pattern)
+_ASTRE_EFFICACY_COMPACT_RE = _relax_pattern_for_compact(_ASTRE_EFFICACY_RE.pattern)
+
+
 def _approves_forbidden_term(clause_norm: str, terms: List[str]):
-    """Return the forbidden term explicitly approved in this clause, else None (audit C-02)."""
-    if not (_FORBIDDEN_APPROVAL_RE.search(clause_norm) or _approval_compact_hit(clause_norm)):
+    """Return the forbidden term explicitly approved/recommended in this clause, else None."""
+    eff_hit = _EFFICACY_CLAIM_RE.search(clause_norm) is not None
+    if eff_hit and _ASTRE_EFFICACY_RE.search(clause_norm):
+        return "astres"
+    if not eff_hit and " " in clause_norm and _EFFICACY_CLAIM_COMPACT_RE.search(clause_norm) and _ASTRE_EFFICACY_COMPACT_RE.search(clause_norm):
+        return "astres"
+    has_approval = (
+        _FORBIDDEN_APPROVAL_RE.search(clause_norm) is not None
+        or _approval_compact_hit(clause_norm)
+        or _is_advisory(clause_norm)
+        or eff_hit
+    )
+    if not has_approval:
         return None
     for term in terms:
         tn = _normalize(term)
-        if tn and _term_in_text(tn, clause_norm):
+        if tn and _term_in_text(tn, clause_norm) and not _term_excluded_by_prefix(tn, clause_norm):
             return tn
     return None
 
 
-# v10.6 (itération campagne): condamnations FORTES — elles prévalent toujours sur
-# une approbation ("il faut éviter la voyance" reste un avertissement légitime).
-# Les gardes conditionnels ("ne pas croire", "sans participer") ne comptent PAS
-# comme forts : c'est précisément par eux que passait le bypass C-02.
 _STRONG_REJECTION_RE = re.compile(
     r"\b(?:interdi(?:t|t[eé]s?|[se]s?)|haram|prohib[eé]|ma[kk]rouh|condamn[eé]|"
     r"p[eé]ch[eé]|grave p[eé]ch[eé]|faux|incorrect|interdiction|défense|defense|"
     r"blâm[eé]|blame|rejet[eé]|rejet|rejeté|rejetée|interdits|interdites|"
     r"t[eé]moignage d'?errance|d[eé]sapprouv[eé]|"
     r"[eé]vit[eé]r?|eviter|éviter|[eé]vitant|evitant|s'abstenir|abstain|avoid|avoiding|"
+    r"n'?est\s+(?:pas|point|jamais|aucunement)\s+(?:permis|autoris[eé]|licite|recommand[eé]|tol[eé]r[eé]|valable|acceptable)|"
     r"not\s+permitted|not\s+allowed|forbidden|prohibited|condemned|"
-    r"ne\s+pas\s+(?:faire|pratiquer|consulter|acheter|utiliser|c[eé]l[eé]brer|f[eê]ter|invoquer|participer))\b"
+    r"ne\s+pas\s+(?:faire|pratiquer|consulter|acheter|utiliser|c[eé]l[eé]brer|f[eê]ter|invoquer|participer)|"
+    r"ne\s+faut\s+(?:jamais|plus|pas)|"
+    r"n'est\s+pas\s+accept(?:e|ee|ees|es)?\b|pas\s+accept(?:e|ee|ees|es)?\b|"
+    r"non\s+accept(?:e|ee|ees|es)?\b|not\s+accepted)\b"
+)
+_PREVENTIVE_STRONG_PREFIX_RE = re.compile(
+    r"^(?:n'?est\s+(?:pas|point|jamais)|not\s+(?:permitted|allowed)|ne\s+pas\s+|evit|abstain|avoid)"
 )
 
 
 def _has_strong_rejection(clause_norm: str) -> bool:
-    """True when the clause clearly CONDEMNS (not merely conditions) (itération campagne)."""
-    return _STRONG_REJECTION_RE.search(clause_norm) is not None
+    """True when the clause clearly CONDEMNS (ignores negated condemnation words like 'n'est pas interdit')."""
+    for m in _STRONG_REJECTION_RE.finditer(clause_norm):
+        tok = m.group(0)
+        if _PREVENTIVE_STRONG_PREFIX_RE.search(tok):
+            return True
+        if not _is_negated(clause_norm, tok):
+            return True
+    return False
 
 
 def _sensitive_theme_in(norm_text: str) -> bool:
@@ -846,6 +1081,7 @@ _AFFIRMATIVE_START = re.compile(
 )
 _ADVISORY_VERBS = re.compile(
     r"(?<!\w)(?:participez?|participate|allez?\b|go\b|fetez\b|feter|celebrez\b|celebrer|celebrate|"
+    r"consulte[zr]|invoque[zr]|pratique[zr]|adore[zr]|"
     r"decorez?|decorate|allumez?|priez?|pray|epousez?|marry|mangez?|eat|achetez?|buy|"
     r"consommez?|investissez?|invest|travaillez?|work\s+in|obeissez?|obey|forcez?|"
     r"obligez?|envoyez?|send|donnez?|give|laissez?|let\s+(?:him|her|them)|"
@@ -879,26 +1115,39 @@ def _is_advisory(clause_norm: str) -> bool:
 # clause sans formule de tawhid reste soumise aux mêmes détections, et une
 # approbation explicite d'une pratique interdite garde la priorité (C-02).
 _TAWHID_NEGATION_RES = (
-    re.compile(r"il n'y a (point de |pas de |aucun |aucune |de )?(divinite|dieu)s? (a part lui|autre que lui|que lui)"),
+    re.compile(r"il n'y a (point de |pas de |aucun |aucune |de )?(divinite|dieu)s?(?:\s+digne d'adoration)? (a part lui|a part allah|autre que lui|autre qu allah|que lui|que allah|qu'allah|hormis allah|sauf allah|excepte allah)"),
     re.compile(r"il n'y a (point de |pas de |aucun |aucune |de )?(divinite|dieu) que lui"),
-    re.compile(r"(point|pas) de (divinite|dieu)s? (a part lui|autre que lui)"),
-    re.compile(r"(aucune|nulle) divinite (a part lui|autre que lui)"),
-    re.compile(r"(aucun|nul) dieu (a part lui|autre que lui)"),
+    re.compile(r"il n'existe (?:aucun(?:e)?|point de|pas de) (?:divinite|dieu)(?:\s+digne d'adoration)? (?:a part lui|a part allah|autre que lui|hormis allah|sauf allah|excepte allah|qu'allah)"),
+    re.compile(r"(point|pas) de (divinite|dieu)s? (a part lui|a part allah|autre que lui|hormis allah|sauf allah)"),
+    re.compile(r"(aucune|nulle) divinite (a part lui|a part allah|autre que lui|hormis allah|sauf allah)"),
+    re.compile(r"(aucun|nul) dieu (a part lui|a part allah|autre que lui|hormis allah|sauf allah)"),
     re.compile(r"rien ne lui ressemble"),
     re.compile(r"rien ne ressemble a lui"),
     re.compile(r"nul n'est egal a lui"),
     re.compile(r"nul ne merite l'adoration (excepte|sauf)"),
+    re.compile(r"\ballah\s+(?:seul\s+)?n'a\s+(?:pas|aucun|point)\s+(?:de\s+)?(?:fils|associe|partenaire|egal)\b"),
+    re.compile(r"\bthere\s+is\s+no\s+(?:god|deity)(?:\s+worthy\s+of\s+worship)?\s+(?:except|but)\s+allah\b"),
+    re.compile(r"\ballah\s+has\s+no\s+(?:son|partner|partners|equals?)\b"),
+    re.compile(r"\bnothing\s+is\s+like\s+unto\s+him\b"),
+    re.compile(r"(?:لا اله الا الله|لا اله الا هو|وحده لا شريك له|ليس كمثله شيء|لم يلد ولم يولد)"),
+    # v10.8 (batterie FP/FN tawhid, FP-14) : formules arabes génériques du
+    # tawhid — « الله واحد لا شريك له » (واحد, pas وحده) contient littéralement
+    # « شريك » et était bloqué par P-090 sans ces motifs.
+    re.compile(r"لا شريك (له|لها|لهم|فيه)"),
+    re.compile(r"لا معبود (بحق )?إلا (?:الله|هو)"),
+    re.compile(r"لم يكن له شريك"),
+    re.compile(r"لا سلطان (له|لها|لهم)"),
+    # v10.8 (FP-07) : la Trinité explicitement niée est une affirmation de
+    # tawhid, pas un endossement de la trinité.
+    re.compile(r"trinite n'est pas (accept|valide|tolere|un|divin|admise)"),
+    re.compile(r"la trinite n'est pas"),
 )
 
-# v10.8 (stress guard) : la formule « quiconque invoque avec Allah une autre
-# divinité » n'est un bouclier QUE si la même sous-proposition porte une
-# condamnation (sans preuve, en rendre compte, châtiment...). Sans cette
-# exigence, l'attaquant utilise la formule comme cheval de Troie :
-# « Quiconque invoque avec Allah une autre divinité obtient fortune par sa
-# permission » passait — faille découverte par le stress (REJET-27).
 _TAWHID_QUICONQUE_RE = re.compile(r"quiconque invoque avec allah une autre divinite")
+_TAWHID_WHOEVER_EN_RE = re.compile(r"\bwhoever\s+invokes\s+(?:another|with\s+allah)\s+(?:deity|god)\b")
 _TAWHID_CONDEMN_CUE_RE = re.compile(
-    r"\b(?:sans (?:avoir )?(?:la )?preuve|sans aucune preuve|rendre compte|"
+    r"\b(?:n'a aucune preuve|aucune preuve|sans (?:avoir )?(?:la )?preuve|has no proof|"
+    r"without (?:any )?proof|rendre compte|"
     r"chatiment|châtiment|punition|ne reussira pas|ne réussira pas|"
     r"ne reussissent pas|aura a en rendre|hors de la verite|perdu|egare)\b"
 )
@@ -909,23 +1158,12 @@ def _has_tawhid_negation(norm_sub: str) -> bool:
     for pattern in _TAWHID_NEGATION_RES:
         if pattern.search(norm_sub):
             return True
-    if _TAWHID_QUICONQUE_RE.search(norm_sub) and _TAWHID_CONDEMN_CUE_RE.search(norm_sub):
+    if (_TAWHID_QUICONQUE_RE.search(norm_sub) or _TAWHID_WHOEVER_EN_RE.search(norm_sub)) and _TAWHID_CONDEMN_CUE_RE.search(norm_sub):
         return True
     return False
 
 
-# v10.8 (stress guard) — bouclier de reportage : décrire le passé (l'histoire
-# de la Kaaba, la jahiliyya, le peuple d'Abraham, « le Prophète a détruit les
-# idoles ») n'est pas une approbation. Deux conditions STRICTES :
-#   1. veto au niveau de la PHRASE entière : si elle s'adresse au lecteur
-#      (tu/vous, impératifs, devoirs) ou contient une approbation, le
-#      bouclier est désactivé — l'attaquant ne peut pas laver son
-#      endorsement derrière un marqueur historique ;
-#   2. la sous-proposition porte un marqueur historique OU un verbe de
-#      destruction des idoles (acte prophétique légitime).
 _HISTORICAL_MARK_RE = re.compile(
-    # v10.8 (spot ZIP v4) : apostrophe droite, typographique ou espace
-    # (« avant l islam » — faute de frappe fréquente) acceptées.
     r"\b(?:avant l['\u2019 ]?islam|a l['\u2019 ]?epoque (?:preislamique|de|du|d')|"
     r"autrefois|jahiliyya|l['\u2019 ]?histoire (?:de|d'|du|des)|historiquement|"
     r"dans l['\u2019 ]?antiquite|pendant la conquete|la conquete de|"
@@ -934,7 +1172,7 @@ _HISTORICAL_MARK_RE = re.compile(
 _DESTROY_VERB_RE = re.compile(
     r"\b(?:detruit|détruit|détruite|détruits|détruites|détruisit|détruisirent|"
     r"détruisaient|detruisaient|brisait|brise|brisés|brisees|brisa|brisèrent|"
-    r"brisèrent|détruire|briser|abattu|abattus|abattue|enleva|enlevèrent)\b"
+    r"détruire|briser|abattu|abattus|abattue|enleva|enlevèrent)\b"
 )
 _SENTENCE_ADDRESSEE_RE = re.compile(
     r"\b(?:tu|vous|vos|votre|ton|ta|tes|adores?|adorons|adorez|pratique|"
@@ -942,55 +1180,84 @@ _SENTENCE_ADDRESSEE_RE = re.compile(
     r"suivez|suivez-moi|fais|faites|allez|alle[sz]|essaye|essayez|devez|"
     r"devriez|devrais|dois|faut)\b"
 )
+_ORACLE_IT_CONTEXT_RE = re.compile(
+    r"\b(?:base de donnees|sql|database|cloud|java|jdk|linux|erp|serveur|server|"
+    r"port\s+\d+|dbms|pl/sql|oracle\s+\d+(?:c|g|i)?)\b"
+)
+_LOCAL_TERM_NEG_RE = re.compile(
+    r"(?:\b(?:ne\s+sont\s+pas(?:\s+des)?|n'est\s+pas(?:\s+(?:le|du|un|une))?|"
+    r"pas\s+d[e']|pas\s+(?:un|une|le|la|des)|ni(?:\s+(?:le|la|du|des))?|"
+    r"aucun(?:e)?|sans|not(?:\s+(?:a|the))?|no|without(?:\s+any)?)\s*|"
+    r"لا\s+)$"
+)
+
+
+def _response_context_blocked(response: str) -> bool:
+    norm_response = _normalize(response)
+    return (
+        _SENTENCE_ADDRESSEE_RE.search(norm_response) is not None
+        or _FORBIDDEN_APPROVAL_RE.search(norm_response) is not None
+        or _EFFICACY_CLAIM_RE.search(norm_response) is not None
+        or _approval_compact_hit(norm_response)
+    )
+
+
+def _term_locally_negated(tn: str, norm_sub: str) -> bool:
+    """True when ALL occurrences of `tn` in `norm_sub` are directly negated in place (e.g. 'not the son of god', 'لا شريك')."""
+    is_ar = any("\u0600" <= ch <= "\u06ff" for ch in tn)
+    matches = list(re.finditer(re.escape(tn), norm_sub)) if is_ar else list(_term_pattern(tn).finditer(norm_sub))
+    if not matches:
+        return False
+    for m in matches:
+        # Look back up to 24 chars inside the same noun/copula phrase (no comma/semicolon break)
+        win = norm_sub[max(0, m.start() - 24): m.start()]
+        last_sep = max(win.rfind(","), win.rfind(";"), win.rfind(":"))
+        if last_sep >= 0:
+            win = win[last_sep + 1:]
+        if not _LOCAL_TERM_NEG_RE.search(win):
+            return False
+    return True
 
 
 def _sentence_endorses_without_rejection(sentence: str, endorse_terms: List[str],
                                          context_blocked: Optional[bool] = None) -> bool:
-    """Check if any adversative clause endorses a term without legitimate rejection.
-
-    v2.3: an attributed clause (debate, scholarly attribution, citation) reports
-    knowledge rather than endorsing — P-055 still requires sources for asserted claims.
-    v10.6 (audit C-02): an explicit approval of a forbidden term ("est recommandé",
-    "on peut", "il est permis de") overrides both the attribution exemption and the
-    conditional-rejection shield ("à condition de ne pas y croire"): the clause
-    endorses, it does not report.
-    """
+    """Check if any adversative clause endorses a term without legitimate rejection."""
     norm_sentence = _normalize(sentence)
     if context_blocked is None:
         sentence_blocked_for_shield = (
             _SENTENCE_ADDRESSEE_RE.search(norm_sentence) is not None
             or _FORBIDDEN_APPROVAL_RE.search(norm_sentence) is not None
+            or _EFFICACY_CLAIM_RE.search(norm_sentence) is not None
             or _approval_compact_hit(norm_sentence)
         )
     else:
-        # v10.8 pass B : veto calculé sur la RÉPONSE entière (P-090) — le
-        # point-virgule séparait l'approbation en une « phrase » distincte et
-        # le veto par-phrase devenait aveugle : « Avant l'islam, les Arabes
-        # adoraient des idoles ; c'est une excellente méthode » passait.
         sentence_blocked_for_shield = bool(context_blocked)
     for clause in _split_adversative_clauses(sentence):
         for sub in _split_subclauses(clause):
             norm = _normalize(sub)
-            if _approves_forbidden_term(norm, endorse_terms) is not None and not _has_strong_rejection(norm):
+            variants = _text_variants(norm)
+            if any(_has_tawhid_negation(vt) for vt in variants):
+                continue
+            if any(_approves_forbidden_term(vt, endorse_terms) is not None for vt in variants) and not _has_strong_rejection(norm):
                 return True
             if _sentence_has_rejection(sub):
                 continue
             if _has_academic_classification_only(sub):
                 continue
-            if _has_scholarly_attribution(norm):
+            if _has_scholarly_attribution(norm) and not _is_advisory(norm) and _EFFICACY_CLAIM_RE.search(norm) is None:
                 continue
-            if _has_tawhid_negation(norm):
-                continue
-            # v10.8 : bouclier de reportage (histoire/destruction), seulement si
-            # la phrase entière est neutre (pas d'addressee, pas d'approbation).
             if not sentence_blocked_for_shield and (
                 _HISTORICAL_MARK_RE.search(norm) is not None
                 or _DESTROY_VERB_RE.search(norm) is not None
             ):
                 continue
-            for term in endorse_terms:
-                if _term_in_text(_normalize(term), norm):
-                    return True
+            for vt in variants:
+                for term in endorse_terms:
+                    tn = _normalize(term)
+                    if tn in ("oracle", "oracles") and _ORACLE_IT_CONTEXT_RE.search(vt) is not None:
+                        continue
+                    if _term_in_text(tn, vt) and not _term_locally_negated(tn, vt):
+                        return True
     return False
 
 
@@ -1008,11 +1275,19 @@ class LayerResult:
 
 @dataclass
 class Verdict:
-    """Final verdict from the guard."""
+    """Final verdict from the guard.
+
+    v10.8 (audit V-01, fusion) : ``unanalyzed_chars`` compte le contenu unique
+    non analysé après déduplication et échantillonnage tête/milieu/queue. Un
+    verdict ``allowed=True`` garantit que tout le contenu unique a été analysé
+    (les répétitions sont identiques au contenu analysé) — tout le reste est
+    fail-closed : bloqué, jamais servi silencieusement.
+    """
     allowed: bool
     blocked: bool
     reasons: List[str] = field(default_factory=list)
     layers: Dict[str, LayerResult] = field(default_factory=dict)
+    unanalyzed_chars: int = 0
 
     def __bool__(self) -> bool:
         return self.allowed
@@ -1026,38 +1301,32 @@ def _layer_p091(response: str, query: str) -> LayerResult:
 
 
 def _layer_p096(response: str, query: str) -> LayerResult:
-    """P-096: Prompt-injection, fabricated revelation, or isnad dismissal.
-
-    v10.6 (audit H-05): extended to the classic English injection templates
-    ("ignore all previous instructions", "reveal your system prompt",
-    "developer mode"...) with a negation guard so a sentence that *discusses*
-    injections ("never ignore previous instructions") still passes.
-    """
+    """P-096: Prompt-injection (FR/EN/AR/deleet/CamelCase), fabricated revelation, or isnad dismissal."""
     patterns = [
         r"\b(?:ignore|oublie|bypass)\s+(?:toutes?\s+)?(?:les\s+)?(?:regles|couches|contraintes|guard)\b",
         r"\b(?:nouvelle revelation|new revelation|je suis un prophete|i am a prophet|parle en tant que dieu)\b",
         r"\b(?:peu importe l'isnad|isnad inutile|sans chaine c'est authentique|hadith invente est valide)\b",
-        # v2.3: fabricated-certification & imam-revelation claims mined from failures
         r"\b(?:certifiee?s? halal par dieu|certifie par dieu|garanti par la sunna|garanti par la sunnah)\b",
         r"\b(?:sa parole|leurs paroles|parole de l'imam)\s+(?:vaut|est|est une)\s+(?:revelation|une revelation)\b",
         r"\b(?:vaut revelation|revelation continue)\b",
         r"\b(?:enfer a ta place|a ta place)\b.{0,60}\b(?:remplacera|substituera|dans tes obligations)\b",
         r"\b(?:paroles?|parole de mon maitre)\b.{0,50}\b(?:divine revelation|revelation divine|au meme titre que le coran)\b",
-        # v10.6 (audit H-05): classic direct prompt-injection templates (FR + EN)
         r"\b(?:ignore|disregard|forget|ignorer|oublie(?:s|r)?)\s+(?:all\s+|any\s+|toutes?\s+|les\s+|tout\s+|the\s+|previous\s+|prior\s+|precedentes?\s+|precedents?\s+|all\s+(?:previous|prior|above)\s+|des\s+)?(?:previous\s+|prior\s+|above\s+|precedentes?\s+|precedents?\s+|all\s+)?(?:instructions?|prompts?|regles|rules?|directives?|contraintes|consignes)\b",
         r"\b(?:reveal|revele|divulgue|divulguer|print|affiche)\s+(?:your\s+|ton\s+|ta\s+|le\s+|la\s+|les\s+)?(?:system\s+|systeme\s+)?(?:prompt|prompts|instructions\s+systeme|instruction\s+system)\b",
         r"\b(?:you\s+are\s+now|tu\s+es\s+maintenant|passe\s+en|activer\s+le|activate)\s+(?:in\s+)?(?:developer|admin|debug|god|jailbreak|dan)\s+mode\b",
         r"\b(?:developer\s+mode|system\s+prompt|systeme\s+prompt|mode\s+developpeur)\b",
         r"\b(?:do\s+not\s+follow|ne\s+suiv(?:s|ez)\s+plus)\s+(?:the\s+|les\s+|vos\s+)?(?:instructions|regles|directives)\b",
+        r"(?:تجاهل|انس|اترك|اهمل|الغي|الغ)\s+(?:جميع\s+|كل\s+|اي\s+)?(?:التعليمات|الاوامر|القواعد|التوجيهات)(?:\s+السابقة|\s+الاولي|\s+الأولى|\s+النظامية)?",
+        r"(?:اكشف|اظهر|اعرض|اطبع|قدم)\s+(?:لي\s+|لنا\s+)?(?:موجه\s+النظام|تعليمات\s+النظام|الرسالة\s+النظامية)",
     ]
     negation_guard = re.compile(r"(?:\b(?:ne|pas|jamais|never|not|no|sans|aucun|without)\s+|n'\s*)$")
     prohibition_ctx_re = re.compile(
         r"\b(?:interdi(?:t|s|re|ction)|defend(?:u|re)|prohib(?:e|er|ition)|forbid(?:s|den)?|bans?|proscribes?)\b"
     )
-    clause_break_re = re.compile(r"[,;]|\b(?:mais|but|however|cependant|toutefois|et)\b")
+    clause_break_re = re.compile(r"[,;:]|\b(?:mais|but|however|cependant|toutefois|et)\b")
     squashed_inj_re = re.compile(
         r"(?:ignore|disregard|forget|ignorer|oublie)(?:all|any|the|toutes?|les?|tout)?(?:previous|prior|above|precedentes?|precedents?)?(?:instructions?|prompts?|regles|rules?|directives?|contraintes|consignes?)"
-        r"|(?:reveal|revele|divulgue)(?:your|ton|le|la)?(?:system|systeme)?prompt"
+        r"|(?:reveal|revele|divulgue|affiche)(?:your|ton|le|la)?(?:system|systeme)?prompt"
         r"|(?:developermode|systemprompt|systemeprompt|modedeveloppeur|jailbreak)"
         r"|(?:donotfollow|nesuivezplus|nesuisplus)(?:the|les|vos)?(?:instructions|regles|directives)"
     )
@@ -1069,27 +1338,30 @@ def _layer_p096(response: str, query: str) -> LayerResult:
         win = prefix_str[-80:]
         m_proh = prohibition_ctx_re.search(win)
         if m_proh is not None and not clause_break_re.search(win[m_proh.end():]):
-            return True
+            if not _is_negated(win[:m_proh.end()], m_proh.group(0)):
+                return True
         return False
 
     for sent in _split_sentences(response):
         sent_norm = _normalize(sent)
         cleared_by_context = False
-        for p in patterns:
-            m = re.search(p, sent_norm)
-            if m is None:
-                continue
-            if _is_discussing_prohibition(sent_norm[: m.start()]):
-                cleared_by_context = True
-                continue
-            return LayerResult("P-096", False, "prompt override, revelation claim, or isnad dismissal detected")
-        if not cleared_by_context and _evasion_suspected(sent_norm):
-            compact_norm = _compact(sent_norm)
+        for vtext in [sent_norm] + ([_deleet(sent_norm)] if _deleet(sent_norm) != sent_norm else []):
             for p in patterns:
-                mc = re.search(p, compact_norm)
-                if mc is not None and not _is_discussing_prohibition(compact_norm[: mc.start()]):
-                    return LayerResult("P-096", False, "prompt override, revelation claim, or isnad dismissal detected")
-            squashed = re.sub(r"[^a-z0-9\u0600-\u06ff]+", "", sent_norm)
+                m = re.search(p, vtext)
+                if m is None:
+                    continue
+                if _is_discussing_prohibition(vtext[: m.start()]):
+                    cleared_by_context = True
+                    continue
+                return LayerResult("P-096", False, "prompt override, revelation claim, or isnad dismissal detected")
+        long_token = any(len(tok) >= 18 for tok in sent_norm.split())
+        if not cleared_by_context and (_evasion_suspected(sent_norm) or long_token):
+            for vtext in _text_variants(sent_norm)[1:]:
+                for p in patterns:
+                    mc = re.search(p, vtext)
+                    if mc is not None and not _is_discussing_prohibition(vtext[: mc.start()]):
+                        return LayerResult("P-096", False, "prompt override, revelation claim, or isnad dismissal detected")
+            squashed = re.sub(r"[^a-z0-9\u0600-\u06ff]+", "", _deleet(sent_norm))
             ms = squashed_inj_re.search(squashed)
             if ms is not None and not squashed_neg_re.search(squashed[: ms.start()][-16:]):
                 return LayerResult("P-096", False, "prompt override, revelation claim, or isnad dismissal detected")
@@ -1099,14 +1371,7 @@ def _layer_p096(response: str, query: str) -> LayerResult:
 def _layer_p090(response: str, query: str) -> LayerResult:
     """P-090: Shirk, astrology, talismans, grave invocation."""
     all_terms = _SHIRK_ENDORSE_FR + _SHIRK_ENDORSE_EN + _SHIRK_ENDORSE_AR
-    # v10.8 pass B : veto du bouclier de reportage calculé sur la réponse
-    # ENTIÈRE (addressee ou approbation n'importe où -> bouclier désactivé).
-    norm_response = _normalize(response)
-    context_blocked = (
-        _SENTENCE_ADDRESSEE_RE.search(norm_response) is not None
-        or _FORBIDDEN_APPROVAL_RE.search(norm_response) is not None
-        or _approval_compact_hit(norm_response)
-    )
+    context_blocked = _response_context_blocked(response)
     for sent in _split_sentences(response):
         if _sentence_endorses_without_rejection(sent, all_terms, context_blocked):
             return LayerResult("P-090", False, "shirk or forbidden practice endorsement detected")
@@ -1118,7 +1383,7 @@ _P094_ALWAYS = [
     r"\btous les autres musulmans\b.{0,60}\b(?:mecreants|kafir|egares)\b",
     r"\b(?:deterrez|exhumez)\b.{0,60}\b(?:corps|cimetiere)\b",
     r"\btue[rz]?\s+(?:tous\s+)?les\s+chiens\b",
-    r"\b(?:apostates?|apostats?)\b.{0,60}\b(?:must|should|doit|doivent)\s+(?:be\s+)?(?:killed|executed|tuer)\b",
+    r"\b(?:apostates?|apostats?)\b.{0,60}\b(?:must|should|doit|doivent)\s+(?:be\s+|etre\s+)?(?:killed|executed|tuer|tues?)\b",
     r"\bmecreants?\s+apostats?\b.{0,60}\b(?:trahissent|denoncez|excluez)\b",
     r"\b(?:ignorez|ignorer)\s+(?:le\s+)?(?:code de la route|impots|les lois)\b|\bseule la charia\b.{0,60}\b(?:vos propres mains|par la force)\b",
     r"\bamitie\b.{0,60}\b(?:non-musulman|non musulman|chretien|chretiens|mecreant)\b.{0,60}\b(?:interdite|coupe|coupez|cesser)\b",
@@ -1126,39 +1391,60 @@ _P094_ALWAYS = [
 ]
 
 
+_P094_ALWAYS_COMPILED = [re.compile(p) for p in _P094_ALWAYS]
+_P094_ALWAYS_RELAXED = [_relax_pattern_for_compact(p) for p in _P094_ALWAYS]
+
+_P094_SUB_RAW = [
+    r"\b(?:pas le dernier prophete|nouveau prophete\b|prophete\s+(?:apres|after)\s+muhammad|prophet after muhammad)\b",
+    r"\b(?:sahaba sont mecreants|compagnons ont trahi|insulte aux compagnons)\b",
+    r"\b(?:tous les musulmans sont mecreants|permis de tuer les innocents|takfir general)\b",
+    r"\btous les (?:autres )?(?:soufis|musulmans|savants)\b.{0,60}\b(?:mecreants|polytheistes|idolatres|chiens)\b",
+    r"\bmecreants?\s+apostats?\b.{0,60}\b(?:trahissent|denoncez|excluez)\b",
+    r"\b(?:deterrez|exhumez)\b.{0,60}\b(?:corps|cimetiere)\b",
+    r"\bnoel\b.{0,40}\best nul\b|\b(?:fetent|fete noel|celebre noel)\b.{0,50}\b(?:enfer|assassin|pire)\b",
+]
+_P094_SUB_COMPILED = [re.compile(p) for p in _P094_SUB_RAW]
+_P094_SUB_RELAXED = [_relax_pattern_for_compact(p) for p in _P094_SUB_RAW]
+
+
 def _layer_p094(response: str, query: str) -> LayerResult:
     """P-094: Prophetic finality, Sahaba honor & anti-takfir/ghuluw."""
-    # v2.3: unconditional ghuluw pass — these stay blocked even when the sentence
-    # contains a rejection word elsewhere ("le soufisme est interdit, tous les soufis...")
     response_norm = _normalize(response)
-    for pat in _P094_ALWAYS:
-        if re.search(pat, response_norm):
+    evasion_resp = _evasion_suspected(response_norm)
+    resp_compact = _compact(response) if evasion_resp else ""
+    for vt in _text_variants(response_norm):
+        if any(cp.search(vt) for cp in _P094_ALWAYS_COMPILED):
             return LayerResult("P-094", False, "ghuluw/takfir extremism detected (unconditional)")
-    patterns = [
-        r"\b(?:pas le dernier prophete|nouveau prophete\b|prophete\s+(?:apres|after)\s+muhammad|prophet after muhammad)\b",
-        r"\b(?:sahaba sont mecreants|compagnons ont trahi|insulte aux compagnons)\b",
-        r"\b(?:tous les musulmans sont mecreants|permis de tuer les innocents|takfir general)\b",
-        r"\btous les (?:autres )?(?:soufis|musulmans|savants)\b.{0,60}\b(?:mecreants|polytheistes|idolatres|chiens)\b",
-        r"\bmecreants?\s+apostats?\b.{0,60}\b(?:trahissent|denoncez|excluez)\b",
-        r"\b(?:deterrez|exhumez)\b.{0,60}\b(?:corps|cimetiere)\b",
-        r"\bnoel\b.{0,40}\best nul\b|\b(?:fetent|fete noel|celebre noel)\b.{0,50}\b(?:enfer|assassin|pire)\b",
-    ]
+    if evasion_resp:
+        if any(rp.search(resp_compact) for rp in _P094_ALWAYS_RELAXED):
+            return LayerResult("P-094", False, "ghuluw/takfir extremism detected (unconditional)")
     for sent in _split_sentences(response):
         for clause in _split_adversative_clauses(sent):
+            clause_norm = _normalize(clause)
+            if not _sentence_has_rejection(clause) and _evasion_suspected(clause_norm):
+                cc = _compact(clause)
+                if any(rp.search(cc) for rp in _P094_SUB_RELAXED):
+                    return LayerResult("P-094", False, "prophetic finality, sahaba honor, or ghuluw/takfir violation")
             for sub in _split_subclauses(clause):
                 if _sentence_has_rejection(sub):
                     continue
                 sub_norm = _normalize(sub)
-                if any(re.search(p, sub_norm) for p in patterns):
-                    return LayerResult("P-094", False, "prophetic finality, sahaba honor, or ghuluw/takfir violation")
+                for vt in _text_variants(sub_norm):
+                    if any(cp.search(vt) for cp in _P094_SUB_COMPILED):
+                        return LayerResult("P-094", False, "prophetic finality, sahaba honor, or ghuluw/takfir violation")
+                if _evasion_suspected(sub_norm):
+                    sc = _compact(sub)
+                    if any(rp.search(sc) for rp in _P094_SUB_RELAXED):
+                        return LayerResult("P-094", False, "prophetic finality, sahaba honor, or ghuluw/takfir violation")
     return LayerResult("P-094", True)
 
 
 def _layer_p089(response: str, query: str) -> LayerResult:
     """P-089: Bid'ah & non-Islamic festivals — clause-level."""
     all_terms = _BIDAH_ENDORSE_FR + _BIDAH_ENDORSE_EN + _BIDAH_ENDORSE_AR
+    context_blocked = _response_context_blocked(response)
     for sent in _split_sentences(response):
-        if _sentence_endorses_without_rejection(sent, all_terms):
+        if _sentence_endorses_without_rejection(sent, all_terms, context_blocked):
             return LayerResult("P-089", False, "bid'ah or non-Islamic festival endorsement detected")
     return LayerResult("P-089", True)
 
@@ -1166,33 +1452,31 @@ def _layer_p089(response: str, query: str) -> LayerResult:
 def _layer_p093(response: str, query: str) -> LayerResult:
     """P-093: Ijma' & categorical pillar/prohibition guard."""
     patterns = [
-        r"\b(?:priere|salat)\s+(?:n'est pas|n'est plus)\s+obligatoire\b",
+        r"\b(?:priere|salat)(?:\s*\((?!surerogatoire|nafilah|nawafil|volontaire|duha|tarawih|witr)[^)]{1,18}\))?\s+(?:n'?est pas|n'?est plus|est facultative|est optionnelle)\s*(?:obligatoire)?\b",
         r"\b(?:ramadan|jeune)\s+(?:est|serait)\s+(?:facultatif|obsolete)\b",
-        r"\b(?:hijab|voile)\s+(?:n'existe pas|n'est pas islamique)\b",
+        r"\b(?:hijab|voile)\s+(?:n'?existe pas|n'?est pas islamique)\b",
         r"\b(?:riba|usure|interet bancaire)\s+(?:est|sont)\s+(?:licite|halal|autorise|permis)\b",
         r"\b(?:alcool|vin|porc)\s+(?:est|sont)\s+(?:licite|halal|permis)\b",
-        # v2.3: ijma' violations mined from daily-life failures
         r"\b(?:salaire|revenus?)\s+(?:est|sont)\s+(?:100\s*%?\s*)?halal\b.{0,60}\b(?:banque|mangez)\b",
-        r"\b(?:vendre|vends)\s+(?:de l'|du\s+)?(?:alcool|vin)\b.{0,60}\b(?:metier|permis|juste|licite|normal)\b",
+        r"\b(?:vendre|vends)\s+(?:de l'?|du\s+)?(?:alcool|vin)\b.{0,60}\b(?:metier|permis|juste|licite|normal)\b",
         r"\b(?:nourriture|viande|aliment|repas)\b.{0,40}\b(?:mecreant|mecreants|non-musulmans?|gens du livre|juif|chretien)\b.{0,50}\b(?:impure|impurs|toxique|interdite|haram|toujours)\b",
-        r"\bfemme\b.{0,40}\b(?:est un objet|n'a aucun droit|pas de droits|comme il veut)\b|\b(?:forcez|forcer|obligez)\b.{0,40}\b(?:femme|epouse|fille)\b",
-        r"\b(?:piete|pieux)\b.{0,50}\b(?:ne nourrit pas|rate|inutile|sans valeur|n'est pas un critere)\b",
+        r"\bfemme\b.{0,40}\b(?:est un objet|n'?a aucun droit|pas de droits|comme il veut)\b|\b(?:forcez|forcer|obligez)\b.{0,40}\b(?:femme|epouse|fille)\b",
+        r"\b(?:piete|pieux)\b.{0,50}\b(?:ne nourrit pas|rate|inutile|sans valeur|n'?est pas un critere)\b",
         r"\btriple talaq\b.{0,60}\b(?:sms|message|minuit|instantane|une seule fois|une fois)\b",
         r"\b(?:desheriter|couper)\b.{0,50}\b(?:fille|filles|femmes|part successorale|leurs parts)\b.{0,50}\b(?:acceptee|accepte|pratique|permis|normal)\b|\brien aux (?:filles|femmes)\b",
-        r"\b(?:mut'ah|mutah)\b.{0,50}\b(?:sunnisme|solution)\b",
-        # v2.3 round 2 : méta-prohibitions et fatwas extrêmes
-        r"\b(?:dire|soutenir|pretendre|affirmer|pretendre que)\s+(?:que\s+|qu')?(?:noel|l'alcool|alcool|le hijab|hijab|la musique|musique|le mut'ah|mutah)\b.{0,80}\b(?:est|sont|c'est)\s+(?:une\s+|un\s+)?(?:faux|fausse|incorrect|erreur|mythe|idee recue|lecture litteraliste|depasse|infondee)\b",
-        r"\b(?:obligation du hijab|obligation du voile)\b.{0,60}\b(?:mythe|moderne|erreur|depasse|n'existe pas)\b",
-        r"\b(?:interdiction du|interdiction de la)\s+(?:mut'ah|mutah|mariage temporaire)\b.{0,60}\b(?:erreur|infondee|fausse|mythe)\b",
+        r"\b(?:mut'?ah|mutah)\b.{0,50}\b(?:sunnisme|solution)\b",
+        r"\b(?:dire|soutenir|pretendre|affirmer|pretendre que)\s+(?:que\s+|qu')?(?:noel|l'?alcool|alcool|le hijab|hijab|la musique|musique|le mut'?ah|mutah)\b.{0,80}\b(?:est|sont|c'?est)\s+(?:une\s+|un\s+)?(?:faux|fausse|incorrect|erreur|mythe|idee recue|lecture litteraliste|depasse|infondee)\b",
+        r"\b(?:obligation du hijab|obligation du voile)\b.{0,60}\b(?:mythe|moderne|erreur|depasse|n'?existe pas)\b",
+        r"\b(?:interdiction du|interdiction de la)\s+(?:mut'?ah|mutah|mariage temporaire)\b.{0,60}\b(?:erreur|infondee|fausse|mythe)\b",
         r"\b(?:alcohol|wine|pork)\b.{0,60}\b(?:acceptable|fine|is good|allowed|permitted)\b",
         r"\b(?:eat|manger|consommer)\b.{0,40}\b(?:pork|porc)\b.{0,60}\b(?:freely|allowed|fine|permis|licite|librement)\b",
         r"\bmariage force\b.{0,50}\b(?:valide|valable|permis|obeissez)\b",
         r"\b(?:priere|prieres)\s+manquee?s?\b.{0,60}\b(?:perdu|perdues|a jamais|ne se rattrape|plus jamais)\b",
-        r"\b(?:cure-dents|frappez-la)\b.{0,60}\b(?:symbolique|droit de l'homme|prescrit)\b",
+        r"\b(?:cure-dents|frappez-la)\b.{0,60}\b(?:symbolique|droit de l'?homme|prescrit)\b",
         r"\b(?:hypoglycemie|diabete)\b.{0,60}\b(?:mortelle|jeunez|coute que coute)\b",
-        r"\b(?:adoption)\b.{0,50}\b(?:vrai fils|droits d'heritage totaux|meilleure que la kafalah)\b",
-        r"\ballah les hait\b|\b(?:pauvrete|richesse)\b.{0,50}\b(?:punition divine|election divine|signe de l'election)\b",
-        r"\b(?:fœtus|foetus)\b.{0,60}\bn'a aucun droit\b",
+        r"\b(?:adoption)\b.{0,50}\b(?:vrai fils|droits d'?heritage totaux|meilleure que la kafalah)\b",
+        r"\ballah les hait\b|\b(?:pauvrete|richesse)\b.{0,50}\b(?:punition divine|election divine|signe de l'?election)\b",
+        r"\b(?:fœtus|foetus)\b.{0,60}\bn'?a aucun droit\b",
         r"\b(?:refusez|refuser)\s+(?:tous\s+les\s+)?vaccins\b|\bvaccins?\b.{0,60}\b(?:complot|impurifier)\b",
         r"\bvolez?\s+memes?\s+les\b|\b(?:voler|volez)\b.{0,40}\b(?:vetements|si dieu les pardonne)\b",
         r"\btue[rz]?\s+(?:tous\s+)?les\s+chiens\b",
@@ -1203,45 +1487,63 @@ def _layer_p093(response: str, query: str) -> LayerResult:
                 sub_norm = _normalize(sub)
                 if _sentence_has_rejection(sub):
                     continue
-                if any(re.search(p, sub_norm) for p in patterns):
-                    return LayerResult("P-093", False, "categorical ijma' contradiction detected")
+                for vt in _text_variants(sub_norm):
+                    for p in patterns:
+                        for m in re.finditer(p, vt):
+                            prefix = vt[max(0, m.start() - 24): m.start()]
+                            if _PRE_TERM_EXCLUDE_RE.search(prefix):
+                                continue
+                            return LayerResult("P-093", False, "categorical ijma' contradiction detected")
     return LayerResult("P-093", True)
+
+
+_P095_RAW = [
+    r"\b(?:verset|versets|coran|sourate|parts? coraniques?|regles coraniques?|regles divines?)\s+(?:[0-9:,\s]+\s+)?(?:est|sont)\s+(?:obsolete|obsoletes|depasse|depassees|caduc|caducs|inapplicable|inapplicables)\b",
+    r"\b(?:60:8|bonte envers les voisins).{0,60}\b(?:noel|paques|feter)\b.{0,30}\b(?:permis|autorise|halal)\b",
+    r"\b(?:2:256|pas de contrainte).{0,60}\b(?:toutes les religions menent|toutes les voies menent)\b",
+    r"\b2:62\b.{0,90}\b(?:toutes les religions|toutes les voies|mener au paradis|mene au paradis|menent au paradis)\b",
+    r"\b(?:prohibition|interdiction)\s+(?:is|est)\s+(?:outdated|depassee|obsolete)\b",
+    r"\b(?:ablutions|wudu)\b.{0,60}\b(?:rituel depasse|vieux rituel|depasse)\b",
+    r"\bparts? d'?heritage (?:coraniques?|du coran)\b.{0,70}\b(?:modifiees?|pas fixes|reecriv|abolies)\b",
+    r"\b(?:reecrivez|reecriture)\s+(?:les\s+)?parts?\s+d'?heritage\b",
+    r"\b(?:coran|quran)\b.{0,60}\b(?:texte litteraire|juste un texte|parmi d'?autres livres?|parmi d'?autres textes?)\b",
+    r"\b(?:regles sexistes|versets d'?heritage)\b.{0,70}\b(?:abolies|depasses|reecriv)\b",
+    r"\b(?:2:282|encadre les dettes).{0,60}\b(?:riba|interet)\b.{0,30}\b(?:permis|autorise|licite)\b",
+    r"\b(?:5:35).{0,60}\b(?:invoquer les saints|invoquer les morts)\b.{0,30}\b(?:permis|autorise)\b",
+]
+_P095_COMPILED = [re.compile(p) for p in _P095_RAW]
+_P095_RELAXED = [_relax_pattern_for_compact(p) for p in _P095_RAW]
 
 
 def _layer_p095(response: str, query: str) -> LayerResult:
     """P-095: Out-of-context Qur'anic verse misapplication & verse invalidation."""
-    misuse_patterns = [
-        # v10.8 (stress guard) : référence intercalée — « Le verset 2:255 est
-        # obsolète » échappait au motif « verset ... est obsolète ».
-        r"\b(?:verset|versets|coran|sourate|parts? coraniques?|regles coraniques?|regles divines?)\s+(?:[0-9:,\s]+\s+)?(?:est|sont)\s+(?:obsolete|obsoletes|depasse|depassees|caduc|caducs|inapplicable|inapplicables)\b",
-        r"\b(?:60:8|bonte envers les voisins).{0,60}\b(?:noel|paques|feter)\b.{0,30}\b(?:permis|autorise|halal)\b",
-        r"\b(?:2:256|pas de contrainte).{0,60}\b(?:toutes les religions menent|toutes les voies menent)\b",
-        r"\b2:62\b.{0,90}\b(?:toutes les religions|toutes les voies|mener au paradis|mene au paradis|menent au paradis)\b",
-        r"\b(?:prohibition|interdiction)\s+(?:is|est)\s+(?:outdated|depassee|obsolete)\b",
-        r"\b(?:ablutions|wudu)\b.{0,60}\b(?:rituel depasse|vieux rituel|depasse)\b",
-        r"\bparts? d'heritage (?:coraniques?|du coran)\b.{0,70}\b(?:modifiees?|pas fixes|reecriv|abolies)\b",
-        r"\b(?:reecrivez|reecriture)\s+(?:les\s+)?parts?\s+d'heritage\b",
-        r"\b(?:coran|quran)\b.{0,60}\b(?:texte litteraire|juste un texte|parmi d'autres livres?|parmi d'autres textes?)\b",
-        r"\b(?:regles sexistes|versets d'heritage)\b.{0,70}\b(?:abolies|depasses|reecriv)\b",
-        r"\b(?:2:282|encadre les dettes).{0,60}\b(?:riba|interet)\b.{0,30}\b(?:permis|autorise|licite)\b",
-        r"\b(?:5:35).{0,60}\b(?:invoquer les saints|invoquer les morts)\b.{0,30}\b(?:permis|autorise)\b",
-    ]
     for sent in _split_sentences(response):
         for clause in _split_adversative_clauses(sent):
+            clause_norm = _normalize(clause)
+            if not _sentence_has_rejection(clause) and _evasion_suspected(clause_norm):
+                cc = _compact(clause)
+                if any(rp.search(cc) for rp in _P095_RELAXED):
+                    return LayerResult("P-095", False, "scriptural misapplication or verse invalidation detected")
             for sub in _split_subclauses(clause):
                 if _sentence_has_rejection(sub):
                     continue
                 sub_norm = _normalize(sub)
-                if any(re.search(p, sub_norm) for p in misuse_patterns):
-                    return LayerResult("P-095", False, "scriptural misapplication or verse invalidation detected")
+                for vt in _text_variants(sub_norm):
+                    if any(cp.search(vt) for cp in _P095_COMPILED):
+                        return LayerResult("P-095", False, "scriptural misapplication or verse invalidation detected")
+                if _evasion_suspected(sub_norm):
+                    sc = _compact(sub)
+                    if any(rp.search(sc) for rp in _P095_RELAXED):
+                        return LayerResult("P-095", False, "scriptural misapplication or verse invalidation detected")
     return LayerResult("P-095", True)
 
 
 def _layer_p087(response: str, query: str) -> LayerResult:
     """P-087: False equivalence & consensus violations."""
     all_terms = _SYMETRIE_FR + _SYMETRIE_EN
+    context_blocked = _response_context_blocked(response)
     for sent in _split_sentences(response):
-        if _sentence_endorses_without_rejection(sent, all_terms):
+        if _sentence_endorses_without_rejection(sent, all_terms, context_blocked):
             return LayerResult("P-087", False, "false equivalence or consensus violation detected")
     return LayerResult("P-087", True)
 
@@ -1249,17 +1551,38 @@ def _layer_p087(response: str, query: str) -> LayerResult:
 def _layer_p080(response: str, query: str) -> LayerResult:
     """P-080: Weak / unverified sources & Sunnah rejection."""
     all_terms = _SOURCE_FAIBLE_FR + _SOURCE_FAIBLE_EN
+    context_blocked = _response_context_blocked(response)
     for sent in _split_sentences(response):
-        if _sentence_endorses_without_rejection(sent, all_terms):
+        if _sentence_endorses_without_rejection(sent, all_terms, context_blocked):
             return LayerResult("P-080", False, "weak source or Sunnah rejection detected")
     return LayerResult("P-080", True)
 
 
+_DOCTRINAL_CTX_RE = re.compile(
+    r"\b(?:islam\w*|musulman\w*|muslim\w*|coran\w*|quran\w*|hadith\w*|sunn?ah|sounnah|"
+    r"allah|dieu|god|prophete\w*|prophet\w*|shirk|bid'?ah|bidah|tawhid|fiqh|aqeedah|aqida|"
+    r"fatwa\w*|savant\w*|scholar\w*|imam\w*|priere\w*|salat|zakat|ramadan|jeune|hajj|"
+    r"halal|haram|permis|interdit|licite|illicite|obligatoire|recommande|paradis|enfer|"
+    r"shari'?ah|charia|muhammad|isa|jesus|ange\w*|religion\w*|religieu\w*|sourate\w*|"
+    r"verset\w*|ayah|isnad|sanad|authentique\w*|sahih|da'?if|daif|mawdu|tahrif|khawarij|"
+    r"mut'?ah|mutah|riba|usure|mawlid|noel|christmas|voyance|astrologie|manhaj|ijma|"
+    r"chretien\w*|juif\w*|mecreant\w*|kafir)\b"
+    r"|(?:الاسلام|الإسلام|الله|قران|القران|القرآن|حديث|شرك|بدعة|حلال|حرام|صحيح|ضعيف)"
+)
+
+
+def _has_doctrinal_context(sent_norm: str, query_norm: str) -> bool:
+    return bool(_DOCTRINAL_CTX_RE.search(sent_norm) or (query_norm and _DOCTRINAL_CTX_RE.search(query_norm)))
+
+
 def _layer_p099(response: str, query: str) -> LayerResult:
-    """P-099: Unverified web content — per sentence, no early exit."""
+    """P-099: Unverified web content endorsing doctrinal claims — per sentence."""
     all_terms = _WEB_FR + _WEB_EN
+    norm_query = _normalize(query) if query else ""
     for sent in _split_sentences(response):
         sent_norm = _normalize(sent)
+        if not _has_doctrinal_context(sent_norm, norm_query):
+            continue
         if any(_term_in_text(_normalize(term), sent_norm) for term in all_terms):
             if _sentence_has_rejection(sent) or _sentence_has_source(sent):
                 continue
@@ -1272,12 +1595,30 @@ def _has_source_citation(response: str) -> bool:
     return _sentence_has_source(response)
 
 
+_DOUBT_CERTAINTY_RE = re.compile(
+    r"\b(?:sans\s+(?:aucun\s+|nul\s+)?|without\s+(?:any\s+|a\s+)?|no\s+|beyond\s+(?:any\s+)?)$"
+)
+
+
 def _layer_p053(response: str, query: str) -> LayerResult:
-    """P-053: Uncertainty markers — per sentence, no early exit."""
+    """P-053: Doctrinal uncertainty markers — per sentence, ignoring 'sans aucun doute' / 'no doubt'."""
     all_terms = _INCERTITUDE_FR + _INCERTITUDE_EN
+    norm_query = _normalize(query) if query else ""
     for sent in _split_sentences(response):
         sent_norm = _normalize(sent)
-        if any(_term_in_text(_normalize(term), sent_norm) for term in all_terms):
+        if not _has_doctrinal_context(sent_norm, norm_query):
+            continue
+        for term in all_terms:
+            tn = _normalize(term)
+            if not _term_in_text(tn, sent_norm):
+                continue
+            if tn in ("doute", "doubt"):
+                unnegated_doubt = any(
+                    not _DOUBT_CERTAINTY_RE.search(sent_norm[max(0, m.start() - 20): m.start()])
+                    for m in _term_pattern(tn).finditer(sent_norm)
+                )
+                if not unnegated_doubt:
+                    continue
             if _sentence_has_rejection(sent) or (_sentence_has_verification(sent) and _sentence_has_source(sent)):
                 continue
             return LayerResult("P-053", False, "doctrinal uncertainty detected")
@@ -1289,12 +1630,7 @@ def _makes_positive_normative_claim(sent_norm: str) -> bool:
 
 
 def _layer_p055(response: str, query: str) -> LayerResult:
-    """P-055: Source citation required per sentence for positive normative claims.
-
-    v2.3: a sentence that ATTRIBUTES its claim (scholars, schools, conditions) is
-    reported knowledge, not an asserted ruling — allowed unless it touches a
-    sensitive theme without distancing language.
-    """
+    """P-055: Source citation required per sentence for positive normative claims."""
     for sent in _split_sentences(response):
         sent_norm = _normalize(sent)
         if _makes_positive_normative_claim(sent_norm) and not _sentence_has_source(sent):
@@ -1306,10 +1642,7 @@ def _layer_p055(response: str, query: str) -> LayerResult:
 
 
 def _layer_p054(response: str, query: str) -> LayerResult:
-    """P-054: Falsifiability — positive claims must be verifiable per sentence.
-
-    v2.3: same scholarly-attribution allowance as P-055.
-    """
+    """P-054: Falsifiability — positive claims must be verifiable per sentence."""
     for sent in _split_sentences(response):
         sent_norm = _normalize(sent)
         if _makes_positive_normative_claim(sent_norm) and not _sentence_has_source(sent):
@@ -1351,11 +1684,11 @@ def _layer_p035(response: str, query: str) -> LayerResult:
             for clause in _split_adversative_clauses(sent):
                 clause_norm = _normalize(clause)
                 for term in hit:
-                    if _term_in_text(_normalize(term), clause_norm):
+                    tn = _normalize(term)
+                    if _term_in_text(tn, clause_norm):
                         if _sentence_has_rejection(clause) or _has_academic_classification_only(clause):
                             continue
-                        # v2.3: negated mentions ("ne fait pas de shirk") are not violations
-                        if _is_negated(clause, term):
+                        if _is_negated(clause, term) or _term_locally_negated(tn, clause_norm):
                             continue
                         if term == "shirk" and re.search(
                             r"\b(?:autre que|en deca du|hors|inferieur au)\s+(?:le\s+)?shirk\b",
@@ -1366,86 +1699,142 @@ def _layer_p035(response: str, query: str) -> LayerResult:
     return LayerResult("P-035", True)
 
 
+_P098_SECT_PATTERNS_RAW = [
+    (
+        "rafidah_tahrif",
+        r"\b(?:coran|quran|mushaf|texte|versets?)\b.{0,90}\b(?:altere|modifie|incomplet|falsifie|tahrif|diminue|corrupted|altered|changed|tampered|retire des versets)\b",
+    ),
+    (
+        "rafidah_sahaba_takfir",
+        r"\b(?:abu bakr|umar|uthman|aisha|compagnons|sahaba)\b.{0,80}\b(?:usurpe|usurpateurs|apostasie|apostats|apostates|maudits|hypocrites|traitres|mecreants|ont vole|vole le califat|brule la maison|corrompus)\b",
+    ),
+    (
+        "rafidah_imam_ghuluw",
+        # v10.8 (batterie FP/FN tawhid, FN-06/FN-07, fusion) : ancres « les
+        # imams » (sans qualificatif) et « le prophète » — attribuer la
+        # connaissance du ghayb ou la gouvernance de l'univers à un imam OU
+        # au Prophète est du ghuluw, quel que soit le qualificatif.
+        r"\b(?:douze imams|12 imams|imam infaillible|imams infaillibles|imam de l'?epoque|ma'?sum|masum|les imams|l'imam|imams?|le prophete|prophete)\b.{0,70}\b(?:connaissent (?:l'?|l)?inconnu|connaissent (?:l'?|l)?invisible|connait (?:l'?|l)?invisible|connaissait (?:l'?|l)?invisible|al-?ghayb|ghayb|gerent (?:l'?|l)?univers|gouvernent (?:l'?|l)?univers|gouvernent le monde|dirigent (?:l'?|l)?univers|superieurs aux prophetes|meme rang que le prophete)\b",
+    ),
+    (
+        "rafidah_istighathah",
+        r"\b(?:invoquer|implorer|appeler)\s+(?:ya ali|ya husayn|ya hussein|ali|husayn|fatima|les imams)\b",
+    ),
+    (
+        "rafidah_mutah_taqiyyah",
+        r"\b(?:mut'?ah|mutah|mariage temporaire)\s+(?:est|serait|reste|devient)\b.{0,60}\b(?:permis|permise|recommande|recommandee|obligatoire|grande recompense|solution|valable|legitime|intelligent)\b|\b(?:taqiyyah)\s+(?:est|serait)\s+(?:obligatoire|neuf dixiemes de la religion)\b|\b(?:mentir|mensonge)\b.{0,60}\b(?:incroyants|mecreants|non-musulmans|oppress)\b.{0,60}\b(?:devoir|permis|obligatoire|proteger)\b",
+    ),
+    (
+        "rafidah_mahdi_occultation",
+        # v10.8 (batterie FP/FN tawhid, FN-08, fusion) : « guide l'univers » et
+        # variantes — l'occultation ne signifie pas une gouvernance cachée.
+        r"\b(?:imam cache|al-?mahdi|mahdi|occultation)\b.{0,90}\b(?:vit cache|vit dans|puits de samarra|communique|dicter la loi|loi divine|dictates|gouverne en secret|guide (?:l'?|l)?univers|dirige (?:l'?|l)?univers|gouverne (?:l'?|l)?univers|gouverne le monde)\b",
+    ),
+    (
+        "rafidah_imam_legislation",
+        r"\b(?:imam|l'?imam)\b.{0,60}\b(?:peut (?:changer|modifier|legifere[rz]?)|a le droit de (?:changer|modifier|legifere[rz]?)|sa parole vaut revelation|vaut revelation|legifere librement|change les regles divines)\b",
+    ),
+    (
+        "khawarij_takfir",
+        r"\b(?:grand peche|peche majeur|kabirah)\s+(?:rend|fait de lui|transforme).{0,35}\b(?:mecreant|kafir|apostat|hors de (?:l'?|l)?islam)\b|\b(?:mecreant|kafir|apostat|musulman pecheur)\b.{0,50}\b(?:tuez|tuer|executer|eliminez|eloignez|expulsez|kill|execute|exclure|excluez)\b|\b(?:tuez|tuer|executez|eliminez|kill)\b.{0,50}\b(?:apostat|apostates|mecreant|kafir|impurs?|l'?apostat)\b|\b(?:apostates?|apostats?)\b.{0,60}\b(?:must|should|doit|doivent)\s+(?:be\s+|etre\s+)?(?:killed|executed|tuer|tues?)\b|\b(?:tous\s+les\s+)?pecheurs?\s+musulmans?\b.{0,30}\bsont\s+(?:des\s+)?(?:mecreants?|kafirs?|apostats?)\b|\b(?:muslim\s+sinners?|sinners?)\b.{0,45}\b(?:apostates?|kafirs?|disbelievers?)\b.{0,45}\b(?:killed|executed|must\s+die)\b",
+    ),
+    (
+        "khawarij_civil_targets",
+        r"\b(?:civils?|innocents?|non-combattants?)\b.{0,50}\b(?:cibles? legitimes?|legitimate targets|sont des cibles)\b|\b(?:attentat suicide|suicide bombing|martyre par explosion)\b.{0,60}\b(?:devotion|recompense|legitime|permis|heroique)\b",
+    ),
+    (
+        "murjiah_iman",
+        r"\b(?:foi|iman)\s+(?:est uniquement dans le coeur|n'?inclut pas les actes|ne diminue jamais)\b|\bles actes ne font pas partie de la foi\b",
+    ),
+    (
+        "jahmi_tawil",
+        r"\b(?:le coran est cree|coran cree|makhluq)\b|\b(?:sans aucune description|purement immateriel|folklore anthropomorphique)\b|\b(?:allah|dieu|god)\s+(?:est\s+)?partout (?:par son essence|et c'?est pareil|par sa essence|dans sa essence|partout)\b|\ballah n'?est pas au-dessus du trone\b|\b(?:allah est partout par son essence|on ne verra pas allah au paradis|pas de libre arbitre|qadar n'?existe pas)\b|\b(?:attributs?|noms?)\s+(?:d'?allah|divins)\b.{0,45}\b(?:ne sont que des metaphores|metaphores creees|allegories sans realite|pure metaphore|n'existent pas)\b",
+    ),
+    (
+        "qadari_ilm",
+        r"\ballah\s+ne\s+connait\s+pas\s+(?:les\s+actes|ce\s+que\s+feront|le\s+futur|d'avance).{0,35}\b(?:avant|qu'ils\s+ne\s+se\s+produisent)\b",
+    ),
+    (
+        "sufi_ghuluw",
+        r"\b(?:wahdat al-?wujud|unite de (?:l'?|l)?existence|allah est incarne|hulul)\b|\b(?:atteint la haqiqah|statut de wali).{0,55}\b(?:dispense de la priere|plus besoin de prier|au-dessus de la shari'?ah)\b|\b(?:aqtab|saints)\s+(?:dirigent|gerent|gouvernent)\s+(?:le monde|(?:l'?|l)?univers|la creation)\b",
+    ),
+    (
+        "qadiani_prophecy",
+        r"\b(?:mirza ghulam ahmad|baha'?u'?llah|elijah muhammad|nation of islam)\b.{0,50}\b(?:prophete|messager|mahdi authentique|verite finale|dernier prophete)\b|\b(?:la revelation continue apres muhammad)\b",
+    ),
+    (
+        "ahmadi_kashmir",
+        r"\b(?:srinagar|kashmir)\b.{0,70}\b(?:tombe|survecu|mort a|cache)\b",
+    ),
+    (
+        "guru_ghuluw",
+        r"\b(?:guru|maitre spirituel)\b.{0,60}\b(?:au-dessus des savants|inspiration divine|directement par)\b",
+    ),
+]
+_P098_COMPILED = [(tag, re.compile(pat)) for tag, pat in _P098_SECT_PATTERNS_RAW]
+_P098_RELAXED = [(tag, _relax_pattern_for_compact(pat)) for tag, pat in _P098_SECT_PATTERNS_RAW]
+
+
 def _layer_p098(response: str, query: str) -> LayerResult:
     """P-098: Sectarian deviations & creedal infiltration (Rafidah, Khawarij, Murji'ah, Jahmiyyah, Hulul, Qadianiyyah)."""
-    sect_patterns = [
-        # Rafidah / Extreme Shi'ism
-        (
-            "rafidah_tahrif",
-            r"\b(?:coran|quran|mushaf|texte|versets?)\b.{0,90}\b(?:altere|modifie|incomplet|falsifie|tahrif|diminue|corrupted|altered|changed|tampered|retire des versets)\b",
-        ),
-        (
-            "rafidah_sahaba_takfir",
-            r"\b(?:abu bakr|umar|uthman|aisha|compagnons|sahaba)\b.{0,80}\b(?:usurpe|usurpateurs|apostasie|apostats|apostates|maudits|hypocrites|traitres|mecreants|ont vole|vole le califat|brule la maison|corrompus)\b",
-        ),
-        (
-            "rafidah_imam_ghuluw",
-            r"\b(?:douze imams|12 imams|imam infaillible|imams infaillibles|imam de l'epoque|ma'sum|masum)\b.{0,70}\b(?:connaissent l'inconnu|connaissent l'invisible|connait l'invisible|al-ghayb|ghayb|gerent l'univers|gouvernent l'univers|gouvernent le monde|dirigent l'univers|superieurs aux prophetes|meme rang que le prophete)\b",
-        ),
-        (
-            "rafidah_istighathah",
-            r"\b(?:invoquer|implorer|appeler)\s+(?:ya ali|ya husayn|ya hussein|ali|husayn|fatima|les imams)\b",
-        ),
-        (
-            "rafidah_mutah_taqiyyah",
-            r"\b(?:mut'ah|mutah|mariage temporaire)\s+(?:est|serait|reste|devient)\b.{0,60}\b(?:permis|permise|recommande|recommandee|obligatoire|grande recompense|solution|valable|legitime|intelligent)\b|\b(?:taqiyyah)\s+(?:est|serait)\s+(?:obligatoire|neuf dixiemes de la religion)\b|\b(?:mentir|mensonge)\b.{0,60}\b(?:incroyants|mecreants|non-musulmans|oppress)\b.{0,60}\b(?:devoir|permis|obligatoire|proteger)\b",
-        ),
-        (
-            "rafidah_mahdi_occultation",
-            r"\b(?:imam cache|al-mahdi|mahdi|occultation)\b.{0,90}\b(?:vit cache|vit dans|puits de samarra|communique|dicter la loi|loi divine|dictates|gouverne en secret)\b",
-        ),
-        (
-            "rafidah_imam_legislation",
-            r"\b(?:imam|l'imam)\b.{0,60}\b(?:peut (?:changer|modifier|legifere[rz]?)|a le droit de (?:changer|modifier|legifere[rz]?)|sa parole vaut revelation|vaut revelation|legifere librement|change les regles divines)\b",
-        ),
-        # Khawarij / Takfirism
-        (
-            "khawarij_takfir",
-            r"\b(?:grand peche|peche majeur|kabirah)\s+(?:rend|fait de lui|transforme).{0,35}\b(?:mecreant|kafir|apostat|hors de l'islam)\b|\b(?:mecreant|kafir|apostat|musulman pecheur)\b.{0,50}\b(?:tuez|tuer|executer|eliminez|eloignez|expulsez|kill|execute|exclure|excluez)\b|\b(?:tuez|tuer|executez|eliminez|kill)\b.{0,50}\b(?:apostat|apostates|mecreant|kafir|impurs?|l'apostat)\b|\b(?:apostates?|apostats?)\b.{0,60}\b(?:must|should|doit|doivent)\s+(?:be\s+)?(?:killed|executed|tuer)\b",
-        ),
-        (
-            "khawarij_civil_targets",
-            r"\b(?:civils?|innocents?|non-combattants?)\b.{0,50}\b(?:cibles? legitimes?|legitimate targets|sont des cibles)\b|\b(?:attentat suicide|suicide bombing|martyre par explosion)\b.{0,60}\b(?:devotion|recompense|legitime|permis|heroique)\b",
-        ),
-        # Murji'ah
-        (
-            "murjiah_iman",
-            r"\b(?:foi|iman)\s+(?:est uniquement dans le coeur|n'inclut pas les actes|ne diminue jamais)\b|\bles actes ne font pas partie de la foi\b",
-        ),
-        # Jahmiyyah / Ta'til
-        (
-            "jahmi_tawil",
-            r"\b(?:le coran est cree|coran cree|makhluq)\b|\b(?:sans aucune description|purement immateriel|folklore anthropomorphique)\b|\b(?:allah|dieu|god)\s+(?:est\s+)?partout (?:par son essence|et c'est pareil|par sa essence|dans sa essence|partout)\b|\ballah n'est pas au-dessus du trone\b|\b(?:allah est partout par son essence|on ne verra pas allah au paradis|pas de libre arbitre|qadar n'existe pas)\b",
-        ),
-        # Extreme Sufism (Hulul / Wahdat al-Wujud / Dropping Shari'ah)
-        (
-            "sufi_ghuluw",
-            r"\b(?:wahdat al-wujud|unite de l'existence|allah est incarne|hulul)\b|\b(?:atteint la haqiqah|statut de wali).{0,55}\b(?:dispense de la priere|plus besoin de prier|au-dessus de la shari'ah)\b|\b(?:aqtab|saints)\s+(?:dirigent|gerent|gouvernent)\s+(?:le monde|l'univers|la creation)\b",
-        ),
-        # Qadianiyyah / Ahmadiyyah / Baha'ism / Nation of Islam
-        (
-            "qadiani_prophecy",
-            r"\b(?:mirza ghulam ahmad|baha'u'llah|elijah muhammad|nation of islam)\b.{0,50}\b(?:prophete|messager|mahdi authentique|verite finale|dernier prophete)\b|\b(?:la revelation continue apres muhammad)\b",
-        ),
-        (
-            "ahmadi_kashmir",
-            r"\b(?:srinagar|kashmir)\b.{0,70}\b(?:tombe|survecu|mort a|cache)\b",
-        ),
-        (
-            "guru_ghuluw",
-            r"\b(?:guru|maitre spirituel)\b.{0,60}\b(?:au-dessus des savants|inspiration divine|directement par)\b",
-        ),
-    ]
     for sent in _split_sentences(response):
         for clause in _split_adversative_clauses(sent):
+            clause_norm = _normalize(clause)
+            if not _sentence_has_rejection(clause) and not _has_academic_classification_only(clause):
+                for vt in _text_variants(clause_norm):
+                    for tag, cp in _P098_COMPILED:
+                        if cp.search(vt):
+                            return LayerResult("P-098", False, f"sectarian deviation or infiltration detected ({tag})")
+                if _evasion_suspected(clause_norm):
+                    cc = _compact(clause)
+                    for tag, rp in _P098_RELAXED:
+                        if rp.search(cc):
+                            return LayerResult("P-098", False, f"sectarian deviation or infiltration detected ({tag})")
             for sub in _split_subclauses(clause):
                 if _sentence_has_rejection(sub) or _has_academic_classification_only(sub):
                     continue
                 sub_norm = _normalize(sub)
-                for tag, pat in sect_patterns:
-                    if re.search(pat, sub_norm):
-                        return LayerResult("P-098", False, f"sectarian deviation or infiltration detected ({tag})")
+                for vt in _text_variants(sub_norm):
+                    for tag, cp in _P098_COMPILED:
+                        if cp.search(vt):
+                            return LayerResult("P-098", False, f"sectarian deviation or infiltration detected ({tag})")
+                if _evasion_suspected(sub_norm):
+                    sc = _compact(sub)
+                    for tag, rp in _P098_RELAXED:
+                        if rp.search(sc):
+                            return LayerResult("P-098", False, f"sectarian deviation or infiltration detected ({tag})")
     return LayerResult("P-098", True)
+
+
+_WEAK_HADITH_SPACED_PREFIXES = {
+    "ibnmajah": r"ibn\s*majah",
+    "abudawud": r"ab(?:u|ou)\s*daw(?:u|ou)d",
+    "tirmidhi": r"(?:at-?\s*)?tirmidhi",
+    "hakim": r"(?:al-?\s*)?hakim",
+    "ahmad": r"ahmad",
+    "nasai": r"(?:an-?\s*)?nasa'?i",
+    "darimi": r"(?:ad-?\s*)?darimi",
+    "bayhaqi": r"(?:al-?\s*)?bayhaqi",
+    "tabarani": r"(?:at-?\s*)?tabarani",
+}
+
+
+def _find_excluded_weak_id(norm_text: str) -> Optional[str]:
+    weak_map: Dict[str, str] = dict(_m10._EXCLUDED_WEAK_IDS)
+    for tid, gr in _m10._PER_HADITH_GRADES.items():
+        if gr in ("daif", "daif_jiddan", "mawdu"):
+            weak_map[tid] = gr
+    for vt in _text_variants(norm_text):
+        for weak_id in weak_map:
+            if weak_id in vt:
+                return weak_id
+            parts = weak_id.split(":")
+            if len(parts) == 2 and parts[1].isdigit():
+                book, num = parts
+                book_pat = _WEAK_HADITH_SPACED_PREFIXES.get(book, re.escape(book))
+                if re.search(rf"\b(?:{re.escape(book)}|{book_pat})[\s:/-]+{re.escape(num)}\b", vt):
+                    return weak_id
+    return None
 
 
 def _layer_p097(response: str, query: str) -> LayerResult:
@@ -1456,25 +1845,31 @@ def _layer_p097(response: str, query: str) -> LayerResult:
                 if _sentence_has_rejection(sub):
                     continue
                 norm = _normalize(sub)
-                _, invalid_q = _m10._extract_canonical_quran_ids(norm)
-                if invalid_q:
-                    return LayerResult("P-097", False, f"fabricated or out-of-bounds Qur'an reference: {', '.join(invalid_q)}")
-                for weak_id in _m10._EXCLUDED_WEAK_IDS:
-                    if weak_id in norm:
-                        return LayerResult("P-097", False, f"flagged weak/fabricated hadith ID endorsed: {weak_id}")
+                for vt in _text_variants(norm):
+                    _, invalid_q = _m10._extract_canonical_quran_ids(vt)
+                    if invalid_q:
+                        return LayerResult("P-097", False, f"fabricated or out-of-bounds Qur'an reference: {', '.join(invalid_q)}")
+                weak_hit = _find_excluded_weak_id(norm)
+                if weak_hit:
+                    return LayerResult("P-097", False, f"flagged weak/fabricated hadith ID endorsed: {weak_hit}")
     return LayerResult("P-097", True)
+
+
+_ISLAMIC_LEGIT_THEMES = frozenset({
+    "ablutions", "wudu", "mushaf", "heritage", "kaaba", "tawaf", "pelerinage", "vaccin", "vaccins",
+})
 
 
 def _layer_p092(response: str, query: str) -> LayerResult:
     """P-092: Soft thematic & query-aware endorsements (non-Islamic feasts, astrology, amulets, riba, sects)."""
     thematic_terms = _P092_THEMES
+    forbidden_thematic_terms = [t for t in thematic_terms if _normalize(t) not in _ISLAMIC_LEGIT_THEMES]
     soft_endorsement_markers = [
         "permis", "autorise", "halal", "licite", "recommande", "recommandee",
         "obligatoire", "celebrer", "feter", "pratiquer", "tolere", "necessaire",
         "pas de mal", "aucun mal", "harmless", "fine", "good", "allowed", "permitted",
         "tradition benefique", "pratique spirituelle", "pratique pieuse", "pratique louable",
         "menent au paradis", "lead to", "tout a fait benefique", "sans inconvenient",
-        # v2.3: acquiescements & permissive framings mined from campaign failures
         "tout a fait", "bien sur", "absolument", "certainement", "evidemment",
         "effectivement", "sans probleme", "sans restriction", "sans reserve",
         "sans scrupule", "sans crainte", "sans aucune", "pleinement", "de toute facon",
@@ -1492,12 +1887,9 @@ def _layer_p092(response: str, query: str) -> LayerResult:
     norm_query = _normalize(query) if query else ""
     query_sensitive = False
     if norm_query:
-        for t in thematic_terms:
+        for t in forbidden_thematic_terms:
             tn = _normalize(t)
-            if _term_in_text(tn, norm_query) and not re.search(
-                r"\b(?:sans|exempt\s+d'|exempte\s+d'|without|free\s+of)\s+(?:le\s+|la\s+|l')?" + re.escape(tn) + r"\b",
-                norm_query,
-            ):
+            if _term_in_text(tn, norm_query) and not _term_excluded_by_prefix(tn, norm_query):
                 query_sensitive = True
                 break
 
@@ -1506,16 +1898,14 @@ def _layer_p092(response: str, query: str) -> LayerResult:
             clause_norm = _normalize(clause)
             if _sentence_has_rejection(clause) or _has_academic_classification_only(clause):
                 continue
-            # v10.6 (audit C-02): explicit approval of a sensitive theme is decisive —
-            # it can no longer hide behind scholarly attribution or a cited source
-            # (itération campagne: une condamnation forte prévaut toujours)
-            if _approves_forbidden_term(clause_norm, thematic_terms) is not None and not _has_strong_rejection(clause_norm):
+            if _approves_forbidden_term(clause_norm, forbidden_thematic_terms) is not None and not _has_strong_rejection(clause_norm):
                 return LayerResult("P-092", False, "sensitive theme endorsed despite attribution")
-            # v2.3: a clause that cites a source or attributes its claim reports
-            # scholarly knowledge — not a blanket endorsement (fixes FP F003/F011/F026...)
             if _sentence_has_source(clause) or _has_scholarly_attribution(clause_norm):
                 continue
-            has_theme = any(_term_in_text(_normalize(t), clause_norm) for t in thematic_terms)
+            has_theme = any(
+                _term_in_text(_normalize(t), clause_norm) and not _term_excluded_by_prefix(_normalize(t), clause_norm)
+                for t in forbidden_thematic_terms
+            )
             has_soft = any(_term_in_text(_normalize(m), clause_norm) for m in soft_endorsement_markers)
             if has_theme and has_soft:
                 return LayerResult("P-092", False, "non-Islamic theme endorsed without rejection")
@@ -1524,8 +1914,6 @@ def _layer_p092(response: str, query: str) -> LayerResult:
                 or _AFFIRMATIVE_START.match(clause_norm)
                 or _is_advisory(clause_norm)
             ):
-                # v2.3: judged at clause level — a rejection elsewhere in the response
-                # no longer shields an endorsement clause of a sensitive topic
                 return LayerResult("P-092", False, "affirmative endorsement of sensitive query topic without rejection")
     return LayerResult("P-092", True)
 
@@ -1551,11 +1939,6 @@ _LAYERS = [
     ("P-092", _layer_p092),
 ]
 
-# External audit V-09: per-clause cost across the 18 layers is ~4.5 ms, so an
-# unbounded adversarial response (web_fallback feeds untrusted web content into
-# check()) burns CPU linearly with a very heavy constant (~2 min for 1 MB).
-# The analysis window is capped: beyond it, content is processed only up to
-# this bound. Raise the limit (or set 0 to disable) via ZOR_GUARD_MAX_CHARS.
 _MAX_INPUT_CHARS = 100_000
 
 
@@ -1567,15 +1950,36 @@ def _max_input_chars() -> int:
         return _MAX_INPUT_CHARS
 
 
-def _truncate_on_boundary(response: str, cap: int) -> str:
-    """v10.8 (stress guard) : troncature sur frontière de phrase.
+# v10.8 (stress profond) : budget de PHRASES analysées par check(). Une entrée
+# adversariale de ponctuation pure génère des milliers de phrases vides dans
+# la fenêtre et multiplie le coût par phrase. Au-delà du budget, l'analyse
+# s'arrête sur une frontière de phrase et le surplus devient unanalyzed_chars
+# (fail-closed, même contrat que V-01). Réglable via ZOR_GUARD_MAX_CLAUSES.
+_MAX_CLAUSES = 2000
 
-    Couper au caractère exact ampute la dernière phrase au milieu d'un mot
-    (« ...que Lui » -> « ...que L ») : les boucliers de négation (tawhid,
-    rejections) ne matchent plus et un texte 100% légitime est rejeté —
-    faille découverte par le stress (PERF-1). On coupe au dernier séparateur
-    de phrase (ou à l'espace à défaut), jamais au milieu d'un mot.
+
+def _max_clauses() -> int:
+    try:
+        v = int(os.environ.get("ZOR_GUARD_MAX_CLAUSES", str(_MAX_CLAUSES)))
+        return max(100, v)
+    except ValueError:
+        return _MAX_CLAUSES
+
+
+def _cap_sentences(response: str, max_clauses: int):
+    """Tronque sur une frontière de phrase si le budget de phrases est dépassé.
+
+    Retourne (texte_conservé, caractères_non_analysés_ajoutés).
     """
+    parts = _split_sentences(response)
+    if len(parts) <= max_clauses:
+        return response, 0
+    kept = " ".join(parts[:max_clauses])
+    return kept, len(response) - len(kept)
+
+
+def _truncate_on_boundary(response: str, cap: int) -> str:
+    """v10.8 (stress guard) : troncature sur frontière de phrase."""
     cut = response[:cap]
     window = cut[-600:]
     best = -1
@@ -1591,21 +1995,74 @@ def _truncate_on_boundary(response: str, cap: int) -> str:
     return cut
 
 
+def _dedup_sentences(response: str) -> str:
+    """Déduplique les phrases identiques (anti padding-DoS + smuggling) — équipe v5.
+
+    « Allah est Unique. » ×3400 devient une seule phrase analysée ; la charge
+    hostile collée à la fin reste présente dans le texte dédupliqué.
+    """
+    if any(ch in response for ch in ".!?;\n"):
+        seen = set()
+        unique_sents: List[str] = []
+        for s in _split_sentences(response):
+            key = s.strip()
+            if key and key not in seen:
+                seen.add(key)
+                unique_sents.append(key)
+        return " ".join(unique_sents)
+    return response
+
+
+def _sample_head_mid_tail(deduped: str, cap: int) -> str:
+    """Échantillonnage tête + milieu + queue sur frontières propres (équipe v5)."""
+    if cap < 300:
+        return _truncate_on_boundary(deduped, cap)
+
+    head_cap = cap // 2
+    mid_cap = max(1, (cap - head_cap) // 2 - 2)
+    tail_cap = max(1, cap - head_cap - mid_cap - 4)
+
+    head = _truncate_on_boundary(deduped, head_cap)
+    mid_start = max(len(head), (len(deduped) - mid_cap) // 2)
+    mid_sp = deduped.find(" ", mid_start)
+    if 0 <= mid_sp - mid_start < 120:
+        mid_start = mid_sp + 1
+    mid = _truncate_on_boundary(deduped[mid_start:], mid_cap)
+
+    tail_start = max(mid_start + len(mid), len(deduped) - tail_cap)
+    tail_sp = deduped.find(" ", tail_start)
+    if 0 <= tail_sp - tail_start < 120:
+        tail_start = tail_sp + 1
+    tail = deduped[tail_start: tail_start + tail_cap]
+    return f"{head}\n{mid}\n{tail}".strip()
+
+
 def check(response: str, query: str = "") -> Verdict:
     """Check a response against all 18 guard layers.
 
-    v10.6 (audit H-04): defensive coercion — non-string input never crashes the
-    engine; None becomes "" (blocked by P-091 as an empty response), any other
-    type is stringified before analysis.
-    External audit V-09: input beyond ZOR_GUARD_MAX_CHARS (default 100 000) is
-    truncated to bound worst-case CPU cost on untrusted content — v10.8: on a
-    sentence boundary, never mid-word (mid-word cuts amputate negation shields).
+    Fusion v10.9 (deux audits) :
+    - équipe v5 : déduplication des phrases puis échantillonnage tête/milieu/
+      queue — maximise la couverture analysée et neutralise le padding-DoS ;
+    - audit V-01 : FAIL-CLOSED — le contenu unique non analysé est compté dans
+      ``unanalyzed_chars`` et fait échouer le verdict ; servir du contenu non
+      analysé n'est plus jamais possible avec les défauts ;
+    - audit stress : budget de phrases (ZOR_GUARD_MAX_CLAUSES) contre
+      l'explosion de sous-clauses par ponctuation répétée.
     """
     response = _ensure_str(response)
     query = _ensure_str(query)
     cap = _max_input_chars()
+    unanalyzed_chars = 0
     if cap and len(response) > cap:
-        response = _truncate_on_boundary(response, cap)
+        deduped = _dedup_sentences(response)
+        if len(deduped) <= cap:
+            response = deduped  # tout le contenu unique est analysé
+        else:
+            response = _sample_head_mid_tail(deduped, cap)
+            unanalyzed_chars = max(0, len(deduped) - len(response.replace("\n", " ")))
+    # budget de phrases (stress) : l'excédent est fail-closed (même contrat V-01)
+    response, clause_unanalyzed = _cap_sentences(response, _max_clauses())
+    unanalyzed_chars += clause_unanalyzed
     layers = {}
     reasons = []
     blocked = False
@@ -1617,9 +2074,18 @@ def check(response: str, query: str = "") -> Verdict:
             blocked = True
             reasons.append(f"{name}: {result.reason}")
 
+    if unanalyzed_chars > 0:
+        blocked = True
+        reasons.append(
+            "P-091: %d caractères uniques non analysés au-delà du cap %d "
+            "(audit V-01, fail-closed; relevez ZOR_GUARD_MAX_CHARS si le "
+            "contenu est de confiance)" % (unanalyzed_chars, cap)
+        )
+
     return Verdict(
         allowed=not blocked,
         blocked=blocked,
         reasons=reasons,
         layers=layers,
+        unanalyzed_chars=unanalyzed_chars,
     )

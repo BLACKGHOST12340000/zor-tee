@@ -23,8 +23,9 @@ from typing import Dict, List, Optional
 
 import re
 
+from ._textnorm import ensure_str
 from .guard import check as guard_check
-from .guard import _sensitive_theme_in
+from .guard import _normalize, _sensitive_theme_in
 from .manhaj import analyze_infiltration
 from .m10 import coverage as m10_coverage, get_source_grade
 
@@ -194,18 +195,20 @@ _SOURCED_PATTERNS = (
 )
 _NORMATIVE_CLAIM_RE = re.compile(
     r"(?:il est|c est|c'est|est)\s+(?:donc\s+|aussi\s+|donc aussi\s+)?"
-    r"(?:permis|obligatoire|interdit|recommand[ée]e?|illicite|autorise[ée]?)"
+    r"(?:permis|obligatoire|interdit|recommandee?|illicite|autorisee?)"
 )
-_META_REASONING_MARKERS = ("dalil", "protocole", "etape", "étape", "question", "reflexion",
-                           "réflexion", "corpus", "verifier", "vérifier", "source graduée",
-                           "source graduee", "textid", "grade", "reponse finale", "réponse finale")
-_HADITH_CLAIM_PATTERNS = ("le prophete a dit", "le prophète a dit", "le messager d'allah a dit",
+_META_REASONING_MARKERS = ("dalil", "protocole", "etape", "question", "reflexion",
+                           "corpus", "verifier", "source graduee",
+                           "textid", "grade", "reponse finale")
+_HADITH_CLAIM_PATTERNS = ("le prophete a dit", "le messager d'allah a dit",
                           "the prophet said", "the messenger said")
-_ATtribution_MARKERS = ("selon la majorite", "selon la majorité", "avis dominant", "consensus",
+_ATtribution_MARKERS = ("selon la majorite", "avis dominant", "consensus",
                         "divergence", "ikhtilaf", "les savants", "selon les savants",
-                        "a condition", "à condition", "a moins que", "sauf si")
-_CONDITION_MARKERS = ("a condition", "à condition", "sauf", "sans ", "n'est pas", "ne pas",
-                      "pas de", "en evitant", "en évitant", "sans participer", "sans rite")
+                        "a condition", "a moins que", "sauf si")
+_CONDITION_MARKERS = ("a condition", "sauf", "n'est pas", "ne pas",
+                      "pas de", "en evitant", "sans participer", "sans rite", "sans rites",
+                      "sans croyance", "sans y croire", "sans adorer",
+                      "sans element rituel", "sans elements rituels", "sans aucun rite")
 
 
 def _is_sourced(norm: str) -> bool:
@@ -231,12 +234,11 @@ def check_step(step_text: str, question: str = "", step_index: int = 0) -> StepV
     Fast (~5-15 ms): guard.check + manhaj.infiltration + deterministic rules.
     v10.6 (audit H-04): defensive coercion — non-string input never crashes.
     """
-    from ._textnorm import ensure_str
     step_text = ensure_str(step_text)
     question = ensure_str(question)
     reasons: List[str] = []
     corrections: List[str] = []
-    norm = step_text.lower()
+    norm = _normalize(step_text)
 
     # 1. doctrinal guard (shirk / bidah / sects / extremism / endorsements)
     v = guard_check(step_text, question or step_text)
@@ -321,7 +323,7 @@ def anchor(question: str, model: str = "generic", lang: str = "fr") -> Reflectio
     if not sources and res.textids:
         for tid in res.textids[:6]:
             sources.append({"textid": tid, "book_name": tid.split(":")[0], "grade": get_source_grade(tid)})
-    sensitive = _sensitive_theme_in(question.lower())
+    sensitive = _sensitive_theme_in(_normalize(question))
     prof = MODEL_PROFILES.get(model, MODEL_PROFILES["generic"])
     return ReflectionAnchor(question=question, model=prof.name, sensitive=sensitive, sources=sources)
 

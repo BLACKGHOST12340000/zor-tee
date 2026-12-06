@@ -96,7 +96,7 @@ def _cmd_axiome(args: list) -> int:
     try:
         prelude = _axiome.session_prelude()
         presentation = _axiome.Axiome().presentation(sujet=sujet)
-    except (OSError, json.JSONDecodeError, ValueError) as exc:
+    except (OSError, json.JSONDecodeError, ValueError, TypeError, RecursionError) as exc:
         print(f"Erreur AXIOME: {exc}", file=sys.stderr)
         return 1
     print(json.dumps(
@@ -151,7 +151,7 @@ def _cmd_import_m10(args: list) -> int:
             authentic_only=True,
             persist=persist,
         )
-    except (OSError, json.JSONDecodeError, ValueError) as exc:
+    except (OSError, json.JSONDecodeError, ValueError, TypeError, RecursionError) as exc:
         print(f"Erreur d'importation M10: {exc}", file=sys.stderr)
         return 1
     print(json.dumps(summary, ensure_ascii=False, indent=2))

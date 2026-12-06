@@ -114,8 +114,14 @@ def compute_direction(
     if config is None:
         config = DNAConfig()
 
-    n_verified = len(verified_examples)
-    n_derived = len(derived_examples)
+    try:
+        n_verified = len(verified_examples) if verified_examples is not None else 0
+    except TypeError:
+        n_verified = len(list(verified_examples))
+    try:
+        n_derived = len(derived_examples) if derived_examples is not None else 0
+    except TypeError:
+        n_derived = len(list(derived_examples))
     total = n_verified + n_derived
 
     if total == 0:

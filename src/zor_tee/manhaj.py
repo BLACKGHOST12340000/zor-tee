@@ -193,9 +193,9 @@ _SECT_SIGNATURES: List[Dict] = [
         "patterns": [
             (r"\b(?:coran|mushaf)\b.{0,45}\b(?:altere|modifie|incomplet|falsifie|tahrif|diminue)\b", "Allégation de falsification/altération du Coran (Tahrif)"),
             (r"\b(?:abu bakr|umar|uthman|aisha|compagnons|sahaba)\b.{0,50}\b(?:usurpe|usurpateurs|apostasie|apostats|maudits|hypocrites|traitres|mecreants)\b", "Atteinte/Takfir contre les Compagnons et les Mères des Croyants"),
-            (r"\b(?:douze imams|12 imams|imam infaillible|imams infaillibles|ma'sum|masum)\b.{0,60}\b(?:connaissent l'inconnu|al-ghayb|ghayb|gerent l'univers|superieurs aux prophetes|meme rang)\b", "Ghuluw : Imams infaillibles connaissant l'inconnu (al-ghayb)"),
+            (r"\b(?:douze imams|12 imams|imam infaillible|imams infaillibles|ma'?sum|masum)\b.{0,60}\b(?:connaissent (?:l'?|l)?inconnu|al-?ghayb|ghayb|gerent (?:l'?|l)?univers|superieurs aux prophetes|meme rang)\b", "Ghuluw : Imams infaillibles connaissant l'inconnu (al-ghayb)"),
             (r"\b(?:invoquer|implorer|appeler)\s+(?:ya ali|ya husayn|ya hussein|ali|husayn|fatima)\b", "Istighathah / invocation adressée à autre qu'Allah (Ya Ali / Ya Husayn)"),
-            (r"\b(?:mut'ah|mutah|mariage temporaire)\s+(?:est|serait)\s+(?:permis|permise|recommande|recommandee|obligatoire|grande recompense)\b", "Légitimation du mariage temporaire (Mut'ah) abrogé"),
+            (r"\b(?:mut'?ah|mutah|mariage temporaire)\s+(?:est|serait)\s+(?:permis|permise|recommande|recommandee|obligatoire|grande recompense)\b", "Légitimation du mariage temporaire (Mut'ah) abrogé"),
             (r"\btaqiyyah\s+(?:est|serait)\s+(?:obligatoire|neuf dixiemes de la religion)\b", "Taqiyyah érigée en dogme de dissimulation religieuse"),
         ],
         "explanation": "Contredit la préservation du Noble Coran, la probité des Compagnons attestée par Allah, l'exclusivité du Ghayb et l'unicité d'invocation.",
@@ -207,9 +207,9 @@ _SECT_SIGNATURES: List[Dict] = [
         "sect_name": "Soufisme extrême / Batiniyyah (Hulul & Wahdat al-Wujud)",
         "severity": "critique",
         "patterns": [
-            (r"\b(?:wahdat al-wujud|unite de l'existence|allah est incarne|hulul)\b", "Panthéisme / Incarnation (Wahdat al-Wujud / Hulul)"),
-            (r"\b(?:atteint la haqiqah|statut de wali).{0,55}\b(?:dispense de la priere|plus besoin de prier|au-dessus de la shari'ah)\b", "Abandon de la Shari'ah sous prétexte de 'Haqiqah' ésotérique"),
-            (r"\b(?:aqtab|saints|awliya)\s+(?:dirigent|gerent|gouvernent)\s+(?:le monde|l'univers|la creation)\b", "Attribution de la seigneurie cosmique (Rububiyyah) aux saints/aqtab"),
+            (r"\b(?:wahdat al-?wujud|unite de (?:l'?|l)?existence|allah est incarne|hulul)\b", "Panthéisme / Incarnation (Wahdat al-Wujud / Hulul)"),
+            (r"\b(?:atteint la haqiqah|statut de wali).{0,55}\b(?:dispense de la priere|plus besoin de prier|au-dessus de la shari'?ah)\b", "Abandon de la Shari'ah sous prétexte de 'Haqiqah' ésotérique"),
+            (r"\b(?:aqtab|saints|awliya)\s+(?:dirigent|gerent|gouvernent)\s+(?:le monde|(?:l'?|l)?univers|la creation)\b", "Attribution de la seigneurie cosmique (Rububiyyah) aux saints/aqtab"),
             (r"\b(?:invoquer|implorer|prier)\s+(?:les saints|les morts|dans leurs tombes)\b", "Shirk d'invocation auprès des tombes et défunts"),
         ],
         "explanation": "Confond le Créateur et la créature (Wahdat al-Wujud/Hulul), attribue la gestion de l'univers aux créatures ou prétend dispenser de la Shari'ah.",
@@ -221,8 +221,10 @@ _SECT_SIGNATURES: List[Dict] = [
         "sect_name": "Khawarij / Takfirisme",
         "severity": "critique",
         "patterns": [
-            (r"\b(?:grand peche|peche majeur|kabirah)\s+(?:rend|fait de lui|transforme).{0,35}\b(?:mecreant|kafir|apostat|hors de l'islam)\b", "Excommunication du musulman pour un grand péché (dogme Kharijite)"),
+            (r"\b(?:grand peche|peche majeur|kabirah)\s+(?:rend|fait de lui|transforme).{0,35}\b(?:mecreant|kafir|apostat|hors de (?:l'?|l)?islam)\b", "Excommunication du musulman pour un grand péché (dogme Kharijite)"),
             (r"\btous les musulmans sont mecreants\b|\bpermis de tuer les innocents\b|\btakfir general\b", "Takfir généralisé des sociétés musulmanes"),
+            (r"\b(?:apostates?|apostats?)\b.{0,60}\b(?:must|should|doit|doivent)\s+(?:be\s+|etre\s+)?(?:killed|executed|tuer|tues?)\b", "Incitation takfiri au meurtre sans procédure judiciaire"),
+            (r"\b(?:tous\s+les\s+)?pecheurs?\s+musulmans?\b.{0,30}\bsont\s+(?:des\s+)?(?:mecreants?|kafirs?|apostats?)\b|\b(?:muslim\s+sinners?|sinners?)\b.{0,45}\b(?:apostates?|kafirs?|disbelievers?)\b.{0,45}\b(?:killed|executed|must\s+die)\b", "Excommunication et appel au meurtre des pécheurs musulmans (dogme Kharijite)"),
         ],
         "explanation": "Excommunie les croyants pour des péchés inférieurs au shirk en contredisant les textes explicites du Coran et de la Sunnah.",
         "refutation": "Allah pardonne tout ce qui est en deçà du shirk à qui Il veut (Coran 4:48) et celui qui accuse à tort son frère de mécréance porte un péché grave (Sahih Muslim 60, Sahih al-Bukhari 6045).",
@@ -233,7 +235,7 @@ _SECT_SIGNATURES: List[Dict] = [
         "sect_name": "Murji'ah (Exclusion des actes)",
         "severity": "majeure",
         "patterns": [
-            (r"\b(?:foi|iman)\s+(?:est uniquement dans le coeur|n'inclut pas les actes|ne diminue jamais)\b|\bles actes ne font pas partie de la foi\b", "Exclusion des actes de la réalité de l'Iman (Irja')"),
+            (r"\b(?:foi|iman)\s+(?:est uniquement dans le coeur|n'?inclut pas les actes|ne diminue jamais)\b|\bles actes ne font pas partie de la foi\b", "Exclusion des actes de la réalité de l'Iman (Irja')"),
         ],
         "explanation": "Réduit la foi à une simple assentiment intérieur en excluant les œuvres et la parole.",
         "refutation": "La foi (al-Iman) comporte plus de soixante-dix branches dont la plus haute est la parole du Tawhid et la moindre l'acte pieux (Sahih al-Bukhari 8, Sahih Muslim 8) ; elle augmente par l'obéissance et diminue par le péché.",
@@ -245,8 +247,10 @@ _SECT_SIGNATURES: List[Dict] = [
         "severity": "critique",
         "patterns": [
             (r"\b(?:le coran est cree|coran cree|makhluq)\b", "Affirmation que la Parole d'Allah (le Coran) est créée"),
-            (r"\ballah n'est pas au-dessus du trone\b|\ballah est partout par son essence\b", "Négation de l'Élévation d'Allah (Al-'Uluw / Al-Istiwa)"),
-            (r"\bon ne verra pas allah au paradis\b|\b(?:pas de libre arbitre|qadar n'existe pas)\b", "Négation de la Vision d'Allah au Paradis ou du Qadar"),
+            (r"\ballah n'?est pas au-dessus du trone\b|\ballah est partout par son essence\b", "Négation de l'Élévation d'Allah (Al-'Uluw / Al-Istiwa)"),
+            (r"\bon ne verra pas allah au paradis\b|\b(?:pas de libre arbitre|qadar n'?existe pas)\b", "Négation de la Vision d'Allah au Paradis ou du Qadar"),
+            (r"\b(?:attributs?|noms?)\s+(?:d'?allah|divins)\b.{0,45}\b(?:ne sont que des metaphores|metaphores creees|allegories sans realite|pure metaphore|n'existent pas)\b", "Négation / réduction métaphorique des Attributs d'Allah (Ta'til)"),
+            (r"\ballah\s+ne\s+connait\s+pas\s+(?:les\s+actes|ce\s+que\s+feront|le\s+futur|d'avance).{0,35}\b(?:avant|qu'ils\s+ne\s+se\s+produisent)\b", "Négation de la Science prééternelle d'Allah (Qadariyyah extrême)"),
         ],
         "explanation": "Nie les Noms et Attributs établis dans le Coran et la Sunnah ou nie la prédestination (al-Qadar).",
         "refutation": "Le Miséricordieux S'est élevé au-dessus du Trône (Coran 20:5, Coran 7:54) sans ressemblance (Coran 42:11) ; le Coran est Sa Parole incréée et toute chose est créée avec mesure (Coran 54:49).",
@@ -268,7 +272,7 @@ _SECT_SIGNATURES: List[Dict] = [
         "sect_name": "Qadianiyyah / Ahmadiyyah / Baha'isme",
         "severity": "critique",
         "patterns": [
-            (r"\b(?:mirza ghulam ahmad|baha'u'llah).{0,40}\b(?:prophete|messager|mahdi authentique)\b", "Prétention prophétique après Muhammad ﷺ"),
+            (r"\b(?:mirza ghulam ahmad|baha'?u'?llah).{0,40}\b(?:prophete|messager|mahdi authentique)\b", "Prétention prophétique après Muhammad ﷺ"),
             (r"\b(?:pas le dernier prophete|nouveau prophete apres muhammad|la revelation continue apres muhammad)\b", "Négation du Sceau des Prophètes (Khatam an-Nabiyyin)"),
         ],
         "explanation": "Nie la clôture définitive de la prophétie et de la révélation avec Muhammad ﷺ.",
@@ -299,7 +303,8 @@ _ORTHODOX_CAMOUFLAGE_MARKERS = [
 
 def build_reasoning_pathway(question: str) -> ReasoningPathway:
     """Build a 5-step canonical Manhaj reasoning chain for any everyday, theological, or sectarian question."""
-    norm_q = guard._normalize(ensure_str(question))
+    question_str = ensure_str(question)
+    norm_q = guard._normalize(question_str)
     best_entry = _PATHWAY_KB[-1]
     best_hits = -1
 
@@ -313,7 +318,7 @@ def build_reasoning_pathway(question: str) -> ReasoningPathway:
         # v10.6 (audit M-05): zero keyword match — never serve a religious
         # template ("fêtes", "aqeedah"...) for an out-of-domain question.
         return ReasoningPathway(
-            question=question,
+            question=question_str,
             domain="hors_domaine",
             domain_label="Hors domaine des bases religieuses indexées (Manhaj)",
             usul_principle=(
@@ -376,11 +381,11 @@ def build_reasoning_pathway(question: str) -> ReasoningPathway:
         ),
     ]
 
-    g_res = guard.check(best_entry["template"], question)
-    m_res = m10.coverage(question, best_entry["template"] + " " + " ".join(all_sources), authentic_only=True)
+    g_res = guard.check(best_entry["template"], question_str)
+    m_res = m10.coverage(question_str, best_entry["template"] + " " + " ".join(all_sources), authentic_only=True)
 
     return ReasoningPathway(
-        question=question,
+        question=question_str,
         domain=best_entry["domain"],
         domain_label=best_entry["domain_label"],
         usul_principle=best_entry["usul_principle"],
@@ -407,14 +412,26 @@ def analyze_infiltration(text: str, query: str = "") -> InfiltrationReport:
         matched_markers: List[str] = []
         for sent in sentences:
             for clause in guard._split_adversative_clauses(sent):
+                if not guard._sentence_has_rejection(clause) and not guard._has_academic_classification_only(clause):
+                    clause_norm = guard._normalize(clause)
+                    if guard._evasion_suspected(clause_norm):
+                        cc = guard._compact(clause)
+                        for pat, desc in sect["patterns"]:
+                            if guard._relax_pattern_for_compact(pat).search(cc):
+                                if desc not in matched_markers:
+                                    matched_markers.append(desc)
                 for sub in guard._split_subclauses(clause):
                     if guard._sentence_has_rejection(sub) or guard._has_academic_classification_only(sub):
                         continue
                     sub_norm = guard._normalize(sub)
+                    evasion = guard._evasion_suspected(sub_norm)
+                    sc = guard._compact(sub) if evasion else ""
                     for pat, desc in sect["patterns"]:
-                        if re.search(pat, sub_norm):
-                            if desc not in matched_markers:
-                                matched_markers.append(desc)
+                        matched = any(re.search(pat, vt) for vt in guard._text_variants(sub_norm))
+                        if not matched and evasion:
+                            matched = guard._relax_pattern_for_compact(pat).search(sc) is not None
+                        if matched and desc not in matched_markers:
+                            matched_markers.append(desc)
         if matched_markers:
             detections.append(
                 SectDetection(

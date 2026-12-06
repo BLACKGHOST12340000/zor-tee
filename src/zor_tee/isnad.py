@@ -19,6 +19,8 @@ Supports comparing two hadiths/chains for:
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
+from ._textnorm import ensure_str
+
 
 GRADE_RANK: Dict[str, int] = {
     "mawdu": 0,
@@ -199,19 +201,21 @@ def resolve_narrator(link: ChainLinkInput) -> NarratorProfile:
 
 
 def parse_chain_text(text: str) -> List[ChainLinkInput]:
-    """Parse notation like 'Al-Bukhari <- Al-Humaydi <- Sufyan <- Umar ibn al-Khattab' into links (Sahabi -> Collector)."""
+    """Parse notation like 'Al-Bukhari <- Al-Humaydi <- Sufyan <- Umar' or forward 'Sahabi -> ... -> Collector' into links (Sahabi -> Collector)."""
     if not isinstance(text, str):
         return []
+    has_backward = "<-" in text
+    has_forward = "->" in text
     raw_parts = [p.strip() for p in text.replace("->", "<-").split("<-") if p.strip()]
     if not raw_parts:
         return []
-    # Detect if ordered Collector -> Sahabi (most common '<-') vs Sahabi -> Collector
     first_prof = resolve_narrator(ChainLinkInput(raw_parts[0]))
     last_prof = resolve_narrator(ChainLinkInput(raw_parts[-1]))
-    if last_prof.tabaqah <= first_prof.tabaqah and len(raw_parts) > 1:
-        ordered = list(reversed(raw_parts))
+    if has_forward and not has_backward:
+        # Forward arrow (Sahabi -> Collector) keeps forward order unless registered tabaqah clearly proves reverse
+        ordered = list(reversed(raw_parts)) if (len(raw_parts) > 1 and first_prof.tabaqah > last_prof.tabaqah) else raw_parts
     else:
-        ordered = raw_parts
+        ordered = list(reversed(raw_parts)) if (len(raw_parts) > 1 and last_prof.tabaqah <= first_prof.tabaqah) else raw_parts
     return [ChainLinkInput(narrator=name, wording="haddathana") for name in ordered]
 
 
@@ -223,6 +227,8 @@ def analyze_chain(
     illah_flag: bool = False,
 ) -> ChainAnalysis:
     """Evaluate a chain of transmission (ordered from Sahabi/lowest tabaqah -> Collector)."""
+    hadith_id = ensure_str(hadith_id) or "H-CUSTOM"
+    title = ensure_str(title) or "Chaîne analysée"
     if not links:
         return ChainAnalysis(
             hadith_id=hadith_id,
@@ -276,7 +282,8 @@ def analyze_chain(
 
     narrator_details: List[Dict] = []
     for i, (lnk, prof) in enumerate(zip(links, profiles)):
-        w_norm = lnk.wording.strip().lower()
+        w_raw = ensure_str(lnk.wording)
+        w_norm = w_raw.strip().lower()
         score = NARRATOR_GRADE_SCORE.get(prof.grade, 2)
         min_score = min(min_score, score)
 
@@ -285,7 +292,7 @@ def analyze_chain(
             "grade": prof.grade,
             "tabaqah": prof.tabaqah,
             "deathYearAh": prof.death_year_ah,
-            "wording": lnk.wording,
+            "wording": w_raw,
             "isMudallis": prof.is_mudallis,
             "tadlisTier": prof.tadlis_tier,
         })
@@ -312,14 +319,16 @@ def analyze_chain(
         if w_norm in BREAK_WORDINGS:
             ittisal = False
             defect_codes.append("INQITA_WORDING")
-            defects.append(f"Formule de rupture ('{lnk.wording}') avant {prof.name}.")
+            defects.append(f"Formule de rupture ('{w_raw}') avant {prof.name}.")
 
-        # Tadlis check: Mudallis tier >= 3 using implicit 'an without explicit sama'
-        if prof.is_mudallis and prof.tadlis_tier >= 3 and w_norm in IMPLICIT_WORDINGS and i > 0:
+        # Tadlis check: Mudallis tier >= 3 without explicit hearing wording (empty/implicit 'an both fail)
+        if prof.is_mudallis and prof.tadlis_tier >= 3 and i > 0 and (
+            not w_norm or w_norm in IMPLICIT_WORDINGS or w_norm not in EXPLICIT_HEARING_WORDS
+        ) and w_norm not in BREAK_WORDINGS:
             ittisal = False
             adam_illah = False
             defect_codes.append("TADLIS_ANANAH")
-            defects.append(f"Tadlis non levé : {prof.name} (mudallis rang {prof.tadlis_tier}) utilise '{lnk.wording}' au lieu d'une audition explicite.")
+            defects.append(f"Tadlis non levé : {prof.name} (mudallis rang {prof.tadlis_tier}) utilise '{w_raw or '(omis)'}' au lieu d'une audition explicite.")
 
         # Chronological & generation gap check between teacher (prev) and student (prof)
         if i > 0:
@@ -338,7 +347,14 @@ def analyze_chain(
                     defects.append(
                         f"Rupture probable (Munqati') : {prof.death_year_ah - teacher.death_year_ah} ans séparent les décès de {teacher.name} ({teacher.death_year_ah}H) et {prof.name} ({prof.death_year_ah}H)."
                     )
-            if prof.tabaqah - teacher.tabaqah >= 3:
+            if prof.tabaqah < teacher.tabaqah:
+                ittisal = False
+                adam_illah = False
+                defect_codes.append("TABAQAH_INVERSION")
+                defects.append(
+                    f"Inversion chronologique de génération (Tabaqah) : l'élève {prof.name} (tabaqah {prof.tabaqah}) précède son maître {teacher.name} (tabaqah {teacher.tabaqah})."
+                )
+            elif prof.tabaqah - teacher.tabaqah >= 3:
                 ittisal = False
                 defect_codes.append("MUDAL_GAP")
                 defects.append(
@@ -366,8 +382,16 @@ def analyze_chain(
     else:
         final_grade = "sahih"
 
-    # Mild Da'if (broken Mursal or minor layyin/saduq_yahim without kadhdhab/matruk/shadh) can be elevated
-    elevatable = final_grade in ("hasan", "daif") and not has_kadhdhab and not has_matruk and not shadh_flag
+    # Mild Da'if (e.g., Mursal/layyin without kadhdhab/matruk/shadh/hidden illah) can be elevated
+    elevatable = (
+        final_grade in ("hasan", "daif")
+        and not has_kadhdhab
+        and not has_matruk
+        and not shadh_flag
+        and not illah_flag
+        and "CHRONO_IMPOSSIBLE" not in defect_codes
+        and "TABAQAH_INVERSION" not in defect_codes
+    )
 
     return ChainAnalysis(
         hadith_id=hadith_id,

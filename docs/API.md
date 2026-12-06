@@ -1,4 +1,13 @@
-# Référence API — `zor-tee` (v10.6.0)
+# Référence API — `zor-tee` (v10.9.0 — fusion des deux audits)
+
+v10.9.0 : fusion des travaux des deux équipes. De l'audit externe (V-01→V-07) :
+`Verdict.unanalyzed_chars` fail-closed, caches bornés en octets, anti-évasion
+leetspeak + arabe, caps de gossip mesh, séparation de domaine HMAC seed/hifz/
+mesh/m10, contrat `install_pack`, grades M10 validés/signés/bornés. De l'audité
+équipe v5 : déduplication de phrases + échantillonnage tête/milieu/queue,
+variants de texte (deleet + compact), ligatures œ/æ et lookalikes persans/ourdous,
+découpages syllabiques et par symboles, disambiguïsation horloge/verset,
+injection web arabe + CamelCase, SSRF userinfo, robustesse NaN/JSON profond.
 
 Toutes les interfaces publiques sont également réexportées à la racine du package `zor_tee`.
 
@@ -170,7 +179,7 @@ Calcule un score de direction de vérité sans GPU.
 
 ### `propagate(nodes: List[str], ttl: int = 3, visited: Set[str] = None) -> CascadeResult`
 
-Propagation bornée par `ttl` et suivi des nœuds visités (aucun appel réseau).
+Propagation bornée par `ttl` et suivi des nœuds visités (aucun appel réseau dans cette fonction ; le `MeshDaemon`, opt-in, effectue des appels réseau sortants bornés).
 
 ### `propagate_chain(start_nodes: List[str], neighbors_fn: Callable[[str], List[str]], config: PropagationConfig = None, max_ttl: int = 3, budget: int = None) -> CascadeResult`
 

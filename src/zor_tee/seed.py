@@ -45,10 +45,16 @@ def _get_secret(explicit_secret: Optional[str] = None) -> bytes:
     return b""  # No secret configured — caller must handle
 
 
+# v10.8 (audit V-05): séparation de domaine HMAC — chaque sous-système
+# préfixe son message (seed, magasin hifz, paquets mesh, grades m10) afin
+# qu'une signature produite par l'un ne vérifie jamais dans un autre.
+_SEED_DOMAIN = b"zor-tee/seed/v1\x00"
+
+
 def _sign(payload: Dict, secret: bytes) -> str:
-    """Compute HMAC-SHA256 signature of payload."""
+    """Compute HMAC-SHA256 signature of payload (domain-separated, audit V-05)."""
     canonical = json.dumps(payload, sort_keys=True, ensure_ascii=False)
-    return hmac.new(secret, canonical.encode("utf-8"), hashlib.sha256).hexdigest()
+    return hmac.new(secret, _SEED_DOMAIN + canonical.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
 def build(node_id: str = "default", secret: Optional[str] = None,
@@ -90,7 +96,7 @@ def build(node_id: str = "default", secret: Optional[str] = None,
             stacklevel=2,
         )
     payload = {
-        "version": "10.0.0",
+        "version": "10.9.0",
         "node_id": node_id,
         "created": datetime.now(timezone.utc).isoformat(),
         "purpose": "response_verification",
@@ -177,6 +183,8 @@ def verify_dict(data: Dict, secret: Optional[str] = None) -> bool:
 class SeedManager:
     """Stateful HMAC-SHA256 manager for Seed tokens and mesh packet payloads."""
 
+    _PACKET_DOMAIN = b"zor-tee/mesh-payload/v1\x00"
+
     def __init__(self, secret_key: Optional[str] = None):
         self._secret_key = secret_key
 
@@ -218,7 +226,9 @@ class SeedManager:
         canonical = json.dumps(
             signed, sort_keys=True, separators=(",", ":"), ensure_ascii=False
         ).encode("utf-8")
-        signed["_payload_sig"] = hmac.new(key, canonical, hashlib.sha256).hexdigest()
+        signed["_payload_sig"] = hmac.new(
+            key, self._PACKET_DOMAIN + canonical, hashlib.sha256
+        ).hexdigest()
         return signed
 
     def verify_payload(self, packet: Dict, secret: Optional[str] = None) -> bool:
@@ -247,7 +257,9 @@ class SeedManager:
             # closed — verify_payload() is called from MeshDaemon.receive_mesh_packet
             # and must never crash on hostile types.
             return False
-        expected = hmac.new(key, canonical, hashlib.sha256).hexdigest()
+        expected = hmac.new(
+            key, self._PACKET_DOMAIN + canonical, hashlib.sha256
+        ).hexdigest()
         if not expected.isascii():
             return False
         return hmac.compare_digest(sig, expected)

@@ -24,6 +24,7 @@ import hmac
 import http.client
 import ipaddress
 import json
+import math
 import os
 import re as _re
 import socket
@@ -35,7 +36,7 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 from ._textnorm import ensure_str
 from .guard import check as guard_check
@@ -69,9 +70,13 @@ def _get_hifz_secret() -> Optional[bytes]:
 
 
 def _store_signature(payload: Dict) -> str:
+    """Signature HMAC du magasin — v10.8 (audit V-05, fusion) : séparation de
+    domaine ; une signature de magasin hifz ne vérifie plus comme un jeton seed
+    (et réciproquement), même en cas de clé partagée entre sous-systèmes."""
     key = _get_hifz_secret()
-    canonical = json.dumps(payload, sort_keys=True, ensure_ascii=False)
-    return hmac.new(key, canonical.encode("utf-8"), hashlib.sha256).hexdigest()
+    canonical = json.dumps(payload, sort_keys=True, ensure_ascii=False, allow_nan=False)
+    message = b"zor-tee/hifz-store/v1\x00" + canonical.encode("utf-8")
+    return hmac.new(key, message, hashlib.sha256).hexdigest()
 
 
 # ---------------------------------------------------------------------------
@@ -107,8 +112,11 @@ def _resolve_pack_ip(url: str) -> tuple[bool, str, Optional[str]]:
     allow_private = os.environ.get("ZOR_ALLOW_PRIVATE_PACK_HOSTS") == "1"
     try:
         infos = socket.getaddrinfo(host, p.port or (443 if p.scheme == "https" else 80), type=socket.SOCK_STREAM)
-    except OSError:
-        return False, f"hote irresolvable ({host})", None
+    except (OSError, ValueError):
+        # v10.8 (audit V-06, fusion) : p.port lève ValueError pour un port hors
+        # 0-65535 ou non numérique ("http://h:99999/") — conversion en refus de
+        # politique, pas d'exception traversant install_pack.
+        return False, f"hote irresolvable ou URL invalide ({host})", None
     pinned_ip: Optional[str] = None
     for info in infos:
         addr = info[4][0]
@@ -164,17 +172,25 @@ def _fetch_pack_pinned(url: str, timeout: int = 30, max_redirects: int = 5) -> b
             ctx = ssl.create_default_context()
             conn = http.client.HTTPSConnection(pinned_ip, port=port, timeout=timeout, context=ctx)
             sock = socket.create_connection((pinned_ip, port), timeout=timeout)
-            conn.sock = ctx.wrap_socket(sock, server_hostname=host)
+            try:
+                conn.sock = ctx.wrap_socket(sock, server_hostname=host)
+            except Exception:
+                try:
+                    sock.close()
+                except OSError:
+                    pass
+                conn.close()
+                raise
         else:
             conn = http.client.HTTPConnection(pinned_ip, port=port, timeout=timeout)
         try:
-            conn.request("GET", path, headers={"Host": p.netloc, "User-Agent": "zor-tee-hifz/10.6"})
+            conn.request("GET", path, headers={"Host": p.netloc, "User-Agent": "zor-tee-hifz/10.9"})
             resp = conn.getresponse()
             if resp.status in (301, 302, 303, 307, 308):
                 loc = resp.getheader("Location")
                 if not loc:
                     raise urllib.error.HTTPError(cur_url, resp.status, "Redirect sans Location", resp.headers, None)
-                cur_url = loc
+                cur_url = urljoin(cur_url, loc)
                 continue
             if resp.status >= 400:
                 raise urllib.error.HTTPError(cur_url, resp.status, resp.reason, resp.headers, None)
@@ -213,10 +229,14 @@ class KnowledgeRecord:
             d = {}
         try:
             created_at = float(d.get("created_at") or 0.0)
+            if not math.isfinite(created_at):
+                created_at = 0.0
         except (TypeError, ValueError):
             created_at = 0.0
         try:
             updated_at = float(d.get("updated_at") or 0.0)
+            if not math.isfinite(updated_at):
+                updated_at = 0.0
         except (TypeError, ValueError):
             updated_at = 0.0
         try:
@@ -389,7 +409,7 @@ class HifzStore:
         fd, tmp = tempfile.mkstemp(prefix=".hifz_", suffix=".tmp", dir=d)
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as f:
-                json.dump(payload, f, ensure_ascii=False)
+                json.dump(payload, f, ensure_ascii=False, allow_nan=False)
             os.replace(tmp, self.store_path)
         except OSError:
             try:
@@ -559,7 +579,12 @@ class HifzStore:
             return {"installed": 0, "rejected": 0,
                     "error": "URL refusee: schema interdit (http/https uniquement)"}
         if source.startswith(("http://", "https://")):
-            ok, reason = _pack_url_allowed(source)
+            try:
+                ok, reason = _pack_url_allowed(source)
+            except ValueError:
+                # v10.8 (audit V-06, fusion) : contrat d'API — install_pack
+                # retourne toujours un dict d'erreur, jamais d'exception.
+                ok, reason = False, "URL invalide"
             if not ok:
                 return {"installed": 0, "rejected": 0, "error": f"URL refusee: {reason}"}
             try:
@@ -570,20 +595,23 @@ class HifzStore:
                 return {"installed": 0, "rejected": 0, "error": "pack trop volumineux (> 50 Mo)"}
             try:
                 data = json.loads(raw.decode("utf-8"))
-            except (json.JSONDecodeError, UnicodeDecodeError):
+            except (json.JSONDecodeError, UnicodeDecodeError, RecursionError):
                 return {"installed": 0, "rejected": 0, "error": "pack illisible (JSON invalide)"}
         else:
             try:
                 with open(source, encoding="utf-8") as f:
                     data = json.load(f)
-            except (OSError, json.JSONDecodeError, ValueError) as e:
+            except (OSError, json.JSONDecodeError, ValueError, RecursionError) as e:
                 return {"installed": 0, "rejected": 0,
                         "error": f"pack local illisible: {e}"}
         if not isinstance(data, dict) or data.get("format") != _PACK_FORMAT:
             return {"installed": 0, "rejected": 0, "error": "format de pack inconnu"}
+        records_raw = data.get("records", [])
+        if not isinstance(records_raw, list):
+            return {"installed": 0, "rejected": 0, "error": "champ 'records' invalide (liste attendue)"}
         installed = rejected = 0
         items = []
-        for d in data.get("records", []):
+        for d in records_raw:
             if not isinstance(d, dict):
                 rejected += 1
                 continue
@@ -600,11 +628,22 @@ class HifzStore:
 
     def export_pack(self, path: str, min_hits: int = 0) -> Dict:
         """Export a portable, downloadable knowledge pack (for sharing/cloning)."""
-        records = [r.to_dict() for r in self._records if r.hits >= min_hits]
-        payload = {"format": _PACK_FORMAT, "version": _PACK_VERSION,
-                   "exported_at": time.time(), "records": records}
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(payload, f, ensure_ascii=False)
+        with self._lock:
+            records = [r.to_dict() for r in self._records if r.hits >= min_hits]
+            payload = {"format": _PACK_FORMAT, "version": _PACK_VERSION,
+                       "exported_at": time.time(), "records": records}
+        d = os.path.dirname(os.path.abspath(path)) or "."
+        fd, tmp = tempfile.mkstemp(prefix=".hifz_pack_", suffix=".tmp", dir=d)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump(payload, f, ensure_ascii=False, allow_nan=False)
+            os.replace(tmp, path)
+        except OSError:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            raise
         return {"exported": len(records), "path": path}
 
     # ------------------------------------------------------- auto-optimization
@@ -648,15 +687,16 @@ class HifzStore:
 
     def stats(self) -> Dict:
         """Store health report."""
-        if not self._records:
-            return {"records": 0, "total_hits": 0, "by_origin": {}}
-        return {
-            "records": len(self._records),
-            "total_hits": sum(r.hits for r in self._records),
-            "by_origin": {o: sum(1 for r in self._records if r.origin == o)
-                          for o in {r.origin for r in self._records}},
-            "store_bytes": os.path.getsize(self.store_path) if os.path.exists(self.store_path) else 0,
-        }
+        with self._lock:
+            if not self._records:
+                return {"records": 0, "total_hits": 0, "by_origin": {}}
+            return {
+                "records": len(self._records),
+                "total_hits": sum(r.hits for r in self._records),
+                "by_origin": {o: sum(1 for r in self._records if r.origin == o)
+                              for o in {r.origin for r in self._records}},
+                "store_bytes": os.path.getsize(self.store_path) if os.path.exists(self.store_path) else 0,
+            }
 
     def seed_from_corpus(self, limit: int = 200) -> Dict:
         """Seed the store from the manhaj presets (curated, pre-validated cases)."""
@@ -671,14 +711,17 @@ class HifzStore:
 
 # module-level default store (lazy singleton)
 _DEFAULT: Optional[HifzStore] = None
+_STORE_LOCK = threading.Lock()
 
 
 def get_store(store_path: str = "hifz_store.json") -> HifzStore:
     """Default shared store (persists across calls in one process AND across restarts)."""
     global _DEFAULT
-    if _DEFAULT is None or _DEFAULT.store_path != store_path:
-        _DEFAULT = HifzStore(store_path)
-    return _DEFAULT
+    target_abs = os.path.abspath(store_path)
+    with _STORE_LOCK:
+        if _DEFAULT is None or os.path.abspath(_DEFAULT.store_path) != target_abs:
+            _DEFAULT = HifzStore(store_path)
+        return _DEFAULT
 
 
 def install_pack(source: str, store_path: str = "hifz_store.json") -> Dict:

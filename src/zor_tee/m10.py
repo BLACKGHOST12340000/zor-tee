@@ -13,6 +13,8 @@ Verifies query/response coverage against authentic Islamic sources with:
    known weak (da'if) or fabricated (mawdu') citations.
 """
 
+import hashlib
+import hmac
 import json
 import os
 import re
@@ -20,6 +22,56 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Set, Tuple
 
 from ._textnorm import ensure_str, normalize as _normalize  # audit F-02: table confusables partagée
+
+# v10.8 (audit V-07, fusion) : séparation de domaine HMAC pour le fichier de
+# grades persisté — un fichier signé puis altéré est refusé en entier.
+_M10_GRADES_DOMAIN = b"zor-tee/m10-grades/v1\x00"
+_M10_MAX_GRADES_BYTES = 50 * 1024 * 1024
+_M10_MAX_JSON_DEPTH = 64
+
+
+def _m10_secret() -> Optional[bytes]:
+    """Secret dédié au signement des grades (ZOR_HIFZ_SECRET puis ZOR_HMAC_SECRET)."""
+    for var in ("ZOR_HIFZ_SECRET", "ZOR_HMAC_SECRET"):
+        v = os.environ.get(var)
+        if v:
+            return v.encode("utf-8")
+    return None
+
+
+def _grades_data_dir() -> str:
+    """Répertoire de persistance des grades (audit V-07).
+
+    ZOR_M10_DATA_DIR prime — recommandé hors site-packages. Défaut : répertoire
+    du paquet (comportement historique conservé).
+    """
+    return os.environ.get("ZOR_M10_DATA_DIR") or os.path.dirname(__file__)
+
+
+def _check_json_depth(text: str, max_depth: int = _M10_MAX_JSON_DEPTH) -> None:
+    """Limite DÉTERMINISTE de profondeur JSON (équipe v5 : leur test 1200-deep
+    ne déclenchait pas RecursionError sur toutes les machines — le scanner C de
+    json survit parfois à 1200 niveaux). Échec ValueError avant tout parse."""
+    depth = 0
+    in_str = False
+    escape = False
+    for ch in text:
+        if in_str:
+            if escape:
+                escape = False
+            elif ch == "\\":
+                escape = True
+            elif ch == '"':
+                in_str = False
+            continue
+        if ch == '"':
+            in_str = True
+        elif ch in "{[":
+            depth += 1
+            if depth > max_depth:
+                raise ValueError("JSON nesting too deep (>%d)" % max_depth)
+        elif ch in "}]":
+            depth = max(0, depth - 1)
 
 
 def _strip_invisible(text: str) -> str:
@@ -136,11 +188,50 @@ if os.path.exists(_CORPUS_PATH):
     elif isinstance(_corpus, dict):
         _VALID_TEXTIDS.update(_corpus.get("textids", []))
 
-_GRADES_PATH = os.path.join(os.path.dirname(__file__), "m10_grades.json")
+_GRADES_PATH = os.path.join(_grades_data_dir(), "m10_grades.json")
 _PER_HADITH_GRADES: Dict[str, str] = {}
 if os.path.exists(_GRADES_PATH):
-    with open(_GRADES_PATH, "r", encoding="utf-8") as f:
-        _grades_data = json.load(f)
+    _grades_data = None
+    try:
+        # v10.8 (audit V-07) : borne de taille — un fichier de grades hostile
+        # de plusieurs Go ne doit pas épuiser la mémoire à l'import.
+        if os.path.getsize(_GRADES_PATH) <= _M10_MAX_GRADES_BYTES:
+            with open(_GRADES_PATH, "r", encoding="utf-8") as f:
+                _grades_data = json.load(f)
+        else:
+            import warnings as _w
+            _w.warn("m10: fichier de grades > 50 Mo — ignoré (audit V-07)", stacklevel=2)
+    except (json.JSONDecodeError, OSError):
+        _grades_data = None
+    if isinstance(_grades_data, dict):
+        _sig = _grades_data.get("signature")
+        if _sig is not None:
+            # v10.8 (audit V-07) : un fichier de grades SIGNÉ est vérifié
+            # strictement — secret absent, signature invérifiable ou invalide
+            # = refus complet (tampering détecté). Sans signature, comportement
+            # historique conservé (RT-02, source de confiance).
+            _key = _m10_secret()
+            _ok = False
+            if _key:
+                try:
+                    _unsigned = {k: v for k, v in _grades_data.items() if k != "signature"}
+                    _canonical = json.dumps(_unsigned, sort_keys=True, ensure_ascii=False)
+                    _expected = hmac.new(
+                        _key, _M10_GRADES_DOMAIN + _canonical.encode("utf-8"), hashlib.sha256
+                    ).hexdigest()
+                    _ok = isinstance(_sig, str) and _sig.isascii() and hmac.compare_digest(_sig, _expected)
+                except (TypeError, ValueError):
+                    _ok = False
+            if _ok:
+                _grades_data = {k: v for k, v in _grades_data.items() if k != "signature"}
+            else:
+                import warnings as _w
+                _w.warn(
+                    "m10: signature du fichier de grades invalide ou invérifiable "
+                    "— fichier REFUSÉ (tampering possible, audit V-07)",
+                    stacklevel=2,
+                )
+                _grades_data = None
     if isinstance(_grades_data, dict):
         _PER_HADITH_GRADES.update(
             {str(k).strip().lower(): str(v).strip().lower() for k, v in _grades_data.items()}
@@ -361,12 +452,18 @@ def _word_match(keyword: str, text: str) -> bool:
 _TIME_PREFIX_RE = re.compile(
     r"\b(?:a|vers|heure|heures|rdv|rendez-vous|matin|soir|at)\s+$"
 )
+_QURAN_CONTEXT_AT_RE = re.compile(
+    r"\b(?:coran|quran|sourate|surah|sura|verset|ayah)\s+(?:a|at)\s+$"
+)
 _HADITH_PREFIX_RE = re.compile(
     r"\b(?:bukhari|muslim|abudawud|abu dawud|tirmidhi|nasai|ibnmajah|ibn majah|ahmad|darimi|malik|ibnhibban|hakim|nawawi|riyad)\s+$"
 )
-# audit H-03: formes textuelles et séparateurs alternatifs ("sourate 2 verset 999", "Coran 2/999")
+# audit H-03: formes textuelles et séparateurs alternatifs ("sourate 2 verset 999", "Coran 2/999", "Coran 2 : 999")
 _TEXTUAL_QURAN_REF_RE = re.compile(
     r"\b(?:sourate|surah|sura)\s+(\d+)\s*[,;]?\s*(?:verset|ayah|ayat|verse|aya)\s+(\d+)\b"
+)
+_SPACED_QURAN_REF_RE = re.compile(
+    r"\b(?:coran|quran|sourate|surah|sura|verset|ayah)\s+(?:(?:a|at)\s+)?(\d+)\s*:\s*(\d+)\b"
 )
 _SLASH_QURAN_REF_RE = re.compile(
     r"\b(?:coran|quran|sourate|surah)\s*[:\-]?\s*(\d+)\s*/\s*(\d+)\b"
@@ -377,28 +474,30 @@ _DOT_QURAN_REF_RE = re.compile(
 
 
 def _extract_canonical_quran_ids(norm_text: str) -> Tuple[List[str], List[str]]:
-    """Detect explicit Surah:Ayah mentions while avoiding clock times and hadith book:number pairs.
-
-    audit H-03: couvre aussi les formes textuelles ("sourate 2 verset 999") et les
-    séparateurs alternatifs ("Coran 2/999", "Coran 2.999") précédemment contournables.
-    """
+    """Detect explicit Surah:Ayah mentions while avoiding clock times and hadith book:number pairs."""
     valid_ids: List[str] = []
     invalid_ids: List[str] = []
+    seen_tids: Set[str] = set()
 
     def classify(surah: int, ayah: int) -> None:
         tid = f"quran:{surah}:{ayah}"
+        if tid in seen_tids:
+            return
+        seen_tids.add(tid)
         if is_valid_quran_ref(surah, ayah):
             valid_ids.append(tid)
         else:
             invalid_ids.append(tid)
 
     for m in re.finditer(r"\b(\d+):(\d+)\b", norm_text):
-        prefix_slice = norm_text[max(0, m.start() - 28):m.start()]
+        prefix_slice = norm_text[max(0, m.start() - 36):m.start()]
         suffix_slice = norm_text[m.end():m.end() + 8]
-        if _TIME_PREFIX_RE.search(prefix_slice) or re.match(r"^\s*(?:am|pm|h\b)", suffix_slice):
+        if (_TIME_PREFIX_RE.search(prefix_slice) and not _QURAN_CONTEXT_AT_RE.search(prefix_slice)) or re.match(r"^\s*(?:am|pm|h\b)", suffix_slice):
             continue
         if _HADITH_PREFIX_RE.search(prefix_slice):
             continue
+        classify(int(m.group(1)), int(m.group(2)))
+    for m in _SPACED_QURAN_REF_RE.finditer(norm_text):
         classify(int(m.group(1)), int(m.group(2)))
     for m in _TEXTUAL_QURAN_REF_RE.finditer(norm_text):
         classify(int(m.group(1)), int(m.group(2)))
@@ -427,8 +526,8 @@ def coverage(
         if _word_match(keyword, text):
             candidate_matches.update(textids)
 
-    # Check explicit valid textid mentions in text (word/delimiter bounded)
-    for m in re.finditer(r"\b([a-z_]+:\d+(?:-\d+)?(?::\d+)?)\b", text):
+    # Check explicit valid textid mentions in text (numeric + named keys like ijma:salat_wajib / tafsir:saadi:1:1)
+    for m in re.finditer(r"\b([a-z_]+:[a-z0-9_:-]+)\b", text):
         tid = m.group(1)
         if tid in _VALID_TEXTIDS or tid in _EXCLUDED_WEAK_IDS:
             candidate_matches.add(tid)
@@ -619,7 +718,8 @@ def import_graded_hadiths(
                 num = item.get("hadithnumber") if item.get("hadithnumber") is not None else item.get("number")
                 if not item_book or num is None:
                     continue
-                tid = f"{item_book}:{num}"
+                num_str = str(num).rstrip("0").rstrip(".") if isinstance(num, float) and num.is_integer() else str(num)
+                tid = f"{item_book}:{num_str}"
             grade = _extract_strict_grade(item)
             normalized_items.append((str(tid).strip().lower(), grade))
     else:
@@ -632,6 +732,11 @@ def import_graded_hadiths(
     rejected_ids: List[str] = []
 
     for tid, grade in normalized_items:
+        # v10.8 (audit V-07) : un grade méconnu ("unknown") ne doit PAS entrer
+        # dans la table — il déclasserait silencieusement l'entrée.
+        if grade not in _GRADE_RANK:
+            rejected_ids.append(tid)
+            continue
         if not _tid_format_re.match(tid):
             rejected_ids.append(tid)
             continue
@@ -664,10 +769,20 @@ def import_graded_hadiths(
     persisted_ok = False
     if persist:
         import tempfile as _tempfile
+        # v10.8 (audit V-07) : les grades (vecteur de déclassement) vont dans
+        # ZOR_M10_DATA_DIR et sont SIGNÉS quand un secret est disponible.
+        grades_target = os.path.join(_grades_data_dir(), "m10_grades.json")
+        grades_payload = dict(sorted(_PER_HADITH_GRADES.items()))
+        key = _m10_secret()
+        if key:
+            _canonical = json.dumps(grades_payload, sort_keys=True, ensure_ascii=False)
+            grades_payload["signature"] = hmac.new(
+                key, _M10_GRADES_DOMAIN + _canonical.encode("utf-8"), hashlib.sha256
+            ).hexdigest()
         try:
             for target_path, payload_obj, indent_val in (
                 (_CORPUS_PATH, sorted(_VALID_TEXTIDS), None),
-                (_GRADES_PATH, dict(sorted(_PER_HADITH_GRADES.items())), 2),
+                (grades_target, grades_payload, 2),
             ):
                 d = os.path.dirname(os.path.abspath(target_path)) or "."
                 fd, tmp = _tempfile.mkstemp(prefix=".m10_", suffix=".tmp", dir=d)
@@ -706,9 +821,26 @@ def import_graded_hadiths_file(
     pure_sahih_only: bool = False,
     persist: bool = False,
 ) -> Dict:
-    """Load a graded hadith JSON file and import it through the M10 authenticity filter."""
+    """Load a graded hadith JSON file and import it through the M10 authenticity filter.
+
+    v10.8 (audit V-07, fusion) : borne de taille (50 Mo) + limite DÉTERMINISTE
+    de profondeur JSON (64) — la garde RecursionError seule dépend de la
+    machine (le scanner C de json survit parfois à 1200 niveaux).
+    """
+    if os.path.getsize(json_path) > _M10_MAX_GRADES_BYTES:
+        return {
+            "total_processed": 0, "accepted": 0, "rejected": 0,
+            "accepted_ids": [], "rejected_ids": [],
+            "corpus_size": len(_VALID_TEXTIDS), "grades_count": len(_PER_HADITH_GRADES),
+            "persisted": False, "error": "fichier trop volumineux (> 50 Mo, audit V-07)",
+        }
     with open(json_path, "r", encoding="utf-8") as f:
-        data = json.load(f)
+        try:
+            _raw_text = f.read()
+            _check_json_depth(_raw_text)
+            data = json.loads(_raw_text)
+        except RecursionError as exc:
+            raise ValueError("JSON nesting too deep") from exc
     return import_graded_hadiths(
         data,
         book=book,

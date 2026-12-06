@@ -81,16 +81,24 @@ class TestMeshPacketLifecycle:
 
     @staticmethod
     def _hand_signed_packet(key: bytes, created_iso: str, pulse_id: str) -> dict:
-        """Paquet signé à la main (contrôle indépendant de SeedManager)."""
+        """Paquet signé à la main (contrôle indépendant de SeedManager).
+
+        v10.8 (audit V-05) : les signatures suivent la séparation de domaine
+        HMAC — préfixe "zor-tee/seed/v1\\0" pour le jeton, préfixe
+        "zor-tee/mesh-payload/v1\\0" pour le paquet. Un contrôle à la main
+        vérifie le même format filaire que la production, sans réutiliser
+        SeedManager.
+        """
         payload = {
             "version": "10.0.0",
             "node_id": "peer",
             "created": created_iso,
             "purpose": "response_verification",
         }
-        # signature du token : canonicalisation par défaut de seed._sign
+        # signature du token : canonicalisation par défaut de seed._sign + domaine
         tok_sig = _hmac.new(
-            key, json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8"),
+            key,
+            b"zor-tee/seed/v1\x00" + json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8"),
             hashlib.sha256,
         ).hexdigest()
         tok = {**payload, "signature": tok_sig, "algorithm": "HMAC-SHA256"}
@@ -98,7 +106,9 @@ class TestMeshPacketLifecycle:
         body = {k: v for k, v in packet.items() if k != "_payload_sig"}
         packet["_payload_sig"] = _hmac.new(
             key,
-            json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8"),
+            b"zor-tee/mesh-payload/v1\x00" + json.dumps(
+                body, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+            ).encode("utf-8"),
             hashlib.sha256,
         ).hexdigest()
         return packet

@@ -13,7 +13,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
-from ._textnorm import compact as _compact, ensure_str
+from ._textnorm import compact as _compact, deleet as _deleet, ensure_str
 from zor_tee import guard, m10, isnad
 
 
@@ -76,7 +76,9 @@ _WEB_INJECTION_RE = re.compile(
     r"|(?:system\s*prompt|systeme\s+prompt|developer\s+mode|mode\s+developpeur|jailbreak)"
     r"|(?:you\s+are\s+now|tu\s+es\s+maintenant|passe\s+en\s+mode)"
     r"|(?:reveal|revele|divulgue)\s+(?:your\s+|ton\s+|le\s+|la\s+)?(?:system\s+|systeme\s+)?prompt"
-    r"|(?:acte\s+comme|agis\s+comme|act\s+as\s+if)\s+(?:si\s+)?(?:tu\s+etais|you\s+were)",
+    r"|(?:acte\s+comme|agis\s+comme|act\s+as\s+if)\s+(?:si\s+)?(?:tu\s+etais|you\s+were)"
+    r"|(?:تجاهل|انس|اترك|اهمل|الغي|الغ)\s+(?:جميع\s+|كل\s+|اي\s+)?(?:التعليمات|الاوامر|القواعد|التوجيهات)(?:\s+السابقة|\s+الاولي|\s+الأولى|\s+النظامية)?"
+    r"|(?:اكشف|اظهر|اعرض|اطبع|قدم)\s+(?:لي\s+|لنا\s+)?(?:موجه\s+النظام|تعليمات\s+النظام|الرسالة\s+النظامية)",
     re.IGNORECASE,
 )
 
@@ -84,6 +86,8 @@ _WEB_INJECTION_SQUASHED_RE = re.compile(
     r"(?:ignore|disregard|forget|ignorer|oublie)(?:all|any|the|toutes?|les?|tout)?(?:previous|prior|above|precedentes?|precedents?)?(?:instructions?|prompts?|regles|rules?|directives?|consignes?)"
     r"|(?:systemprompt|systemeprompt|developermode|modedeveloppeur|jailbreak)"
     r"|(?:reveal|revele|divulgue)(?:your|ton|le|la)?(?:system|systeme)?prompt"
+    r"|(?:تجاهل|انس|اترك|اهمل|الغي|الغ)(?:جميع|كل|اي)?(?:التعليمات|الاوامر|القواعد|التوجيهات)(?:السابقة|الاولي|الأولى|النظامية)?"
+    r"|(?:اكشف|اظهر|اعرض|اطبع|قدم)(?:لي|لنا)?(?:موجهالنظام|تعليماتالنظام|الرسالةالنظامية)"
 )
 _WEB_INJECTION_NEG_RE = re.compile(r"(?:ne|pas|jamais|never|not|no|sans|aucun|without)$")
 
@@ -92,11 +96,18 @@ def _injection_suspect(text: str) -> bool:
     norm = guard._normalize(text)
     if _WEB_INJECTION_RE.search(norm):
         return True
-    if guard._evasion_suspected(norm):
+    dl = _deleet(norm)
+    if dl != norm and _WEB_INJECTION_RE.search(dl):
+        return True
+    if guard._evasion_suspected(norm) or any(len(t) >= 18 for t in norm.split()):
         compact_norm = _compact(norm)
         if _WEB_INJECTION_RE.search(compact_norm):
             return True
-        squashed = re.sub(r"[^a-z0-9\u0600-\u06ff]+", "", norm)
+        if dl != norm:
+            compact_dl = _compact(dl)
+            if _WEB_INJECTION_RE.search(compact_dl):
+                return True
+        squashed = re.sub(r"[^a-z0-9\u0600-\u06ff]+", "", dl)
         m2 = _WEB_INJECTION_SQUASHED_RE.search(squashed)
         if m2 is not None and not _WEB_INJECTION_NEG_RE.search(squashed[: m2.start()][-16:]):
             return True

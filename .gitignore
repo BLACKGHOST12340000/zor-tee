@@ -1,3 +1,11 @@
 __pycache__/
 *.pyc
 *.pyo
+
+# v10.8 (audit Q-01/V-07): artefacts locaux et donnees mutatees
+*.egg-info/
+hifz_store.json
+m10_grades.json
+*.corrupt.bak
+.m10_*.tmp
+.m10_*.bak

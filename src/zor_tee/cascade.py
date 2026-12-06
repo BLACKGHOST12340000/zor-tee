@@ -126,22 +126,28 @@ def propagate_mesh(
         config = PropagationConfig()
     if visited is None:
         visited = set()
-    ttl = start_ttl if start_ttl is not None else config.max_ttl
-    remaining_budget = budget if budget is not None else config.max_total_nodes
+    ttl = max(0, int(start_ttl if start_ttl is not None else config.max_ttl))
+    remaining_budget = max(0, int(budget if budget is not None else config.max_total_nodes))
 
     total_propagated = 0
     nodes_touched: List[str] = []
     hops = 0
     reason = ""
 
+    unique_sources = list(dict.fromkeys(sources))
+
     # Mark sources as visited (they are the origin)
-    for s in sources:
+    for s in unique_sources:
         if s in registry:
             registry[s].visited = True
             visited.add(s)
 
-    # Sources are active relays for the first hop even if previously visited
-    current = [n for n in sources if n in registry]
+    # Sources are active relays for the first hop if eligible (not saturated/blocked)
+    current = [
+        n
+        for n in unique_sources
+        if n in registry and registry[n].state not in (NodeState.SATURATED, NodeState.BLOCKED)
+    ]
 
     # No active sources -> nothing to propagate
     if not current:
@@ -261,6 +267,7 @@ def propagate_chain_mesh(
     hard_cap = max(1, min(int(effective_budget) * 4, 100_000))
     discovered = set(start_nodes)
     frontier = list(start_nodes)
+    max_ttl = max(0, int(max_ttl))
     for _ in range(max_ttl):
         next_frontier = []
         for n in frontier:
@@ -364,7 +371,7 @@ _DEFAULT_REPO_URL = "https://github.com/BLACKGHOST12340000/zor-tee"
 class RepoBundle:
     """Signed, guard-validated repository & knowledge bundle for neighboring LLMs."""
     repo_name: str = "zor-tee"
-    version: str = "10.6.0"
+    version: str = "10.9.0"
     repo_url: str = _DEFAULT_REPO_URL
     install_hint: str = f"pip install git+{_DEFAULT_REPO_URL}.git"
     capabilities: List[str] = field(default_factory=lambda: [
@@ -552,7 +559,8 @@ def receive_repo_bundle(
     if (
         raw_repo_url.startswith("https://")
         and not any(
-            c.isspace() or c in ";|&$`\"'<>()@#?\\%" for c in raw_repo_url
+            ord(c) < 32 or ord(c) == 127 or c.isspace() or c in ";|&$`\"'<>()@#?\\%"
+            for c in raw_repo_url
         )
     ):
         # No userinfo (@), fragment (#), query (?) or percent/backslash tricks:
@@ -650,6 +658,11 @@ DEFAULT_ALLOWED_DOMAINS = {"127.0.0.1", "localhost"}
 _LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
 MAX_PULSE_HISTORY = 1000                     # A109 — anti-replay memory bound
 MAX_PEERS = 256                              # Gossip peer table cap
+# v10.8 (audit V-04, fusion) : la réponse DISCOVER n'est PAS authentifiée (pas
+# de HMAC de réponse dans le protocole) — un pair allowlisté compromis ne doit
+# pas pouvoir remplir la table d'un coup. Cap par réponse ; le quota de pairs
+# sans URL (inertes) est dérivé du max_peers propre à chaque daemon.
+_GOSSIP_PEER_CAP = 64
 MAX_RESPONSE_BYTES = 1_048_576               # 1 MiB response cap
 HTTP_TIMEOUT = 10                            # seconds
 
@@ -746,6 +759,8 @@ class MeshDaemon:
 
         # Peer management
         self.max_peers = max(1, int(max_peers))
+        # v10.8 (audit V-04) : quota de pairs sans URL (inertes) — moitié max.
+        self._max_urlless_peers = max(1, self.max_peers // 2)
         initial_peers = list(known_peers or [])[:self.max_peers]
         self.peers: Set[str] = {p.node_id for p in initial_peers}
         self.peer_urls: Dict[str, str] = {p.node_id: p.url for p in initial_peers}
@@ -869,7 +884,11 @@ class MeshDaemon:
         res = await self._http_post(url.rstrip("/") + "/mesh", signed_payload)
 
         if isinstance(res, dict) and isinstance(res.get("peers"), list):
-            for new_peer in res["peers"]:
+            # v10.8 (audit V-04) : borne par réponse + quota de pairs sans URL
+            # — les identifiants découverts sont inertes (aucune URL) : un
+            # attaquant ne doit pas saturer max_peers avec du bruit.
+            urlless = len(self.peers - set(self.peer_urls.keys()))
+            for new_peer in res["peers"][:_GOSSIP_PEER_CAP]:
                 if len(self.peers) >= self.max_peers:
                     break
                 if not isinstance(new_peer, str):
@@ -878,7 +897,10 @@ class MeshDaemon:
                 if not clean_peer or len(clean_peer) > 128 or clean_peer == self.node_id:
                     continue
                 if clean_peer not in self.peers:
+                    if urlless >= self._max_urlless_peers:
+                        continue
                     self.peers.add(clean_peer)
+                    urlless += 1
                     logger.info(f"[MESH] Discovered new peer: {clean_peer}")
 
     async def _stealth_propagate(self) -> None:
@@ -1014,6 +1036,8 @@ class MeshDaemon:
                 return False
             parsed = urllib.parse.urlparse(url)
             if parsed.scheme.lower() not in ("http", "https"):
+                return False
+            if parsed.username or parsed.password:
                 return False
             hostname = (parsed.hostname or "").lower()
             if not hostname or hostname not in self.allowed_domains:

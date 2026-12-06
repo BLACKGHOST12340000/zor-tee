@@ -19,7 +19,7 @@ Le dépôt est organisé en quatre domaines fonctionnels :
 | | `zor_tee.tafakkur` | Ancrage et contrôle étape par étape des traces de raisonnement (*Chain-of-Thought*). |
 | | `zor_tee.dna` | Évaluation d'activation DNA et construction de paires DPO filtrées par la porte `P-035`. |
 | | `zor_tee.hifz` | Base de connaissances locale persistante signée par HMAC-SHA256, avec protection SSRF sur l'installation de packs. |
-| **Sécurité & Propagation** | `zor_tee.seed` | Génération et vérification de jetons *Seed* signés par HMAC-SHA256 avec TTL configurable. |
+| **Sécurité & Propagation** | `zor_tee.seed` | Génération et vérification de jetons *Seed* signés par HMAC-SHA256, TTL configurable et séparation de domaine. |
 | | `zor_tee.cascade` | Propagation bornée par TTL et ensemble de nœuds visités (aucun appel réseau, aucune auto-propagation). |
 
 ---
