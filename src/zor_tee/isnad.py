@@ -80,7 +80,7 @@ class NarratorProfile:
 @dataclass
 class ChainLinkInput:
     narrator: str
-    wording: str = "haddathana"  # haddathana, akhbarana, sami'tu, 'an, balaghani
+    wording: str = "'an"  # conservative default: never invent explicit audition evidence
     grade: Optional[str] = None
     tabaqah: Optional[int] = None
     death_year_ah: Optional[int] = None
@@ -168,7 +168,20 @@ _RIJAL_REGISTRY: Dict[str, NarratorProfile] = {
 
 
 def resolve_narrator(link: ChainLinkInput) -> NarratorProfile:
-    raw = link.narrator.strip().lower()
+    """Resolve a narrator using ONLY the curated local registry.
+
+    ``grade``, ``tabaqah`` and chronology fields on ChainLinkInput are
+    caller-supplied claims, not evidence. They remain for source compatibility
+    but cannot override a reviewed registry profile or promote an unknown
+    narrator. Unknown names are always majhul until maintainers add a reviewed
+    profile to _RIJAL_REGISTRY.
+
+    v10.9.5 (fusion) : politique externe v10.9.4 adoptée (le registre est la
+    seule source de vérité, les métadonnées déclarées sont ignorées) +
+    traçabilité locale v10.9.3 conservée : toute déclaration de grade sur un
+    narrateur absent du registre est signalée par analyze_chain
+    (GRADE_DECLARE_NON_VERIFIE), sans pouvoir influencer le verdict."""
+    raw = ensure_str(link.narrator).strip().lower()
     base = _RIJAL_REGISTRY.get(raw)
     if base is None:
         stripped = raw.replace("'", "").replace("’", "")
@@ -179,24 +192,21 @@ def resolve_narrator(link: ChainLinkInput) -> NarratorProfile:
     if base:
         return NarratorProfile(
             name=base.name,
-            grade=link.grade or base.grade,
-            tabaqah=link.tabaqah if link.tabaqah is not None else base.tabaqah,
-            death_year_ah=link.death_year_ah if link.death_year_ah is not None else base.death_year_ah,
-            is_mudallis=link.is_mudallis if link.is_mudallis is not None else base.is_mudallis,
-            tadlis_tier=link.tadlis_tier if link.tadlis_tier is not None else base.tadlis_tier,
+            grade=base.grade,
+            tabaqah=base.tabaqah,
+            death_year_ah=base.death_year_ah,
+            is_mudallis=base.is_mudallis,
+            tadlis_tier=base.tadlis_tier,
             notes=base.notes,
         )
-    # v10.6 (audit F-03): an unknown narrator is "majhul" by definition of mustalah —
-    # defaulting to "thiqah" (reliable) graded forged chains far too generously.
-    # majhul_hal (score 2) keeps the chain da'if until a real grade is provided.
     return NarratorProfile(
-        name=link.narrator.strip(),
-        grade=link.grade or "majhul_hal",
-        tabaqah=link.tabaqah if link.tabaqah is not None else 4,
-        death_year_ah=link.death_year_ah,
-        is_mudallis=bool(link.is_mudallis),
-        tadlis_tier=link.tadlis_tier or 0,
-        notes="narrateur inconnu du registre Rijal (grade par défaut: majhul)",
+        name=ensure_str(link.narrator).strip() or "Narrateur inconnu",
+        grade="majhul_hal",
+        tabaqah=4,
+        death_year_ah=None,
+        is_mudallis=False,
+        tadlis_tier=0,
+        notes="narrateur absent du registre Rijal; métadonnées déclarées non vérifiées",
     )
 
 
@@ -216,7 +226,10 @@ def parse_chain_text(text: str) -> List[ChainLinkInput]:
         ordered = list(reversed(raw_parts)) if (len(raw_parts) > 1 and first_prof.tabaqah > last_prof.tabaqah) else raw_parts
     else:
         ordered = list(reversed(raw_parts)) if (len(raw_parts) > 1 and last_prof.tabaqah <= first_prof.tabaqah) else raw_parts
-    return [ChainLinkInput(narrator=name, wording="haddathana") for name in ordered]
+    # v10.9.5 (fusion v10.9.4) : une chaîne de noms sans formule explicite ne
+    # prouve pas l'audition — défaut « 'an » pour qu'un mudallis de rang élevé
+    # ne soit pas silencieusement dispensé du tadlis.
+    return [ChainLinkInput(narrator=name, wording="'an") for name in ordered]
 
 
 def analyze_chain(
@@ -258,9 +271,53 @@ def analyze_chain(
     adam_shudhudh = not shadh_flag
     adam_illah = not illah_flag
 
+    # v10.9.3 (audit externe) : la CONFIANCE dans les données d'entrée est
+    # vérifiée avant tout verdict. Deux barrières :
+    #   B1 — un grade DÉCLARÉ par l'appelant pour un narrateur ABSENT du
+    #        registre Rijal n'est pas vérifiable : le lien est traité comme
+    #        majhul (score plancher, adalah rompue) quel que soit le grade
+    #        annoncé (« sahabi », « thiqah »...). Sans cela, 4 inconnus
+    #        étiquetés « sahabi » produisaient un verdict sahih acceptable.
+    #   B2 — un « sahabi » dont la tabaqah n'est pas 1 est une contradiction
+    #        interne : le Compagnon est par définition de tabaqah 1.
+    declared_unverified: List[int] = []
+    sahabi_mismatch: List[int] = []
+    for i, (lnk, prof) in enumerate(zip(links, profiles)):
+        declared_grade = ensure_str(lnk.grade or "").strip()
+        unknown_to_registry = "registre" in prof.notes
+        if declared_grade and unknown_to_registry:
+            declared_unverified.append(i)
+        if prof.grade == "sahabi" and prof.tabaqah != 1:
+            sahabi_mismatch.append(i)
+        elif declared_grade.lower() == "sahabi" and unknown_to_registry:
+            # v10.9.5 (fusion) : déclarer « sahabi » pour un inconnu du registre
+            # est l'injection la plus grave (contournement de racine + score)
+            # — tracée aussi comme incohérence interne.
+            sahabi_mismatch.append(i)
+    for i in declared_unverified:
+        adalah = False
+        defect_codes.append("GRADE_DECLARE_NON_VERIFIE")
+        defects.append(
+            f"Grade déclaré non vérifié : {profiles[i].name} est absent du registre Rijal — "
+            f"le grade « {ensure_str(links[i].grade or '')} » fourni en entrée est ignoré "
+            f"(métadonnées déclarées ≠ preuve) et ne peut pas établir un verdict acceptable."
+        )
+    for i in sahabi_mismatch:
+        adalah = False
+        defect_codes.append("SAHABI_TABAQAH_MISMATCH")
+        defects.append(
+            f"Incohérence de grade : {profiles[i].name} est déclaré « sahabi » avec la tabaqah "
+            f"{profiles[i].tabaqah} — un Compagnon est par définition de tabaqah 1."
+        )
+
     # 1. Check root narrator (should be a Sahabi, tabaqah 1) and minimum chain length
     root = profiles[0]
-    sahabi = root.name if root.grade == "sahabi" or root.tabaqah == 1 else None
+    root_trusted_sahabi = (
+        (root.grade == "sahabi" or root.tabaqah == 1)
+        and 0 not in declared_unverified
+        and 0 not in sahabi_mismatch
+    )
+    sahabi = root.name if root_trusted_sahabi else None
     if len(links) == 1:
         ittisal = False
         adam_illah = False
@@ -270,7 +327,7 @@ def analyze_chain(
         ittisal = False
         defect_codes.append("MURSAL")
         defects.append(f"Mursal : {root.name} (Tabi'i) rapporte sans mentionner le Compagnon (Sahabi).")
-    elif root.tabaqah >= 3 and root.grade != "sahabi":
+    elif root.tabaqah >= 3 and not root_trusted_sahabi:
         ittisal = False
         defect_codes.append("MUALLAQ_MUDAL")
         defects.append(f"Mu'allaq / Mu'dal : la chaîne commence à {root.name} (tabaqah {root.tabaqah}), plusieurs maillons manquent au début.")
@@ -285,6 +342,10 @@ def analyze_chain(
         w_raw = ensure_str(lnk.wording)
         w_norm = w_raw.strip().lower()
         score = NARRATOR_GRADE_SCORE.get(prof.grade, 2)
+        if i in declared_unverified:
+            # v10.9.3 (B1) : grade déclaré sur un inconnu du registre — le
+            # score retombe au niveau majhul quel que soit le grade annoncé.
+            score = NARRATOR_GRADE_SCORE.get("majhul_hal", 2)
         min_score = min(min_score, score)
 
         narrator_details.append({
@@ -391,6 +452,12 @@ def analyze_chain(
         and not illah_flag
         and "CHRONO_IMPOSSIBLE" not in defect_codes
         and "TABAQAH_INVERSION" not in defect_codes
+        # v10.9.3 (audit externe) : une rupture générationnelle ou un grade
+        # déclaré non vérifié ne sont pas des défauts « légers » élévables.
+        and "MUALLAQ_MUDAL" not in defect_codes
+        and "MUNQATI_GAP" not in defect_codes
+        and not declared_unverified
+        and not sahabi_mismatch
     )
 
     return ChainAnalysis(

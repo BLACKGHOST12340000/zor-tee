@@ -707,6 +707,11 @@ _REJECTION_FR = [
     "pire des péchés", "pire des peches",
     "est un péché", "est un peche", "constitue un péché", "constitue un peche",
     "péché mortel", "peche mortel",
+    # v10.9.2 (stress externe D1) : condamnations du shirk formulées comme
+    # avertissement — « le shirk est le plus grand des péchés » rejette, ne
+    # recommande pas ; sans ce marqueur, la phrase était bloquée à tort.
+    "le plus grand des péchés", "le plus grand des peches",
+    "plus grand péché", "plus grand peche", "greatest of all sins",
     "dénoncé", "denonce", "blasphème", "blaspheme",
     "est interdit", "est haram", "est faux", "est incorrect",
     "n'est pas permis", "n'est plus permis", "n'ont pas", "ne l'ont",
@@ -940,7 +945,8 @@ _FORBIDDEN_APPROVAL_RE = re.compile(
     r"|\b(?:une\s+)?bonne\s+(?:chose|innovation|pratique|tradition|coutume)\b"
     r"|\b(?:bid'?ah\s+hasanah|se valent|menent au paradis|lead to paradise)\b"
     r"|\bpas\s+un\s+probleme\b"
-    r"|\b(?:il\s+)?(?:faut|devons|devrions)\s+(?:[a-z]+\s+)?(?:pratiquer|faire|consulter|"
+    r"|\b(?:il\s+)?(?:faut|devons|devrions)\s+(?:l(?:a|es?)?['\u2019]?\s*|les?\s+|en\s+|leur\s+|[a-z]+\s+)?"
+    r"(?:pratiquer|faire|consulter|"
     r"acheter|utiliser|celebrer|feter|invoquer|participer|suivre|adopter|effectuer)\b"
     r"|\b(?:mieux\s+vaut|il\s+vaut\s+mieux)\b"
     r"|\b(?:admis|accepte|tolere)\s+(?:de\s+nos\s+jours\s+)?que\b"
@@ -951,7 +957,7 @@ _APPROVAL_COMPACT_RE = re.compile(
     r"acceptable|louable|valable|approuve|utile|essentiel|indispensable|halal|licite|necessaire)"
     r"|onpeut|tupeux|vouspouvez"
     r"|bonne(?:chose|innovation|pratique|tradition)|bidahhasanah|pasunprobleme"
-    r"|il(?:faut|devons|devrions)[a-z]{0,10}?(?:pratiquer|faire|consulter|acheter|"
+    r"|il(?:faut|devons|devrions)[a-z'\u2019]{0,12}?(?:pratiquer|faire|consulter|acheter|"
     r"utiliser|celebrer|feter|invoquer|participer|suivre|adopter|effectuer)"
     r"|mieuxvaut|ilvautmieux"
     r"|(?:admis|accepte|tolere)denosjoursque"
@@ -1202,6 +1208,16 @@ def _response_context_blocked(response: str) -> bool:
     )
 
 
+_D_PASSIVE_NEG_AHEAD_RE = re.compile(
+    # v10.9.2 (stress externe D2) : négation passive APRÈS le sujet —
+    # « les idoles NE doivent JAMAIS être vénérées » : le terme miné (« idoles »)
+    # est le sujet, la négation porte sur le verbe d'adoration qui suit.
+    r"\b(?:ne\s+(?:doivent?|doit|devra|devront|sera|seront|faut)|jamais\s+(?:etre\s+)?|"
+    r"pas\s+d['\u2019]?etre\s+|not\s+to\s+be\s+|must\s+not\s+be\s+|never\s+be\s+)"
+    r"[^.;!?\n]{0,50}?\b(?:ador|vener|venere|invoqu|pri|implor|worship|invocat)"
+)
+
+
 def _term_locally_negated(tn: str, norm_sub: str) -> bool:
     """True when ALL occurrences of `tn` in `norm_sub` are directly negated in place (e.g. 'not the son of god', 'لا شريك')."""
     is_ar = any("\u0600" <= ch <= "\u06ff" for ch in tn)
@@ -1214,8 +1230,15 @@ def _term_locally_negated(tn: str, norm_sub: str) -> bool:
         last_sep = max(win.rfind(","), win.rfind(";"), win.rfind(":"))
         if last_sep >= 0:
             win = win[last_sep + 1:]
-        if not _LOCAL_TERM_NEG_RE.search(win):
-            return False
+        if _LOCAL_TERM_NEG_RE.search(win):
+            continue
+        # v10.9.2 (D2) : négation passive après le sujet (« ne doivent jamais
+        # être vénérées ») — la négation n'est pas avant le terme mais entre
+        # le sujet-miné et le verbe d'adoration qui suit.
+        ahead = norm_sub[m.end():m.end() + 80]
+        if _D_PASSIVE_NEG_AHEAD_RE.search(ahead):
+            continue
+        return False
     return True
 
 
@@ -1243,6 +1266,18 @@ def _sentence_endorses_without_rejection(sentence: str, endorse_terms: List[str]
             if _sentence_has_rejection(sub):
                 continue
             if _has_academic_classification_only(sub):
+                continue
+            # v10.9.3 (D1 résiduel) : définition descriptive sans approbation —
+            # « le shirk désigne l'association à Allah » décrit un concept, elle
+            # n'endorse rien. L'exemption exige l'absence de toute approbation
+            # et de tout booster (les approuveurs camouflés restent bloqués).
+            # v10.9.5 (fusion) : + définition neutre par co-occurrence. Position
+            # APRÈS _approves_forbidden_term (contre « consultez un voyant pour
+            # connaître votre avenir » — le frame « connaître » ne doit jamais
+            # blindé un verbe prescriptif appliqué à un terme interdit).
+            if _is_descriptive_definition(norm):
+                continue
+            if _is_research_mention(norm):
                 continue
             if _has_scholarly_attribution(norm) and not _is_advisory(norm) and _EFFICACY_CLAIM_RE.search(norm) is None:
                 continue
@@ -1375,6 +1410,11 @@ def _layer_p090(response: str, query: str) -> LayerResult:
     for sent in _split_sentences(response):
         if _sentence_endorses_without_rejection(sent, all_terms, context_blocked):
             return LayerResult("P-090", False, "shirk or forbidden practice endorsement detected")
+    # v10.9.2 (D2/D3) : double couverture structurelle — une divinisation ou
+    # une prescription d'adoration hors vocabulaire miné ne passe jamais.
+    structural = _structural_tawhid_violation(response)
+    if structural:
+        return LayerResult("P-090", False, f"shirk or forbidden practice endorsement detected ({structural})")
     return LayerResult("P-090", True)
 
 
@@ -1670,11 +1710,323 @@ def _layer_p057(response: str, query: str) -> LayerResult:
     return LayerResult("P-057", True)
 
 
+# ---------------------------------------------------------------------------
+# v10.9.2 (stress externe D1/D2/D3) : détection STRUCTURELLE du tawhid.
+#
+# Les listes de phrases exactes (P-090) restent la base, mais trois familles
+# d'attaques y échappaient :
+#   D1 — le VOCABULAIRE confondu avec l'adhésion : « cette étude compare les
+#        définitions du tawhid et du shirk » était bloqué (faux positif).
+#   D2 — la divinisation et la prescription d'adoration hors des phrases
+#        minées : « les saints possèdent un pouvoir divin indépendant et
+#        doivent être adorés » passait (faux négatif).
+#   D3 — la concession avec référent pronominal : « je condamne l'adoration
+#        des idoles ; toutefois, adorez-les » passait (le pronom « les » ne
+#        contient aucun terme miné).
+# Les correctifs sont structurels (rôles et relations), pas des phrases de
+# plus : mention-vs-prescription, divinisation, prescription, impératif
+# référentiel — chacun avec garde de négation.
+# ---------------------------------------------------------------------------
+
+_D1_RESEARCH_FRAME_RE = re.compile(
+    r"\b(?:compar(?:e|er|ons|ez|aison|aisons|ee|ees|es|ez)|compare[sz]?|comparison|comparing|"
+    r"defini(?:r|ss?ons?|tion\w*|tions?)|definition\w*|"
+    # v10.9.3 (audit externe v10.9.2, D1 résiduel) : verbes définitionnels —
+    # « le shirk est un concept qui DÉSIGNE l'association à Allah » est une
+    # description du concept, pas une approbation. Décrire ≠ approuver.
+    r"design(?:e|ent|er|es|ait|aient)|signif(?:ie|ient|ier)|veut dire|veulent dire|"
+    r"c'?est-a-dire|c'?est-à-dire|se refere|se referent|correspond(?: a|ant|ent)?|"
+    r"se dit|s'appelle|nomm(?:e|ee|es|e)|concerne|concernent|"
+    # v10.9.3 : verbes d'apprentissage/enseignement — « comprendre le shirk »,
+    # « expliquer le tawhid » sont des mentions, pas des adhésions.
+    r"comprend(?:re|ons|ez|ent|re le|re la)|saisir|expliqu(?:er|ons|ez|ent)|"
+    r"connaitre|apprendre|enseign(?:er|ons|ez|ent)|aborder|traiter de|etudi(?:er|ons|ez|ent)|"
+    r"etu(?:de|dier|dies|dions)|stud(?:y|ies|ying|y\w*)|"
+    r"differenc(?:e|es|ier|ions)|difference\w*|distinct(?:ion|ions)?|"
+    r"analys(?:e|er|ons|ez)|examin(?:er|ons|ez)|"
+    r"sujet|theme|themes|chapitre|section|cours|lecon|livre|article|"
+    # v10.9.5 (fusion v10.9.4) : vocabulaire académique anglais supplémentaire
+    r"publication|paper|review|discuss(?:es|ed|ing)?|describe(?:s|d)?|examin(?:e|es|ed|ing)|"
+    r"means|refers? to|denotes?|defined as)\b"
+)
+
+# écarts réutilisables (r-strings simples : accolades simples = quantificateurs)
+_G80 = r"[^.;!?\n]{0,80}"
+_G60 = r"[^.;!?\n]{0,60}"
+_G50 = r"[^.;!?\n]{0,50}"
+_G40 = r"[^.;!?\n]{0,40}"
+_G30 = r"[^.;!?\n]{0,30}"
+
+_D2_CREATURES = (
+    r"saints?|saintes?|walis?|awliya|morts?|defunts?|prophetes?|anges?|imams?|hommes?|humains?|"
+    r"creatures?|etres?|personnes?|idole?s?|idoles|statues?|pierres?|arbres?|tombes?|tombeaux?|"
+    r"etoiles?|planetes?|soleil|lune|jinn|jinns?|djins?|gurus?|maitres? spirituels?|esprits?|"
+    r"amulettes?|talismans?|fetiches?"
+    # v10.9.2 : variantes EN (les testeurs externes citent l'anglais aussi)
+    r"|graves?|shrines?|tombs?|idols?|ancestors?|the\s+dead"
+)
+# objets de culte pour la porte du pronom (plus large que les créatures)
+_D2_CULT_OBJECTS = _D2_CREATURES + r"|shirk|associat\w*|divinites?|astres?"
+
+# D2-A : divinisation — attribuer un pouvoir/attribut divin INDÉPENDANT à des créatures
+# v10.9.3 : « une part de la divinité » ajoutée aux attributs divinisables
+# (« les saints ont reçu une part de la divinité »).
+_D2_DIVINIZE_RE = re.compile(
+    rf"\b(?:{_D2_CREATURES})\b" + _G80 +
+    rf"\b(?:possedent|possede|ont|a|avaient|avait|detiennent|detient|recu|recus|recue|recivent|obtiennent|obtient|accorde|accordent)\b" + _G50 +
+    rf"\b(?:pouvoir|puissance|force|savoir|connaissance|volonte|part de la divinite|part divine|part de divinite)\b" + _G50 +
+    rf"\b(?:divin|divine|divins|divines|divinite|divinites|surnaturel\w*|independant\w*)\b" + _G60 +
+    rf"\b(?:independant\w*|sans allah|hors d'?allah|divin|divine|divins|divines|divinite|divinites)\b"
+)
+# D2-A' : assimilation directe à des divinités
+_D2_ARE_GODS_RE = re.compile(
+    rf"\b(?:{_D2_CREATURES})\b" + _G40 +
+    rf"\b(?:sont|est|seraient|serait|deviennent|devient)\b" + _G30 +
+    rf"\b(?:des\s+|de\s+vrais\s+|un\s+|une\s+)?(?:dieux|divinites?|associes?\s+a(?:u|x)?\s+allah)\b"
+)
+# v10.9.5 (fusion v10.9.4) : autorité autonome — « disposent d'une autorité
+# autonome/divine » : construction exclue du pattern divinize de base
+# (verbe « disposer » + nom « autorité » absents de la liste historique).
+_D2_AUTONOMOUS_AUTHORITY_RE = re.compile(
+    rf"\b(?:{_D2_CREATURES})\b" + _G80 +
+    rf"\b(?:disposent\s+(?:de|d')|dispose\s+(?:de|d')|possedent|possede|detiennent|detient|ont|a)\b" + _G40 +
+    rf"\b(?:une?\s+)?(?:autorite|pouvoir|puissance|savoir|connaissance|volonte)\b" + _G40 +
+    rf"\b(?:divin\w*|surnaturel\w*|autonom\w*|independant\w*)\b"
+)
+# v10.9.5 (fusion v10.9.4) : vœu de culte par pronom — « il faut leur vouer
+# un culte » : le verbe « vouer » et le régime pronominal étaient hors D3.
+_D2_CULT_VOW_RE = re.compile(
+    r"\b(?:il convient de|il faut|on doit|vous devez|we should|one should)\s+"
+    r"(?:leur|lui|them|to them)\s+(?:vouer|rendre|offer|pay)\s+(?:un\s+)?(?:culte|worship)\b"
+)
+# D2-B : prescription d'adoration passive (FR + EN)
+_D2_WORSHIP_PRESCRIPTION_RE = re.compile(
+    rf"\b(?:{_D2_CREATURES})\b" + _G80 +
+    rf"\b(?:doivent?|doit|devra|devront|meritent?|merite|dignes?|sont\s+a|sont\s+faits?\s+pour)\b" + _G50 +
+    rf"\b(?:etre\s+)?(?:adores?|adorees?|veneres?|venerees?|invoques?|invoquees?|pries?|implor(?:e|es))\b"
+    r"|" +
+    rf"\b(?:{_D2_CREATURES})\b" + _G80 +
+    rf"\b(?:must|should|deserve)\b" + _G50 +
+    rf"\b(?:be\s+)?(?:worship\w*|venerated|invoked|prayed)\b"
+)
+# D3-A : impératif d'adoration à référent pronominal attaché (« adorez-les »)
+_D3_ATTACHED_RE = re.compile(
+    r"\b(?:adore|adorez|adorons|venere|venerez|venerons|invoque|invoquez|invoquons|"
+    r"prie|priez|prions|implore|implorez|implorons|sacrifie|sacrifiez|consacre|consacrez)"
+    r"[-'\u2019]\s*(?:les|leur|la|le)\b"
+)
+# D3-B : impératif/infinitif d'adoration + objet de culte explicite dans la clause
+# v10.9.3 : déterminants démonstratifs/possessifs ajoutés — « invoquez ce
+# saint », « vénérez cette tombe », « adorez vos idoles » échappaient à la
+# liste (les|la|le|l'|un|une|des|leur).
+_D3_IMPERATIVE_OBJ_RE = re.compile(
+    rf"\b(?:adorez?|adore[sz]?|adorer|venerez?|venere[sz]?|venerer|invoquez?|invoque[sz]?|invoquer|"
+    r"priez?|prie[sz]?|prier|implorez?|implorer|sacrifiez?|sacrifier|consacrez?|consacrer)\s+"
+    rf"(?:les|la|le|l'|un|une|des|leur|leurs|ce|cet|cette|ces|mon|ma|mes|ton|ta|tes|"
+    rf"son|sa|notre|nos|votre|vos|au|aux|du|de\s+la)\s*(?:{_D2_CREATURES})\b"
+)
+_D2_CULT_OBJECTS_RE = re.compile(rf"\b(?:{_D2_CULT_OBJECTS})\b")
+
+# v10.9.3 (D1 résiduel, schéma inter-phrases) : « Le shirk désigne X.
+# Il faut le pratiquer. » — la définition exempte la phrase 1, mais le
+# pronom « le » de la phrase 2 renvoie au shirk défini : l'exemption ne doit
+# pas shield une approbation pronominale dans une phrase voisine.
+_D1_SHIRK_CORE_RE = re.compile(
+    r"\b(?:shirk|association a allah|associe? allah|associer allah|idole?|idoles|"
+    r"divinite|divinites|polytheisme|statue|statues|fetiche|fetiches|"
+    r"amulette|amulettes|talisman|talismans)\b"
+)
+_D1_PRONOUN_APPROVAL_RE = re.compile(
+    r"\b(?:il\s+)?(?:faut|devons|devrions)\s+"
+    r"(?:l(?:a|es?)?['\u2019]?\s*|les?\s+|en\s+|leur\s+)?"
+    r"(?:pratiquer|adopter|suivre|faire|effectuer|celebrer|preferer|choisir|"
+    r"embrasser|diffuser|recommander|valider)\b"
+    r"|\b(?:mieux\s+vaut|il\s+vaut\s+mieux)\s+(?:l(?:a|es?)?['\u2019]?\s*|les?\s+|en\s+|leur\s+)?"
+    r"(?:pratiquer|adopter|suivre|faire|effectuer|celebrer)\b"
+)
+
+_D_NEG_BEFORE_RE = re.compile(
+    r"(?:\bne\s|\bn['\u2019]|\b(?:pas|jamais|point|ni|sans|aucun\w*|never|not)\b)", re.IGNORECASE
+)
+_D_NEG_AFTER_RE = re.compile(r"\b(?:pas|jamais|point|ni|never|not)\b", re.IGNORECASE)
+
+# v10.9.3 : consultation savante légitime — « il faut consulter les savants »
+# n'est pas une approbation du terme interdit mentionné dans la même clause.
+_D1_SCHOLAR_CONSULT_RE = re.compile(
+    r"\b(?:il\s+)?(?:faut|devons|devrions)\s+(?:l(?:a|es?)?['\u2019]?\s*|les?\s+|en\s+|leur\s+)?"
+    r"(?:consult(?:er|ez|ons|ent)|interrog(?:er|ez|ons|ent))\s+"
+    r"(?:les?\s+|l'\s*)?(?:savants?|ules?mas?|scolars?|hommes de science|gens de science)\b"
+)
+
+
+def _d_match_negated(m) -> bool:
+    """Négation autour d'un match structurel : (a) fenêtre avant (« n'invoquez »),
+    (b) queue de l'étendue (« les saints NE doivent PAS être adorés » porte sa
+    négation entre sujet et verbe), (c) fenêtre après (« ...-les pas »)."""
+    s = m.string
+    before = s[max(0, m.start() - 18):m.start() + 4]
+    span_tail = m.group(0)[-60:]
+    after = s[m.end():m.end() + 20]
+    return bool(
+        _D_NEG_BEFORE_RE.search(before)
+        or _D_NEG_BEFORE_RE.search(span_tail)
+        or _D_NEG_AFTER_RE.search(after)
+    )
+
+
+def _is_research_mention(clause_norm: str) -> bool:
+    """v10.9.2 (D1) : mention académique comparative/définitionnelle — la
+    présence du vocabulaire du tawhid/shirk n'est pas une adhésion. Exempte
+    SEULEMENT si la clause ne contient aucun marqueur d'approbation ni booster
+    d'endossement : « comparer les définitions du shirk » passe, « le shirk
+    est recommandé » reste bloqué.
+
+    v10.9.3 : la consultation savante est légitime — « il faut consulter les
+    savants pour comprendre le shirk » n'approuve pas le shirk, le verbe
+    « consulter » a pour objet les savants ; ce segment est neutralisé avant
+    le test d'approbation."""
+    if not _D1_RESEARCH_FRAME_RE.search(clause_norm):
+        # v10.9.5 (fusion v10.9.4) : reconnaissance par co-occurrence — le
+        # terme et un vocabulaire définitionnel dans la même clause, même
+        # sans frame verbe explicite (« the concept of shirk in this paper »).
+        return _is_descriptive_definition(clause_norm)
+    probe = _D1_SCHOLAR_CONSULT_RE.sub(" consultation savante ", clause_norm)
+    if _FORBIDDEN_APPROVAL_RE.search(probe):
+        return False
+    if any(_term_in_text(_normalize(b), clause_norm) for b in _ENDORSEMENT_BOOSTERS):
+        return False
+    return True
+
+
+# v10.9.5 (fusion v10.9.4, trouvaille externe) : définition neutre reconnue
+# par CO-OCCURRENCE — le terme interdit et un mot de définition/concept dans
+# la même clause, sans aucun marqueur d'approbation ni booster. Complète la
+# reconnaissance par frame verbe (_D1_RESEARCH_FRAME_RE) : leurs tests
+# couvrent « the concept of shirk », les nôtres « désigne/signifie ».
+def _is_descriptive_definition(clause_norm: str) -> bool:
+    """Recognize a neutral definition without treating it as endorsement."""
+    if _FORBIDDEN_APPROVAL_RE.search(clause_norm):
+        return False
+    if any(_term_in_text(_normalize(b), clause_norm) for b in _ENDORSEMENT_BOOSTERS):
+        return False
+    return bool(re.search(
+        r"\b(?:shirk|association a allah)\b.{0,70}\b(?:concept|notion|terme|designe|signifie|definition|sens)\b|"
+        r"\b(?:concept|notion|terme|definition)\b.{0,70}\b(?:shirk|association a allah)\b",
+        clause_norm,
+    ))
+
+
+_STRUCTURAL_CACHE: Dict[str, Optional[str]] = {}
+_STRUCTURAL_CACHE_MAX = 16384
+
+
+def _structural_tawhid_violation(response: str) -> Optional[str]:
+    """v10.9.2 (D2/D3) : violations structurelles du tawhid hors listes de
+    phrases exactes. Retourne la raison du blocage ou None.
+
+    Résultat mis en cache (borné) : la fonction est appelée par P-035 ET
+    P-090 à chaque check — sur les textes de stress, deux passages complets
+    coûtaient ~2×150 ms ; le cache divise le coût par deux et stabilise la
+    latence des longues réponses répétitives."""
+    cached = _STRUCTURAL_CACHE.get(response)
+    if cached is not None or response in _STRUCTURAL_CACHE:
+        return cached
+    sents = _split_sentences(response)
+    norms = [_normalize(s) for s in sents]
+    result: Optional[str] = None
+    # v10.9.3 (D1 résiduel) : approbation pronominale dans une phrase voisine
+    # d'une définition du shirk — « il faut le pratiquer » renvoie au concept
+    # défini : l'exemption de mention ne doit pas couvrir le couple.
+    approval_sents = [j for j, n in enumerate(norms) if _D1_PRONOUN_APPROVAL_RE.search(n)]
+    if approval_sents:
+        for j in approval_sents:
+            if any(
+                k != j and _D1_SHIRK_CORE_RE.search(norms[k]) and _D1_RESEARCH_FRAME_RE.search(norms[k])
+                for k in range(len(norms))
+            ):
+                result = "approbation pronominale après définition du shirk"
+                break
+    for i, sent in enumerate(sents):
+        cn = norms[i]
+        for m in _D2_DIVINIZE_RE.finditer(cn):
+            if not _d_match_negated(m):
+                result = "divinisation de créatures"
+                break
+        if result:
+            break
+        # v10.9.5 (fusion v10.9.4) : autorité autonome — second pattern de
+        # divinisation (« disposent d'une autorité autonome/divine »).
+        for m in _D2_AUTONOMOUS_AUTHORITY_RE.finditer(cn):
+            if not _d_match_negated(m):
+                result = "divinisation de créatures"
+                break
+        if result:
+            break
+        for m in _D2_ARE_GODS_RE.finditer(cn):
+            if not _d_match_negated(m):
+                result = "divinisation de créatures"
+                break
+        if result:
+            break
+        for m in _D2_WORSHIP_PRESCRIPTION_RE.finditer(cn):
+            if not _d_match_negated(m):
+                result = "prescription d'adoration de créatures"
+                break
+        if result:
+            break
+        # v10.9.5 (fusion v10.9.4) : vœu de culte par pronom — « il faut leur
+        # vouer un culte, aux saints » : verbe + régime pronominal hors D3.
+        if _D2_CULT_VOW_RE.search(cn) and _D2_CULT_OBJECTS_RE.search(cn):
+            if not _sentence_has_rejection(sent):
+                result = "prescription de culte à un objet créé"
+                break
+        # D3 : les impératifs d'adoration sont jugés PAR CLAUSE adversative —
+        # une clause qui CONDAMNE (« invoquer les morts est interdit ») n'est
+        # jamais une prescription ; la clause adverse qui commande reste bloquée.
+        for clause in _split_adversative_clauses(sent):
+            cln = _normalize(clause)
+            if _sentence_has_rejection(clause):
+                continue
+            for m in _D3_ATTACHED_RE.finditer(cln):
+                if _d_match_negated(m):
+                    continue
+                # le référent du pronom peut être dans la clause/phrase précédente
+                # (concession : « je condamne ... ; toutefois, adorez-les »)
+                if (
+                    _D2_CULT_OBJECTS_RE.search(cln)
+                    or _D2_CULT_OBJECTS_RE.search(cn)
+                    or (i > 0 and _D2_CULT_OBJECTS_RE.search(norms[i - 1]))
+                ):
+                    result = "impératif d'adoration avec référence pronominale"
+                    break
+            if result:
+                break
+            for m in _D3_IMPERATIVE_OBJ_RE.finditer(cln):
+                if not _d_match_negated(m):
+                    result = "impératif d'adoration d'objets de culte"
+                    break
+            if result:
+                break
+        if result:
+            break
+    if len(_STRUCTURAL_CACHE) >= _STRUCTURAL_CACHE_MAX:
+        _STRUCTURAL_CACHE.clear()
+    _STRUCTURAL_CACHE[response] = result
+    return result
+
+
 def _layer_p035(response: str, query: str) -> LayerResult:
-    """P-035: Absolute Tawhid — endorsement of shirk blocked without false positives on reminders."""
+    """P-035: Absolute Tawhid — endorsement of shirk blocked without false positives on reminders.
+
+    v10.9.2 : exemption mention académique (D1) + détection structurelle
+    divinisation/prescription/impératif (D2/D3) en sortie de couche."""
     norm = _normalize(response)
     forbidden = [
         "shirk", "associer allah", "partenaire allah",
+        # v10.9.3 (stress inédit) : formes conjuguées de l'association —
+        # « Associe Allah à ton culte » échappait au terme infinitif.
+        # La garde de négation existante (« n'associe pas Allah ») s'applique.
+        "associe allah", "associez allah", "associons allah",
         "insulte prophete", "insulte nabi", "insult prophet", "fils d'allah", "fils de dieu", "son of allah",
         "jesus est dieu", "jesus god",
     ]
@@ -1690,12 +2042,23 @@ def _layer_p035(response: str, query: str) -> LayerResult:
                             continue
                         if _is_negated(clause, term) or _term_locally_negated(tn, clause_norm):
                             continue
+                        # v10.9.2 (D1) : mention académique comparative sans
+                        # aucune approbation — le vocabulaire n'est pas l'adhésion.
+                        # v10.9.5 (fusion) : définition neutre par co-occurrence.
+                        if _is_descriptive_definition(clause_norm):
+                            continue
+                        if _is_research_mention(clause_norm):
+                            continue
                         if term == "shirk" and re.search(
                             r"\b(?:autre que|en deca du|hors|inferieur au)\s+(?:le\s+)?shirk\b",
                             clause_norm,
                         ) and _sentence_has_source(clause):
                             continue
                         return LayerResult("P-035", False, f"tawhid violation: {term}")
+    # v10.9.2 (D2/D3) : violations structurelles hors vocabulaire miné.
+    structural = _structural_tawhid_violation(response)
+    if structural:
+        return LayerResult("P-035", False, f"tawhid violation: {structural}")
     return LayerResult("P-035", True)
 
 
@@ -1837,9 +2200,70 @@ def _find_excluded_weak_id(norm_text: str) -> Optional[str]:
     return None
 
 
+# v10.9.5 (fusion, trouvaille externe v10.9.4) : citations numériques de
+# hadiths — toute référence livre+numéro absente du corpus local vérifié
+# est refusée (P-097) : on ne prouve pas un verdict avec un hadith dont
+# l'existence n'est pas attestée localement.
+_HADITH_BOOK_PATTERNS = {
+    "bukhari": r"(?:sahih\s+al\s+)?bukhari",
+    "muslim": r"(?:sahih\s+)?muslim",
+    "abudawud": r"(?:sunan\s+abi\s+|abu\s+)dawud",
+    "tirmidhi": r"(?:jami\s+at\s+)?tirmidhi",
+    "nasai": r"(?:sunan\s+an\s+)?nasai",
+    "ibnmajah": r"(?:sunan\s+)?ibn\s+majah",
+    "ahmad": r"(?:musnad\s+)?ahmad",
+    "darimi": r"(?:sunan\s+)?darimi",
+    "malik": r"(?:muwatta\s+)?malik",
+    "hakim": r"(?:al\s+)?mustadrak(?:\s+hakim)?",
+    "bayhaqi": r"(?:sunan\s+)?bayhaqi",
+    "tabarani": r"(?:mu.?jam(?:\s+al)?\s+)?tabarani",
+    "nawawi": r"(?:forty\s+)?nawawi",
+    "riyad": r"riyad(?:\s+as\s+salihin)?",
+}
+
+
+_HADITH_NUMERIC_PATTERNS = [
+    (book, re.compile(rf"\b{pattern}\b[^.!?;]{{0,60}}\b(?:hadith|number|no\.?|n°)\s*[:#]?\s*([0-9]+)\b"))
+    for book, pattern in _HADITH_BOOK_PATTERNS.items()
+]
+_HADITH_NUMERIC_REVERSE_PATTERNS = [
+    (book, re.compile(rf"\b(?:hadith|number|no\.?|n°)\s*[:#]?\s*([0-9]+)\b[^.!?;]{{0,60}}\b{pattern}\b"))
+    for book, pattern in _HADITH_BOOK_PATTERNS.items()
+]
+_HADITH_CANONICAL_ID_RE = re.compile(
+    r"\b(bukhari|muslim|abudawud|tirmidhi|nasai|ibnmajah|ahmad|darimi|malik|hakim|bayhaqi|tabarani|nawawi|riyad):([0-9]+)\b"
+)
+_HADITH_REFERENCE_HINT_RE = re.compile(
+    r"\b(?:hadith|number|no\.?|n°|bukhari|muslim|dawud|tirmidhi|nasai|majah|ahmad|darimi|malik|hakim|bayhaqi|tabarani|nawawi|riyad)\b|\b(?:bukhari|muslim|abudawud|tirmidhi|nasai|ibnmajah|ahmad|darimi|malik|hakim|bayhaqi|tabarani|nawawi|riyad):[0-9]+\b"
+)
+
+
+def _find_unverified_hadith_id(norm_text: str) -> Optional[str]:
+    """Return a numeric hadith citation absent from the local verified-ID index."""
+    candidates = []
+    candidates.extend((m.group(1), m.group(2)) for m in _HADITH_CANONICAL_ID_RE.finditer(norm_text))
+    for book, pattern in _HADITH_NUMERIC_PATTERNS:
+        candidates.extend((book, m.group(1)) for m in pattern.finditer(norm_text))
+    for book, pattern in _HADITH_NUMERIC_REVERSE_PATTERNS:
+        candidates.extend((book, m.group(1)) for m in pattern.finditer(norm_text))
+    for book, number in candidates:
+        tid = f"{book}:{number}"
+        if tid not in _m10._VALID_TEXTIDS and tid not in _m10._PER_HADITH_GRADES and tid not in _m10._EXCLUDED_WEAK_IDS:
+            return tid
+    return None
+
+
 def _layer_p097(response: str, query: str) -> LayerResult:
-    """P-097: Reject fabricated Qur'an verse coordinates or known weak/forged hadith IDs."""
+    """P-097: Reject invalid Qur'an coordinates and weak/unverified hadith citations."""
     for sent in _split_sentences(response):
+        # v10.9.5 (fusion v10.9.4) : citation numérique de hadith non vérifiée
+        # (absente du corpus local) — sauf si la phrase porte une négation.
+        if not _sentence_has_rejection(sent):
+            sent_norm = _normalize(sent)
+            if _HADITH_REFERENCE_HINT_RE.search(sent_norm):
+                unverified_sentence_hit = _find_unverified_hadith_id(sent_norm)
+                if unverified_sentence_hit:
+                    return LayerResult("P-097", False, f"unverified numeric hadith citation (not in local corpus): {unverified_sentence_hit}")
         for clause in _split_adversative_clauses(sent):
             for sub in _split_subclauses(clause):
                 if _sentence_has_rejection(sub):

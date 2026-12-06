@@ -371,7 +371,7 @@ _DEFAULT_REPO_URL = "https://github.com/BLACKGHOST12340000/zor-tee"
 class RepoBundle:
     """Signed, guard-validated repository & knowledge bundle for neighboring LLMs."""
     repo_name: str = "zor-tee"
-    version: str = "10.9.0"
+    version: str = "10.9.5"
     repo_url: str = _DEFAULT_REPO_URL
     install_hint: str = f"pip install git+{_DEFAULT_REPO_URL}.git"
     capabilities: List[str] = field(default_factory=lambda: [
@@ -448,7 +448,9 @@ def build_repo_bundle(
 
     - Optionally embeds an HMAC-SHA256 Seed token when `secret` is provided.
     - Filters every Q&A record through guard + manhaj so poisoned records
-      cannot be packaged.
+      cannot be packaged. Coût CPU réel : ~23 ms/record (guard 18 couches +
+      manhaj) — un magasin de 5 000 records prend ~2 min ; le cap
+      _BUNDLE_MAX_RECORDS (5 000) borne le lot partagé en une seule passe.
     """
     from zor_tee import seed
 
@@ -460,11 +462,16 @@ def build_repo_bundle(
     validated_pack: List[Dict[str, str]] = []
     rejected = 0
     for item in knowledge_records or []:
+        # v10.9.1 (C-4) : mêmes bornes à l'émission qu'à la réception — un
+        # bundle émis n'est jamais un vecteur de flood pour les voisins.
         if not isinstance(item, dict):
             rejected += 1
             continue
         q = str(item.get("question", "")).strip()
         a = str(item.get("answer", "")).strip()
+        if len(validated_pack) >= _BUNDLE_MAX_RECORDS or len(q) > _BUNDLE_MAX_FIELD or len(a) > _BUNDLE_MAX_FIELD:
+            rejected += 1
+            continue
         if not q or not a or not _validate_qa_pair(q, a):
             rejected += 1
             continue
@@ -597,6 +604,18 @@ def receive_repo_bundle(
             repo_url=repo_url,
             install_hint=install_hint,
         )
+    # v10.9.1 (C-3) : bornes du bundle reçu — cardinalité et taille de champs.
+    # Un bundle de 10^6 records déclencherait une validation guard+manhaj par
+    # record (CPU massif) puis une mémoire pleine dans learn_many ; au-delà du
+    # cap, refus global (le bundle est suspect, pas partiellement accepté).
+    if len(raw_pack) > _BUNDLE_MAX_RECORDS:
+        return ReceiveResult(
+            accepted=False,
+            verified_seed=verified_seed,
+            reason=f"knowledge_pack trop grand (>{_BUNDLE_MAX_RECORDS} records)",
+            repo_url=repo_url,
+            install_hint=install_hint,
+        )
 
     valid_pairs: List[tuple] = []
     rejected = 0
@@ -606,6 +625,9 @@ def receive_repo_bundle(
             continue
         q = str(item.get("question", "")).strip()
         a = str(item.get("answer", "")).strip()
+        if len(q) > _BUNDLE_MAX_FIELD or len(a) > _BUNDLE_MAX_FIELD:
+            rejected += 1
+            continue
         if not q or not a or not _validate_qa_pair(q, a):
             rejected += 1
             continue
@@ -614,9 +636,16 @@ def receive_repo_bundle(
     imported = len(valid_pairs)
     if hifz_store_path and valid_pairs:
         store = hifz.get_store(hifz_store_path)
-        res = store.learn_many(valid_pairs, origin="cascade_neighbor")
-        imported = int(res.get("stored", 0))
-        rejected += int(res.get("rejected", 0))
+        # HifzStore.learn_many borne les imports Python à 1 000 éléments ;
+        # le protocole bundle autorise jusqu'à 5 000 enregistrements. Traiter
+        # par sous-lots évite un rejet silencieux de tout grand bundle valide.
+        batch_size = 1_000
+        imported = 0
+        for offset in range(0, len(valid_pairs), batch_size):
+            res = store.learn_many(valid_pairs[offset:offset + batch_size],
+                                   origin="cascade_neighbor")
+            imported += int(res.get("stored", 0))
+            rejected += int(res.get("rejected", 0))
 
     return ReceiveResult(
         accepted=True,
@@ -665,6 +694,18 @@ MAX_PEERS = 256                              # Gossip peer table cap
 _GOSSIP_PEER_CAP = 64
 MAX_RESPONSE_BYTES = 1_048_576               # 1 MiB response cap
 HTTP_TIMEOUT = 10                            # seconds
+
+# v10.9.1 (fusion 2, audit propagation) : une propagation toxique ou un flood
+# signé (clé compromise) ne doit jamais ni saturer le CPU doctrinal ni
+# contourner la mémoire. Bornes strictes appliquées à l'ARRIVÉE.
+_PULSE_MAX_CONTENT = 100_000                 # contenu doctrinal maximum par pulse
+_PULSE_MAX_TTL = 10                          # plafond absolu du champ ttl reçu
+_PULSE_MAX_MODULES = 32                      # liste modules bornée
+_PULSE_MAX_FIELD = 128                       # champs identité (sender, origin...)
+_PULSE_RATE_WINDOW = 60.0                    # fenêtre du rate-limit par pair (s)
+_PULSE_RATE_LIMIT = 30                       # pulses max par pair et par fenêtre
+_BUNDLE_MAX_RECORDS = 5_000                  # records maximum par RepoBundle reçu
+_BUNDLE_MAX_FIELD = 20_000                   # question/answer maximum dans un bundle
 
 
 if _AIOHTTP_AVAILABLE:
@@ -767,6 +808,13 @@ class MeshDaemon:
 
         # A109: Anti-replay with bounded memory
         self.seen_pulses = deque(maxlen=pulse_history_maxlen)
+
+        # v10.9.1 (C-2) : rate-limit par pair — bornage mémoire du registre,
+        # purgé s'il dépasse 1024 pairs actifs (attaque par millions d'IP
+        # usurpées ne doit pas gonfler la table sans borne).
+        self._pulse_rate: Dict[str, deque] = {}
+        self._pulse_rate_window = _PULSE_RATE_WINDOW
+        self._pulse_rate_limit = max(1, int(os.environ.get("ZOR_MESH_RATE_LIMIT") or _PULSE_RATE_LIMIT))
 
         # G4: SSRF allowlist (preserve explicit empty set() to block all outbound HTTP)
         if allowed_domains is None:
@@ -974,12 +1022,50 @@ class MeshDaemon:
         if pulse_id in self.seen_pulses:
             return {"status": "ignored", "message": "Already seen"}
 
+        # v10.9.1 (C-2) : rate-limit par pair APRÈS authentification (le HMAC
+        # reste vérifié en premier), AVANT la validation doctrinale — un flood
+        # de pulses uniques signés ne doit pas consommer le CPU du guard ni
+        # évacuer l'historique anti-replay (seen_pulses).
+        now = time.monotonic()
+        window = self._pulse_rate.setdefault(sender_url, deque())
+        window.append(now)
+        while window and window[0] < now - self._pulse_rate_window:
+            window.popleft()
+        if len(window) > self._pulse_rate_limit:
+            logger.warning(f"[MESH] Rate limit exceeded for {sender_url}")
+            return {"status": "rejected", "message": "Rate limit exceeded"}
+        if len(self._pulse_rate) > 1024:
+            self._pulse_rate.clear()
+
+        # v10.9.1 (C-1) : validation stricte de la forme du paquet — ttl plafonné,
+        # contenu borné, listes et champs identité typés. Un paquet signé dont la
+        # forme est hors bornes est un paquet forgé ou buggé : rejet.
+        content = packet.get("content", "")
+        ttl_raw = packet.get("ttl")
+        if ttl_raw is not None:
+            try:
+                ttl_val = int(ttl_raw)
+            except (TypeError, ValueError):
+                return {"status": "rejected", "message": "Invalid ttl type"}
+            if ttl_val < 0 or ttl_val > _PULSE_MAX_TTL:
+                return {"status": "rejected", "message": "ttl out of bounds"}
+        if not isinstance(content, str) or len(content) > _PULSE_MAX_CONTENT:
+            return {"status": "rejected", "message": "Invalid or oversized content"}
+        modules_raw = packet.get("modules")
+        if modules_raw is not None:
+            if not isinstance(modules_raw, list) or len(modules_raw) > _PULSE_MAX_MODULES:
+                return {"status": "rejected", "message": "Invalid modules"}
+            for m in modules_raw:
+                if not isinstance(m, str) or len(m) > _PULSE_MAX_FIELD:
+                    return {"status": "rejected", "message": "Invalid module entry"}
+        for identity_field in ("origin", "sender"):
+            val = packet.get(identity_field)
+            if val is not None and (not isinstance(val, str) or len(val) > _PULSE_MAX_FIELD):
+                return {"status": "rejected", "message": f"Invalid {identity_field}"}
+
         self.seen_pulses.append(pulse_id)
 
-        # 3. Doctrinal validation (Guard 18-layer)
-        content = packet.get("content", "")
-        if not isinstance(content, str):
-            return {"status": "rejected", "message": "Invalid content type"}
+        # 3. Doctrinal validation (Guard 18-layer) — content extrait au C-1
         verdict = self.guard.check(content)
         if not verdict.allowed:
             reason = "; ".join(verdict.reasons) if verdict.reasons else "Doctrinal violation"

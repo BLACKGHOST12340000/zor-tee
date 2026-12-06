@@ -67,13 +67,13 @@ class TestV06QuranDemotion:
 
     def test_quran_verse_cannot_be_demoted(self):
         assert m10.get_source_grade("quran:27:65") != "daif"
-        res = m10.import_graded_hadiths({"quran:27:65": "Daif"}, persist=False)
+        res = m10.import_graded_hadiths({"quran:27:65": "Daif"}, persist=False, trusted_source=True)
         assert "quran:27:65" in res["rejected_ids"]
         assert m10.get_source_grade("quran:27:65") == "mutawatir"
 
     def test_coverage_of_single_source_topic_survives(self):
         cov = m10.coverage("Qu'est-ce que le ghayb ?", "")
-        m10.import_graded_hadiths({"quran:27:65": "Daif"}, persist=False)
+        m10.import_graded_hadiths({"quran:27:65": "Daif"}, persist=False, trusted_source=True)
         cov2 = m10.coverage("Qu'est-ce que le ghayb ?", "")
         assert cov2.covered is True
         assert "quran:27:65" in cov2.textids
@@ -81,7 +81,7 @@ class TestV06QuranDemotion:
 
     def test_hadith_book_demotion_unchanged(self):
         """RT-02 reste valide: les livres gradés restent demotables."""
-        res = m10.import_graded_hadiths({"bukhari:6064": "weak"}, persist=False)
+        res = m10.import_graded_hadiths({"bukhari:6064": "weak"}, persist=False, trusted_source=True)
         assert "bukhari:6064" in res["rejected_ids"]
         cov = m10.coverage("test", "bukhari:6064")
         assert "bukhari:6064" in cov.filtered_out

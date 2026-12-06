@@ -308,13 +308,13 @@ class TestRedTeamAuditFixes:
 
     def test_rt02_m10_import_rejects_unknown_prefix_and_keeps_static_corpus(self):
         from zor_tee import m10
-        r_bad = m10.import_graded_hadiths({"fakebook:1": "Sahih"}, persist=False)
+        r_bad = m10.import_graded_hadiths({"fakebook:1": "Sahih"}, persist=False, trusted_source=True)
         assert r_bad["accepted"] == 0
         assert "fakebook:1" in r_bad["rejected_ids"]
         assert m10.coverage("voir fakebook:1").covered is False
 
         # Re-importing a static textid with weak grade must not delete it from _VALID_TEXTIDS
-        r_demote = m10.import_graded_hadiths({"bukhari:6064": "weak"}, persist=False)
+        r_demote = m10.import_graded_hadiths({"bukhari:6064": "weak"}, persist=False, trusted_source=True)
         assert "bukhari:6064" in m10._VALID_TEXTIDS
         assert "bukhari:6064" in r_demote["rejected_ids"]
         cov = m10.coverage("test", "bukhari:6064")

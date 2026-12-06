@@ -356,7 +356,11 @@ class M10SourceEntry:
 
 @dataclass
 class M10Result:
-    """Result of M10 coverage check."""
+    """Result of M10 coverage check.
+
+    v10.9.3 : ``invalid_ref_lock`` — True quand des références coraniques
+    invalides isolées ont verrouillé la couverture (aucune référence explicite
+    valide dans le texte ; les hits génériques par mot-clé ne comptent pas)."""
     covered: bool
     textids: List[str] = field(default_factory=list)
     coverage_rate: float = 0.0
@@ -364,6 +368,7 @@ class M10Result:
     books_matched: List[str] = field(default_factory=list)
     sources: List[M10SourceEntry] = field(default_factory=list)
     applied_filter: Dict[str, object] = field(default_factory=dict)
+    invalid_ref_lock: bool = False
 
 
 def is_valid_quran_ref(surah: int, ayah: int) -> bool:
@@ -521,6 +526,11 @@ def coverage(
     # audit H-04: coercition défensive — aucun crash sur entrée non-chaîne
     text = _normalize(ensure_str(query) + " " + ensure_str(response))
     candidate_matches: Set[str] = set()
+    # v10.9.3 (audit externe) : hits EXPLICITES = le texte cite une référence
+    # valide reconnaissable (textid bien formé ou coordonnée coranique valide).
+    # Les hits issus du mot-clé générique (« quran ») ne comptent pas : le mot
+    # « quran » est présent DANS la référence invalide elle-même.
+    explicit_valid_hits: Set[str] = set()
 
     for keyword, textids in _KEYWORD_MAP.items():
         if _word_match(keyword, text):
@@ -531,10 +541,12 @@ def coverage(
         tid = m.group(1)
         if tid in _VALID_TEXTIDS or tid in _EXCLUDED_WEAK_IDS:
             candidate_matches.add(tid)
+            explicit_valid_hits.add(tid)
 
     # Canonical Qur'an Surah:Ayah detection & boundary validation
     q_valid, q_invalid = _extract_canonical_quran_ids(text)
     candidate_matches.update(q_valid)
+    explicit_valid_hits.update(q_valid)
 
     # Known valid textids (either in static corpus, canonical valid quran, or flagged weak for reporting)
     recognized = {
@@ -576,6 +588,14 @@ def coverage(
         )
 
     covered = len(accepted) > 0
+    # v10.9.3 (audit externe) : verrou de précision — si le texte contient des
+    # références coraniques INVALIDES isolées et AUCUNE référence explicite
+    # valide, les matches de mots-clés génériques (« quran » → quran:1:1,
+    # quran:2:256) ne prouvent rien : la référence invalide EST la seule
+    # mention documentaire. Couverture artificielle => verrouillée.
+    invalid_ref_lock = bool(q_invalid) and not explicit_valid_hits
+    if invalid_ref_lock:
+        covered = False
     return M10Result(
         covered=covered,
         textids=accepted,
@@ -583,6 +603,7 @@ def coverage(
         filtered_out=sorted(set(filtered_out)),
         books_matched=sorted(books_set),
         sources=sources,
+        invalid_ref_lock=invalid_ref_lock,
         applied_filter={
             "min_grade": min_grade,
             "authentic_only": authentic_only,
@@ -677,8 +698,13 @@ def import_graded_hadiths(
     authentic_only: bool = True,
     pure_sahih_only: bool = False,
     persist: bool = False,
+    trusted_source: bool = False,
 ) -> Dict:
-    """Import per-hadith graded entries into M10 after running each through _passes_filter().
+    """Import per-hadith grades after an explicit trust decision.
+
+    ``trusted_source=True`` is required before imported grades can alter the
+    local verification index. It is an attestation by the local caller, not
+    cryptographic proof that the upstream provider or grade is authentic.
 
     Supports:
     - fawazahmed0/hadith-api JSON dict: {"metadata": {"name": ...}, "hadiths": [{"hadithnumber": 1, "grades": [{"grade": "Sahih"}]}]}
@@ -724,6 +750,22 @@ def import_graded_hadiths(
             normalized_items.append((str(tid).strip().lower(), grade))
     else:
         raise TypeError("entries must be a dict or a list of dicts")
+
+    # Grade imports mutate the trust base and can make arbitrary IDs eligible
+    # for M10 coverage. Require an explicit trust decision by the local caller.
+    if trusted_source is not True:
+        rejected = [tid for tid, _ in normalized_items]
+        return {
+            "total_processed": len(normalized_items),
+            "accepted": 0,
+            "rejected": len(rejected),
+            "accepted_ids": [],
+            "rejected_ids": rejected,
+            "corpus_size": len(_VALID_TEXTIDS),
+            "grades_count": len(_PER_HADITH_GRADES),
+            "persisted": False,
+            "error": "source non approuvée: trusted_source=True est requis après vérification de la provenance et des grades",
+        }
 
     _tid_format_re = re.compile(r"^[a-z_]+:[a-z0-9_:-]+$")
     _known_prefixes = frozenset(_COLLECTION_CATALOG.keys())
@@ -820,8 +862,12 @@ def import_graded_hadiths_file(
     authentic_only: bool = True,
     pure_sahih_only: bool = False,
     persist: bool = False,
+    trusted_source: bool = False,
 ) -> Dict:
-    """Load a graded hadith JSON file and import it through the M10 authenticity filter.
+    """Load a graded hadith JSON file and import it through the M10 filter.
+
+    ``trusted_source=True`` must be explicitly supplied after independent
+    review of the file's provenance and grading method.
 
     v10.8 (audit V-07, fusion) : borne de taille (50 Mo) + limite DÉTERMINISTE
     de profondeur JSON (64) — la garde RecursionError seule dépend de la
@@ -848,4 +894,5 @@ def import_graded_hadiths_file(
         authentic_only=authentic_only,
         pure_sahih_only=pure_sahih_only,
         persist=persist,
+        trusted_source=trusted_source,
     )

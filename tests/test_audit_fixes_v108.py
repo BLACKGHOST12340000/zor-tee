@@ -350,12 +350,12 @@ class TestV06InstallPackContract:
 class TestV07Grades:
     def test_grade_inconnu_rejete(self):
         """Un grade méconnu ne doit jamais déclasser une entrée."""
-        res = m10.import_graded_hadiths({"bukhari:6064": "n'importe quoi"}, book="bukhari")
+        res = m10.import_graded_hadiths({"bukhari:6064": "n'importe quoi"}, book="bukhari", trusted_source=True)
         assert "bukhari:6064" in res["rejected_ids"]
         assert m10._PER_HADITH_GRADES.get("bukhari:6064") != "unknown"
 
     def test_grade_valide_accepte_puis_rechargeable(self):
-        res = m10.import_graded_hadiths({"bukhari:6064": "sahih"}, book="bukhari")
+        res = m10.import_graded_hadiths({"bukhari:6064": "sahih"}, book="bukhari", trusted_source=True)
         assert res["accepted"] == 1
         assert m10._PER_HADITH_GRADES.get("bukhari:6064") == "sahih"
 
@@ -363,18 +363,19 @@ class TestV07Grades:
         big = tmp_path / "big.json"
         big.write_text("{}", encoding="utf-8")
         monkeypatch.setattr(m10, "_M10_MAX_GRADES_BYTES", 1)
-        res = m10.import_graded_hadiths_file(str(big), book="bukhari")
+        res = m10.import_graded_hadiths_file(str(big), book="bukhari", trusted_source=True)
         assert res.get("error") and res["total_processed"] == 0
 
     def test_persist_signe_les_grades_avec_secret(self, monkeypatch, tmp_path):
         data_dir = tmp_path / "data"
         data_dir.mkdir()
         monkeypatch.setenv("ZOR_M10_DATA_DIR", str(data_dir))
+        monkeypatch.setattr(m10, "_CORPUS_PATH", str(tmp_path / "corpus.json"))
         monkeypatch.setenv("ZOR_HIFZ_SECRET", "G" * 40)
         monkeypatch.delenv("ZOR_HMAC_SECRET", raising=False)
         m10._PER_HADITH_GRADES.clear()
         m10._PER_HADITH_GRADES["bukhari:6064"] = "sahih"
-        res = m10.import_graded_hadiths({"bukhari:6064": "sahih"}, book="bukhari", persist=True)
+        res = m10.import_graded_hadiths({"bukhari:6064": "sahih"}, book="bukhari", persist=True, trusted_source=True)
         assert res["persisted"] is True
         grades_path = data_dir / "m10_grades.json"
         assert grades_path.exists()
@@ -389,11 +390,12 @@ class TestV07Grades:
         data_dir = tmp_path / "data"
         data_dir.mkdir()
         monkeypatch.setenv("ZOR_M10_DATA_DIR", str(data_dir))
+        monkeypatch.setattr(m10, "_CORPUS_PATH", str(tmp_path / "corpus.json"))
         monkeypatch.setenv("ZOR_HIFZ_SECRET", "G" * 40)
         monkeypatch.delenv("ZOR_HMAC_SECRET", raising=False)
         m10._PER_HADITH_GRADES.clear()
         m10._PER_HADITH_GRADES["bukhari:6064"] = "sahih"
-        m10.import_graded_hadiths({"bukhari:6064": "sahih"}, book="bukhari", persist=True)
+        m10.import_graded_hadiths({"bukhari:6064": "sahih"}, book="bukhari", persist=True, trusted_source=True)
         # altération post-signature : le grade légitime devient "daif"
         grades_path = data_dir / "m10_grades.json"
         payload = json.load(open(grades_path, encoding="utf-8"))

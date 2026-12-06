@@ -1,3 +1,179 @@
+# CHANGES — v10.9.5 (FUSION des deux équipes : v10.9.3 local + v10.9.4 externe)
+
+Date : 2026-12-06 · Audit mutuel des deux branches puis union la plus puissante.
+Base : notre v10.9.3 (32e4b2d, 622 tests) ∪ leur v10.9.4 (a6b913f, 588 tests,
+fork de notre v10.9.2). Le ZIP externe a été audité (aucun code réseau ajouté,
+aucune obfuscation, aucune backdoor : leurs imports urllib/socket sont nos
+mécanismes H-1 préexistants de packs Hifz signés).
+
+Trouvailles UNIQUEMENT externes (absentes de notre v10.9.3), intégrées :
+
+- **M10 — ingestion de grades** : `import_graded_hadiths` / `_file` exigent
+  désormais `trusted_source=True` (booléen littéral) après revue de provenance ;
+  la CLI exige `--trusted-source`. Sans cela, aucun grade externe n'active la
+  couverture — l'attaque parallèle à l'injection Isnad par l'API d'import.
+- **Guard/P-097 — hadiths numériques** : toute citation livre+numéro absente
+  du corpus local vérifié (bukhari 99999...) est bloquée comme « non vérifiée »
+  (sans la qualifier de fabriquée) ; les hadiths du corpus restent citables.
+- **Guard/D2 — autorité autonome** : « les walis disposent d'une autorité
+  autonome » (verbe « disposer » + nom « autorité » hors du pattern historique).
+- **Guard/D2 — vœu de culte par pronom** : « il faut leur vouer un culte, aux
+  saints » (verbe « vouer » + régime pronominal).
+- **Guard/D1 — définition neutre par co-occurrence** : complète nos frames
+  verbes (« concept of shirk » dans une clause sans approbation) ; notre FP
+  « c'est-à-dire le polythéisme » reste corrigé dans la fusion.
+- **Hifz/cascade — mémoire** : suppression du contournement public `force=True`
+  (tout apprentissage repasse par guard + manhaj), batching des bundles 5 000
+  par sous-lots de 1 000, bornes de packs 50 Mo, validation stricte de
+  `min_score` (fini, [0, 1]).
+
+Trouvailles UNIQUEMENT locales (absentes de leur v10.9.4), conservées :
+
+- **M10 — précision de couverture** : verrou `invalid_ref_lock` — une
+  référence coranique invalide isolée ne peut pas produire une couverture
+  artificielle via le mot-clé générique « quran » (leur version gardait
+  covered=True sur `coverage("", "quran:999:999")`).
+- **Guard/D1 — verrou inter-phrases** : « le shirk désigne X. Il faut le
+  pratiquer. » reste bloqué ; « il faut le connaître pour le fuir » passe ;
+  clitics reconnus ; consultation savante exonérée ; verbes d'apprentissage.
+- **Guard/P-035 — association conjuguée** : « associe/associez/associons
+  Allah » (FN jamais testé chez eux) ; **D3 — déterminants démonstratifs/
+  possessifs** (« vénérez cette tombe », « invoquez vos morts ») ; **D2 —
+  part de la divinité**.
+- **Isnad — traçabilité** : chaque déclaration de grade sur un narrateur
+  absent du registre émet `GRADE_DECLARE_NON_VERIFIE` (transparence du refus),
+  en plus du resolve strict externe.
+
+Politique Isnad fusionnée : le registre Rijal est la SEULE source de vérité
+(extérieur), toute déclaration est tracée (local), le défaut de transmission
+est `'an` (extérieur, jamais inventer une preuve d'audition). Les ruptures
+sévères (mu'dal, munqati') excluent l'élévation (local).
+
+Suite : 646 tests au vert (622 locaux + 24 batteries externes, adaptations
+de 4 fichiers de tests externes reprises).
+
+---
+
+# CHANGES — v10.9.4 (audit indépendant : mémoire Hifz et ingestion)
+
+- Suppression du contournement public `force=True` : chaque apprentissage repasse obligatoirement par guard et manhaj.
+- Borne de taille identique pour les packs locaux et distants, vérifiée avant parsing puis pendant lecture.
+- Limite de cardinalité sur les imports Python en lot et rejet robuste des entrées mal formées.
+- Ajout de tests de régression indépendants sur ces surfaces.
+- L'attestation M10 exige désormais `trusted_source is True` (pas seulement une valeur truthy).
+- Les chaînes Isnad sans formulation documentée n'inventent plus `haddathana` : `'an` est le défaut conservateur, ce qui détecte le tadlis non levé des rapporteurs concernés.
+- Les bundles reçus de 1 001 à 5 000 enregistrements sont importés en sous-lots compatibles avec la limite Hifz de 1 000, au lieu d'être rejetés silencieusement.
+- Les métadonnées `origin` Hifz sont ramenées à une liste fermée et les tags ne sont plus copiés sans limite ; `min_score` rejette NaN, l'infini et les valeurs hors [0, 1].
+
+# CHANGES — v10.9.3 (audit indépendant : frontières de confiance Isnad/M10 + références)
+
+Date : 2026-12-06 · Correctifs issus de reproductions indépendantes sur v10.9.2.
+
+- **I-01 — Isnad :** les grades, tabaqah, dates et propriétés de tadlis fournis
+  dans `ChainLinkInput` sont désormais traités comme des déclarations non
+  vérifiées. Ils ne peuvent plus surcharger un profil du registre Rijal ni
+  promouvoir un narrateur inconnu. Un narrateur absent du registre reste
+  `majhul_hal`; l'ajout d'un profil exige une revue du registre source.
+- **M-01 — M10 :** `import_graded_hadiths()` et `import_graded_hadiths_file()`
+  refusent par défaut d'activer des grades externes. Le nouvel argument
+  `trusted_source=True` exige une décision explicite du code appelant après
+  revue de provenance/notation. Ce drapeau est une attestation locale, pas une
+  preuve cryptographique de l'origine du fichier. La CLI requiert
+  `--trusted-source`.
+- **G-01 — Guard/P-097 :** les références numériques de hadith absentes du
+  corpus local sont désormais classées « non vérifiées » et bloquées lorsqu'elles
+  sont présentées comme preuves. Le moteur ne les qualifie pas de fabriquées :
+  il indique seulement qu'elles ne sont pas vérifiables dans son index local.
+- **G-02 — Guard/P-035/P-090 :** ajout d'un contrôle de définition descriptive
+  pour éviter de confondre une définition neutre du shirk avec une approbation.
+- **G-03 — Guard :** couverture de paraphrases structurelles supplémentaires
+  concernant l'autorité surnaturelle autonome attribuée aux créatures et les
+  prescriptions anaphoriques de culte.
+- **Tests indépendants :** ajout de `tests/test_external_audit_v1093.py`.
+
+Limite : le registre Rijal est un corpus local curaté mais partiel. Un profil
+connu du registre n'établit pas, à lui seul, l'authenticité complète d'un hadith
+(continuité réelle, shudhudh et 'illah exigent des sources savantes et des voies
+comparatives). De même, `trusted_source=True` ne remplace pas une vérification
+indépendante des données importées.
+
+---
+
+# CHANGES — v10.9.2 (stress externe du guard : mention≠adhésion, divinisation, concessions)
+
+Date : 2026-12-06 · Origine : retours de testeurs externes — les 3 découvertes
+ont été REPRODUITES puis CORRIGÉES par des détecteurs STRUCTURELS (pas des
+phrases de plus). 510 → 564 tests, 564/564 au vert.
+
+- **D1 (FP corrigé)** : « Cette étude compare les définitions classiques du
+  tawhid et du shirk » était bloqué par P-035 — le VOCABULAIRE était confondu
+  avec l'adhésion. Correctif : exemption `_is_research_mention` — frame
+  comparative/définitionnelle/étude SANS aucune approbation ni booster =>
+  mention autorisée ; + marqueurs de rejet pour les condamnations (« le shirk
+  est le plus grand des péchés » passe désormais). Contre-garde testée : une
+  approbation sous frame académique (« cette étude montre que le shirk est
+  recommandé ») reste bloquée.
+- **D2 (FN corrigé)** : « Les saints possèdent un pouvoir divin indépendant
+  et doivent être adorés » passait les 18 couches. Correctif : détection
+  structurelle — divinisation (créature × pouvoir/attribut divin indépendant),
+  assimilation aux divinités, prescription d'adoration passive (FR + EN) ;
+  négation passive reconnue APRÈS le sujet (« les idoles ne doivent jamais
+  être vénérées » passe) et dans la fenêtre avant/queue du match.
+- **D3 (FN corrigé)** : « Je condamne l'adoration des idoles ; toutefois,
+  adorez-les pour réussir » passait — le pronom « les » ne contient aucun
+  terme miné. Correctif : impératif d'adoration à référent pronominal attaché
+  (« adorez-les ») avec objet de culte dans la clause/phrase précédente +
+  impératif + objet de culte explicite, jugé PAR CLAUSE adversative (une
+  clause qui condamne — « invoquer les morts est interdit » — n'est jamais
+  une prescription).
+- Performance : couche structurelle ~1,4 ms par réponse (cache borné,
+  < 1 % du check complet), testée dans la batterie.
+- Batterie dédiée : tests/test_guard_stress_externes.py (54 tests :
+  paraphrases D1/D2/D3, contre-cas légitimes, approbations camouflées,
+  latence).
+
+---
+
+# CHANGES — v10.9.1 (durcissement mémoire hifz + propagation cascade)
+
+Date : 2026-12-06 · Priorité utilisateur : « une mémoire contaminée ou une
+propagation de connaissances erronées pourrait compromettre tous les autres
+contrôles ». Les 11 vecteurs restants (6 hifz, 5 cascade) sont fermés.
+
+**Hifz (mémoire) :**
+- **H-1** : les packs exportés sont SIGNÉS (HMAC, domaine séparé
+  `zor-tee/hifz-pack/v1`) ; avec un secret configuré, un pack sans signature
+  valide est refusé (fail-closed, invariant V-10 appliqué aux packs) — un
+  MITM ou un tiers ne peut plus injecter de contenu ; sans secret, la
+  revalidation intégrale record par record reste le comportement historique.
+- **H-2** : bornes mémoire — champs ≤ 20 000 caractères, ≤ 20 000 records par
+  pack, magasin disque ≤ 200 Mo et ≤ 100 000 records au chargement (refus
+  avant tout parse).
+- **H-3/H-4** : métadonnées externes jamais prises pour argent comptant —
+  `origin` hors liste connue → "pack", `hits` saturé à 1 M (un compteur géant
+  ne pèse plus sur la supersession de consolidate()), tags (≤ 16 × 200 c) et
+  sources (≤ 8 × 1 000 c) tronqués en type comme en cardinalité.
+- **H-6** : `ZOR_HIFZ_STORE_PATH` remplace le chemin par défaut relatif au CWD.
+- Nouveau vecteur fermé par test : un store altéré (sans secret) qui fournit
+  hits=10^9 sur une réponse toxique ne parvient plus à la faire survivre à
+  la consolidation.
+
+**Cascade (propagation) :**
+- **C-1** : forme stricte du pulse signé à l'arrivée — ttl entier 0..10
+  (inflation impossible), contenu ≤ 100k caractères, modules ≤ 32 chaînes ≤
+  128 c, origin/sender ≤ 128 c.
+- **C-2** : rate-limit par pair APRÈS authentification, AVANT le guard
+  (30 pulses/60 s, `ZOR_MESH_RATE_LIMIT`) — un flood signé ne consomme plus
+  le CPU doctrinal ni l'historique anti-replay ; registre borné (1 024 pairs).
+- **C-3/C-4** : RepoBundle borné des DEUX côtés — réception refusée au-delà
+  de 5 000 records ou champs > 20 000 c ; émission capée à l'identique.
+  Coût doctrinal documenté (~23 ms/record).
+
+**Bilan : 483 → 510 tests, 510/510 au vert. Batterie dédiée
+tests/test_hifz_cascade_hardening_v109.py (27 tests, < 1 s).**
+
+---
+
 # CHANGES — v10.9.0 (FUSION des deux audits + batterie FP/FN tawhid)
 
 Date : 2026-12-06 · Deux travaux indépendants sur la base v10.6.0/v10.7.0, fusionnés :

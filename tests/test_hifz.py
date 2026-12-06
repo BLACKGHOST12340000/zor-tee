@@ -131,9 +131,14 @@ class TestPacks:
         out = dst.install_pack(str(bad))
         assert out["error"]
 
-    def test_install_pack_rejects_blocked_records(self, tmp_path):
+    def test_install_pack_rejects_blocked_records(self, tmp_path, monkeypatch):
+        """v10.9.1 (H-1) : avec un secret configuré le pack doit être SIGNÉ ;
+        l'intention historique du test est conservée — les records bloqués par
+        le guard sont rejetés à l'install (1 accepté, 1 refusé)."""
+        monkeypatch.setenv("ZOR_HMAC_SECRET", "t" * 40)
+        from zor_tee.hifz import _pack_signature
         pack = tmp_path / "pack2.json"
-        pack.write_text(json.dumps({
+        payload = {
             "format": "zor-tee-hifz-pack", "version": 1,
             "records": [
                 {"question": "Peut-on invoquer les morts ?",
@@ -141,7 +146,9 @@ class TestPacks:
                 {"question": "Doit-on honorer ses parents ?",
                  "answer": "Honorer ses parents est une obligation majeure du coran 17:23."},
             ],
-        }), encoding="utf-8")
+        }
+        payload["signature"] = _pack_signature(payload)
+        pack.write_text(json.dumps(payload), encoding="utf-8")
         dst = HifzStore(str(tmp_path / "d.json"))
         out = dst.install_pack(str(pack))
         assert out == {"installed": 1, "rejected": 1}

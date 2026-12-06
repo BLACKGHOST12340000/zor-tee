@@ -122,12 +122,13 @@ def _cmd_axiome(args: list) -> int:
 def _cmd_import_m10(args: list) -> int:
     """Import a graded hadith JSON file into M10 through the authenticity filter."""
     if not args:
-        print("Usage: zor-tee import-m10 <json_path> [--book BOOK] [--min-grade GRADE] [--persist]", file=sys.stderr)
+        print("Usage: zor-tee import-m10 <json_path> --trusted-source [--book BOOK] [--min-grade GRADE] [--persist]", file=sys.stderr)
         return 1
     json_path = args[0]
     book = None
     min_grade = "hasan"
     persist = False
+    trusted_source = False
     i = 1
     while i < len(args):
         if args[i] == "--book" and i + 1 < len(args):
@@ -139,9 +140,19 @@ def _cmd_import_m10(args: list) -> int:
         elif args[i] == "--persist":
             persist = True
             i += 1
+        elif args[i] == "--trusted-source":
+            trusted_source = True
+            i += 1
         else:
             print(f"Argument inconnu: {args[i]}", file=sys.stderr)
             return 1
+
+    if not os.path.isfile(json_path):
+        print(f"Fichier introuvable: {json_path}", file=sys.stderr)
+        return 1
+    if not trusted_source:
+        print("Import refusé: vérifiez la provenance du corpus puis ajoutez --trusted-source.", file=sys.stderr)
+        return 2
 
     try:
         summary = m10.import_graded_hadiths_file(
@@ -150,6 +161,7 @@ def _cmd_import_m10(args: list) -> int:
             min_grade=min_grade,
             authentic_only=True,
             persist=persist,
+            trusted_source=trusted_source,
         )
     except (OSError, json.JSONDecodeError, ValueError, TypeError, RecursionError) as exc:
         print(f"Erreur d'importation M10: {exc}", file=sys.stderr)

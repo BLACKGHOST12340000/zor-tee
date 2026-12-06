@@ -83,6 +83,8 @@ summary = m10.import_graded_hadiths_file(
     min_grade="hasan",
     authentic_only=True,
     persist=True,
+    # À utiliser uniquement après revue indépendante de la provenance/du grading.
+    trusted_source=True,
 )
 print(summary["accepted"], summary["rejected"])
 ```
@@ -128,7 +130,7 @@ zor-tee guard "Allah est Unique (Coran 112:1-4)." "Tawhid"
 ZOR_HMAC_SECRET="votre-secret" zor-tee seed
 
 # Importer un fichier JSON gradé hadith par hadith dans M10
-zor-tee import-m10 abudawud.json --book abudawud --min-grade hasan --persist
+zor-tee import-m10 abudawud.json --trusted-source --book abudawud --min-grade hasan --persist
 ```
 
 ---

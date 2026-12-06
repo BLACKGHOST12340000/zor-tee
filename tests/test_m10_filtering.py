@@ -79,7 +79,7 @@ class TestPerHadithGradeImport:
                 {"hadithnumber": 990006, "grades": []},
             ],
         }
-        res = m10.import_graded_hadiths(payload, min_grade="hasan", authentic_only=True, persist=False)
+        res = m10.import_graded_hadiths(payload, min_grade="hasan", authentic_only=True, persist=False, trusted_source=True)
         assert res["total_processed"] == 6
         assert res["accepted"] == 2
         assert res["rejected"] == 4
@@ -115,7 +115,7 @@ class TestPerHadithGradeImport:
             tmp_path = tmp.name
 
         try:
-            res = m10.import_graded_hadiths_file(tmp_path, min_grade="hasan", authentic_only=True, persist=False)
+            res = m10.import_graded_hadiths_file(tmp_path, min_grade="hasan", authentic_only=True, persist=False, trusted_source=True)
             assert res["accepted"] == 1
             assert res["rejected"] == 1
             assert res["accepted_ids"] == ["tirmidhi:990010"]

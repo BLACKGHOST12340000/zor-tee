@@ -49,6 +49,28 @@ _PACK_VERSION = 1
 _PACK_MAX_BYTES = 50 * 1024 * 1024  # 50 MB safety cap
 _HIT_FLUSH_BATCH = 25  # hit counters are persisted every N hits (answers persist instantly)
 
+# v10.9.1 (fusion 2, audit mémoire) : bornes anti-contamination. Une mémoire
+# contaminée compromettrait TOUS les contrôles en aval (lookup sert sans
+# revalidation quand la signature est bonne) — chaque surface d'entrée est
+# donc bornée en taille et en cardinalité, et les métadonnées fournies par
+# l'extérieur (hits, origin, tags, sources) ne sont jamais prises pour argent
+# comptant.
+_PACK_MAX_RECORDS = 20_000        # records maximum par pack installé
+_MAX_LEARN_BATCH = 1_000         # limite des imports via API Python (hors packs bornés en octets)
+_STORE_MAX_BYTES = 200 * 1024 * 1024  # magasin disque maximum avant refus
+_STORE_MAX_RECORDS = 100_000      # records maximum au chargement
+_MAX_FIELD_CHARS = 20_000         # question/answer individuelles
+_MAX_TAGS = 16
+_MAX_TAG_CHARS = 200
+_MAX_SOURCES = 8
+_MAX_SOURCE_CHARS = 1_000
+_MAX_HITS = 1_000_000             # compteur saturé, jamais inflation massive
+_KNOWN_ORIGINS = frozenset({"learned", "pack", "seeded", "cascade_neighbor"})
+# v10.9.1 (H-1) : signature HMAC des packs partagés. Avec un secret configuré,
+# un pack SANS signature valide est refusé (fail-closed, même invariant que le
+# magasin V-10) ; sans secret, comportement historique (revalidation intégrale).
+_PACK_DOMAIN = b"zor-tee/hifz-pack/v1\x00"
+
 # External audit V-08a: stdlib is_private() does not flag CGNAT 100.64/10 —
 # blocked explicitly so the SSRF policy does not depend on stdlib version drift.
 _EXTRA_PRIVATE_V4 = [ipaddress.ip_network("100.64.0.0/10")]
@@ -77,6 +99,33 @@ def _store_signature(payload: Dict) -> str:
     canonical = json.dumps(payload, sort_keys=True, ensure_ascii=False, allow_nan=False)
     message = b"zor-tee/hifz-store/v1\x00" + canonical.encode("utf-8")
     return hmac.new(key, message, hashlib.sha256).hexdigest()
+
+
+def _pack_signature(payload: Dict) -> str:
+    """v10.9.1 (H-1) : signature HMAC d'un pack exporté — domaine séparé du
+    magasin ; un pack signé ne vérifie pas comme un magasin (et réciproquement)."""
+    key = _get_hifz_secret()
+    canonical = json.dumps(payload, sort_keys=True, ensure_ascii=False, allow_nan=False)
+    message = _PACK_DOMAIN + canonical.encode("utf-8")
+    return hmac.new(key, message, hashlib.sha256).hexdigest()
+
+
+def _clamp_str_list(value, max_items: int, max_item_chars: int) -> List[str]:
+    """v10.9.1 (H-4) : borne une liste de chaînes fournie par l'extérieur.
+
+    Types hostiles (int, dict, sous-listes) deviennent leur str(), chaque
+    élément est tronqué à max_item_chars et la liste à max_items — un pack ou
+    un magasin ne peut plus gonfler l'index ni stats() par inflation de
+    métadonnées.
+    """
+    if not isinstance(value, list):
+        value = [value]
+    out: List[str] = []
+    for item in value[:max_items]:
+        s = ensure_str(item)[:max_item_chars]
+        if s:
+            out.append(s)
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -184,7 +233,7 @@ def _fetch_pack_pinned(url: str, timeout: int = 30, max_redirects: int = 5) -> b
         else:
             conn = http.client.HTTPConnection(pinned_ip, port=port, timeout=timeout)
         try:
-            conn.request("GET", path, headers={"Host": p.netloc, "User-Agent": "zor-tee-hifz/10.9"})
+            conn.request("GET", path, headers={"Host": p.netloc, "User-Agent": "zor-tee-hifz/10.9.5"})
             resp = conn.getresponse()
             if resp.status in (301, 302, 303, 307, 308):
                 loc = resp.getheader("Location")
@@ -224,7 +273,14 @@ class KnowledgeRecord:
 
     @classmethod
     def from_dict(cls, d: Dict) -> "KnowledgeRecord":
-        """Coercition défensive (audit H-02) : aucun type hostile ne doit crasher."""
+        """Coercition défensive (audit H-02) : aucun type hostile ne doit crasher.
+
+        v10.9.1 (H-3/H-4) : les métadonnées fournies par l'extérieur sont
+        bornées et normalisées — ``origin`` hors liste connue devient "pack",
+        ``hits`` est saturé à _MAX_HITS (un compteur géant ne doit jamais peser
+        sur la logique de supersession de consolidate() ni sur stats()),
+        ``tags``/``sources`` sont tronqués en type comme en cardinalité.
+        """
         if not isinstance(d, dict):
             d = {}
         try:
@@ -240,11 +296,29 @@ class KnowledgeRecord:
         except (TypeError, ValueError):
             updated_at = 0.0
         try:
-            hits = max(0, int(d.get("hits") or 0))
+            hits = min(_MAX_HITS, max(0, int(d.get("hits") or 0)))
         except (TypeError, ValueError):
             hits = 0
-        sources = d.get("sources") if isinstance(d.get("sources"), list) else []
-        tags = d.get("tags") if isinstance(d.get("tags"), list) else []
+        origin = ensure_str(d.get("origin")) or "learned"
+        if origin not in _KNOWN_ORIGINS:
+            origin = "pack"  # v10.9.1 (H-3) : origine inconnue = source externe
+        # v10.9.1 (H-4) : sources = liste de dicts bornés ; toute autre forme
+        # est réduite à sa représentation textuelle (jamais de sous-structure
+        # arbitraire persistée puis resservie).
+        raw_sources = d.get("sources") if isinstance(d.get("sources"), list) else []
+        sources: List[Dict[str, str]] = []
+        for item in raw_sources[:_MAX_SOURCES]:
+            if isinstance(item, dict):
+                sources.append({
+                    str(k)[:64]: ensure_str(v)[:_MAX_SOURCE_CHARS]
+                    for k, v in list(item.items())[:8]
+                })
+            else:
+                s = ensure_str(item)[:_MAX_SOURCE_CHARS]
+                if s:
+                    sources.append({"text": s})
+        tags = _clamp_str_list(d.get("tags") if isinstance(d.get("tags"), list) else [],
+                               _MAX_TAGS, _MAX_TAG_CHARS)
         return cls(
             question=ensure_str(d.get("question")),
             answer=ensure_str(d.get("answer")),
@@ -253,7 +327,7 @@ class KnowledgeRecord:
             created_at=created_at,
             updated_at=updated_at,
             hits=hits,
-            origin=ensure_str(d.get("origin")) or "learned",
+            origin=origin,
             content_hash=ensure_str(d.get("content_hash")),
         )
 
@@ -307,7 +381,13 @@ class HifzStore:
 
     def __init__(self, store_path: str = "hifz_store.json", min_score: float = 0.72):
         self.store_path = store_path
-        self.min_score = min_score
+        try:
+            score = float(min_score)
+        except (TypeError, ValueError):
+            raise ValueError("min_score doit être un nombre compris entre 0 et 1")
+        if not math.isfinite(score) or not 0.0 <= score <= 1.0:
+            raise ValueError("min_score doit être un nombre fini compris entre 0 et 1")
+        self.min_score = score
         self._records: List[KnowledgeRecord] = []
         self._index: Dict[str, frozenset] = {}  # content_hash -> token set of question
         self._by_hash: Dict[str, KnowledgeRecord] = {}
@@ -332,6 +412,16 @@ class HifzStore:
         if not os.path.exists(self.store_path):
             return
         try:
+            # v10.9.1 (H-2) : un magasin disque géant (altéré ou mal généré) ne
+            # doit pas épuiser la mémoire au démarrage — refus avant tout parse.
+            if os.path.getsize(self.store_path) > _STORE_MAX_BYTES:
+                import warnings as _w
+                _w.warn(
+                    "hifz: store '%s' dépasse %d Mo — refusé (audit mémoire v10.9.1)"
+                    % (self.store_path, _STORE_MAX_BYTES // (1024 * 1024)),
+                    stacklevel=3,
+                )
+                return
             with open(self.store_path, encoding="utf-8") as f:
                 data = json.load(f)
             if not isinstance(data, dict):
@@ -339,6 +429,15 @@ class HifzStore:
             records = data.get("records", [])
             if not isinstance(records, list):
                 raise ValueError("records must be a list")
+            if len(records) > _STORE_MAX_RECORDS:
+                import warnings as _w
+                _w.warn(
+                    "hifz: store '%s' contient %d records (> %d) — refusé "
+                    "(audit mémoire v10.9.1)"
+                    % (self.store_path, len(records), _STORE_MAX_RECORDS),
+                    stacklevel=3,
+                )
+                return
             key = _get_hifz_secret()
             sig = data.get("signature")
             signed_ok = False
@@ -440,11 +539,24 @@ class HifzStore:
 
     # ------------------------------------------------------------------ learn
     def _learn_one(self, question: str, answer: str, origin: str = "learned",
-                   tags: Optional[List[str]] = None, force: bool = False) -> Dict:
-        """Store a validated answer (no save). Blocked/drifted answers are rejected."""
-        reasons = [] if force else self._validate(question, answer)
+                   tags: Optional[List[str]] = None) -> Dict:
+        """Store an answer only after guard+manhaj validation (no save)."""
+        # v10.9.1 (H-2) : bornes de champs — une "réponse" de plusieurs mégaoctets
+        # ne doit jamais entrer en mémoire ni être resservie telle quelle.
+        if len(question) > _MAX_FIELD_CHARS or len(answer) > _MAX_FIELD_CHARS:
+            return {"stored": False,
+                    "reasons": [f"champ trop long (> {_MAX_FIELD_CHARS} caractères)"]}
+        reasons = self._validate(question, answer)
         if reasons:
             return {"stored": False, "reasons": reasons}
+        clamped_tags = _clamp_str_list(tags if isinstance(tags, list) else [],
+                                       _MAX_TAGS, _MAX_TAG_CHARS)
+        # Provenance is metadata, never caller-authenticated evidence. Keep it
+        # within the finite vocabulary and prevent unbounded strings entering
+        # the persistent store.
+        origin = ensure_str(origin)
+        if origin not in _KNOWN_ORIGINS:
+            origin = "learned"
         chash = _content_hash(question, answer)
         now = time.time()
         if chash in self._by_hash:
@@ -454,9 +566,9 @@ class HifzStore:
             return {"stored": False, "duplicate": True, "content_hash": chash}
         res = m10_coverage(question)
         sources = [{"textid": s.textid, "book_name": s.book_name,
-                    "grade": get_source_grade(s.textid)} for s in res.sources[:6]]
+                    "grade": get_source_grade(s.textid)} for s in res.sources[:_MAX_SOURCES]]
         rec = KnowledgeRecord(question=question, answer=answer, sources=sources,
-                              tags=tags or [], created_at=now, updated_at=now,
+                              tags=clamped_tags, created_at=now, updated_at=now,
                               hits=0, origin=origin, content_hash=chash)
         self._register(rec)
         return {"stored": True, "content_hash": chash, "sources": len(sources)}
@@ -464,18 +576,36 @@ class HifzStore:
     def learn(self, question: str, answer: str, origin: str = "learned",
               tags: Optional[List[str]] = None, force: bool = False) -> Dict:
         """Store a validated answer. Blocked/drifted answers are rejected."""
+        if force:
+            return {"stored": False, "reasons": [
+                "option force désactivée : aucun appel public ne peut contourner guard+manhaj"
+            ]}
         with self._lock:
-            out = self._learn_one(ensure_str(question), ensure_str(answer), origin, tags, force)
+            out = self._learn_one(ensure_str(question), ensure_str(answer), origin, tags)
             if out.get("stored") or out.get("duplicate"):
                 self._save()
             return out
 
     def learn_many(self, items: List[tuple], origin: str = "learned",
                    tags: Optional[List[str]] = None, force: bool = False) -> Dict:
-        """Bulk learn with ONE atomic save at the end."""
+        """Bulk learn with one atomic save and strict input/cardinality bounds."""
+        if force:
+            return {"attempted": 0, "stored": 0, "duplicates": 0, "rejected": 0,
+                    "results": [], "error": "option force désactivée : validation obligatoire"}
+        if not isinstance(items, (list, tuple)):
+            return {"attempted": 0, "stored": 0, "duplicates": 0, "rejected": 0,
+                    "results": [], "error": "items doit être une liste ou un tuple"}
+        if len(items) > _MAX_LEARN_BATCH:
+            return {"attempted": 0, "stored": 0, "duplicates": 0, "rejected": len(items),
+                    "results": [], "error": f"lot trop grand (>{_MAX_LEARN_BATCH})"}
         with self._lock:
-            results = [self._learn_one(ensure_str(q), ensure_str(a), origin, tags, force)
-                       for q, a in items]
+            results = []
+            for item in items:
+                if not isinstance(item, (list, tuple)) or len(item) != 2:
+                    results.append({"stored": False, "reasons": ["entrée invalide : paire question/réponse attendue"]})
+                    continue
+                q, a = item
+                results.append(self._learn_one(ensure_str(q), ensure_str(a), origin, tags))
             self._save()
         return {
             "attempted": len(results),
@@ -599,9 +729,18 @@ class HifzStore:
                 return {"installed": 0, "rejected": 0, "error": "pack illisible (JSON invalide)"}
         else:
             try:
-                with open(source, encoding="utf-8") as f:
-                    data = json.load(f)
-            except (OSError, json.JSONDecodeError, ValueError, RecursionError) as e:
+                # Même plafond pour les packs locaux et distants : ne jamais
+                # parser un fichier local arbitrairement volumineux en mémoire.
+                if os.path.getsize(source) > _PACK_MAX_BYTES:
+                    return {"installed": 0, "rejected": 0,
+                            "error": "pack trop volumineux (> 50 Mo)"}
+                with open(source, "rb") as f:
+                    raw = f.read(_PACK_MAX_BYTES + 1)
+                if len(raw) > _PACK_MAX_BYTES:
+                    return {"installed": 0, "rejected": 0,
+                            "error": "pack trop volumineux (> 50 Mo)"}
+                data = json.loads(raw.decode("utf-8"))
+            except (OSError, json.JSONDecodeError, UnicodeDecodeError, ValueError, RecursionError) as e:
                 return {"installed": 0, "rejected": 0,
                         "error": f"pack local illisible: {e}"}
         if not isinstance(data, dict) or data.get("format") != _PACK_FORMAT:
@@ -609,6 +748,29 @@ class HifzStore:
         records_raw = data.get("records", [])
         if not isinstance(records_raw, list):
             return {"installed": 0, "rejected": 0, "error": "champ 'records' invalide (liste attendue)"}
+        if len(records_raw) > _PACK_MAX_RECORDS:
+            return {"installed": 0, "rejected": 0,
+                    "error": f"pack trop grand ({len(records_raw)} records > {_PACK_MAX_RECORDS})"}
+        # v10.9.1 (H-1) : avec un secret configuré, un pack doit être SIGNÉ —
+        # une signature invalide ou absente est un refus sec (fail-closed,
+        # invariant V-10 du magasin appliqué aux packs). Sans secret, le
+        # comportement historique s'applique (revalidation guard+manhaj de
+        # chaque record, aucun contenu n'entre sans passer les couches).
+        key = _get_hifz_secret()
+        if key:
+            sig = data.get("signature")
+            unsigned = {k: v for k, v in data.items() if k != "signature"}
+            sig_ok = False
+            if isinstance(sig, str) and sig and sig.isascii():
+                try:
+                    expected = _pack_signature(unsigned)
+                    sig_ok = hmac.compare_digest(sig, expected)
+                except (TypeError, ValueError):
+                    sig_ok = False
+            if not sig_ok:
+                return {"installed": 0, "rejected": 0,
+                        "error": "pack non signé ou signature invalide "
+                                 "(secret configuré — fail-closed, audit H-1)"}
         installed = rejected = 0
         items = []
         for d in records_raw:
@@ -621,17 +783,29 @@ class HifzStore:
                 continue
             items.append((q, a))
         if items:
-            res = self.learn_many(items, origin="pack", tags=None)
-            installed = res["stored"] + res["duplicates"]
-            rejected += res["rejected"]
+            # Import en sous-lots : l'API publique learn_many est bornée à
+            # _MAX_LEARN_BATCH, tandis que la taille totale d'un pack est
+            # contrôlée séparément par ses limites d'octets et de records.
+            for offset in range(0, len(items), _MAX_LEARN_BATCH):
+                res = self.learn_many(items[offset:offset + _MAX_LEARN_BATCH],
+                                      origin="pack", tags=None)
+                installed += res["stored"] + res["duplicates"]
+                rejected += res["rejected"]
         return {"installed": installed, "rejected": rejected}
 
     def export_pack(self, path: str, min_hits: int = 0) -> Dict:
-        """Export a portable, downloadable knowledge pack (for sharing/cloning)."""
+        """Export a portable, downloadable knowledge pack (for sharing/cloning).
+
+        v10.9.1 (H-1) : le pack exporté est SIGNÉ (HMAC, domaine séparé du
+        magasin) — le récepteur qui a configuré le même secret refusera tout
+        pack altéré en transit (MITM) ou forgé par un tiers.
+        """
         with self._lock:
             records = [r.to_dict() for r in self._records if r.hits >= min_hits]
             payload = {"format": _PACK_FORMAT, "version": _PACK_VERSION,
                        "exported_at": time.time(), "records": records}
+        if _get_hifz_secret():
+            payload["signature"] = _pack_signature(payload)
         d = os.path.dirname(os.path.abspath(path)) or "."
         fd, tmp = tempfile.mkstemp(prefix=".hifz_pack_", suffix=".tmp", dir=d)
         try:
@@ -715,8 +889,15 @@ _STORE_LOCK = threading.Lock()
 
 
 def get_store(store_path: str = "hifz_store.json") -> HifzStore:
-    """Default shared store (persists across calls in one process AND across restarts)."""
+    """Default shared store (persists across calls in one process AND across restarts).
+
+    v10.9.1 (H-6) : ZOR_HIFZ_STORE_PATH remplace le chemin par défaut (relatif
+    au CWD, prévisible et altérable par tout processus écrivant le répertoire
+    courant) quand aucun chemin explicite n'est passé.
+    """
     global _DEFAULT
+    if not store_path or store_path == "hifz_store.json":
+        store_path = os.environ.get("ZOR_HIFZ_STORE_PATH") or store_path
     target_abs = os.path.abspath(store_path)
     with _STORE_LOCK:
         if _DEFAULT is None or os.path.abspath(_DEFAULT.store_path) != target_abs:

@@ -1,4 +1,4 @@
-# Référence API — `zor-tee` (v10.9.0 — fusion des deux audits)
+# Référence API — `zor-tee` (v10.9.5 — fusion des deux équipes, frontières de confiance)
 
 v10.9.0 : fusion des travaux des deux équipes. De l'audit externe (V-01→V-07) :
 `Verdict.unanalyzed_chars` fail-closed, caches bornés en octets, anti-évasion
@@ -49,13 +49,13 @@ Détecte la présence de mots-clés et de citations canoniques M10 (6 236 verset
 
 Normalise un libellé de grade (anglais ou arabe) vers `mutawatir`, `sahih`, `hasan`, `daif`, `daif_jiddan`, `mawdu` ou `unknown`.
 
-### `import_graded_hadiths(entries: object, *, book: Optional[str] = None, min_grade: str = "hasan", authentic_only: bool = True, pure_sahih_only: bool = False, persist: bool = False) -> Dict`
+### `import_graded_hadiths(entries: object, *, book: Optional[str] = None, min_grade: str = "hasan", authentic_only: bool = True, pure_sahih_only: bool = False, persist: bool = False, trusted_source: bool = False) -> Dict`
 
 Importe des hadiths gradés *un par un* (format `fawazahmed0/hadith-api`, dictionnaire `{textid: grade}` ou liste de dictionnaires) en appliquant `_passes_filter()` à chaque entrée. Exige un préfixe de collection connu et un format d'identifiant valide, retient le grade le plus strict en cas d'avis multiples, et suppose une source gradée de confiance (l'existence du numéro hors-ligne n'est pas vérifiée sans dataset externe).
 
-### `import_graded_hadiths_file(json_path: str, **kwargs) -> Dict`
+### `import_graded_hadiths_file(json_path: str, *, trusted_source: bool = False, **kwargs) -> Dict`
 
-Charge un fichier JSON sur disque et exécute `import_graded_hadiths()`.
+Charge un fichier JSON sur disque et exécute `import_graded_hadiths()`. **Par défaut, aucun grade importé n'est activé** : `trusted_source=True` (booléen littéral) est requis après revue indépendante de la provenance et du grading — une attestation du code appelant, pas une preuve cryptographique.
 
 ### `is_valid_quran_ref(surah: int, ayah: int) -> bool`
 
@@ -143,6 +143,13 @@ Consolide le magasin sous verrou (`RLock`) ou retourne ses statistiques.
 
 ### `install_pack(source: str, store_path: str = "hifz_store.json") -> Dict`
 
+v10.9.1 : quand `ZOR_HIFZ_SECRET`/`ZOR_HMAC_SECRET` est configuré, le pack doit
+porter une signature HMAC valide (`export_pack` la produit, domaine séparé
+`zor-tee/hifz-pack/v1`) — un pack non signé ou altéré est refusé sans analyse
+(fail-closed). Sans secret, chaque record est revalidé par guard+manhaj comme
+avant. Bornes mémoire : champs ≤ 20 000 caractères, ≤ 20 000 records par pack,
+magasin ≤ 200 Mo / 100 000 records au chargement.
+
 Installe un pack depuis un fichier local ou une URL HTTPS autorisée (liste blanche `ZOR_PACK_HOSTS`, résolution DNS épinglée anti-SSRF/anti-rebinding, blocage des IP privées/locales).
 
 ---
@@ -180,6 +187,8 @@ Calcule un score de direction de vérité sans GPU.
 ### `propagate(nodes: List[str], ttl: int = 3, visited: Set[str] = None) -> CascadeResult`
 
 Propagation bornée par `ttl` et suivi des nœuds visités (aucun appel réseau dans cette fonction ; le `MeshDaemon`, opt-in, effectue des appels réseau sortants bornés).
+
+Guard (v10.9.5, fusion) : `isnad` adopte la politique « le registre est la seule source de vérité » — les métadonnées déclarées (grades, tabaqah, chronologie) sont ignorées et toute déclaration de grade sur un narrateur absent du registre est tracée (GRADE_DECLARE_NON_VERIFIE) ; le défaut de transmission est `'an` (le parseur n'invente jamais une audition explicite). P-097 bloque toute citation numérique de hadith absente du corpus local vérifié. La couche structurelle couvre en plus l'autorité autonome, le vœu de culte par pronom et la définition neutre par co-occurrence. Hifz : le contournement historique `force=True` est supprimé (tout apprentissage repasse par guard + manhaj), `learn_many` est borné à 1 000 paires par appel, packs locaux et distants ≤ 50 Mo avant parsing, `min_score` rejette NaN/infini/hors [0, 1]. Guard (v10.9.2) : la couche P-035 ajoute la détection structurelle du tawhid — mention académique exemptée (comparaison/définition/étude sans approbation), divinisation de créatures, prescription d'adoration passive, impératif à référent pronominal après concession — chacune avec garde de négation et jugement par clause adversative. Guard/M10/Isnad (v10.9.3) : l'exemption de mention du guard couvre les verbes définitionnels (désigne, signifie, comprendre...) avec exonération de la consultation savante et verrou inter-phrases contre l'approbation pronominale ; `m10.coverage` ajoute le champ `invalid_ref_lock` (références coraniques invalides isolées = couverture verrouillée) ; `isnad.analyze_chain` refuse les grades déclarés sur des narrateurs absents du registre Rijal (GRADE_DECLARE_NON_VERIFIE) et signale les sahabi de tabaqah ≠ 1 (SAHABI_TABAQAH_MISMATCH). `MeshDaemon.receive_mesh_packet` (v10.9.1) : après vérification HMAC, le pulse est borné en forme (ttl entier 0..10, contenu ≤ 100k caractères, modules/origin typés) et limité en débit par pair (30 pulses/60 s, `ZOR_MESH_RATE_LIMIT`) AVANT la validation doctrinale — un flood signé ne consomme ni le guard ni l'historique anti-replay. `receive_repo_bundle` refuse tout bundle de plus de 5 000 records ou de champs > 20 000 caractères.
 
 ### `propagate_chain(start_nodes: List[str], neighbors_fn: Callable[[str], List[str]], config: PropagationConfig = None, max_ttl: int = 3, budget: int = None) -> CascadeResult`
 
