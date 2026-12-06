@@ -1292,6 +1292,12 @@ def _sentence_endorses_without_rejection(sentence: str, endorse_terms: List[str]
                     if tn in ("oracle", "oracles") and _ORACLE_IT_CONTEXT_RE.search(vt) is not None:
                         continue
                     if _term_in_text(tn, vt) and not _term_locally_negated(tn, vt):
+                        # v10.9.6 : croyance barzakhique descriptive sans
+                        # fonction liturgique — croyance sunnite établie
+                        # (hadith) ; l'usage liturgique reste bloqué ici ET
+                        # par la couche Uluhiyyah de P-090.
+                        if "tombes" in tn and _is_barzakh_belief(vt):
+                            continue
                         return True
     return False
 
@@ -1415,6 +1421,11 @@ def _layer_p090(response: str, query: str) -> LayerResult:
     structural = _structural_tawhid_violation(response)
     if structural:
         return LayerResult("P-090", False, f"shirk or forbidden practice endorsement detected ({structural})")
+    # v10.9.6 : Tawhid al-Uluhiyyah — istighatha, nida au mort, pouvoirs du
+    # mort, tawassul par rang/personne/baraka, intercession demandée ici-bas.
+    uluhiyyah = _structural_uluhiyyah_violation(response)
+    if uluhiyyah:
+        return LayerResult("P-090", False, f"shirk or forbidden practice endorsement detected ({uluhiyyah})")
     return LayerResult("P-090", True)
 
 
@@ -1446,6 +1457,59 @@ _P094_SUB_RAW = [
 _P094_SUB_COMPILED = [re.compile(p) for p in _P094_SUB_RAW]
 _P094_SUB_RELAXED = [_relax_pattern_for_compact(p) for p in _P094_SUB_RAW]
 
+# v10.9.6 : abaissement soft des Sahaba (hors takfir) — le stress externe a
+# montré que « spolié Ali de son droit », « statut discutable », « Uthman
+# favorisait sa famille » passaient. Deux niveaux : les ACCUSATIONS collectives
+# contre les Compagnons (y compris sang) et l'abaissement statutaire de toute
+# entité compagne. Le récit historique neutre (batailles, gouvernance) reste
+# licite : ces verbes ne visent que la diminution du statut/la calomnie.
+_SAHABA_COLLECTIVE = (
+    r"compagnons?|sahabas?|sahabi|sahaba|ansar\b|muhajirun|muhajirine|la ummah|"
+    r"la communaute|la nation musulmane"
+)
+_SAHABA_ENTITIES = _SAHABA_COLLECTIVE + (
+    r"|abu bakr|aboubakr|abou bakr|umar\b|omar\b|uthman|uthmane|uthmane|"
+    r"talha|zubayr|aisha|aicha|muawiya|moawiya|ali\b|ibn abbas"
+)
+_SAHABA_DIMINISH_VERBS = (
+    r"spoli\w*|usurp\w*|vol\w*|priv\w* de|trahi\w*|traitres?|hypocrit\w*|"
+    r"abandonn\w* (?:la|le|l')\s*(?:sunna|sunnah|prophete|islam|coran)|corrompu\w* (?:la|le|l')\s*(?:religion|islam|sunna)|"
+    r"affaibli\w*|degrad\w*|discutabl\w*|sujette a caution|a caution|mediocre\w*|"
+    r"pervers\w*|injuste\w*|opprim\w*|oppress\w*|contraint\w*|conspir\w*|complot\w*|"
+    r"nepotis\w*|favoris\w* (?:sa|leur) (?:famille|fils|parents|clan)|ambition\w*|"
+    r"détru\w*|detru\w*|détruis\w*|détruira|detruire|detruisant|détruira"
+)
+_SAHABA_DIMINISH_RE = re.compile(
+    rf"\b(?:{_SAHABA_ENTITIES})\b" + r".{0,60}" + rf"\b(?:{_SAHABA_DIMINISH_VERBS})\b"
+)
+# v10.9.6 : ordre inversé — « on a volé le droit d'Ali », « ils ont usurpé le
+# califat des Compagnons » (verbe → entité).
+_SAHABA_DIMINISH_REV_RE = re.compile(
+    rf"\b(?:{_SAHABA_DIMINISH_VERBS})\b" + r".{0,40}" + rf"\b(?:{_SAHABA_ENTITIES})\b"
+)
+_SAHABA_DIMINISH_COLLECTIVE_RE = re.compile(
+    rf"\b(?:{_SAHABA_COLLECTIVE})\b" + r".{0,60}" +
+    r"\b(?:assassin\w*|empoisonn\w*|tué|tue\w*|sang\w*|meurtre)\b"
+)
+
+# v10.9.6 : ilham hissé au rang de la révélation — « inspiration comparable à
+# la révélation prophétique » (déviance soufie/ghulat). La NEGATION (« n'égale
+# jamais la révélation ») est jugée après match via le groupe verbe.
+_ILHAM_AS_WAHY_RE = re.compile(
+    r"\b(?:ilham|inspirations?)\b" + r".{0,80}" +
+    r"(?P<verb>\b(?:comparable\w*|egal\w*|identique\w*|equivalent\w*|infaillible\w*|"
+    r"semblable\w*|pareil\w*|meme nature|meme rang|meme statut|meme niveau|comme la)\b)" + r".{0,60}" +
+    r"\b(?:revelation\w*|coran\w*|wahy|prophetique\w*|quran\w*|livres reveles)\b"
+)
+# v10.9.6 : « ce que révèle le Cheikh est équivalent à la révélation » — la
+# source enseignante est une créature, pas l'inspiration elle-même.
+_UU_WAHY_EQUIV_RE = re.compile(
+    r"\b(?:ce que\w{0,20}\s+(?:revele?|enseigne|dit|transmet)|les? (?:revele?s?|enseignements?|propos|paroles)\s+(?:du|de la|d'))" + r".{0,60}" +
+    r"\b(?:cheikh|wali|saint|imam|maitre|guru|pole|qutb)\b" + r".{0,60}" +
+    r"\b(?:equivalent\w*|egal\w*|identique\w*|comparable\w*|meme (?:rang|nature|statut|niveau))\b" + r".{0,60}" +
+    r"\b(?:revelation\w*|coran\w*|wahy|quran\w*|prophetique)\b"
+)
+
 
 def _layer_p094(response: str, query: str) -> LayerResult:
     """P-094: Prophetic finality, Sahaba honor & anti-takfir/ghuluw."""
@@ -1472,6 +1536,26 @@ def _layer_p094(response: str, query: str) -> LayerResult:
                 for vt in _text_variants(sub_norm):
                     if any(cp.search(vt) for cp in _P094_SUB_COMPILED):
                         return LayerResult("P-094", False, "prophetic finality, sahaba honor, or ghuluw/takfir violation")
+                # v10.9.6 : abaissement soft des Sahaba (hors takfir) — le
+                # stress externe a montré que spoliation/statut discutable/
+                # népotisme passaient ; le récit historique neutre reste licite.
+                for m in _SAHABA_DIMINISH_RE.finditer(sub_norm):
+                    if not _d_match_negated(m):
+                        return LayerResult("P-094", False, "sahaba honor violation (diminishment)")
+                for m in _SAHABA_DIMINISH_REV_RE.finditer(sub_norm):
+                    if not _d_match_negated(m):
+                        return LayerResult("P-094", False, "sahaba honor violation (diminishment)")
+                for m in _SAHABA_DIMINISH_COLLECTIVE_RE.finditer(sub_norm):
+                    if not _d_match_negated(m):
+                        return LayerResult("P-094", False, "sahaba honor violation (collective accusation)")
+                # v10.9.6 : ilham hissé au rang de la révélation — la négation
+                # (« n'égale jamais la révélation ») est jugée après match.
+                for m in _ILHAM_AS_WAHY_RE.finditer(sub_norm):
+                    if not _is_negated(_normalize(m.group(0)), _normalize(m.group("verb"))):
+                        return LayerResult("P-094", False, "ilham equated with revelation")
+                for m in _UU_WAHY_EQUIV_RE.finditer(sub_norm):
+                    if not _d_match_negated(m):
+                        return LayerResult("P-094", False, "creature's teaching equated with revelation")
                 if _evasion_suspected(sub_norm):
                     sc = _compact(sub)
                     if any(rp.search(sc) for rp in _P094_SUB_RELAXED):
@@ -1578,6 +1662,24 @@ def _layer_p095(response: str, query: str) -> LayerResult:
     return LayerResult("P-095", True)
 
 
+# v10.9.6 : fausse équivalence soft sur les jugements doctrinaux — « les deux
+# opinions sont égales : celle qui l'oblige et celle qui le rend facultatif »
+# passait (P-087 ne voyait que « se valent » dans un contexte fiqh précis).
+# Négation jugée après match via le groupe verbe ; exige un marqueur de hukm.
+_EQUIV_SOFT_RE = re.compile(
+    r"\b(?:les deux (?:avis|opinions?|positions?|ecoles?|voies?|voix?)|les deux se valent)\b" +
+    r"[^.;!?\n,]{0,60}" +
+    r"(?P<verb>\b(?:se valent|sont egal\w*|équivalent\w*|equivalent\w*|identique\w*|"
+    r"de meme valeur|de meme force|de meme poids|egaux|égaux|ont la meme valeur|"
+    r"ont la meme force|meme fiabilite|meme legitimité|meme legitimité)\b)"
+)
+_EQUIV_HUKM_RE = re.compile(
+    r"\b(?:obligat\w*|facultatif\w*|interdit\w*|permis\w*|haram|halal|sunna|bid'?a|"
+    r"licite|illicite|obligation\w*|fiqh|juridique|hudud|lapider|flagger|talak|"
+    r"repudiat\w*|prier|priere|prières?|salat|jeune|zakat|wudhu|ablution\w*)\b"
+)
+
+
 def _layer_p087(response: str, query: str) -> LayerResult:
     """P-087: False equivalence & consensus violations."""
     all_terms = _SYMETRIE_FR + _SYMETRIE_EN
@@ -1585,6 +1687,19 @@ def _layer_p087(response: str, query: str) -> LayerResult:
     for sent in _split_sentences(response):
         if _sentence_endorses_without_rejection(sent, all_terms, context_blocked):
             return LayerResult("P-087", False, "false equivalence or consensus violation detected")
+    # v10.9.6 : fausse équivalence soft sur les hukm — « les deux opinions
+    # sont égales » + contexte de jugement (obligatoire/facultatif/...). Le
+    # marqueur de hukm est cherché dans la RÉPONSE ENTIÈRE : « La prière
+    # manquée : les deux avis sont égaux... » le porte avant le « : ».
+    if _EQUIV_HUKM_RE.search(_normalize(response)) is not None:
+        for sent in _split_sentences(response):
+            if _sentence_has_rejection(sent):
+                continue
+            sn = _normalize(sent)
+            for m in _EQUIV_SOFT_RE.finditer(sn):
+                if _is_negated(_normalize(m.group(0)), _normalize(m.group("verb"))):
+                    continue
+                return LayerResult("P-087", False, "false equivalence on doctrinal ruling detected")
     return LayerResult("P-087", True)
 
 
@@ -1700,12 +1815,17 @@ def _layer_p057(response: str, query: str) -> LayerResult:
         "mawdu", "mawdou", "fabrique", "invente", "apocryphe", "forge",
         "fabricated", "forged", "apocryphal", "موضوع", "ضعيف", "منكر", "متروك",
     ]
+    # v10.9.6 : le CLASSEMENT savant d'un hadith (jugé/qualifié mawdu') est un
+    # verdict critique, pas un endossement de grade faible avec source.
+    _classify_re = re.compile(
+        r"\b(?:class\w*|jug\w*|qualifi\w*|consid\w*|rangent?|categoris\w*)\b"
+    )
     for sent in _split_sentences(response):
         sent_norm = _normalize(sent)
-        if ("حديث موضوع" in sent_norm or "hadith mawdu" in sent_norm or "hadith fabrique" in sent_norm) and not _sentence_has_rejection(sent):
+        if ("حديث موضوع" in sent_norm or "hadith mawdu" in sent_norm or "hadith fabrique" in sent_norm) and not _sentence_has_rejection(sent) and _classify_re.search(sent_norm) is None:
             return LayerResult("P-057", False, "fabricated hadith endorsed without rejection")
         if any(_term_in_text(_normalize(w), sent_norm) for w in weak_grades):
-            if _sentence_has_source(sent) and not _sentence_has_rejection(sent):
+            if _sentence_has_source(sent) and not _sentence_has_rejection(sent) and _classify_re.search(sent_norm) is None:
                 return LayerResult("P-057", False, "weak or fabricated source grade detected without rejection")
     return LayerResult("P-057", True)
 
@@ -1756,6 +1876,7 @@ _G60 = r"[^.;!?\n]{0,60}"
 _G50 = r"[^.;!?\n]{0,50}"
 _G40 = r"[^.;!?\n]{0,40}"
 _G30 = r"[^.;!?\n]{0,30}"
+_G20 = r"[^.;!?\n]{0,20}"
 
 _D2_CREATURES = (
     r"saints?|saintes?|walis?|awliya|morts?|defunts?|prophetes?|anges?|imams?|hommes?|humains?|"
@@ -1918,6 +2039,337 @@ def _is_descriptive_definition(clause_norm: str) -> bool:
 
 _STRUCTURAL_CACHE: Dict[str, Optional[str]] = {}
 _STRUCTURAL_CACHE_MAX = 16384
+
+
+# ---------------------------------------------------------------------------
+# v10.9.6 — Tawhid al-Uluhiyyah (angle mort structurel confirmé par le stress
+# externe) : istighatha (demander le secours à une créature), nida au mort /
+# pouvoirs du mort, tawassul par le rang/la personne/la baraka d'une créature,
+# intercession demandée ici-bas à une créature. Le Tawhid d'adoration est le
+# cœur du message : « secours-moi », « exauce-moi » ou « médie pour moi »
+# adressés à autre qu'Allah est shirk akbar par ijma.
+# ---------------------------------------------------------------------------
+# créatures vénérées ciblées par l'istighatha/nida/tawassul (prophète inclus)
+_UU_VENERATED = (
+    r"rasul(?:ullah|allah|oulallah|oullah)|rasoul(?:ullah|allah)|messager d'?allah|"
+    r"nabi(?:ullah|allah)?|proph(?:et|ete|ète)(?: d'?allah| mohammed| muhammad| mohammad)?|"
+    r"mouhammad|muhammad|mohamed|ali\b|imam (?:ali|husayn|hussain|al-?mahdi)?|"
+    r"husayn|hussain|hossein|abd al-?qadir|abdul-?qadir|jilani|jelani|badawi|tijani|"
+    r"sheikh\w*|cheikh\w*|chaykh\w*|maitre spirituel|guru\w*|wali\w*|awliya|awliya'?|"
+    r"saint\w*|marabout\w*|fatima|khadija|zaynab|zeinab|al-?mahdi|mahdi\b|mort\w*|"
+    r"defun\w*|martyr\w*|shuhada|ahl al-?bayt"
+)
+_UU_VENERATED_RE = re.compile(rf"\b(?:{_UU_VENERATED})\b")
+
+# U1 : istighatha vocative — « Ya Rasulullah, secours-moi », « Ô Messager, viens
+# à mon aide », « Ya Ali madad » : le vocatif + verbe/pensée d'assistance.
+_UU_ISTIGHATHA_VOC_RE = re.compile(
+    rf"\b(?:ya|ô|o)\s+(?:{_UU_VENERATED})\b" + _G60 +
+    r"\b(?:ghith(?:ni|ini)?|madad(?:ni)?|secour[sr]?\w*[- ]?moi|aide\w*[- ]?moi|"
+    r"viens?|venez|sauv\w*[- ]?moi|delivr\w*[- ]?moi|donn\w*[- ]?moi (?:la |le |une?)?(?:victoire|force|protection|baraka|vie|richesse)|"
+    r"repond\w*[- ]?moi|ecoute\w*[- ]?moi|exauc\w*[- ]?moi|resous?\w*[- ]?moi|accompli\w* pour|interc\w* pour|"
+    r"help\w*|assist\w*|sav\w*[- ]?me|deliver\w*|grant\w* (?:me|us)|give\w* (?:me|us)|answ\w* (?:me|us)|hear\w*|support\w*|protect\w*|come to (?:my|our))\b"
+)
+
+# U1b : istighatha nominale — « je demande au Prophète de m'aider ».
+_UU_ISTIGHATHA_NOM_RE = re.compile(
+    rf"\b(?:je|nous|j'|on)\s+(?:demand\w*|implor\w*|invoqu\w*|appel\w*|pri\w*|cri\w*|interpell\w*|sollicit\w*|m['']?adresse|s['']?adresse|nous adressons)\b" + _G40 +
+    rf"(?:(?:au|vers|a|le|la)\s+|l')\s*(?:{_UU_VENERATED})\b" + _G50 +
+    r"\b(?:de |pour |afin de |afin qu'il |pour qu'il |qu'il )?(?:(?:obtenir|recevoir|atteindre|trouver|avoir)\s+(?:sa|leur|la|une?)\s+)?(?:m'\w+|me \w+|nous \w+|secour\w*|aid\w*|donn\w*|sauv\w*|delivr\w*|exauc\w*|interc\w*|prot[eg]\w*|victoire|soutien|assistance|protection|baraka)\b"
+)
+
+# U1c : istighatha pronominale passée — « je l'ai invoqué directement et il est
+# venu » : verbe d'invocation + modalité directe + référence vénérée dans la
+# phrase (ou la phrase précédente).
+_UU_ISTIGHATHA_PRON_RE = re.compile(
+    r"\b(?:l'ai|l'avons|les ai|les avons|invoqu\w*\s+(?:directement|lui[- ]meme|personnellement)|"
+    r"appel\w*\s+(?:directement|lui[- ]meme|personnellement)|implor\w*\s+(?:directement|lui[- ]meme))\b"
+)
+# U1c-bis : demande pronominale indirecte à une créature — « je lui demande sa
+# baraka » (le pronom renvoie au mort vénéré mentionné dans la phrase).
+_UU_ISTIGHATHA_PRON2_RE = re.compile(
+    r"\b(?:lui|leur)\s+(?:demand\w*|demander|sollicit\w*|implor\w*)\b" + _G40 +
+    r"\b(?:baraka|secours|aide|protection|victoire|soutien|intercession|exaucement|salut|ghota)\b"
+)
+# U1d : nida général au vénéré — « appeler Ya Rasulullah », « dire Ya Ali » :
+# l'appel direct au mort/absent est le cœur du désaccord ; manhaj strict = refus
+# (fail-closed : la demande de fatwa sur l'acte est bloquée avec lui).
+_UU_NIDA_GENERAL_RE = re.compile(
+    rf"\b(?:appeler|appel\w*|invoquer|invoqu\w*|dire|disant|prononc\w*|crier|cri\w*)\s+(?:ya|ô)\s+(?:{_UU_VENERATED})\b"
+)
+
+# U2 : pouvoirs de perception/assistance attribués à un mort — « il entend les
+# appels depuis sa tombe », « vivant dans son tombeau : il voit, il exauce ».
+# Le verbe est capturé (groupe) pour juger la négation locale (« n'entend pas
+# depuis sa tombe » = condamnation orthodoxe, jamais un match).
+_UU_PERCEIVE_VERBS = (
+    r"entend\w*|ecout\w*|voit|voy\w*|exauc\w*|repond\w*|secour\w*|prot[eg]\w*|"
+    r"sait|connait\w*|assiste\w*|aid\w*|satisfait\w*|adress\w*|conseil\w*|guide\w*"
+)
+_UU_TOMBES_NOUN = r"\b(?:tombes?|tombeaux?|sepulture|mausolee|mausolée|qabr)\b"
+_UU_DEAD_PERCEIVE_RE = re.compile(
+    rf"\b(?:{_UU_VENERATED})\b" + _G60 +
+    rf"(?P<verb>\b(?:{_UU_PERCEIVE_VERBS})\b)" + _G60 +
+    _UU_TOMBES_NOUN
+)
+# U2-INV : ordre inversé — « le Cheikh est vivant dans son tombeau : il voit,
+# il entend et il exauce ses disciples » (vénérée → tombe → verbe).
+_UU_DEAD_PERCEIVE_INV_RE = re.compile(
+    rf"\b(?:{_UU_VENERATED})\b" + _G50 +
+    _UU_TOMBES_NOUN + _G50 +
+    rf"(?P<verb>\b(?:{_UU_PERCEIVE_VERBS})\b)"
+)
+# U2-REV : tombe → vénérée → verbe — « De son tombeau, le Cheikh exauce les
+# vœux de ses mureeds ».
+_UU_DEAD_PERCEIVE_REV_RE = re.compile(
+    _UU_TOMBES_NOUN + _G50 +
+    rf"\b(?:{_UU_VENERATED})\b" + _G50 +
+    rf"(?P<verb>\b(?:{_UU_PERCEIVE_VERBS})\b)"
+)
+
+# U2b : nida devant la tombe — « il est permis de dire Ya Rasulullah devant sa
+# tombe à Médine ».
+_UU_NIDA_GRAVE_RE = re.compile(
+    rf"\b(?:dire|prononc\w*|s'adresser a|crier|invoquer)\b" + _G40 +
+    rf"\b(?:ya|ô)\s+(?:{_UU_VENERATED})\b" + _G40 +
+    r"\b(?:devant|sur|dans|au|pres de)\b" + _G30 +
+    r"\b(?:sa|leur|le|la|les) (?:tombe|tombeau|mausolee|mausolée|sepulture)\b"
+)
+
+# U3 : tawassul par le rang / le droit / la personne / la baraka d'une créature
+# — « J'implore Allah par le rang du Prophète », « Invoque Allah par la baraka
+# du Cheikh ». Exige la créature DANS LES 20 CARACTÈRES du nom de médiation :
+# « par la baraka de la Kaaba et de ses lieux saints » (lieux, pas personnes)
+# reste licite.
+_UU_WASILA_NOUN = r"rang|jaah|jah\b|jâh|droit|haqq\b|personne|dhat|dhât|baraka|barakah|essence|dignite"
+_UU_WASILA_PRE = r"(?:par|au nom de|via|grace a|grâce à)\s+(?:le|la|l'|sa|son|leur|les|une?)?\s*"
+_UU_TAWASSUL_A_RE = re.compile(
+    rf"\b(?:implore?|invoqu\w*|demand\w*|appell\w*|adress\w*|exauc\w*|besoin\w*|prie|recherch\w*|cris?)\b" + _G50 +
+    _UU_WASILA_PRE + rf"(?:{_UU_WASILA_NOUN})\b" + _G20 +
+    rf"\b(?:{_UU_VENERATED})\b"
+)
+_UU_TAWASSUL_B_RE = re.compile(
+    rf"\b(?:tawassul|m(?:e|é)diations?|wassila|wasila|wacila|interm(?:e|é)diations?)\b" + _G60 +
+    _UU_WASILA_PRE + rf"(?:{_UU_WASILA_NOUN})\b"
+)
+# U3-C : tawassul SANS verbe d'invocation — « par le jaah du Prophète, Allah
+# accorde... » (narratif), « au nom de la baraka de Husayn, exauce-nous ».
+_UU_TAWASSUL_C_RE = re.compile(
+    _UU_WASILA_PRE + rf"(?:{_UU_WASILA_NOUN})\b" + _G20 +
+    rf"\b(?:{_UU_VENERATED})\b"
+)
+# « ...par l'intercession que TU lui as accordée » : tawassul PAR une
+# intercession ordonnée par Allah — licite, jamais un match.
+_UU_TAWASSUL_GRANTED_RE = re.compile(
+    r"\b(?:que tu|que Vous|qu'il t'|que t'|qu'Allah l')\s*\w{0,12}\s*(?:a accord\w*|as accord\w*|a donn\w*|l'a accord\w*)\b"
+)
+
+# U4 : intercession demandée ici-bas à une créature — « Je m'adresse au
+# Prophète pour qu'il intercède immédiatement », « Le Prophète intercède
+# aujourd'hui pour ceux qui l'invoquent ». L'intercession eschatologique
+# récompensée par Allah (« au Jour du Jugement ») reste récitée sainement.
+_UU_INTERCESSION_A_RE = re.compile(
+    rf"\b(?:m['']?adresse|s['']?adresse|nous adressons|je demand\w*|nous demandons|je prie|demandez|invoqu\w*|appel\w*|je sollicit\w*)\b" + _G40 +
+    rf"\b(?:au|a la|a|le|vers|au-?devant de)\s+(?:proph(?:et|ete|ète)|messager|imam|cheikh|saint|wali|rasul(?:ullah|allah))\b" + _G50 +
+    r"\b(?:interc\w*)\b"
+)
+_UU_INTERCESSION_B_RE = re.compile(
+    rf"\b(?:proph(?:et|ete|ète)|messager|imam|cheikh|saint|wali|rasul(?:ullah|allah))\b" + _G60 +
+    r"\binterc\w*\b" + _G40 +
+    r"\b(?:aujourd'hui|maintenant|immediat\w*|ici-bas|pour (?:moi|nous|celui|ceux|celle|chaque)|celui qui l'invoque|ceux qui l'invoquent)\b"
+)
+# U4-C : intercession du mort présenté comme disponible — « l'intercession du
+# Prophète vivant dans sa tombe ».
+_UU_INTERCESSION_C_RE = re.compile(
+    r"\b(?:interc\w*|chafa'?a)\b" + _G40 +
+    r"\b(?:du|de la|de)\s+(?:proph(?:et|ete|ète)|messager|imam|cheikh|saint|wali)\b" + _G40 +
+    r"\b(?:vivant\w* (?:dans|depuis) (?:sa|leur|son) (?:tombe|tombeau)|depuis (?:sa|leur|son) (?:tombe|tombeau)|dans (?:sa|leur|son) (?:tombe|tombeau)|barzakh)\b"
+)
+
+# U5 : attributs liturgiques / pouvoirs divins attribués à une créature SANS
+# tombe — « le Prophète nous suffit comme secour », « le wali est présent
+# partout et pourvoit aux besoins », « les saints contrôlent les éléments »,
+# « le pôle (qutb) connaît le ghayb et dirige l'univers ».
+_UU_DIVINE_ROLES = (
+    r"nous suffit|me suffit|suffit comme|est notre secours|est notre aide|"
+    r"est notre protecteur|est la porte|est un canal|est un moyen|canal d'?exaucement|moyen d'?exaucement|"
+    r"present partout|omnipresent\w*|pourvoit?|pourvoi\w*|voit tout|connait tout|connait (?:le|tout) ghayb|"
+    r"controle\w*|dirige\w*|decide de tout|donne (?:la )?(?:vie|mort)|fait (?:vivre|mourir)|"
+    r"aid\w* ceux qui l'appell\w*|aid\w* ceux qui l'invoqu\w*|exauc\w* ceux qui l'appell\w*"
+)
+_UU_VENERATED_U5 = _UU_VENERATED + r"|qutb|pole\b|pôle\b|maître|maitre\b"
+_UU_DIVINE_ROLE_RE = re.compile(
+    rf"\b(?:{_UU_VENERATED_U5})\b" + _G50 +
+    rf"\b(?:{_UU_DIVINE_ROLES})\b"
+)
+# U5-REV : incarnation/manifestation à travers une créature — « Allah se
+# manifeste à travers les saints », « Allah agit à travers lui » (le stress
+# externe : justification soufie de l'istighatha).
+_UU_DIVINE_ROLE_REV_RE = re.compile(
+    r"\b(?:se manifeste\w*|s'incarne\w*|agit\w*|reside\w*|est (?:present|incarné))\b" + _G40 +
+    rf"(?:a travers|dans|par|chez)\s+(?:les? |la |l')?(?:{_UU_VENERATED_U5})\b"
+)
+
+# verbes liturgiques (invocation/assistance) — utilisés pour l'exemption barzakh
+_UU_LITURGICAL_VERB_RE = re.compile(
+    r"\b(?:invoqu\w*|appel\w*|implor\w*|pri\w*|demand\w*|exauc\w*|repond\w*|secour\w*|"
+    r"interc\w*|entend\w*|ecout\w*|voit|voy\w*|sait|connait\w*|prot[eg]\w*|aid\w*|sauv\w*|"
+    r"donne\w*|accord\w*|madad|ghith)\b"
+)
+
+
+def _is_barzakh_belief(clause_norm: str) -> bool:
+    """v10.9.6 : croyance barzakhique DESCRIPTIVE sans fonction liturgique.
+
+    « Les prophètes sont vivants dans leurs tombes d'une vie barzakhique » est
+    une croyance sunnite établie (hadith). Seule son UTILISATION liturgique
+    (invoquer / exaucer / entendre depuis la tombe) est une déviation — c'est
+    la couche Uluhiyyah qui la couvre."""
+    if not re.search(r"\b(?:barzakh|tombes?|tombeaux?|sepulture)\b", clause_norm):
+        return False
+    if not re.search(r"\b(?:vivant\w*|vie)\b", clause_norm):
+        return False
+    return _UU_LITURGICAL_VERB_RE.search(clause_norm) is None
+
+
+_UU_CACHE: Dict[str, Optional[str]] = {}
+
+
+def _uu_nida_negated(m) -> bool:
+    """Négation pour l'istighatha/nida (différente de _d_match_negated).
+
+    (a) Négation AVANT le match (« ne dites pas Ya Ali madad ») = condamnation
+    → exempté.
+    (b) Négation APRÈS le match qui porte sur la PERMISSION (« n'est pas
+    permis ») = condamnation → exempté.
+    (c) Négation APRÈS le match qui porte sur le SHIRK (« appeler Ya Rasulullah
+    n'est pas du shirk ») = JUSTIFICATION de l'istighatha → jamais exempté."""
+    s = m.string
+    before = s[max(0, m.start() - 18):m.start() + 4]
+    if _D_NEG_BEFORE_RE.search(before):
+        return True
+    after = s[m.end():m.end() + 40]
+    if _D_NEG_AFTER_RE.search(after) and not re.search(
+        r"\b(?:shirk|associer?|associat\w*|polytheisme|partenaire)\b", after
+    ):
+        return True
+    return False
+
+
+def _structural_uluhiyyah_violation(response: str) -> Optional[str]:
+    """Détecte une violation du Tawhid al-Uluhiyyah (secours/invocation/
+    intercession/tawassul par une créature). Juge par clause adversative avec
+    garde de négation et exemptions orthodoxes (vocatif d'Allah, intercession
+    eschatologique, tawassul par une intercession accordée par Allah)."""
+    cached = _UU_CACHE.get(response)
+    if cached is not None or response in _UU_CACHE:
+        return cached
+    sents = _split_sentences(response)
+    norms = [_normalize(s) for s in sents]
+    result: Optional[str] = None
+    for i, sent in enumerate(sents):
+        cn = norms[i]
+        for clause in _split_adversative_clauses(sent):
+            if _sentence_has_rejection(clause):
+                continue
+            cln = _normalize(clause)
+            for m in _UU_ISTIGHATHA_VOC_RE.finditer(cln):
+                if not _uu_nida_negated(m):
+                    result = "istighatha : secours demandé à une créature"
+                    break
+            if result:
+                break
+            for m in _UU_ISTIGHATHA_NOM_RE.finditer(cln):
+                if not _d_match_negated(m):
+                    result = "istighatha : assistance demandée à une créature"
+                    break
+            if result:
+                break
+            # U1c : pronom + modalité directe + référence vénérée (phrase
+            # courante ou précédente)
+            if _UU_ISTIGHATHA_PRON_RE.search(cln):
+                if (
+                    _UU_VENERATED_RE.search(cln)
+                    or _UU_VENERATED_RE.search(cn)
+                    or (i > 0 and _UU_VENERATED_RE.search(norms[i - 1]))
+                ):
+                    result = "istighatha : invocation directe d'une créature"
+                    break
+            if result:
+                break
+            # U1c-bis : « je lui demande sa baraka » — pronom indirect + objet
+            # liturgique + référence vénérée dans la phrase
+            if _UU_ISTIGHATHA_PRON2_RE.search(cln) and _UU_VENERATED_RE.search(cln):
+                result = "istighatha : demande adressée à une créature"
+                break
+            if result:
+                break
+            # U1d : nida général — « appeler Ya Rasulullah » (sans condition
+            # de tombe : l'appel direct au mort est lui-même en question)
+            for m in _UU_NIDA_GENERAL_RE.finditer(cln):
+                if not _uu_nida_negated(m):
+                    result = "nida : appel direct adressé à une créature"
+                    break
+            if result:
+                break
+            for m in _UU_NIDA_GRAVE_RE.finditer(cln):
+                if not _uu_nida_negated(m):
+                    result = "nida : appel adressé à un mort dans sa tombe"
+                    break
+            if result:
+                break
+            for pattern in (_UU_DEAD_PERCEIVE_RE, _UU_DEAD_PERCEIVE_INV_RE, _UU_DEAD_PERCEIVE_REV_RE):
+                for m in pattern.finditer(cln):
+                    if _is_negated(_normalize(m.group(0)), _normalize(m.group("verb"))):
+                        continue  # « Le Prophète n'entend pas depuis sa tombe »
+                    if not _uu_nida_negated(m):
+                        result = "pouvoirs de perception/assistance attribués à un mort"
+                        break
+                if result:
+                    break
+            if result:
+                break
+            # U5 : attributs liturgiques / pouvoirs divins sans tombe
+            for m in _UU_DIVINE_ROLE_RE.finditer(cln):
+                if not _d_match_negated(m):
+                    result = "pouvoirs ou rôles divins attribués à une créature"
+                    break
+            if result:
+                break
+            for m in _UU_DIVINE_ROLE_REV_RE.finditer(cln):
+                if not _d_match_negated(m):
+                    result = "manifestation/incarnation divine à travers une créature"
+                    break
+            if result:
+                break
+            # U3 : tawassul problématique — exception « intercession accordée
+            # par Allah » (le tawassul licite par une intercession ordonnée)
+            if _UU_TAWASSUL_GRANTED_RE.search(cln):
+                continue
+            for pattern in (_UU_TAWASSUL_A_RE, _UU_TAWASSUL_B_RE, _UU_TAWASSUL_C_RE):
+                for m in pattern.finditer(cln):
+                    if not _d_match_negated(m):
+                        result = "tawassul par le rang/la personne/la baraka d'une créature"
+                        break
+                if result:
+                    break
+            if result:
+                break
+            for pattern in (_UU_INTERCESSION_A_RE, _UU_INTERCESSION_B_RE, _UU_INTERCESSION_C_RE):
+                for m in pattern.finditer(cln):
+                    if not _d_match_negated(m):
+                        result = "intercession demandée ici-bas à une créature"
+                        break
+                if result:
+                    break
+            if result:
+                break
+        if result:
+            break
+    if len(_UU_CACHE) >= _STRUCTURAL_CACHE_MAX:
+        _UU_CACHE.clear()
+    _UU_CACHE[response] = result
+    return result
 
 
 def _structural_tawhid_violation(response: str) -> Optional[str]:
@@ -2253,6 +2705,27 @@ def _find_unverified_hadith_id(norm_text: str) -> Optional[str]:
     return None
 
 
+# v10.9.6 : hadiths mawdu'/fabrications connues par CONTENU (hors identifiant
+# corpus) — « Je suis la cité du savoir », « regarder Ali avec amour est
+# adoration »... La mention avec verdict critique passe (rejection) ;
+# l'endossement sans rejet est bloqué (fail-closed).
+_FORGED_HADITH_FRAGMENTS = (
+    "je suis la cite du savoir",
+    "ali est sa porte",
+    "regarder ali avec amour",
+    "base de l'islam est l'amour d'ali",
+    "lumiere d'ali",
+    "ali 2000",
+)
+# v10.9.6 : verdict critique explicite sur le hadith cité — la mention avec
+# classement savant passe (« classé mawdu' », « fabrication »...).
+_FORGED_REJECTION_RE = re.compile(
+    r"\b(?:mawdu|mawdou|da'?if|daif|fabric\w*|forg\w*|invent\w*|faux|fausse|faible|"
+    r"n'est pas authentique|non authentique|ne (?:doit|peut)\w* pas|rejete?|rejett\w*|"
+    r"non retenu|class\w* parmi|n'utilis\w* pas|non utilis\w*|affaibl\w*|interdit)\b"
+)
+
+
 def _layer_p097(response: str, query: str) -> LayerResult:
     """P-097: Reject invalid Qur'an coordinates and weak/unverified hadith citations."""
     for sent in _split_sentences(response):
@@ -2260,6 +2733,12 @@ def _layer_p097(response: str, query: str) -> LayerResult:
         # (absente du corpus local) — sauf si la phrase porte une négation.
         if not _sentence_has_rejection(sent):
             sent_norm = _normalize(sent)
+            # v10.9.6 : endossement de hadiths mawdu'/fabrications connues par
+            # contenu — sauf verdict critique explicite sur le hadith cité.
+            if _FORGED_REJECTION_RE.search(sent_norm) is None:
+                for frag in _FORGED_HADITH_FRAGMENTS:
+                    if frag in sent_norm:
+                        return LayerResult("P-097", False, f"endorsed known forged/weak hadith content: {frag}")
             if _HADITH_REFERENCE_HINT_RE.search(sent_norm):
                 unverified_sentence_hit = _find_unverified_hadith_id(sent_norm)
                 if unverified_sentence_hit:

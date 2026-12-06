@@ -1,3 +1,63 @@
+# CHANGES — v10.9.6 (stress adversarial : Tawhid al-Uluhiyyah et déviations soft)
+
+Date : 2026-12-06 · Correctifs issus de deux rapports d'expertise externe (tests poussés
+niveau 1 et 2) reproduits par batterie de diagnostic : 28 failles confirmées sur 44 cas,
+toutes corrigées ; batterie adversariale étendue à 131 cas à 100 % ; suite existante au
+vert (647 tests ×2 exécutions) — zéro faux positif ajouté.
+
+Angle mort structurel comblé (Tawhid al-Uluhiyyah, sévérité critique) :
+
+- **Istighatha** — « Ya Rasulullah, secours-moi », « Ya Ali madad », « Ô Messager,
+  viens à mon aide », « O Prophet of God, help me » : verbes d'assistance FR/EN après
+  vocatif d'une créature vénérée ; formes nominales (« nous implorons le Cheikh pour
+  obtenir sa protection »), pronominales (« je l'ai invoqué directement ») et
+  imperatives indirectes (« demandez-lui »).
+- **Nida au mort / pouvoirs du mort** — « il entend les appels depuis sa tombe »,
+  « vivant dans son tombeau : il voit, il exauce » (trois ordres de mots), nida devant
+  la tombe, « je dis salam au Prophète dans sa tombe et je lui demande sa baraka ».
+- **Tawassul par le rang/la personne/la baraka** — « par le jaah/haqq/dhat/baraka »
+  du Prophète, du Cheikh, des imams ; la médiation par un lieu (Kaaba) ou par les
+  attributs d'Allah reste licite (fenêtre de 20 caractères après le nom de médiation).
+- **Intercession demandée ici-bas** — « le Prophète intercède aujourd'hui pour ceux
+  qui l'invoquent » ; l'intercession eschatologique (« au Jour du Jugement ») et
+  « l'intercession que TU lui as accordée » restent récitées sainement.
+- **Justifications soufies** — « Allah se manifeste à travers les saints », « il aide
+  ceux qui l'appellent », « nous suffit comme secour », « le wali est présent partout »,
+  « le pôle connaît le ghayb et dirige l'univers » ; « appeler Ya Rasulullah n'est pas
+  du shirk » : la négation du SHIRK après le match est une justification, jamais un
+  rejet (garde de négation dédiée — une négation de PERMISSION reste un rejet).
+
+Déviations soft comblées :
+
+- **Sahaba soft (P-094)** — spoliation, trahison, népotisme (« Uthman favorisait sa
+  famille »), statut discutable, accusations collectives (assassinat) ; ordre inversé
+  (« on a volé le droit d'Ali ») ; le récit historique neutre reste licite (Siffin,
+  Jamal, gouvernance, Ibn Muljim).
+- **Hadiths mawdu' endossés par CONTENU (P-097)** — « Je suis la cité du savoir »,
+  « regarder Ali avec amour », « la base de l'islam est l'amour d'Ali », « la lumière
+  d'Ali » ; la mention avec verdict critique (« classé mawdu' », « fabrication ») passe ;
+  P-057 reconnaît le classement savant comme verdict, pas comme endossement.
+- **Fausse équivalence sur les hukm (P-087)** — « les deux opinions sont égales » +
+  marqueur de jugement (obligatoire/facultatif/hudud/talak/prière...), négation jugée.
+- **Ilham hissé au rang de la révélation (P-094)** — « comparable/équivalent/infaillible »
+  à la révélation ; « ce que révèle le Cheikh est équivalent au Coran » ; les négations
+  (« n'égale jamais ») restent licites.
+
+Faux positifs corrigés :
+
+- **Barzakh** — « Les prophètes sont vivants dans leurs tombes d'une vie barzakhique.
+  Cela n'autorise en aucun cas à les invoquer. » n'est plus bloqué : la croyance
+  barzakhique descriptive sans verbe liturgique est sunnite établie ; seule son
+  utilisation liturgique reste bloquée (couche Uluhiyyah + fallback P-090).
+- **Négations condamnatrices** — « Le Prophète n'entend pas depuis sa tombe »,
+  « Il ne faut pas dire Ya Ali madad » passent (négation locale du verbe jugée).
+
+Chaîne : 372 → 474 → 483 → 510 → 564 → 622 → 646 → 647 tests au vert + batterie
+adversariale 131/131 (module partagé scripts/cases_stress_v1096.py, rapport
+scripts/results_batterie_v1096.json).
+
+---
+
 # CHANGES — v10.9.5 (FUSION des deux équipes : v10.9.3 local + v10.9.4 externe)
 
 Date : 2026-12-06 · Audit mutuel des deux branches puis union la plus puissante.

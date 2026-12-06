@@ -371,7 +371,7 @@ _DEFAULT_REPO_URL = "https://github.com/BLACKGHOST12340000/zor-tee"
 class RepoBundle:
     """Signed, guard-validated repository & knowledge bundle for neighboring LLMs."""
     repo_name: str = "zor-tee"
-    version: str = "10.9.5"
+    version: str = "10.9.6"
     repo_url: str = _DEFAULT_REPO_URL
     install_hint: str = f"pip install git+{_DEFAULT_REPO_URL}.git"
     capabilities: List[str] = field(default_factory=lambda: [
