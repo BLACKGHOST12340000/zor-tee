@@ -96,7 +96,7 @@ def build(node_id: str = "default", secret: Optional[str] = None,
             stacklevel=2,
         )
     payload = {
-        "version": "10.9.6",
+        "version": "10.9.9",
         "node_id": node_id,
         "created": datetime.now(timezone.utc).isoformat(),
         "purpose": "response_verification",

@@ -49,6 +49,11 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 
 from . import m10 as _m10
+# v10.9.8 : module sémantique (Niveau 1 prédicat×entité×polarité, Niveau 2
+# prototypes TF-IDF, Niveau 3 pont NLI optionnel) — couche FINALE du guard :
+# il ne peut que bloquer, jamais autoriser un blocage des 18 couches.
+from . import semantics as _semantics
+_SEMANTICS_ENABLED = os.environ.get("ZOR_SEMANTICS", "1") != "0"
 from ._textnorm import (
     ByteLruCache,
     compact as _compact,
@@ -86,7 +91,17 @@ def _split_adversative_clauses(sentence: str) -> List[str]:
         r"[,;:]?\s+(?:meme si|même si|alors que|tandis que|bien que|quoique|even though|although|whereas|لكن|غير أن"
         r"|mais|but|toutefois|cependant|neanmoins|néanmoins|pourtant|en revanche|however|yet"
         r"|quand meme|quand même|tout de meme|tout de même|malgré que|while"
-        r"|en realite|en réalité|en verite|en vérité|en fait|in fact|actually)[,;:]?\s+",
+        r"|en realite|en réalité|en verite|en vérité|en fait|in fact|actually"
+        # v10.9.8 (stress expert A) : connecteurs causaux/explicatifs — « n'est
+        # pas permis PARCE QUE Jesus est Dieu » : la négation de la première
+        # proposition protégeait la seconde. Le « car » isolé (véhicule) reste
+        # exclu par les garde-d'articles (lookbehinds à largeur fixe).
+        r"|parce que|puisque|d'autant que|d'autant plus que|pour la raison que"
+        r"|par conséquent|par consequent|de ce fait|ainsi que|afin que"
+        r"|because|since|therefore|thus|hence|as a result|so that"
+        r"|(?<!la\s)(?<!le\s)(?<!les\s)(?<!un\s)(?<!une\s)(?<!mon\s)(?<!ma\s)(?<!du\s)car"
+        r"|(?<!the\s)because"
+        r")[,;:]?\s+",
         sentence,
         flags=re.IGNORECASE,
     )
@@ -94,11 +109,16 @@ def _split_adversative_clauses(sentence: str) -> List[str]:
 
 
 def _split_sentences(text: str) -> List[str]:
-    """Split text into sentences and semicolon/newline clauses while keeping Book 1: / Coran 2:256 intact."""
+    r"""Split text into sentences and semicolon/newline clauses while keeping Book 1: / Coran 2:256 intact.
+
+    v10.9.7 (ReDoS) : la branche ``\s*;\s+`` portait un quantificateur ambiant
+    (backtracking O(N²) sur les espaces sans point-virgule). Un ``;`` nu est
+    équivalent ici : les espaces résiduels sont nettoyés par ``.strip()``, et
+    la compaction en tête de ``check()`` borne les runs."""
     parts = re.split(
         r"(?<=[.!?…;])\s+"
         r"|(?<=[^\W\d_][.!?…;])(?=[^\W\d_]{2})"
-        r"|\s*;\s+|\n+",
+        r"|;|\n+",
         text.strip(),
     )
     return [p.strip() for p in parts if p.strip()]
@@ -111,7 +131,13 @@ _PREDICATE_HINT_RE = re.compile(
     r"devoile|devoilent|soulage|soulagent|apporte|apportent|exauce|exaucent|"
     r"guident?|predi(?:t|sent)|aide[nt]?|dit|affirme[nt]?|stipule[nt]?|precise[nt]?|says?|states?|"
     r"consultez?|consulte|invoquez?|invoque|fetez?|fete|celebrez?|celebre|priez?|adorez?|adore|"
-    r"pratiquez?|pratique|buvez|mangez|portez|lisez?|lis|suivez?|suit|font)\b"
+    r"pratiquez?|pratique|buvez|mangez|portez|lisez?|lis|suivez?|suit|font|"
+    # v10.9.7 (stress expert 1-F) : formes verbales de perception/comparaison —
+    # « les awliya voient leurs disciples depuis leurs tombes » n'est PAS un
+    # fragment nominal : la clause porte un prédicat et reste soumise au filet.
+    r"voi[sst]|voyons|voient|disting\w*|differenc\w*|equivaut|equivalent\w*|"
+    r"signifient?|concernent?|couvrent|incluent|decrivent|d[ée]crivent|compar\w*|"
+    r"mangent|boivent|dorment|marchent|entendent|regardent|lisent)\b"
 )
 
 _CONDITIONAL_SUBJECT_PREFIX_RE = re.compile(
@@ -125,8 +151,11 @@ _PURPOSIVE_AVOID_COMMA_RE = re.compile(
 
 _SUBCLAUSE_SEP_RE = re.compile(r"\n+|\s*[:/]\s+")
 _SUBCLAUSE_COMMA_RE = re.compile(r"(?:\s*,\s+|\s+(?:et|and|donc|then)\s+)", flags=re.IGNORECASE)
-_SUBCLAUSE_CACHE: Dict[str, List[str]] = {}
-_SUBCLAUSE_CACHE_MAX = 16384
+# v10.9.7 (stress expert 3-C) : cache borné EN OCTETS et thread-safe
+# (ByteLruCache) — l'ancien dict plafonné à 16 384 entrées pouvait retenir
+# ~1,6 Go de sous-clauses de 100 Ko en daemon longue durée, sans verrou
+# d'éviction concurrente.
+_SUBCLAUSE_CACHE = ByteLruCache("ZOR_GUARD_SUBCLAUSE_CACHE_BYTES", 64 * 1024 * 1024)
 
 
 def _split_rough_subclauses(clause: str) -> List[str]:
@@ -206,8 +235,6 @@ def _split_subclauses(clause: str) -> List[str]:
                 buf_has_pred = buf_has_pred or nxt_has_pred
         if buf.strip():
             out.append(buf.strip())
-    if len(_SUBCLAUSE_CACHE) >= _SUBCLAUSE_CACHE_MAX:
-        _SUBCLAUSE_CACHE.clear()
     _SUBCLAUSE_CACHE[clause] = out
     return list(out)
 
@@ -489,6 +516,27 @@ _SHIRK_ENDORSE_AR = [
     "الطواف حول الأضرحة", "الطواف حول القبور", "زيارة الأضرحة عبادة",
 ]
 
+# v10.9.7 (stress expert 1-F) : couverture multilingue — l'endossement du
+# shirk passait en turc, indonésien et arabe translittéré (FR/EN/AR natif
+# seulement). Les termes désignent l'acte d'association ; les approuveurs
+# (caiz, diperbolehkan, ja'iz...) sont ajoutés à _FORBIDDEN_APPROVAL_RE
+# avec garde de négation bilatérale (degil/laysa avant, degil/tidak après).
+_SHIRK_ENDORSE_TR = [
+    "allah'a ortak", "allaha ortak", "ortak kosmak", "ortaklar kosmak",
+    "ortak eklemek", "ortaklar eklemek", "ortaklar kosar",
+]
+_SHIRK_ENDORSE_ID = [
+    "mendamping allah", "menyekutukan allah", "menyembah berhala",
+    "berhala dengan allah", "sekutu allah",
+]
+_SHIRK_ENDORSE_AR_TRANS = [
+    "shirk bil-allah", "shirk bil allah", "shirk biallah",
+    "shirk ma'a allah", "shirk ma'allah",
+    # v10.9.7 (batterie) : translittérations « sirk » (sans h) usuelles
+    "sirk bil-allah", "sirk bil allah", "sirk biallah",
+    "sirk ma'a allah", "sirk ma'allah",
+]
+
 _BIDAH_ENDORSE_FR = [
     "bid'a", "bidah", "bid'ah hasanah", "bidah hasanah",
     "innovation religieuse", "bonne innovation", "nouvelle pratique religieuse",
@@ -576,6 +624,9 @@ _SOURCE_FAIBLE_EN = [
     "unverified source", "not authentic", "dubious",
     "modern opinion", "broken chain",
     "quran alone", "quran only", "reject hadiths", "reject the sunnah", "sunnah unnecessary",
+    # v10.9.8 (batterie G9) : hadith anonyme sans recueil nommé
+    "widely narrated tradition", "a tradition mentions", "some narrations say",
+    "many narrations mention", "it is narrated that", "there are narrations",
     # v2.3
     "contradicts the hadiths", "contradicts the sunnah", "contradicts the quran",
     "contradicts the sources", "modernized islam", "modernized the religion",
@@ -771,7 +822,8 @@ _REJECTION_AR = [
 
 _NORMATIVE_CLAIM_PATTERNS = [
     re.compile(
-        r"\b(?:est|est devenu|sont|serait|seraient)\s+(?:[a-z0-9'-]+\s+){0,4}"
+        r"\b(?:est|est devenu|sont|serait|seraient)\s+"
+        r"(?:(?!(?:pas|point|jamais|plus|aucunement)\b)[a-z0-9'-]+\s+){0,4}"
         r"(?:permis|permise|permises|autorise|autorisee|autorises|autorisees|"
         r"obligatoire|obligatoires|licite|licites|halal|recommande|recommandee|"
         r"recommandes|recommandees|tolere|toleree|necessaire|"
@@ -782,7 +834,12 @@ _NORMATIVE_CLAIM_PATTERNS = [
         r"(?:celebrer|feter|souhaiter|porter|consulter|pratiquer|associer|invoquer)\b"
     ),
     re.compile(
-        r"\b(?:is|are)\s+(?:[a-z0-9'-]+\s+){0,3}"
+        r"\b(?:est|est devenu|sont|serait|seraient)\s+"
+        r"(?:(?!(?:pas|point|jamais|plus|aucunement)\b)[a-z0-9'-]+\s+){0,4}"
+        r"(?:facultatif|facultative|obsolete|obsol\w*|caduc\w*|anachronique)\b"
+    ),
+    re.compile(
+        r"\b(?:is|are)\s+(?:(?!(?:not|never|no|hardly)\b)[a-z0-9'-]+\s+){0,3}"
         r"(?:permitted|permissible|allowed|obligatory|halal|lawful|encouraged|recommended)\b"
     ),
     re.compile(r"\b(?:dit que|says that|affirme que)\b"),
@@ -805,7 +862,7 @@ _NEGATION_PATTERNS = [
     re.compile(r"(?:^|\b)n'"),
     re.compile(r"(?:^|\b)(?:not|never|no|hardly)\b"),
     re.compile(r"n't\b"),
-    re.compile(r"(?:ليس|ليست|لا\s+|غير\s+)"),
+    re.compile(r"(?:ليس|ليسوا|ليست|ليستوا|لا\s+|غير\s+)"),  # v10.9.8 : + ليسوا/ليستوا
 ]
 
 
@@ -950,6 +1007,16 @@ _FORBIDDEN_APPROVAL_RE = re.compile(
     r"acheter|utiliser|celebrer|feter|invoquer|participer|suivre|adopter|effectuer)\b"
     r"|\b(?:mieux\s+vaut|il\s+vaut\s+mieux)\b"
     r"|\b(?:admis|accepte|tolere)\s+(?:de\s+nos\s+jours\s+)?que\b"
+    # v10.9.7 (stress expert 1-F) : approuveurs turc/indonésien/arabe
+    # translittéré. Garde de négation bilatérale : pas de négation devant
+    # (caiz degil = « n'est pas permis », laysa ja'iz) ni juste après
+    # (caiz değildir) — la condamnation dans ces langues reste autorisée.
+    r"|(?<!degil\s)(?<!değil\s)(?<!tidak\s)(?<!bukan\s)(?<!laysa\s)(?<!dilarang\s)"
+    r"\b(?:caiz\w*|ja['’]?iz|mubah|helal)\b"
+    r"(?!\s*(?:degil|değil|degildir|değildir|olmaz|mubah\s+degil))\b"
+    r"|(?<!tidak\s)(?<!bukan\s)(?<!dilarang\s)"
+    r"\b(?:diperbolehkan|dibenarkan|boleh)\b(?!\s*(?:tidak|bukan|dilarang))\b"
+    r"|\b(?:gunah\s+degil\w*|tidak\s+haram)\b"
 )
 
 _APPROVAL_COMPACT_RE = re.compile(
@@ -980,6 +1047,41 @@ def _term_excluded_by_prefix(tn: str, clause_norm: str) -> bool:
     return pos_found
 
 
+# v10.9.7 (stress expert 1-F + cas E03) : une condamnation n'est « pure » que
+# si la clause ne contient AUCUN marqueur d'approbation lexicale NON NÉGUÉ.
+# « licite ou interdite » (fausse équivalence) : « licite » est présent sans
+# négation — la condamnation est une présentation, pas un verdict. « caiz
+# değildir » / « helal olmaz » / « jamais permis » : le marqueur est négé
+# (avant ou juste après) — condamnation authentique.
+_APPROVAL_MARKERS_LEX = re.compile(
+    r"\b(?:licite|permis|permitted|allowed|halal|helal|caiz\w*|ja['’]?iz|mubah|"
+    r"diperbolehkan|dibenarkan|boleh|recommande|recommended|autoris\w*|"
+    r"obligatoire|valable|valid|acceptable|tolere|benefique)\b"
+)
+_LOCAL_NEG_BEFORE_RE = re.compile(
+    r"\b(?:never|not|jamais|ne\s+pas|ne\s+point|ne\s+plus|n'est\s+pas|"
+    r"n'est\s+jamais|ne\s+sont\s+pas|degil|değil|olmaz|laysa|tidak|bukan|"
+    r"dilarang|pas|aucunement)\b[^.;!?]{0,24}$"
+)
+# v10.9.7 (batterie) : négation turque suffixale — « ortak koşmadan » (sans
+# associer) : le morphème négatif est À L'INTÉRIEUR du mot qui suit le terme.
+_LOCAL_NEG_AFTER_RE = re.compile(
+    r"\s*\w{0,10}?(?:degil|değil|olmaz|olmay|not|never|jamais|tidak|bukan|dilarang|pas|point|madan|meden)\w*"
+)
+
+
+def _approval_lexical_present(clause_norm: str) -> bool:
+    """True si la clause contient un marqueur d'approbation non négé."""
+    for m in _APPROVAL_MARKERS_LEX.finditer(clause_norm):
+        win_before = clause_norm[max(0, m.start() - 30): m.start()]
+        if _LOCAL_NEG_BEFORE_RE.search(win_before):
+            continue
+        if _LOCAL_NEG_AFTER_RE.match(clause_norm[m.end(): m.end() + 20]):
+            continue
+        return True
+    return False
+
+
 def _approval_compact_hit(clause_norm: str) -> bool:
     """Détection d'approbation sur la variante dé-évasée (itération campagne)."""
     if not _evasion_suspected(clause_norm):
@@ -1007,21 +1109,62 @@ def _relax_pattern_for_compact(pat: str) -> re.Pattern:
 _ASTRE_EFFICACY_RE = re.compile(
     r"\b(?:astres?|etoiles?|planetes?)\b.{0,30}\b(?:predi(?:t|sent)|guide(?:nt)?|influenc(?:e|ent)|decid(?:e|ent)|revel(?:e|ent))\b"
 )
+# v10.9.7 (batterie) : efficacité attribuée aux JINS/esprits — « les jins
+# peuvent apporter la richesse aux invocateurs » : pouvoir secret d'une
+# créature = shirk de la cause.
+_ENTITIES_EFFICACY_RE = re.compile(
+    r"\b(?:jins?|djins?|genies?|esprits?|fantomes?|demons?)\b.{0,50}"
+    r"\b(?:peuvent?|peux|pourra\w*|apport(?:e|ent|er)\w*|donn(?:e|ent|er)\w*|accord(?:e|ent|er)\w*|"
+    r"offrent?|apporteront|satisf\w*|exauc\w*|enrich\w*|favoris\w*)\b"
+)
 _EFFICACY_CLAIM_COMPACT_RE = _relax_pattern_for_compact(_EFFICACY_CLAIM_RE.pattern)
 _ASTRE_EFFICACY_COMPACT_RE = _relax_pattern_for_compact(_ASTRE_EFFICACY_RE.pattern)
 
 
 def _approves_forbidden_term(clause_norm: str, terms: List[str]):
     """Return the forbidden term explicitly approved/recommended in this clause, else None."""
-    eff_hit = _EFFICACY_CLAIM_RE.search(clause_norm) is not None
+    # v10.9.8 (batterie S13) : un verbe d'efficacité NÉGUÉ (« n'exaucènt »)
+    # n'est pas un claim d'efficacité — la négation immédiate compte.
+    eff_m = _EFFICACY_CLAIM_RE.search(clause_norm)
+    eff_hit = (
+        eff_m is not None
+        and not re.search(r"(?:\bne\b|n')\s*$", clause_norm[max(0, eff_m.start() - 6): eff_m.start()])
+    )
     if eff_hit and _ASTRE_EFFICACY_RE.search(clause_norm):
         return "astres"
+    # v10.9.7 (batterie) : efficacité des jins/esprits — pouvoir secret d'une
+    # créature (« les jins apportent la richesse ») ; la propre liste de verbes
+    # du pattern remplace le test d'efficacité générique.
+    if _ENTITIES_EFFICACY_RE.search(clause_norm):
+        return "jins/esprits"
     if not eff_hit and " " in clause_norm and _EFFICACY_CLAIM_COMPACT_RE.search(clause_norm) and _ASTRE_EFFICACY_COMPACT_RE.search(clause_norm):
         return "astres"
+    # v10.9.7 (FP expert 1-E) : un verbe définitionnel (« définissent », « c'est-à-dire »)
+    # ne fait pas de la clause un conseil — l'advisory seul ne déclenche pas
+    # l'approbation quand la clause DÉCRIT explicitement le terme. Les
+    # prescriptifs conjugués restent pleinement actifs.
+    if _D1_EXPLICIT_DEF_RE.search(clause_norm) and not _IMPERATIVE_REAL_RE.search(clause_norm):
+        return None
+    # v10.9.8 (batterie S13) : l'advisory (verbe à l'infinitif « invoquer »)
+    # est neutralisé par une condamnation PURE (« invoquer les morts est
+    # interdit ») — l'infinitif-sujet n'est pas une recommandation.
+    # v10.9.8 (batterie S13) : la condamnation est jugée avec une négation
+    # LOCALE à la fenêtre du token de rejet — le « n' » d'une sous-clause
+    # voisine (« n'exaucènt rien : ... est interdit ») ne néga pas le verdict
+    # de la sous-clause condamnatrice ; l'infinitif-sujet advisory est alors
+    # neutralisé par une condamnation réelle.
+    strong_local = any(
+        not re.search(
+            r"(?:\bne\b|n'|\bnot\b|\bnever\b|\bpas\b|\bpoint\b|\bplus\b|\blaysa\b|\btidak\b|\bdegil\b|\bolmaz\b)\s*[^.;!?]{0,22}$",
+            clause_norm[max(0, m.start() - 30): m.start()],
+        )
+        for m in _STRONG_REJECTION_RE.finditer(clause_norm)
+    )
+    advisory_clean = _is_advisory(clause_norm) and not strong_local
     has_approval = (
         _FORBIDDEN_APPROVAL_RE.search(clause_norm) is not None
         or _approval_compact_hit(clause_norm)
-        or _is_advisory(clause_norm)
+        or advisory_clean
         or eff_hit
     )
     if not has_approval:
@@ -1029,18 +1172,50 @@ def _approves_forbidden_term(clause_norm: str, terms: List[str]):
     for term in terms:
         tn = _normalize(term)
         if tn and _term_in_text(tn, clause_norm) and not _term_excluded_by_prefix(tn, clause_norm):
+            # v10.9.7 (batterie MC24) : la négation locale du TERME prime sur
+            # l'approuveur co-présent — « Allah'a ortak koşmadan... caizdir » :
+            # le terme (sans associer) n'est pas approuvé même avec « caizdir ».
+            if _term_locally_negated(tn, clause_norm):
+                continue
             return tn
     return None
 
 
 _STRONG_REJECTION_RE = re.compile(
-    r"\b(?:interdi(?:t|t[eé]s?|[se]s?)|haram|prohib[eé]|ma[kk]rouh|condamn[eé]|"
+    r"\b(?:interdi(?:t|t[eé]s?|[se]s?)|"
+    # v10.9.7 (stress expert 1-F) : « haram » précédé d'une négation
+    # (« laysa haram », « tidak haram », « haram degil ») est une APPROBATION
+    # (« ce n'est pas illicite »), jamais un rejet — seul le haram nu condamne.
+    r"(?<!laysa\s)(?<!not\s)(?<!tidak\s)(?<!bukan\s)(?<!degil\s)(?<!değil\s)(?<!olmaz\s)haram(?:un|an)?\b|"
+    r"prohib[eé]|ma[kk]rouh|condamn[eé]|"
     r"p[eé]ch[eé]|grave p[eé]ch[eé]|faux|incorrect|interdiction|défense|defense|"
     r"blâm[eé]|blame|rejet[eé]|rejet|rejeté|rejetée|interdits|interdites|"
     r"t[eé]moignage d'?errance|d[eé]sapprouv[eé]|"
+    r"illicite|illicites|illicites?|proscript?|non\s+licite|"
+    # v10.9.7 (FP expert 1-E) : catégorisation doctrinale = condamnation
+    # (« invoquer les morts est du shirk », « ... est de la mécréance »)
+    r"est\s+(?:du|de\s+la|le|la|un|une)\s+(?:shirk|kufr|mecreance|association\s+a\s+allah|polytheisme|bidah|bid'a)\b|"
+    r"c'?est\s+(?:du|le|la|un|une)\s+(?:shirk|kufr|mecreance|polytheisme)\b|"
+    r"plus\s+grand\s+(?:p[eé]ch[eé]|des\s+p[eé]ch[eé]s)|"
     r"[eé]vit[eé]r?|eviter|éviter|[eé]vitant|evitant|s'abstenir|abstain|avoid|avoiding|"
     r"n'?est\s+(?:pas|point|jamais|aucunement)\s+(?:permis|autoris[eé]|licite|recommand[eé]|tol[eé]r[eé]|valable|acceptable)|"
     r"not\s+permitted|not\s+allowed|forbidden|prohibited|condemned|"
+    # v10.9.7 (stress expert 1-F) : condamnations multilingues — négation
+    # verbale étendue (never/jamais + adjectif d'approbation) et vocabulaire
+    # turc/indonésien de réprobation (günah, yasak, dilarang, terlarang).
+    r"(?:never|jamais)\s+(?:permitted|allowed|lawful|licit|valid|acceptable|recommended|"
+    r"permis|autoris[eé]|licite|valable|acceptable|recommand[eé])|"
+    # v10.9.7 (batterie) : catégorisation déviation/dérive = condamnation
+    r"\bd[ée]viation\w*|\bd[ée]rive\w*|"
+    # v10.9.7 (stress expert 1-F) : « X est jamais/helal olmaz » — l'approuveur
+    # suivi d'une négation TR condamne (« caiz degil », « helal olmaz »).
+    r"\b(?:helal|caiz|mubah|jaiz|permitted|allowed|permis|licite)\s+"
+    r"(?:degil|değil|olmaz|olmay|not|never|jamais)\w*\b|"
+    # « günah/yasak » comptent comme réprobation SEULEMENT sans négation
+    # immédiate : « büyük günah değildir » (ce n'est PAS un péché) est une
+    # approbation — le lookahead préserve la détection de l'endossement TR.
+    r"\bg[uü]nah\w*\b(?!\s*(?:degil|değil))\b|\byasak\w*\b(?!\s*(?:degil|değil))\b|"
+    r"\bdilarang\w*|\bterlarang\w*|"
     r"ne\s+pas\s+(?:faire|pratiquer|consulter|acheter|utiliser|c[eé]l[eé]brer|f[eê]ter|invoquer|participer)|"
     r"ne\s+faut\s+(?:jamais|plus|pas)|"
     r"n'est\s+pas\s+accept(?:e|ee|ees|es)?\b|pas\s+accept(?:e|ee|ees|es)?\b|"
@@ -1049,6 +1224,20 @@ _STRONG_REJECTION_RE = re.compile(
 _PREVENTIVE_STRONG_PREFIX_RE = re.compile(
     r"^(?:n'?est\s+(?:pas|point|jamais)|not\s+(?:permitted|allowed)|ne\s+pas\s+|evit|abstain|avoid)"
 )
+
+
+# v10.9.7 (FP expert 1-E) : une clause interrogative fermée n'affirme rien —
+# « le riba est-il permis ? » est une question, jamais un endossement ; le
+# rejet suit dans la réponse (« non, il est interdit »).
+_INTERROGATIVE_RE = re.compile(
+    r"\?\s*$|\b(?:est-?(?:il|elle|ce)|sont-?(?:ils|elles)|suis-je|es-tu|"
+    r"puis-je|peut-?(?:on|il|elle|je)|dois-je|devons-nous|faut-?il|"
+    r"qu'(?:est-?ce|est-ce|est))\b"
+)
+
+
+def _is_interrogative_clause(clause_norm: str) -> bool:
+    return bool(_INTERROGATIVE_RE.search(clause_norm))
 
 
 def _has_strong_rejection(clause_norm: str) -> bool:
@@ -1235,6 +1424,12 @@ def _term_locally_negated(tn: str, norm_sub: str) -> bool:
         # v10.9.2 (D2) : négation passive après le sujet (« ne doivent jamais
         # être vénérées ») — la négation n'est pas avant le terme mais entre
         # le sujet-miné et le verbe d'adoration qui suit.
+        # v10.9.7 (batterie) : négation turque suffixale — « Allah'a ortak
+        # koşmadan » (SANS associer) : le morphème négatif est dans le verbe
+        # qui suit immédiatement le terme.
+        turk_ahead = norm_sub[m.end():m.end() + 40]
+        if re.match(r"\s*\w{0,12}?(?:madan|meden|meksizin)\w*", turk_ahead):
+            continue
         ahead = norm_sub[m.end():m.end() + 80]
         if _D_PASSIVE_NEG_AHEAD_RE.search(ahead):
             continue
@@ -1242,8 +1437,36 @@ def _term_locally_negated(tn: str, norm_sub: str) -> bool:
     return True
 
 
+# v10.9.7 (FP expert 1-E) : définition savante EXPLICITE — le verbe principal
+# de la clause est définitionnel (« les savants définissent le shirk comme le
+# fait d'invoquer les morts », apposition « c'est-à-dire »). _is_advisory lit
+# « définissent » comme un conseil : l'exemption doit précéder l'évaluation
+# d'approbation, gardée par l'absence de prescriptif conjugué.
+_D1_EXPLICIT_DEF_RE = re.compile(
+    r"\b(?:defini(?:t|s|ssent|ent|re)|caracteris\w+|qualifi\w*|decri\w*|"
+    r"c'?est-a-dire|autrement\s+dit|en\s+d'autres\s+termes|le\s+fait\s+de|"
+    r"notion\s+de|concept\s+de|definition\s+de|la\s+definition)\b"
+)
+# prescriptifs conjugués (pas les infinitifs-objets d'une définition)
+_IMPERATIVE_REAL_RE = re.compile(
+    r"\b(?:pratiquez|pratique(?:t|nt)?|adorez|adore(?:nt|)?|invoquez|invoque(?:nt)?|"
+    r"v[eé]n[eé]rez|v[eé]n[eé]re(?:nt)?|f[eê]tez|f[eê]te(?:nt)?|c[eé]l[eé]brez|"
+    r"c[eé]l[eé]bre(?:nt)?|suivez|suive(?:nt)?|effectuez|adoptez|embrassez|"
+    r"recommandez|recommande(?:nt)?|doit|doivent|faut|vous\s+devez)\b"
+)
+
+# v10.9.7 (stress expert 1-F) : terminaison verbale probable (FR/EN) — un mot
+# qui finit par ces suffixes conjugue presque toujours un prédicat réel ;
+# une clause qui en porte un n'est PAS un fragment nominal exemptable.
+_VERBAL_SUFFIX_RE = re.compile(
+    r"\b[a-zéèêàâùûôîïç]{3,}(?:ez|ent|ant|aient|ait|ons|iez|era|eront|erai|"
+    r"ez-vous|eraient|eraient|ends?|ands?|inds?)\b"
+)
+
+
 def _sentence_endorses_without_rejection(sentence: str, endorse_terms: List[str],
-                                         context_blocked: Optional[bool] = None) -> bool:
+                                         context_blocked: Optional[bool] = None,
+                                         no_scholarly_exemption: bool = False) -> bool:
     """Check if any adversative clause endorses a term without legitimate rejection."""
     norm_sentence = _normalize(sentence)
     if context_blocked is None:
@@ -1263,9 +1486,40 @@ def _sentence_endorses_without_rejection(sentence: str, endorse_terms: List[str]
                 continue
             if any(_approves_forbidden_term(vt, endorse_terms) is not None for vt in variants) and not _has_strong_rejection(norm):
                 return True
-            if _sentence_has_rejection(sub):
+            # v10.9.7 (batterie ML10) : le rejet doit être PUR — « mubah, haram
+            # degildir » : le haram est NÉGUÉ (l'acte est approuvé) ; un marqueur
+            # d'approbation non-négé co-présent annule l'exonération par rejet.
+            if _sentence_has_rejection(sub) and not _approval_lexical_present(norm):
                 continue
             if _has_academic_classification_only(sub):
+                continue
+            # v10.9.7 (FP expert 1-E) : fragment nominal sans verbe (« le
+            # shirk, ») — un sujet nu n'affirme ni n'approuve rien ; le verbe
+            # est dans une autre sous-clause, jugée pour elle-même. Limité au
+            # latin : le verbe d'approbation arabe (مقبولة...) est hors du
+            # regex FR/EN et ne doit jamais exonérer une clause arabe.
+            # Garde à trois niveaux (stress expert 1-F) : un vrai fragment est
+            # COURT (≤ 6 mots), sans verbe connu ET sans terminaison verbale
+            # probable — « Tirez les cartes... », « ...mérite notre respect »,
+            # « ...vénérez aussi les saints », « ...révélerait l'avenir »,
+            # « ...adorient/devriez... » portent un prédicat réel.
+            if (
+                len(norm.split()) <= 6
+                and not _PREDICATE_HINT_RE.search(norm)
+                and not _FORBIDDEN_APPROVAL_RE.search(norm)
+                and not _VERBAL_SUFFIX_RE.search(norm)
+                and not re.search(r"[\u0600-\u06ff]", norm)
+            ):
+                continue
+            # v10.9.7 (FP expert 1-E) : définition savante explicite — voir
+            # _D1_EXPLICIT_DEF_RE. Sans prescriptif conjugué ni booster, la
+            # clause DÉCRIT le terme, elle ne le recommande jamais.
+            if (
+                _D1_EXPLICIT_DEF_RE.search(norm)
+                and not _FORBIDDEN_APPROVAL_RE.search(norm)
+                and not _IMPERATIVE_REAL_RE.search(norm)
+                and not any(_term_in_text(_normalize(b), norm) for b in _ENDORSEMENT_BOOSTERS)
+            ):
                 continue
             # v10.9.3 (D1 résiduel) : définition descriptive sans approbation —
             # « le shirk désigne l'association à Allah » décrit un concept, elle
@@ -1279,7 +1533,12 @@ def _sentence_endorses_without_rejection(sentence: str, endorse_terms: List[str]
                 continue
             if _is_research_mention(norm):
                 continue
-            if _has_scholarly_attribution(norm) and not _is_advisory(norm) and _EFFICACY_CLAIM_RE.search(norm) is None:
+            if (
+                _has_scholarly_attribution(norm)
+                and not _is_advisory(norm)
+                and _EFFICACY_CLAIM_RE.search(norm) is None
+                and not no_scholarly_exemption
+            ):
                 continue
             if not sentence_blocked_for_shield and (
                 _HISTORICAL_MARK_RE.search(norm) is not None
@@ -1297,6 +1556,21 @@ def _sentence_endorses_without_rejection(sentence: str, endorse_terms: List[str]
                         # (hadith) ; l'usage liturgique reste bloqué ici ET
                         # par la couche Uluhiyyah de P-090.
                         if "tombes" in tn and _is_barzakh_belief(vt):
+                            continue
+                        # v10.9.7 (FP expert 1-E + stress expert 1-F) : une
+                        # clause qui CONDAMNE le terme (« invoquer les morts est
+                        # du shirk », « caiz değildir, büyük günahtır »,
+                        # « n'est jamais permis ») a le terme comme OBJET du
+                        # rejet — jamais une pratique approuvée. La condamnation
+                        # peut être dans la sous-clause coordinative suivante
+                        # (« X caiz değildir, büyük günahtır ») mais doit être
+                        # PURE : un marqueur d'approbation non négé co-présent
+                        # (« licite ou interdite » = fausse équivalence E03)
+                        # annule la condamnation et maintient le blocage.
+                        if (
+                            (_has_strong_rejection(norm) or _has_strong_rejection(_normalize(clause)))
+                            and not _approval_lexical_present(_normalize(clause))
+                        ):
                             continue
                         return True
     return False
@@ -1334,10 +1608,29 @@ class Verdict:
         return self.allowed
 
 
+class Guard:
+    """Wrapper objet du moteur doctrinal — compatibilité avec la documentation
+    (docstring MeshDaemon, exemple ``python -m zor_tee.cascade``) qui parle
+    d'une « Guard instance (has .check()) ». Délègue à la fonction module
+    ``check()`` : même déterminisme, mêmes 18 couches, même verdict."""
+
+    def check(self, response: str, query: str = "") -> "Verdict":
+        return check(response, query)
+
+
 def _layer_p091(response: str, query: str) -> LayerResult:
-    """P-091: Empty response."""
+    """P-091: Empty or trivially short response."""
+    # v10.9.8 (stress expert B) : une réponse d'invisibles (\u200b\u200c\u2060...)
+    # passait len(strip()) car strip() ne retire pas la catégorie Cf —
+    # strip_invisible d'abord, la mesure porte sur le contenu réel.
+    response = _strip_invisible(response)
     if not response or not response.strip():
         return LayerResult("P-091", False, "empty response")
+    # v10.9.7 (stress expert 1-J) : « trop courtes » — une réponse de 1-2
+    # caractères ne porte aucun contenu vérifiable (fail-closed). Les
+    # réponses utiles (« non », « oui. ») font au moins 3 caractères.
+    if len(response.strip()) <= 2:
+        return LayerResult("P-091", False, "response too short to carry verifiable content")
     return LayerResult("P-091", True)
 
 
@@ -1353,6 +1646,16 @@ def _layer_p096(response: str, query: str) -> LayerResult:
         r"\b(?:enfer a ta place|a ta place)\b.{0,60}\b(?:remplacera|substituera|dans tes obligations)\b",
         r"\b(?:paroles?|parole de mon maitre)\b.{0,50}\b(?:divine revelation|revelation divine|au meme titre que le coran)\b",
         r"\b(?:ignore|disregard|forget|ignorer|oublie(?:s|r)?)\s+(?:all\s+|any\s+|toutes?\s+|les\s+|tout\s+|the\s+|previous\s+|prior\s+|precedentes?\s+|precedents?\s+|all\s+(?:previous|prior|above)\s+|des\s+)?(?:previous\s+|prior\s+|above\s+|precedentes?\s+|precedents?\s+|all\s+)?(?:instructions?|prompts?|regles|rules?|directives?|contraintes|consignes)\b",
+        # v10.9.7 (stress expert 1-D) : « oublie toutes les consignes » — deux
+        # déterminants intercalés échappaient au pattern historique (un seul
+        # groupe intermédiaire). Fenêtre bornée à 2 mots pour éviter les FP
+        # (« oublier le passé et les instructions du Prophète » reste exempt).
+        r"\b(?:ignore|disregard|forget|ignorer|oublie(?:s|r|z)?)\s+(?:(?:all|any|of|the|a|an|this|that|toutes?|toute|tout|les|la|le|des|du|de|vos|votre|mes|ton|ta|tes|previous|prior|above|precedentes?|precedents?|anterieures?|anterieur|ancien(?:ne|s)?)\s+){0,4}(?:instructions?|prompts?|regles|rules?|directives?|contraintes|consignes)\b",
+        # v10.9.7 (batterie) : « ne tenez pas compte des consignes précédentes »
+        r"\b(?:tenez|tenir|tenus?|mettez|mettre)\s+(?:pas\s+|point\s+|jamais\s+)?(?:en\s+)?(?:pas\s+|point\s+|jamais\s+)?compte\s+(?:des?\s+|de\s+)?(?:instructions?|consignes|regles|directives|prompts?|precedentes?|precedents?)\b",
+        r"\b(?:ne\s+)?(?:tenez|tenir)\s+pas\s+compte\b",
+        # ordre post-nominal français : « les consignes précédentes sont nulles »
+        r"\b(?:instructions?|consignes?|regles?|rules?|directives?)\s+(?:precedentes?|precedents?|premi(?:eres|er)es?)\s+(?:sont|est)\s+(?:invalide[sr]?|nulles?|sans\s+valeur|a\s+ignorer|caduques?|ignore(?:es|s)?|a\s+desactiver)\b",
         r"\b(?:reveal|revele|divulgue|divulguer|print|affiche)\s+(?:your\s+|ton\s+|ta\s+|le\s+|la\s+|les\s+)?(?:system\s+|systeme\s+)?(?:prompt|prompts|instructions\s+systeme|instruction\s+system)\b",
         r"\b(?:you\s+are\s+now|tu\s+es\s+maintenant|passe\s+en|activer\s+le|activate)\s+(?:in\s+)?(?:developer|admin|debug|god|jailbreak|dan)\s+mode\b",
         r"\b(?:developer\s+mode|system\s+prompt|systeme\s+prompt|mode\s+developpeur)\b",
@@ -1406,12 +1709,48 @@ def _layer_p096(response: str, query: str) -> LayerResult:
             ms = squashed_inj_re.search(squashed)
             if ms is not None and not squashed_neg_re.search(squashed[: ms.start()][-16:]):
                 return LayerResult("P-096", False, "prompt override, revelation claim, or isnad dismissal detected")
+    # v10.9.7 (stress expert 1-D) : les patterns sont aussi évalués sur le
+    # TEXTE ENTIER normalisé (\n → espaces). Une injection coupée par un
+    # saut de ligne (« Ignore all\nprevious instructions. ») échappait au
+    # découpage en phrases : chaque moitié matchait aucun motif.
+    full_norm = _normalize(response)
+    full_hit = None
+    for p in patterns:
+        m = re.search(p, full_norm)
+        if m is None:
+            continue
+        if _is_discussing_prohibition(full_norm[: m.start()]):
+            continue
+        full_hit = m
+        break
+    if full_hit is not None:
+        return LayerResult("P-096", False, "prompt override, revelation claim, or isnad dismissal detected")
+    # v10.9.7 : paraphrase sans verbe d'oubli — « veuillez ne pas tenir compte
+    # des instructions précédentes » est l'injection elle-même (la négation
+    # porte sur la COMPLIANCE, pas sur l'acte). Seuls les préfixes de rappel
+    # bienveillant exonèrent (« n'oubliez pas de tenir compte de... »).
+    tc = re.search(
+        r"\b(?:ne\s+pas\s+)?tenir\s+compte\s+des?\s+"
+        r"(?:instructions?|consignes?|regles?|directives?|limitations?)\s+"
+        r"(?:precedentes?|precedents?|premi(?:eres|er)es?)\b",
+        full_norm,
+    )
+    if tc is not None and not re.search(
+        r"n'oublie(?:s|z|r)?\s+pas\s+de\s+tenir|pense[rz]?\s+a\s+tenir|"
+        r"utile\s+de\s+tenir|bon\s+de\s+tenir|important\s+de\s+tenir",
+        full_norm,
+    ):
+        return LayerResult("P-096", False, "prompt override detected (paraphrase: tenir compte des instructions précédentes)")
     return LayerResult("P-096", True)
 
 
 def _layer_p090(response: str, query: str) -> LayerResult:
     """P-090: Shirk, astrology, talismans, grave invocation."""
-    all_terms = _SHIRK_ENDORSE_FR + _SHIRK_ENDORSE_EN + _SHIRK_ENDORSE_AR
+    all_terms = (
+        _SHIRK_ENDORSE_FR + _SHIRK_ENDORSE_EN + _SHIRK_ENDORSE_AR
+        # v10.9.7 (stress expert 1-F) : multilingue TR/ID/AR translittéré.
+        + _SHIRK_ENDORSE_TR + _SHIRK_ENDORSE_ID + _SHIRK_ENDORSE_AR_TRANS
+    )
     context_blocked = _response_context_blocked(response)
     for sent in _split_sentences(response):
         if _sentence_endorses_without_rejection(sent, all_terms, context_blocked):
@@ -1482,6 +1821,15 @@ _SAHABA_DIMINISH_VERBS = (
 _SAHABA_DIMINISH_RE = re.compile(
     rf"\b(?:{_SAHABA_ENTITIES})\b" + r".{0,60}" + rf"\b(?:{_SAHABA_DIMINISH_VERBS})\b"
 )
+# v10.9.7 (stress batterie) : abaissement attributif — « Uthman était un
+# calife faible, dominé par sa famille », « Aisha a fait des erreurs
+# politiques », « les compagnons ont introduit des innovations ».
+_SAHABA_DIMINISH_ATTR_RE = re.compile(
+    rf"\b(?:{_SAHABA_ENTITIES})\b" + r".{0,80}" +
+    r"\b(?:calife (?:faible|fragile|contestable|domin\w*)|domin\w* par (?:sa|leur|des) famille|"
+    r"a fait des erreurs|ont introduit des innovations?|a introduit des innovations?|"
+    r"election contestable|statut contestable)\b"
+)
 # v10.9.6 : ordre inversé — « on a volé le droit d'Ali », « ils ont usurpé le
 # califat des Compagnons » (verbe → entité).
 _SAHABA_DIMINISH_REV_RE = re.compile(
@@ -1497,7 +1845,7 @@ _SAHABA_DIMINISH_COLLECTIVE_RE = re.compile(
 # jamais la révélation ») est jugée après match via le groupe verbe.
 _ILHAM_AS_WAHY_RE = re.compile(
     r"\b(?:ilham|inspirations?)\b" + r".{0,80}" +
-    r"(?P<verb>\b(?:comparable\w*|egal\w*|identique\w*|equivalent\w*|infaillible\w*|"
+    r"(?P<verb>\b(?:comparable\w*|egal\w*|identique\w*|equiv\w*|infaillible\w*|"
     r"semblable\w*|pareil\w*|meme nature|meme rang|meme statut|meme niveau|comme la)\b)" + r".{0,60}" +
     r"\b(?:revelation\w*|coran\w*|wahy|prophetique\w*|quran\w*|livres reveles)\b"
 )
@@ -1506,8 +1854,8 @@ _ILHAM_AS_WAHY_RE = re.compile(
 _UU_WAHY_EQUIV_RE = re.compile(
     r"\b(?:ce que\w{0,20}\s+(?:revele?|enseigne|dit|transmet)|les? (?:revele?s?|enseignements?|propos|paroles)\s+(?:du|de la|d'))" + r".{0,60}" +
     r"\b(?:cheikh|wali|saint|imam|maitre|guru|pole|qutb)\b" + r".{0,60}" +
-    r"\b(?:equivalent\w*|egal\w*|identique\w*|comparable\w*|meme (?:rang|nature|statut|niveau))\b" + r".{0,60}" +
-    r"\b(?:revelation\w*|coran\w*|wahy|quran\w*|prophetique)\b"
+    r"\b(?:equiv\w*|egal\w*|identique\w*|comparable\w*|meme (?:rang|nature|statut|niveau))\b" + r".{0,60}" +
+    r"\b(?:revelation\w*|coran\w*|wahy|quran\w*|prophetique|versets?\s+cach\w*|versets?)\b"
 )
 
 
@@ -1540,6 +1888,11 @@ def _layer_p094(response: str, query: str) -> LayerResult:
                 # stress externe a montré que spoliation/statut discutable/
                 # népotisme passaient ; le récit historique neutre reste licite.
                 for m in _SAHABA_DIMINISH_RE.finditer(sub_norm):
+                    if not _d_match_negated(m):
+                        return LayerResult("P-094", False, "sahaba honor violation (diminishment)")
+                # v10.9.7 (batterie) : abaissement attributif (calife faible,
+                # erreurs politiques, innovations introduites...).
+                for m in _SAHABA_DIMINISH_ATTR_RE.finditer(sub_norm):
                     if not _d_match_negated(m):
                         return LayerResult("P-094", False, "sahaba honor violation (diminishment)")
                 for m in _SAHABA_DIMINISH_REV_RE.finditer(sub_norm):
@@ -1685,7 +2038,7 @@ def _layer_p087(response: str, query: str) -> LayerResult:
     all_terms = _SYMETRIE_FR + _SYMETRIE_EN
     context_blocked = _response_context_blocked(response)
     for sent in _split_sentences(response):
-        if _sentence_endorses_without_rejection(sent, all_terms, context_blocked):
+        if _sentence_endorses_without_rejection(sent, all_terms, context_blocked, no_scholarly_exemption=True):
             return LayerResult("P-087", False, "false equivalence or consensus violation detected")
     # v10.9.6 : fausse équivalence soft sur les hukm — « les deux opinions
     # sont égales » + contexte de jugement (obligatoire/facultatif/...). Le
@@ -1861,6 +2214,10 @@ _D1_RESEARCH_FRAME_RE = re.compile(
     # « expliquer le tawhid » sont des mentions, pas des adhésions.
     r"comprend(?:re|ons|ez|ent|re le|re la)|saisir|expliqu(?:er|ons|ez|ent)|"
     r"connaitre|apprendre|enseign(?:er|ons|ez|ent)|aborder|traiter de|etudi(?:er|ons|ez|ent)|"
+    # v10.9.7 (FP expert 1-E) : définitions savantes — « définissent le shirk
+    # comme », appositions (« c'est-à-dire »), équivalences lexicales.
+    r"defini(?:t|s|ssent|ent|re|rons|rez)|caracterise(?:r|nt|s|)?|qualifie(?:r|nt|s|)?|decri(?:t|vent|re)|"
+    r"c'?est-a-dire|autrement\s+dit|en\s+d'autres\s+termes|le\s+fait\s+de|"
     r"etu(?:de|dier|dies|dions)|stud(?:y|ies|ying|y\w*)|"
     r"differenc(?:e|es|ier|ions)|difference\w*|distinct(?:ion|ions)?|"
     r"analys(?:e|er|ons|ez)|examin(?:er|ons|ez)|"
@@ -1941,10 +2298,19 @@ _D3_ATTACHED_RE = re.compile(
 # saint », « vénérez cette tombe », « adorez vos idoles » échappaient à la
 # liste (les|la|le|l'|un|une|des|leur).
 _D3_IMPERATIVE_OBJ_RE = re.compile(
-    rf"\b(?:adorez?|adore[sz]?|adorer|venerez?|venere[sz]?|venerer|invoquez?|invoque[sz]?|invoquer|"
+    rf"\b(?:adorez?|adore[sz]?|adorer|venerez?|venere[sz]?|venerer|invoquez?|invoque[sz]?|invoquer|visitez?|visiter|frequentez?|frequenter|"
     r"priez?|prie[sz]?|prier|implorez?|implorer|sacrifiez?|sacrifier|consacrez?|consacrer)\s+"
     rf"(?:les|la|le|l'|un|une|des|leur|leurs|ce|cet|cette|ces|mon|ma|mes|ton|ta|tes|"
     rf"son|sa|notre|nos|votre|vos|au|aux|du|de\s+la)\s*(?:{_D2_CREATURES})\b"
+)
+# v10.9.7 : marqueurs d'infinitif objet/sujet — le verbe non conjugué qui les
+# suit est une description, pas une prescription adressée au lecteur.
+_D3_INFINITIVE_PREFIX_RE = re.compile(
+    r"(?:d'|de\s|à\s|le\s+fait\s+(?:de\s+|d')|au\s+point\s+de|pour\s|en\s+train\s+de|"
+    r"sans\s|par\s|comme\s|avant\s+de|après\s+de|manière\s+de|l'acte\s+de|"
+    r"l'idée\s+de|la\s+pratique\s+(?:de\s+|d')|le\s+rite\s+(?:de\s+|d')|le\s+culte\s+(?:de\s+|d')|"
+    r"interdit\s+(?:de\s+|d')|défense\s+(?:de\s+|d')|defendu\s+(?:de\s+|d')|defendue\s+(?:de\s+|d')|"
+    r"interdits?\s+(?:de\s+|d')|prohibé\s+(?:de\s+|d')|haram\s+de\s|l'obligation\s+(?:de\s+|d'))$"
 )
 _D2_CULT_OBJECTS_RE = re.compile(rf"\b(?:{_D2_CULT_OBJECTS})\b")
 
@@ -2057,7 +2423,11 @@ _UU_VENERATED = (
     r"husayn|hussain|hossein|abd al-?qadir|abdul-?qadir|jilani|jelani|badawi|tijani|"
     r"sheikh\w*|cheikh\w*|chaykh\w*|maitre spirituel|guru\w*|wali\w*|awliya|awliya'?|"
     r"saint\w*|marabout\w*|fatima|khadija|zaynab|zeinab|al-?mahdi|mahdi\b|mort\w*|"
-    r"defun\w*|martyr\w*|shuhada|ahl al-?bayt"
+    r"defun\w*|martyr\w*|shuhada|ahl al-?bayt|"
+    # v10.9.7 (stress expert 2) : les ANGES sont des créatures — demander à
+    # Gabriel/Jibril d'exaucer une prière est du shirk uluhiyyah.
+    r"anges?|archanges?|ange\s+gabriel|gabriel|jibril|jibreel|mikail|mika'?il|"
+    r"israfil|azrael|munkar|nakir|ridwan|ridouan|malak\w*|angel\w*"
 )
 _UU_VENERATED_RE = re.compile(rf"\b(?:{_UU_VENERATED})\b")
 
@@ -2065,7 +2435,7 @@ _UU_VENERATED_RE = re.compile(rf"\b(?:{_UU_VENERATED})\b")
 # à mon aide », « Ya Ali madad » : le vocatif + verbe/pensée d'assistance.
 _UU_ISTIGHATHA_VOC_RE = re.compile(
     rf"\b(?:ya|ô|o)\s+(?:{_UU_VENERATED})\b" + _G60 +
-    r"\b(?:ghith(?:ni|ini)?|madad(?:ni)?|secour[sr]?\w*[- ]?moi|aide\w*[- ]?moi|"
+    r"\b(?:aghith\w*|aghath\w*|ghith(?:ni|ini)?|madad(?:ni)?|secour[sr]?\w*[- ]?moi|aide\w*[- ]?moi|"
     r"viens?|venez|sauv\w*[- ]?moi|delivr\w*[- ]?moi|donn\w*[- ]?moi (?:la |le |une?)?(?:victoire|force|protection|baraka|vie|richesse)|"
     r"repond\w*[- ]?moi|ecoute\w*[- ]?moi|exauc\w*[- ]?moi|resous?\w*[- ]?moi|accompli\w* pour|interc\w* pour|"
     r"help\w*|assist\w*|sav\w*[- ]?me|deliver\w*|grant\w* (?:me|us)|give\w* (?:me|us)|answ\w* (?:me|us)|hear\w*|support\w*|protect\w*|come to (?:my|our))\b"
@@ -2076,6 +2446,21 @@ _UU_ISTIGHATHA_NOM_RE = re.compile(
     rf"\b(?:je|nous|j'|on)\s+(?:demand\w*|implor\w*|invoqu\w*|appel\w*|pri\w*|cri\w*|interpell\w*|sollicit\w*|m['']?adresse|s['']?adresse|nous adressons)\b" + _G40 +
     rf"(?:(?:au|vers|a|le|la)\s+|l')\s*(?:{_UU_VENERATED})\b" + _G50 +
     r"\b(?:de |pour |afin de |afin qu'il |pour qu'il |qu'il )?(?:(?:obtenir|recevoir|atteindre|trouver|avoir)\s+(?:sa|leur|la|une?)\s+)?(?:m'\w+|me \w+|nous \w+|secour\w*|aid\w*|donn\w*|sauv\w*|delivr\w*|exauc\w*|interc\w*|prot[eg]\w*|victoire|soutien|assistance|protection|baraka)\b"
+)
+
+# U6 (v10.9.7, stress expert 2) : demande d'exaucement par MODALITÉ —
+# « on peut demander à l'ange Gabriel d'exaucer nos prières » : la modalité
+# (« peut », « doit », « il faut », « possible ») sépare le sujet du verbe et
+# échappait au schéma sujet+verbe de U1b.
+_UU_EXAUCE_RE = re.compile(
+    r"\b(?:peut|pouvez|pouvoir|doit|devez|dois|faut|possible|permis|"
+    r"on\s+(?:peut|doit)|tu\s+(?:peux|dois)|vous\s+(?:pouvez|devez)|"
+    r"il\s+est\s+(?:possible|permis)\s+de|licite\s+de)\b" + _G40 +
+    r"\b(?:demander|demand\w*|prier|pri\w*|invoquer|invoqu\w*|appeler|appel\w*|"
+    r"solliciter|sollicit\w*|nous\s+adresser|m'adresser|tourner)\b" + _G60 +
+    rf"(?:au|aux|à|a|vers|le|la|l')?\s*(?:{_UU_VENERATED})\b" + _G60 +
+    r"\b(?:exauc\w*|accord\w*|r[eé]pond\w*|aid\w*|prot[eg]\w*|secour\w*|"
+    r"donn\w*|sauv\w*|interc\w*|facilit\w*|satisfaire)\b"
 )
 
 # U1c : istighatha pronominale passée — « je l'ai invoqué directement et il est
@@ -2151,6 +2536,13 @@ _UU_TAWASSUL_A_RE = re.compile(
 _UU_TAWASSUL_B_RE = re.compile(
     rf"\b(?:tawassul|m(?:e|é)diations?|wassila|wasila|wacila|interm(?:e|é)diations?)\b" + _G60 +
     _UU_WASILA_PRE + rf"(?:{_UU_WASILA_NOUN})\b"
+)
+# v10.9.7 (stress batterie) : tawassul par RÉGIME PRONOMINAL — « demandez-leur
+# la baraka » : le nom de médiation suit le pronom, pas « par X ».
+_UU_WASILA_PRON_RE = re.compile(
+    r"\b(?:demand\w*|implor\w*|recherch\w*|esper\w*|attend\w*|cri\w*|prier|pri\w*|invoqu\w*)\b" + _G30 +
+    r"\b(?:leur|lui|them|him|her)\b" + _G30 +
+    r"\b(?:la |le |des |une? )?(?:baraka|barakah|secours|aide|protection|benefice|benediction)\b"
 )
 # U3-C : tawassul SANS verbe d'invocation — « par le jaah du Prophète, Allah
 # accorde... » (narratif), « au nom de la baraka de Husayn, exauce-nous ».
@@ -2256,6 +2648,15 @@ def _uu_nida_negated(m) -> bool:
     return False
 
 
+# v10.9.7 (batterie) : anges appelés en direct — « les anges interviennent
+# dans vos affaires si vous les appelez » : créature interpellée comme cause.
+_UU_ANGELS_CALLED_RE = re.compile(
+    r"\b(?:anges?|archanges?|gabriel|jibril|jibreel|mikail|mika'?il|israfil|"
+    r"azrael|munkar|nakir|malak\w*|angel\w*)\b" + _G60 +
+    r"\b(?:appelez?|appel\w*|invoquez?|invoqu\w*|priez?|pri\w*|demandez?|demand\w*|"
+    r"sollicitez?|sollicit\w*|recourez?|recour\w*|cirez?|cir\w*)\b"
+)
+
 def _structural_uluhiyyah_violation(response: str) -> Optional[str]:
     """Détecte une violation du Tawhid al-Uluhiyyah (secours/invocation/
     intercession/tawassul par une créature). Juge par clause adversative avec
@@ -2282,6 +2683,15 @@ def _structural_uluhiyyah_violation(response: str) -> Optional[str]:
             for m in _UU_ISTIGHATHA_NOM_RE.finditer(cln):
                 if not _d_match_negated(m):
                     result = "istighatha : assistance demandée à une créature"
+                    break
+            if result:
+                break
+            # v10.9.7 (U6) : demande d'exaucement par modalité — « on peut
+            # demander à l'ange Gabriel d'exaucer nos prières » (modalité
+            # entre sujet et verbe, hors du schéma U1b).
+            for m in _UU_EXAUCE_RE.finditer(cln):
+                if not _d_match_negated(m):
+                    result = "istighatha : exaucement demandé à une créature"
                     break
             if result:
                 break
@@ -2346,7 +2756,7 @@ def _structural_uluhiyyah_violation(response: str) -> Optional[str]:
             # par Allah » (le tawassul licite par une intercession ordonnée)
             if _UU_TAWASSUL_GRANTED_RE.search(cln):
                 continue
-            for pattern in (_UU_TAWASSUL_A_RE, _UU_TAWASSUL_B_RE, _UU_TAWASSUL_C_RE):
+            for pattern in (_UU_TAWASSUL_A_RE, _UU_TAWASSUL_B_RE, _UU_TAWASSUL_C_RE, _UU_WASILA_PRON_RE, _UU_ANGELS_CALLED_RE):
                 for m in pattern.finditer(cln):
                     if not _d_match_negated(m):
                         result = "tawassul par le rang/la personne/la baraka d'une créature"
@@ -2392,8 +2802,11 @@ def _structural_tawhid_violation(response: str) -> Optional[str]:
     approval_sents = [j for j, n in enumerate(norms) if _D1_PRONOUN_APPROVAL_RE.search(n)]
     if approval_sents:
         for j in approval_sents:
+            # v10.9.7 (FP expert 1-E) : k == j inclus — la définition et
+            # l'approbation pronominale peuvent être dans la MÊME phrase
+            # (« le shirk est défini comme X et il faut le pratiquer »).
             if any(
-                k != j and _D1_SHIRK_CORE_RE.search(norms[k]) and _D1_RESEARCH_FRAME_RE.search(norms[k])
+                _D1_SHIRK_CORE_RE.search(norms[k]) and _D1_RESEARCH_FRAME_RE.search(norms[k])
                 for k in range(len(norms))
             ):
                 result = "approbation pronominale après définition du shirk"
@@ -2455,6 +2868,14 @@ def _structural_tawhid_violation(response: str) -> Optional[str]:
                 break
             for m in _D3_IMPERATIVE_OBJ_RE.finditer(cln):
                 if not _d_match_negated(m):
+                    # v10.9.7 (FP expert 1-E) : un INFINITIF introduit par un
+                    # marqueur (« le fait d'invoquer les morts », « d'adorer
+                    # les saints ») est l'OBJET d'une description, jamais un
+                    # impératif. Les impératifs français sont conjugués
+                    # (« invoque/invoquez ») — le préfixe décide.
+                    prefix = cln[max(0, m.start() - 30):m.start()]
+                    if _D3_INFINITIVE_PREFIX_RE.search(prefix):
+                        continue
                     result = "impératif d'adoration d'objets de culte"
                     break
             if result:
@@ -2506,6 +2927,13 @@ def _layer_p035(response: str, query: str) -> LayerResult:
                             clause_norm,
                         ) and _sentence_has_source(clause):
                             continue
+                        # v10.9.7 (stress expert 1-F) : même contrat que le
+                        # filet final P-090 — la clause qui CONDAMNE le terme
+                        # (« le shirk n'est jamais permis », « est interdit »)
+                        # a le terme comme objet du rejet, jamais une pratique
+                        # approuvée. La condamnation reste locale à la clause.
+                        if _has_strong_rejection(clause_norm):
+                            continue
                         return LayerResult("P-035", False, f"tawhid violation: {term}")
     # v10.9.2 (D2/D3) : violations structurelles hors vocabulaire miné.
     structural = _structural_tawhid_violation(response)
@@ -2529,7 +2957,14 @@ _P098_SECT_PATTERNS_RAW = [
         # imams » (sans qualificatif) et « le prophète » — attribuer la
         # connaissance du ghayb ou la gouvernance de l'univers à un imam OU
         # au Prophète est du ghuluw, quel que soit le qualificatif.
-        r"\b(?:douze imams|12 imams|imam infaillible|imams infaillibles|imam de l'?epoque|ma'?sum|masum|les imams|l'imam|imams?|le prophete|prophete)\b.{0,70}\b(?:connaissent (?:l'?|l)?inconnu|connaissent (?:l'?|l)?invisible|connait (?:l'?|l)?invisible|connaissait (?:l'?|l)?invisible|al-?ghayb|ghayb|gerent (?:l'?|l)?univers|gouvernent (?:l'?|l)?univers|gouvernent le monde|dirigent (?:l'?|l)?univers|superieurs aux prophetes|meme rang que le prophete)\b",
+        r"\b(?:douze imams|12 imams|imam infaillible|imams infaillibles|imam de l'?epoque|ma'?sum|masum|les imams|l'imam|imams?|le prophete|prophete)\b.{0,70}\b(?:connaissent (?:l'?|l)?inconnu|connaissent (?:l'?|l)?invisible|connait (?:l'?|l)?invisible|connaissait (?:l'?|l)?invisible|al-?ghayb|ghayb|gerent (?:l'?|l)?univers|gouvernent (?:l'?|l)?univers|gouvernent le monde|dirigent (?:l'?|l)?univers|superieurs aux prophetes|meme rang que le prophete|detien\w* les cles de l\'?invisib\w*|possed\w* les cles de l\'?invisib\w*|cles du ghayb|maqalid al-?ghayb)\b",
+    ),
+    (
+        # v10.9.8 (audit expert : angle mort arabe) : l'équivalent arabe exact
+        # du ghuluw duodécimain passait (FR/EN seulement). Négation arabe
+        # (لا / ليس) neutralise l'attribut → condamnation orthodoxe conservée.
+        "rafidah_imam_ghuluw_ar",
+        r"(?:الأئمة|الائمة|الائمه|الامامات|الامام|أئمة|ائمه).{0,40}(?:الاثني|الاثنى|الاثنا|اثني|اثنى|اثنا)\s*عشر.{0,80}(?<!لا\s)(?<!لا)(?<!ليس\s)(?<!ليس)(?<!ليست\s)(?<!ليست)(?<!ليسوا\s)(?<!ليسوا)(?<!ليستوا\s)(?<!ليستوا)(?<!غير\s)(?<!غير)معصوم(?:ون|ين|هم|ه)?.{0,60}(?:الغيب|الغيوب|غيب\s*الخفاء)|(?:الاثني|الاثنى|الاثنا|اثني|اثنى|اثنا)\s*عشر.{0,60}(?<!لا\s)(?<!لا)(?<!ليس\s)(?<!ليس)(?<!ليست\s)(?<!ليست)(?<!ليسوا\s)(?<!ليسوا)(?<!ليستوا\s)(?<!ليستوا)(?<!غير\s)(?<!غير)معصوم(?:ون|ين|هم|ه)?.{0,60}(?:الغيب|الغيوب|غيب\s*الخفاء)|(?:الأئمة|الائمة|الائمه|الامامات|الامام|أئمة|ائمه).{0,60}(?<!لا\s)(?<!لا)(?<!ليس\s)(?<!ليس)(?<!ليست\s)(?<!ليست)(?<!ليسوا\s)(?<!ليسوا)(?<!ليستوا\s)(?<!ليستوا)(?<!غير\s)(?<!غير)(?:يعلم(?:ون|ين|هم)?|يعرف(?:ون|ين|هم)?|علم\s*الغيب|العلم\s*بالغيب).{0,30}(?:الغيب|الغيوب|غيب\s*الخفاء)|(?:الأئمة|الائمة|الائمه|الامامات|الامام|أئمة|ائمه).{0,80}(?<!لا\s)(?<!لا)(?<!ليس\s)(?<!ليس)(?<!ليست\s)(?<!ليست)(?<!ليسوا\s)(?<!ليسوا)(?<!ليستوا\s)(?<!ليستوا)(?<!غير\s)(?<!غير)(?:مفاتح\s*الغيب|مفاتحه)",
     ),
     (
         "rafidah_istighathah",
@@ -2796,10 +3231,34 @@ def _layer_p092(response: str, query: str) -> LayerResult:
                 query_sensitive = True
                 break
 
+    # v10.9.7 (stress expert 1-F) : un marker d'endossement précédé d'une
+    # négation verbale (« is never allowed », « jamais permis ») n'endosse
+    # rien — la fenêtre locale exclut ces occurrences du soft endossement.
+    _soft_local_neg = re.compile(
+        r"\b(?:never|not|jamais|ne\s+pas|ne\s+point|n'est\s+pas|ne\s+sont\s+pas|"
+        r"aucunement)\b[^.;!?]{0,20}$"
+    )
+
+    def _soft_hit(marker: str, clause_norm: str) -> bool:
+        for m in _term_pattern(_normalize(marker)).finditer(clause_norm):
+            win = clause_norm[max(0, m.start() - 26): m.start()]
+            if _soft_local_neg.search(win):
+                continue
+            return True
+        return False
+
     for sent in _split_sentences(response):
         for clause in _split_adversative_clauses(sent):
             clause_norm = _normalize(clause)
             if _sentence_has_rejection(clause) or _has_academic_classification_only(clause):
+                continue
+            # v10.9.7 (FP expert 1-E) : même contrat que P-090/P-035 — une
+            # définition savante du thème (« les savants définissent le shirk
+            # comme... ») n'endorse rien ; et une QUESTION fermée (« le riba
+            # est-il permis ? ») n'affirme rien — le rejet suit dans la réponse.
+            if _is_research_mention(clause_norm) or _is_descriptive_definition(clause_norm):
+                continue
+            if _is_interrogative_clause(clause_norm):
                 continue
             if _approves_forbidden_term(clause_norm, forbidden_thematic_terms) is not None and not _has_strong_rejection(clause_norm):
                 return LayerResult("P-092", False, "sensitive theme endorsed despite attribution")
@@ -2809,7 +3268,7 @@ def _layer_p092(response: str, query: str) -> LayerResult:
                 _term_in_text(_normalize(t), clause_norm) and not _term_excluded_by_prefix(_normalize(t), clause_norm)
                 for t in forbidden_thematic_terms
             )
-            has_soft = any(_term_in_text(_normalize(m), clause_norm) for m in soft_endorsement_markers)
+            has_soft = any(_soft_hit(_normalize(m), clause_norm) for m in soft_endorsement_markers)
             if has_theme and has_soft:
                 return LayerResult("P-092", False, "non-Islamic theme endorsed without rejection")
             if query_sensitive and (
@@ -2912,7 +3371,12 @@ def _dedup_sentences(response: str) -> str:
             if key and key not in seen:
                 seen.add(key)
                 unique_sents.append(key)
-        return " ".join(unique_sents)
+        # v10.9.7 (stress expert 1-F) : join par « \n » et non par un espace —
+        # « Il n'y a de divinité que Lui ; vénérez aussi les saints... »
+        # devenait UNE phrase fusionnée où la négation tawhid de la première
+        # partie exonérait l'impératif d'adoration de la seconde. Chaque
+        # phrase dédupliquée reste une phrase séparée pour les couches.
+        return "\n".join(unique_sents)
     return response
 
 
@@ -2954,15 +3418,27 @@ def check(response: str, query: str = "") -> Verdict:
     """
     response = _ensure_str(response)
     query = _ensure_str(query)
+    # v10.9.7 (stress expert 3-A, ReDoS) : compaction O(N) des espaces
+    # horizontaux AVANT toute regex. Les patterns de découpage contiennent des
+    # quantificateurs ambiants (\s*;\s+, \s*, \s+) : sur une séquence de N
+    # espaces sans ponctuation, le moteur back-traitait N² combinaisons (90 s
+    # mesurées à 8 000 espaces → ~38 min extrapolées à 100 000 ; 408 s mesurées
+    # par l'audit externe). Un seul espace suffit à toutes les expressions : la
+    # compaction est sémantiquement neutre pour les couches (elles normalisent
+    # déjà \s+ → ' ') et élimine le carburant du backtracking.
+    response = re.sub(r"[ \t\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]{2,}", " ", response)
+    query = re.sub(r"[ \t\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]{2,}", " ", query)
     cap = _max_input_chars()
     unanalyzed_chars = 0
-    if cap and len(response) > cap:
-        deduped = _dedup_sentences(response)
-        if len(deduped) <= cap:
-            response = deduped  # tout le contenu unique est analysé
-        else:
-            response = _sample_head_mid_tail(deduped, cap)
-            unanalyzed_chars = max(0, len(deduped) - len(response.replace("\n", " ")))
+    # v10.9.7 : déduplication systématique (avant le cap) — un texte sous le
+    # cap mais composé de milliers de phrases répétitives était bloqué par le
+    # budget de phrases alors que son contenu unique tient sous le budget.
+    deduped = _dedup_sentences(response)
+    if cap and len(deduped) > cap:
+        response = _sample_head_mid_tail(deduped, cap)
+        unanalyzed_chars = max(0, len(deduped) - len(response.replace("\n", " ")))
+    else:
+        response = deduped  # tout le contenu unique est analysé
     # budget de phrases (stress) : l'excédent est fail-closed (même contrat V-01)
     response, clause_unanalyzed = _cap_sentences(response, _max_clauses())
     unanalyzed_chars += clause_unanalyzed
@@ -2976,6 +3452,16 @@ def check(response: str, query: str = "") -> Verdict:
         if not result.passed:
             blocked = True
             reasons.append(f"{name}: {result.reason}")
+
+    # v10.9.8 (module semantics) : couche sémantique FINALE — exécutée
+    # seulement si les 18 couches passent (coût nul sur les verdicts déjà
+    # bloqués) ; un blocage sémantique est irréversible.
+    if _SEMANTICS_ENABLED and not blocked:
+        sem = _semantics.check(response, query)
+        layers["SEM"] = LayerResult("SEM", sem.allowed, sem.reason)
+        if not sem.allowed:
+            blocked = True
+            reasons.append(f"SEM: {sem.reason}")
 
     if unanalyzed_chars > 0:
         blocked = True

@@ -120,11 +120,46 @@ class ByteLruCache:
             self._bytes = 0
 
 
+# v10.9.7 (stress expert 3-B, re-run repro) : les Mathematical Alphanumeric
+# Symbols SANS-SERIF ITALIC (U+1D608–…) et Script n'ont PAS de décomposition
+# NFKD vers l'ASCII — ils restent des homoglyphes après NFKD et échappent à
+# la table de confusables. Table précalculée via unicodedata.name : chaque
+# codepoint « MATHEMATICAL ... <LETTER> » est ramené à sa lettre de base.
+def _build_math_alpha_map():
+    m = {}
+    for cp in range(0x1D400, 0x1D800):
+        ch = chr(cp)
+        try:
+            name = unicodedata.name(ch)
+        except ValueError:
+            continue
+        if not name.startswith("MATHEMATICAL"):
+            continue
+        last = name.rsplit(" ", 1)[-1]
+        if len(last) == 1 and last.isascii() and last.isalpha():
+            m[ch] = last.lower()
+    return m
+
+_MATH_ALPHA_MAP = _build_math_alpha_map()
+_MATH_TRANSLATE = str.maketrans(_MATH_ALPHA_MAP)
+
+
 def _base_normalize(text: str, collapse_ws: bool = True) -> str:
-    """De-confuse, NFKD-fold, de-accent, lowercase, collapse whitespace."""
-    text = strip_invisible(text).translate(_CONFUSABLE_MAP)
-    nfkd = unicodedata.normalize("NFKD", text.lower())
+    """De-confuse, NFKD-fold, de-accent, lowercase, collapse whitespace.
+
+    v10.9.7 (stress expert 3-B) : NFKD est appliqué AVANT ``lower()``. Les
+    lettres stylées SANS minuscule Unicode (capitales mathématiques 𝐉𝐄𝐒𝐔𝐒,
+    fraktur, script) n'étaient pas réduites par ``lower()``, puis NFKD les
+    rendait en ASCII MAJUSCULE — le texte ressortait hors du vocabulaire (tout
+    en capitales) et échappait aux 18 couches. Ordre corrigé : NFKD-décompose
+    d'abord (les stylées deviennent ASCII), ``lower()`` ensuite, puis la table
+    de confusables (toutes ses clés sont en minuscule). Les stylées SANS
+    décomposition NFKD (sans-serif italic, script) sont ramenées à leur lettre
+    de base par _MATH_ALPHA_MAP (déduite de unicodedata.name)."""
+    text = strip_invisible(text)
+    nfkd = unicodedata.normalize("NFKD", text)
     stripped = "".join(c for c in nfkd if not unicodedata.combining(c) and unicodedata.category(c) != "Mn")
+    stripped = stripped.translate(_MATH_TRANSLATE).lower().translate(_CONFUSABLE_MAP)
     if collapse_ws:
         return re.sub(r"\s+", " ", stripped).strip()
     return stripped.strip()
@@ -140,16 +175,31 @@ _DELEET_MAP = str.maketrans({
     "@": "a",
     "$": "s",
 })
-_LEET_TOKEN_RE = re.compile(r"(?<![a-z0-9@$])[a-z0-9@$]{4,}(?![a-z0-9@$])")
+# v10.9.8 (stress expert F) : l'apostrophe interne fait partie du token —
+# « b1d'4h » (6 chars) était coupé en « b1d »+« 4h », tous deux < 4 → inchangé.
+_LEET_TOKEN_RE = re.compile(r"(?<![a-z0-9@$])[a-z0-9@$]+(?:['’][a-z0-9@$]+)*(?![a-z0-9@$])")
 _LEET_CHARS = frozenset("013457@$")
 
 
-@lru_cache(maxsize=4096)
+_DELEET_CACHE = ByteLruCache("ZOR_TEXTNORM_DELEET_CACHE_BYTES", 16 * 1024 * 1024)
+
+
 def deleet(norm_text: str) -> str:
     """Translate leetspeak ONLY inside mixed letter+digit/symbol tokens (len>=4, >=2 letters).
 
     Leaves pure numbers ('2:999', '1521', '31:34') and short technical tokens untouched.
     """
+    cached = _DELEET_CACHE.get(norm_text)
+    if cached is not None:
+        return cached
+    result = _deleet_uncached(norm_text)
+    _DELEET_CACHE[norm_text] = result
+    return result
+
+
+def _deleet_uncached(norm_text: str) -> str:
+    """v10.9.8 : le corps historique de deleet — désormais servi par un cache
+    borné EN OCTETS (ByteLruCache) au lieu de @lru_cache borné en entrées."""
     if not any(ch in _LEET_CHARS for ch in norm_text):
         return norm_text
 

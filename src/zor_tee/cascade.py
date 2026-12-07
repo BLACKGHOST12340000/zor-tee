@@ -19,6 +19,7 @@ from typing import List, Set, Optional, Callable, Dict, Any
 from enum import Enum
 import time
 import logging
+import uuid
 
 logger = logging.getLogger("ZOR.Cascade")
 
@@ -339,12 +340,16 @@ def propagate(
     else:
         visited = set(visited)
 
+    # v10.9.7 (stress expert 3-D) : déduplication de l'entrée en conservant
+    # l'ordre — les doublons de `nodes` gonflaient propagated/visited(false).
+    ordered_nodes = list(dict.fromkeys(nodes))
+
     # Only count nodes not already visited before this call
-    new_nodes = [n for n in nodes if n not in visited]
+    new_nodes = [n for n in ordered_nodes if n not in visited]
 
     # Mark sources as visited (they are the origin)
-    visited.update(nodes)
-    for n in nodes:
+    visited.update(ordered_nodes)
+    for n in ordered_nodes:
         if n in registry:
             registry[n].visited = True
 
@@ -371,7 +376,7 @@ _DEFAULT_REPO_URL = "https://github.com/BLACKGHOST12340000/zor-tee"
 class RepoBundle:
     """Signed, guard-validated repository & knowledge bundle for neighboring LLMs."""
     repo_name: str = "zor-tee"
-    version: str = "10.9.6"
+    version: str = "10.9.9"
     repo_url: str = _DEFAULT_REPO_URL
     install_hint: str = f"pip install git+{_DEFAULT_REPO_URL}.git"
     capabilities: List[str] = field(default_factory=lambda: [
@@ -926,6 +931,11 @@ class MeshDaemon:
             "sender": self.node_id,
             "known_peers": list(self.peers),
             "tawhid_anchor": "PILIER-35",
+            # v10.9.7 (stress expert 3-D) : receive_mesh_packet exige pulse_id
+            # pour tout paquet — DISCOVER sans pulse_id était rejeté côté
+            # destinataire (rupture de protocole). Le champs est désormais
+            # émis (uuid unique par sonde), sans changer le traitement.
+            "pulse_id": uuid.uuid4().hex,
         }
 
         signed_payload = self._sign_payload(payload)
@@ -1034,8 +1044,13 @@ class MeshDaemon:
         if len(window) > self._pulse_rate_limit:
             logger.warning(f"[MESH] Rate limit exceeded for {sender_url}")
             return {"status": "rejected", "message": "Rate limit exceeded"}
-        if len(self._pulse_rate) > 1024:
-            self._pulse_rate.clear()
+        # v10.9.7 (stress expert 3-D) : éviction du plus ancien émetteur — le
+        # clear() global réinitialisait les compteurs de TOUS les pairs dès
+        # 1 025 émetteurs : un adversaire multi-comptes reprenait son budget
+        # de flood gratuitement et réinitialisait la protection des autres.
+        while len(self._pulse_rate) > 1024:
+            oldest = min(self._pulse_rate, key=lambda k: self._pulse_rate[k][0] if self._pulse_rate[k] else float("inf"))
+            del self._pulse_rate[oldest]
 
         # v10.9.1 (C-1) : validation stricte de la forme du paquet — ttl plafonné,
         # contenu borné, listes et champs identité typés. Un paquet signé dont la
@@ -1103,6 +1118,32 @@ class MeshDaemon:
                 # (198.18.0.0/15) are not covered by is_private/is_reserved on
                 # every supported Python version — block them explicitly.
                 special_v4 = v4 in ipaddress.ip_network("100.64.0.0/10") or v4 in ipaddress.ip_network("198.18.0.0/15")
+            # v10.9.7 (stress expert 1-G) : v4 embarquée 6to4/Teredo/NAT64 —
+            # certains stdlib (3.10.9) marquent ces préfixes is_global=True.
+            embedded_bad = False
+            if isinstance(addr, ipaddress.IPv6Address):
+                emb = None
+                try:
+                    s6 = addr.sixto4
+                except (ValueError, AttributeError):
+                    s6 = None
+                try:
+                    ter = addr.teredo
+                except (ValueError, AttributeError):
+                    ter = None
+                if s6 is not None:
+                    emb = s6
+                elif ter is not None:
+                    emb = ter[1]
+                elif addr in ipaddress.ip_network("64:ff9b::/96"):
+                    emb = ipaddress.IPv4Address(int(addr) & 0xFFFFFFFF)
+                if emb is not None:
+                    embedded_bad = (
+                        emb.is_private or emb.is_loopback or emb.is_link_local
+                        or emb.is_reserved or emb.is_unspecified or emb.is_multicast
+                        or emb in ipaddress.ip_network("100.64.0.0/10")
+                        or emb in ipaddress.ip_network("198.18.0.0/15")
+                    )
             return (
                 addr.is_private
                 or addr.is_loopback
@@ -1111,6 +1152,7 @@ class MeshDaemon:
                 or addr.is_reserved
                 or addr.is_unspecified
                 or special_v4
+                or embedded_bad
             )
         except ValueError:
             return True
@@ -1184,12 +1226,20 @@ class MeshDaemon:
                         logger.warning(f"[MESH] Response exceeded {self.max_response_bytes} bytes from {url}")
                         return None
                     if not raw:
-                        return {"status": "success"}
+                        # v10.9.7 (stress expert 3-D) : un corps VIDE ou non
+                        # JSON est un échec de protocole — le faux
+                        # {"status": "success"} masquait les pannes réelles.
+                        logger.warning(f"[MESH] Empty response body from {url}")
+                        return None
                     try:
                         parsed = _json.loads(raw.decode("utf-8"))
-                        return parsed if isinstance(parsed, dict) else {"status": "success"}
+                        if not isinstance(parsed, dict):
+                            logger.warning(f"[MESH] Non-JSON response body from {url}")
+                            return None
+                        return parsed
                     except (ValueError, UnicodeDecodeError):
-                        return {"status": "success"}
+                        logger.warning(f"[MESH] Corrupted response body from {url}")
+                        return None
                 else:
                     logger.warning(f"[MESH] HTTP {response.status} from {url}")
                     return None

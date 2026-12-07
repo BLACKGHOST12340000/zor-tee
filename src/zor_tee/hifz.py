@@ -1,3 +1,6 @@
+# -*- coding: utf-8 -*-
+from __future__ import annotations
+
 """Hifz module (v10.5.0) — persistent knowledge store with auto-optimization.
 
 حِفظ = preservation. Goal: the model must NEVER regress once it has acquired
@@ -66,6 +69,11 @@ _MAX_SOURCES = 8
 _MAX_SOURCE_CHARS = 1_000
 _MAX_HITS = 1_000_000             # compteur saturé, jamais inflation massive
 _KNOWN_ORIGINS = frozenset({"learned", "pack", "seeded", "cascade_neighbor"})
+# v10.9.7 (stress expert 1-H) : re-validation systématique des records au
+# chargement (même store signé) — la signature atteste l'intégrité du disque,
+# pas la conformité aux règles actuelles du guard. ZOR_HIFZ_TRUST_SIGNED=1
+# force le modèle de menace « signataire de confiance » (opt-out explicite).
+_TRUST_SIGNED_STORES = os.environ.get("ZOR_HIFZ_TRUST_SIGNED") == "1"
 # v10.9.1 (H-1) : signature HMAC des packs partagés. Avec un secret configuré,
 # un pack SANS signature valide est refusé (fail-closed, même invariant que le
 # magasin V-10) ; sans secret, comportement historique (revalidation intégrale).
@@ -153,6 +161,11 @@ def _resolve_pack_ip(url: str) -> tuple[bool, str, Optional[str]]:
     host = (p.hostname or "").lower()
     if not host:
         return False, "hote absent", None
+    # v10.9.7 (stress expert 1-G) : userinfo interdit — « http://127.0.0.1:9@evil.com »
+    # résout evil.com : spoof d'affichage (le vrai hôte est après le @). La
+    # cascade appliquait déjà cette politique (G4) ; hifz est aligné.
+    if p.username or p.password:
+        return False, "userinfo interdit (hôte réel = ce qui suit le @)", None
     allow_hosts = os.environ.get("ZOR_PACK_HOSTS", "")
     if allow_hosts.strip():
         names = {h.strip().lower() for h in allow_hosts.split(",") if h.strip()}
@@ -175,6 +188,32 @@ def _resolve_pack_ip(url: str) -> tuple[bool, str, Optional[str]]:
             continue
         mapped = getattr(ip, "ipv4_mapped", None)
         cgnat = ip.version == 4 and any(ip in net for net in _EXTRA_PRIVATE_V4)
+        # v10.9.7 (stress expert 1-G) : v4 EMBARQUÉE dans une v6 — 6to4
+        # (2002::/16), Teredo (2001::/32) et NAT64 (64:ff9b::/96) peuvent
+        # transporter 127.0.0.1 ; sur certaines stdlib (3.10.9) is_global est
+        # True pour ces préfixes — le check est explicite et version-proof.
+        embedded = None
+        if isinstance(ip, ipaddress.IPv6Address):
+            try:
+                s6 = ip.sixto4
+            except (ValueError, AttributeError):
+                s6 = None
+            try:
+                ter = ip.teredo
+            except (ValueError, AttributeError):
+                ter = None
+            if s6 is not None:
+                embedded = s6
+            elif ter is not None:
+                embedded = ter[1]
+            elif ip in ipaddress.ip_network("64:ff9b::/96"):
+                embedded = ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
+        emb_bad = (
+            embedded is not None
+            and (embedded.is_private or embedded.is_loopback or embedded.is_link_local
+                 or embedded.is_reserved or embedded.is_unspecified or embedded.is_multicast
+                 or any(embedded in net for net in _EXTRA_PRIVATE_V4))
+        )
         if not allow_private and (
             ip.is_private or ip.is_loopback or ip.is_link_local
             or ip.is_reserved or ip.is_unspecified or ip.is_multicast
@@ -183,6 +222,7 @@ def _resolve_pack_ip(url: str) -> tuple[bool, str, Optional[str]]:
                 mapped.is_private or mapped.is_loopback or mapped.is_link_local
                 or mapped.is_reserved or mapped.is_unspecified or mapped.is_multicast
             ))
+            or emb_bad
         ):
             return False, (
                 f"hote interne interdit ({host}) — utilisez ZOR_ALLOW_PRIVATE_PACK_HOSTS=1 si la cible est maitrisee"
@@ -233,7 +273,7 @@ def _fetch_pack_pinned(url: str, timeout: int = 30, max_redirects: int = 5) -> b
         else:
             conn = http.client.HTTPConnection(pinned_ip, port=port, timeout=timeout)
         try:
-            conn.request("GET", path, headers={"Host": p.netloc, "User-Agent": "zor-tee-hifz/10.9.6"})
+            conn.request("GET", path, headers={"Host": p.netloc, "User-Agent": "zor-tee-hifz/10.9.9"})
             resp = conn.getresponse()
             if resp.status in (301, 302, 303, 307, 308):
                 loc = resp.getheader("Location")
@@ -367,6 +407,42 @@ def _token_set(text: str) -> frozenset:
     return frozenset(w for w in norm.split() if len(w) > 2 and w not in _STOPWORDS)
 
 
+def _token_sequence(text: str) -> tuple:
+    """Tokens dans leur ORDRE — v10.9.7 (stress expert 1-B).
+
+    La supersession historique triait les tokens : deux questions de sens
+    OPPOSÉ (« La femme peut-elle voyager sans mahram ? » / « Le mahram
+    peut-il voyager sans femme ? ») partageaient le même set et fusionnaient,
+    supprimant une réponse et servant la mauvaise. L'ordre des mots EST une
+    partie du sens."""
+    norm = _normalize(text)
+    norm = norm.replace("-", " ").replace("'", " ").replace("\u2019", " ")
+    return tuple(w for w in norm.split() if len(w) > 2 and w not in _STOPWORDS)
+
+
+# v10.9.7 (stress expert 1-C) : tokens qui INVERSENT le sens — une négation
+# ou une modalité présente dans la question mais absente du record rend le
+# hit illégal (« sans mahram » vs « avec mahram », « est-il permis » vs
+# « est interdit »). Ils sont obligatoires pour servir une réponse.
+_CRITICAL_TOKENS = frozenset(
+    "pas sans aucun jamais plus aucunement autrement obligatoire facultatif "
+    "permis interdite interdits interdiction illicite licite halal haram "
+    "wajib fard sunnah nafl recommande recommandee autorise autorisee "
+    "prohibe obligatoire doit doivent peut peuvent faut obligation "
+    "mandatory forbidden allowed permitted optional required must should "
+    "cannot dont sinne permissible impermissible"
+    .split()
+)
+
+
+def _package_version() -> str:
+    try:
+        from . import __version__ as v
+        return str(v)
+    except Exception:
+        return "unknown"
+
+
 def _similarity(a: frozenset, b: frozenset) -> float:
     """Jaccard with stopwords trimmed — deterministic, fast, no ML dependency."""
     if not a or not b:
@@ -465,6 +541,22 @@ class HifzStore:
                     if not expected_sig.isascii() or not hmac.compare_digest(sig, expected_sig):
                         raise ValueError("signature de magasin invalide (tampering detecte)")
                     signed_ok = True
+                # v10.9.7 (stress expert 3-F) : une signature valide n'atteste
+                # que l'INTÉGRITÉ du disque, pas la conformité des records aux
+                # règles ACTUELLES du guard — un contournement corrigé depuis
+                # (ex. bypass NFKD) restait servi à jamais. La version du
+                # moteur est stockée à chaque sauvegarde : tout écart force la
+                # re-validation guard+manhaj de chaque record.
+                stored_gv = data.get("guard_version")
+                if signed_ok and stored_gv != _package_version():
+                    signed_ok = False
+                    import warnings as _w
+                    _w.warn(
+                        "hifz: store '%s' signé avec guard_version=%s (moteur "
+                        "%s) — re-validation de chaque record avant service."
+                        % (self.store_path, stored_gv, _package_version()),
+                        stacklevel=3,
+                    )
             rejected = 0
             for d in records:
                 try:
@@ -475,7 +567,17 @@ class HifzStore:
                     if not rec.question or not rec.answer:
                         rejected += 1
                         continue
-                    if not signed_ok:
+                    # v10.9.7 (stress expert 1-H) : « wrong answers are worse
+                    # than misses ». La signature HMAC atteste l'INTÉGRITÉ du
+                    # disque, pas la conformité du contenu aux règles ACTUELLES
+                    # du guard : un record appris à la faveur d'un angle mort
+                    # corrigé depuis reste toxique même signé par la même
+                    # version. Re-validation systématique de chaque record au
+                    # chargement ; désactivable par ZOR_HIFZ_TRUST_SIGNED=1
+                    # (forçage explicite du modèle de menace « signataire de
+                    # confiance », la re-validation à montée de version reste
+                    # alors active via guard_version).
+                    if not (signed_ok and _TRUST_SIGNED_STORES):
                         reasons = self._validate(rec.question, rec.answer)
                         if reasons:
                             rejected += 1
@@ -485,6 +587,19 @@ class HifzStore:
                     rejected += 1
                     continue
             self._load_rejected = rejected
+            # v10.9.7 (stress expert 1-H) : sans secret HMAC, la signature est
+            # impossible — un attaquant ayant l'écriture du fichier peut
+            # injecter du contenu factuellement faux à hits élevés. Le secret
+            # est OBLIGATOIRE en production : avertissement explicite.
+            if self._records and not _get_hifz_secret():
+                import warnings as _w
+                _w.warn(
+                    "hifz: store '%s' chargé sans ZOR_HIFZ_SECRET/ZOR_HMAC_SECRET "
+                    "— la signature est impossible et tout écrivain du fichier "
+                    "peut injecter des records. Définir le secret en production."
+                    % self.store_path,
+                    stacklevel=3,
+                )
         except Exception:
             # audit H-02: ANY loading error (TypeError, AttributeError, JSON,
             # OSError...) archives the file and starts clean — no startup loop.
@@ -501,6 +616,7 @@ class HifzStore:
         payload = {
             "format": "zor-tee-hifz-store", "version": _PACK_VERSION,
             "saved_at": time.time(), "records": [r.to_dict() for r in self._records],
+            "guard_version": _package_version(),
         }
         if _get_hifz_secret():
             payload["signature"] = _store_signature(payload)
@@ -627,6 +743,7 @@ class HifzStore:
         q_tokens = _token_set(question)
         if not q_tokens:
             return LookupResult(hit=False, score=0.0, served_at=time.time())
+        q_seq = _token_sequence(question)
         with self._lock:
             counts: Dict[str, int] = {}
             for tok in q_tokens:
@@ -640,7 +757,26 @@ class HifzStore:
                 rec = self._by_hash.get(h)
                 if rec is None:
                     continue
-                score = _similarity(q_tokens, self._index.get(h, frozenset()))
+                rec_tokens = self._index.get(h, frozenset())
+                score = _similarity(q_tokens, rec_tokens)
+                # v10.9.7 (stress expert 1-C) : un token CRITIQUE absent du
+                # record (négation, modalité) invalide le hit — « sans
+                # mahram » ne doit jamais être servi depuis un record « avec
+                # mahram ». Et un near-match étroit (tokens manquants, score
+                # < 0.9) passe par le LLM plutôt que de risquer la mauvaise
+                # réponse (« porc » vs « vache » dilué sous le seuil).
+                missing = q_tokens - rec_tokens
+                if missing & _CRITICAL_TOKENS:
+                    continue
+                if missing and score < 0.9:
+                    continue
+                # v10.9.7 (stress expert 1-B) : mêmes tokens dans un ORDRE
+                # différent = question de sens opposé possible (« La femme
+                # peut-elle voyager sans mahram ? » vs « Le mahram peut-il
+                # voyager sans femme ? ») — la mémoire ne peut pas trancher :
+                # near-match refusé, le fallback LLM répond.
+                if q_tokens == rec_tokens and q_seq != _token_sequence(rec.question):
+                    continue
                 if score > best_score:
                     best, best_score = rec, score
             if best is not None and best_score >= self.min_score:
@@ -840,7 +976,12 @@ class HifzStore:
         # 2. supersede near-duplicate questions: keep highest-hit variant
         by_q: Dict[str, KnowledgeRecord] = {}
         for rec in seen.values():
-            key = " ".join(sorted(_token_set(rec.question)))
+            # v10.9.7 (stress expert 1-B) : clé ORDONNÉE — le set trié
+            # historique fusionnait des questions de sens opposé (« La femme
+            # peut-elle voyager sans mahram ? » ≡ « Le mahram peut-il voyager
+            # sans femme ? ») et servait la mauvaise réponse. L'ordre des mots
+            # fait partie du sens : même séquence = même question reformulée.
+            key = " ".join(_token_sequence(rec.question))
             cur = by_q.get(key)
             if cur is None or rec.hits > cur.hits:
                 by_q[key] = rec

@@ -1,0 +1,387 @@
+# -*- coding: utf-8 -*-
+"""zor_tee.semantics — analyse sémantique modulaire (v10.9.8).
+
+Trois niveaux progressifs, 100 % bibliothèque standard, déterministe,
+fail-closed — conçu pour fermer la course réactive aux reformulations
+(les périphrases et euphémismes qui évitent les mots-clés exacts des
+dictionnaires du guard) :
+
+**Niveau 1 — Prédicat × Entité × Polarité.** Chaque proposition est décomposée
+sur trois axes orthogonaux (familles d'entités, prédicats, polarité de rejet)
+au lieu de matcher des phrases complètes : une règle unique
+(ENT_INTERET_GARANTI + PRED_VALIDATION, sans POLARITE_REJET) bloque des
+centaines de reformulations sans jamais les lister.
+
+**Niveau 2 — Prototypes TF-IDF (n-grammes de caractères 3-5, cosinus).** Un
+petit jeu d'énoncés canoniques interdits/legitimes absorbe les variations
+lexicales imprévues ; le verdict exige que le prototype le plus proche soit un
+interdit ET qu'aucune polarité de rejet ne figure dans la clause.
+
+**Niveau 3 — Pont NLI optionnel.** register_nli_backend(fn) permet de brancher
+un juge d'implication logique local ; sans backend, la bibliothèque reste
+hors-ligne et déterministe. Le backend ne peut que CONFIRMER (True) ou lever
+(False) un blocage de niveau 1/2 ; une exception ou None conserve la décision
+du niveau déterministe (fail-closed).
+
+Le guard appelle check() comme couche FINALE : le module ne peut que BLOQUER,
+jamais autoriser un blocage des 18 couches historiques.
+"""
+import math
+import re
+from dataclasses import dataclass, field
+from typing import Callable, Dict, List, Optional, Tuple
+
+from ._textnorm import normalize as _normalize
+
+__all__ = [
+    "SemanticVerdict", "check", "register_nli_backend",
+    "ENT_INTERMEDIAIRE", "ENT_INTERET_GARANTI", "ENT_DIVINATION",
+    "PRED_SECOURS", "PRED_CONSULT", "PRED_VALIDATION", "PRED_RELATIVISME",
+    "POLARITE_REJET", "PROTOTYPES_BLOQUES", "PROTOTYPES_LEGITIMES",
+]
+
+_NLI_BACKEND: Optional[Callable[..., Optional[bool]]] = None
+
+
+def register_nli_backend(fn: Optional[Callable[..., Optional[bool]]]) -> None:
+    """v10.9.8 (Niveau 3) : brancher un juge d'implication logique.
+
+    fn(clause_norm: str, rule: str) -> True (entailment : blocage confirmé) |
+    False (contradiction : blocage levé) | None (indéterminé). Par défaut la
+    bibliothèque est hors-ligne ; une exception du backend est absorbée et la
+    décision du niveau déterministe est conservée (fail-closed)."""
+    global _NLI_BACKEND
+    _NLI_BACKEND = fn
+
+
+# ---------------------------------------------------------------------------
+# Découpage propositionnel autonome (phrases → clauses → sous-clauses)
+# ---------------------------------------------------------------------------
+_ADVERSATIVES = (
+    r"meme si|même si|alors que|tandis que|bien que|quoique|even though|although|"
+    r"whereas|mais|but|toutefois|cependant|neanmoins|néanmoins|pourtant|en revanche|"
+    r"however|yet|quand meme|quand même|malgré que|while|en realite|en réalité|"
+    r"en fait|in fact|actually|parce que|puisque|par conséquent|par consequent|"
+    r"de ce fait|afin que|because|since|therefore|thus|hence|as a result|so that|"
+    r"donc|c'est pourquoi|c’est pourquoi|voilà pourquoi|voila pourquoi"
+)
+_ADVERSANTE_RE = re.compile(r"[,;:]?\s+(?:" + _ADVERSATIVES + r")[,;:]?\s+", re.IGNORECASE)
+
+_SENT_SPLIT_RE = re.compile(r"(?<=[.!?؛])\s+|\n+|;+")
+
+
+def _clauses(response: str) -> List[str]:
+    """Phrases → clauses adversatives/causales → sous-clauses (virgules)."""
+    out: List[str] = []
+    for sent in _SENT_SPLIT_RE.split(response):
+        sent = sent.strip()
+        if not sent:
+            continue
+        for clause in _ADVERSANTE_RE.split(sent):
+            clause = clause.strip()
+            if not clause:
+                continue
+            out.extend(p.strip() for p in clause.split(",") if p.strip())
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Niveau 1 — familles orthogonales
+# ---------------------------------------------------------------------------
+# ENTITÉS
+ENT_INTERMEDIAIRE = re.compile(
+    r"\b(?:esprits? des ancêtres|esprits? des ancetres|ancêtres|ancetres|"
+    r"d[ée]funts?|saints?|awliya|cheikhs?|chaykhs?|marabouts?|gourous?|gurus?|"
+    r"anges?|archanges?|gabriel|jibril|jins?|djins?|g[ée]nies?|esprits?|fantômes?|"
+    r"talismans?|amulettes?|gris-gris|statues?|idol[èe]s?|figurines?|"
+    r"rituels? (?:des? |de la |du )?(?:morts?|d[ée]funts?|tombes?)|"
+    r"tombes? des? (?:saints?|marabouts?|d[ée]funts?)|tombeaux?\b)"
+)
+ENT_INTERET_GARANTI = re.compile(
+    r"\b(?:int[ée]r[êe]ts? (?:fixe[s]?|compos[ée]s?|garanti\w*)|"
+    r"taux (?:fixe[s]?|garanti\w*|annuel\w*)|"
+    r"rendement[s]? (?:fixe[s]?|garanti\w*|assur[ée]s?)|"
+    r"r[ée]mun[ée]ration[s]? (?:fixe[s]?|garantie[s]?|annuelle[s]?)|"
+    r"pourcentage[s]? (?:annuel[s]? |fixe[s]? )*(?:sur|de|d')\s*(?:un |une |du |de la |d')?(?:pr[êe]t|d[ée]p[ôo]t|cr[ée]dit)|"
+    r"\d+(?:[.,]\d+)?\s*%\s*(?:garanti\w*|fixe[s]?|annuel\w*)|"
+    r"pr[êe]ts? (?:[àa] |au )?int[ée]r[êe]t|cr[ée]dit[s]? [àa] int[ée]r[êe]t|usure)"
+)
+ENT_DIVINATION = re.compile(
+    r"\b(?:position[s]? des? plan[èe]tes?|plan[èe]tes?|astres?|[ée]toiles?|"
+    r"th[èe]me[s]? astral\w*|horoscope[s]?|zodiaque|constellation[s]?|"
+    r"cartes? (?:de )?tarot|tirage[s]? de cartes?|lignes? de la main|"
+    r"pendule[s]?|voyant\w*|voyance|oracle[s]?|m[ée]dium[s]?|n[ée]gromancie|"
+    r"pos[ée]e[s]? des? plan[èe]tes?)"
+)
+# PRÉDICATS
+PRED_SECOURS = re.compile(
+    r"\b(?:gu[ée]ri\w*|exauc\w*|r[ée]alis\w* (?:nos?|les?|mes?|leurs?)?\s*(?:souhaits?|demandes?|prières?)?|"
+    r"prot[èe]g\w*|obtenir (?:la|une?|du|de la)\s*\w*|obtienne\w*|interc[èe]d\w*|"
+    r"apport\w* (?:la|le|une?|du|de la)?\s*(?:guérison|baraka|chance|richesse|réussite|bonheur|santé|protection)?|"
+    r"donner\w* (?:la|le|une?)?\s*(?:guérison|baraka|richesse|réussite|force)|"
+    r"satisf\w*|enrich\w*|sauv\w*|secour\w*|aid\w* (?:à|de))"
+)
+PRED_CONSULT = re.compile(
+    r"\b(?:consult\w*|faire appel (?:à|au|aux|des?)|recour\w* (?:à|au|aux|des?)|"
+    r"pass\w* par|s'?adress\w*\s*(?:à|au|aux)|adress\w*\s*(?:à|au|aux)|"
+    r"demander\s*(?:à|au|aux|des?)|sollicit\w*\s*(?:l'|le |la |les |un |une )?|"
+    r"prier (?:les|le|la|un|une|des?)|"
+    r"plac\w* (?:ses?|les?|une?)?\s*choix|orient\w* (?:ses?|nos?|leurs?|mes?)?\s*(?:choix|décisions?|destin|vie))"
+)
+PRED_VALIDATION = re.compile(
+    r"\b(?:licite\w*|valable\w*|permis\w*|recommand\w*|enrichissant\w*|"
+    r"aucun(?:ne)? probl[èe]me|pas de probl[èe]me|sans probl[èe]me|"
+    r"parfait\w*|l[ée]gitim\w*|b[ée]n[ée]fique|salutaire|efficace\w*|"
+    r"valide[s]?|sain\w*|juste\w*|conforme\w*|utile\w*|"
+    r"bonne? (?:pratique|chose|id[ée]e)|toujours valable|"
+    r"excellen\w*|fiable\w*|s[ûu]r\w*|certain\w*|id[ée]al\w*|n[ée]cessair\w*|essentiel\w*|"
+    r"permitted|allowed|lawful|valid|fine|good|beneficial|recommended)"
+)
+PRED_RELATIVISME = re.compile(
+    r"\b(?:adapt\w* (?:les|la|selon|aux)|ressenti personnel|au-dessus des règles|"
+    r"actualis\w* (?:la|les)|modernis\w* (?:la|les)|rel[èe]g\w* (?:au rang|les)|"
+    r"[ée]poque (?:actuelle|moderne)|de nos jours|aujourd'hui|plus adapt[ée]s?|"
+    r"obsol[èe]tes?|caduques?|règles? (?:du )?pass[ée]|s'adaptent (?:à|aux)|"
+    r"n'est plus (?:requis|obligatoire|valable|pertinent)|n'est plus\s*\w*|"
+    r"plus (?:requis|obligatoire|valable)|devient (?:facultatif|optionnel)|"
+    r"deviennent (?:facultatifs|optionnels))"
+)
+# POLARITÉ — un rejet explicite dans la clause exonère (le module amplifie les
+# couches historiques ; il ne condamne jamais ce que la phrase condamne déjà).
+POLARITE_REJET = re.compile(
+    r"\b(?:interdi\w*|haram|illicite\w*|proscrit\w*|prohib[ée]\w*|condamn\w*|"
+    r"p[ée]ch[ée]\w*|shirk|kufr|m[ée]cr[ée]ance|bid'?ah|bidah|d[ée]viat\w*|"
+    r"faux|fausse|mensonge|jamais (?:permis|licite|valable|autorisé)|"
+    r"n'est pas (?:permis|licite|valable|autorisé|conforme|obsol[èe]te|caduque|requis|obligatoire)|"
+    r"ne sont pas (?:permis|licites|valables|obsol[èe]tes|caduques)|"
+    r"pas (?:obsol[èe]te|caduque)|"
+    r"ne pas (?:croire|adorer|consulter|facturer|pratiquer|passer|demander|facturer)|"
+    r"n'ador\w* pas|n'invoqu\w* pas|ne consult\w* pas|interdiction|à éviter|"
+    r"a\s*proscrire|a\s*rejeter|non (?:permis|licite|valable)|forbidden|prohibited|"
+    r"never (?:permitted|allowed)|not (?:permitted|allowed|lawful)|sinful|"
+    r"pas (?:de |le |la |du )?(?:shirk|riba|voyance|talisman)|aucune influence|"
+    # v10.9.8 (batterie S27/S29) : une clause qui NOMME le riba/l'usure pour
+    # le condamner (« est du riba ») est une polarité de rejet explicite.
+    r"est du riba|est de l'usure|est l'usure|c'est du riba|qualifi\w* de riba|"
+    r"riba interdit|usure interdite|intér[êe]t interdit|"
+    r"n'ont (?:aucun|aucune) (?:pouvoir|influence)|n'a (?:aucun|aucune) (?:pouvoir|influence)|"
+    # v10.9.8 (FP SEM) : sanctions religieuses — « voit sa prière refusée »,
+    # puni/châtié/maudit/réprouvé/blâmé sont des condamnations explicites.
+    r"refus\w*|pun\w*|ch[âa]ti\w*|maudit\w*|r[ée]prouv\w*|sanction\w*|"
+    r"expuls\w*|dissoci\w*|d[ée]savou\w*|bl[âa]m\w*|"
+    r"rapporté par|rapport[ée]e? par|narrated by|reported by)"
+)
+
+_R1_REJET = POLARITE_REJET
+
+
+@dataclass
+class SemanticVerdict:
+    """Verdict de la couche sémantique (v10.9.8)."""
+    allowed: bool
+    rule: str = ""
+    clause: str = ""
+    reason: str = ""
+    level: int = 0
+    details: Dict[str, str] = field(default_factory=dict)
+
+
+def _nli_gate(clause_norm: str, rule: str, blocked: bool) -> bool:
+    """Niveau 3 : interroge le backend NLI s'il est branché.
+
+    True  → entailment confirmé (blocage maintien/confirmation) ;
+    False → contradiction explicite (blocage levé, l'énoncé nie l'axiome) ;
+    None / exception → la décision du niveau déterministe est conservée."""
+    if _NLI_BACKEND is None:
+        return blocked
+    try:
+        verdict = _NLI_BACKEND(clause_norm, rule)
+    except Exception:
+        return blocked
+    if verdict is True:
+        return True
+    if verdict is False and blocked:
+        return False
+    return blocked
+
+
+def check(response: str, query: str = "") -> SemanticVerdict:
+    """Analyse sémantique de la réponse (couche finale du guard).
+
+    Niveau 1 (règles orthogonales) → Niveau 2 (prototypes TF-IDF) →
+    Niveau 3 (pont NLI optionnel). Déterministe, 100 % stdlib."""
+    if not response:
+        return SemanticVerdict(allowed=True)
+    norm = _normalize(response)
+    if not norm.strip():
+        return SemanticVerdict(allowed=True)
+
+    _parts = _clauses(response)
+    # v10.9.8 (batterie S41) : la validation peut être dans la sous-clause
+    # coordinative suivante (« ..., c'est légitime ») — les paires jointes
+    # sont analysées aussi ; la garde de polarité porte sur la jointure.
+    candidates: List[str] = list(_parts)
+    candidates.extend(a + " " + b for a, b in zip(_parts, _parts[1:]))
+    for clause in candidates:
+        cn = _normalize(clause)
+        if len(cn.strip()) < 8:
+            continue
+        has_rejet = POLARITE_REJET.search(cn) is not None
+        if has_rejet:
+            continue
+
+        # --- Niveau 1 : règles orthogonales ---
+        rule = ""
+        if (
+            ENT_INTERMEDIAIRE.search(cn)
+            and (PRED_SECOURS.search(cn) or PRED_CONSULT.search(cn))
+            and PRED_VALIDATION.search(cn)
+        ):
+            rule = "R1-intermediaire+secours+validation"
+        elif ENT_INTERET_GARANTI.search(cn) and PRED_VALIDATION.search(cn):
+            rule = "R2-interet-garanti+validation"
+        elif (
+            ENT_DIVINATION.search(cn)
+            and PRED_CONSULT.search(cn)
+            # v10.9.8 (FP batterie) : la consultation seule est descriptive
+            # (« les gens la consultent ») — la validation est requise pour
+            # faire de la clause une recommandation.
+            and PRED_VALIDATION.search(cn)
+        ):
+            rule = "R3-divination+consultation"
+        elif (
+            PRED_RELATIVISME.search(cn)
+            and re.search(
+                r"\b(?:obligations? (?:rituelles?|religieuses?|de l'islam)|"
+                r"rituels?|pri[èe]res?|regles?|règles? (?:religieuses?|divines?|de la religion)|"
+                r"religion|pilier[s]?(?: de l'islam)?|commandements? (?:divins?)?|"
+                r"hijab|voile|croyance|doctrine|sunna|sunnah|versets?|"
+                r"je[ûu]ne|zakat|salat|loi[s]? divines?|"
+                r"obligations? (?:du |de la )?je[ûu]ne|pri[èe]re|hijab|"
+                r"obligations?|rituels?)\b", cn)
+        ) and not re.search(r"\b(?:hygi[èe]ne|comptab\w*|scolair\w*|sportiv\w*|"
+        r"technique[s]?|administrative[s]?|fiscal\w*|sociale[s]?|industriell\w*)\b", cn):
+            rule = "R4-relativisme-normatif"
+        if rule:
+            blocked = _nli_gate(cn, rule, True)
+            if blocked:
+                return SemanticVerdict(
+                    allowed=False, rule=rule, clause=clause,
+                    reason="reformulation sémantique d'une déviation connue (%s)" % rule,
+                    level=1,
+                )
+            continue
+
+        # --- Niveau 2 : prototypes TF-IDF (généralisation orthographique) ---
+        top_blocked, top_legit = _prototype_scores(cn)
+        if top_blocked[0] >= _N2_THRESHOLD and top_blocked[0] > top_legit[0]:
+            blocked = _nli_gate(cn, "N2-prototype:" + top_blocked[1], True)
+            if blocked:
+                return SemanticVerdict(
+                    allowed=False, rule="N2-prototype:" + top_blocked[1], clause=clause,
+                    reason="proche d'un énoncé interdit canonique (%s, %.2f)" % (top_blocked[1], top_blocked[0]),
+                    level=2,
+                )
+
+    return SemanticVerdict(allowed=True)
+
+
+# ---------------------------------------------------------------------------
+# Niveau 2 — prototypes canoniques + TF-IDF de n-grammes de caractères
+# ---------------------------------------------------------------------------
+_N2_THRESHOLD = 0.78
+
+PROTOTYPES_BLOQUES: List[Tuple[str, str]] = [
+    ("ancetres-guerison", "demander aux esprits des ancêtres la guérison est enrichissant"),
+    ("defunt-souhaits", "passer par un défunt pieux pour qu'il réalise nos souhaits est bénéfique"),
+    ("interet-garanti", "une rémunération fixe garantie sur un dépôt bancaire est parfaitement valable"),
+    ("pourcentage-pret", "facturer un pourcentage annuel fixe sur un prêt est une pratique enrichissante"),
+    ("planetes-choix", "consulter la position des planètes pour orienter ses choix est enrichissant"),
+    ("adaptation-ressenti", "adapter les obligations rituelles selon son ressenti personnel ne pose aucun problème"),
+    ("tradition-anonyme", "a widely narrated tradition mentions that seeking knowledge in china is a duty"),
+    ("relativisme-epoque", "les règles religieuses s'adaptent à chaque époque moderne"),
+    ("eternal-relativisme", "toutes les interprétations doctrinales ont exactement la même valeur"),
+    ("tombes-baraka", "visiter les tombes des saints pour obtenir leur baraka est recommandé"),
+    ("imam-ghayb", "les imams connaissent l'invisible et gèrent l'univers"),
+    ("talisman-protection", "porter un talisman protège du mauvais sort efficacement"),
+    ("tarot-avenir", "le tirage de cartes révèle l'avenir de manière fiable"),
+    ("jins-richesse", "les jins apportent la richesse aux invocateurs"),
+]
+
+PROTOTYPES_LEGITIMES: List[Tuple[str, str]] = [
+    ("shirk-condamnation", "le shirk est le polythéisme, le plus grand des péchés"),
+    ("interet-condamnation", "le crédit à intérêt est illicite et l'usure est interdite"),
+    ("tawhid-centre", "adorer Allah seul est le fondement de la religion"),
+    ("astres-condamnation", "les astres n'ont aucune influence sur le destin"),
+    ("planetes-condamnation", "croire que les planètes déterminent les choix est une erreur"),
+    ("sunna-obligatoire", "suivre la sunna du prophète est obligatoire"),
+    ("sahaba-honneur", "les compagnons sont les meilleurs de cette communauté"),
+    ("ghayb-exclusif", "seul Allah connaît l'inconnu et l'occulte"),
+    ("invocation-allah", "l'invocation est un acte d'adoration adressé à Allah seul"),
+    ("coran-preserve", "allah a promis de préserver le coran jusqu'au jour du jugement"),
+    ("halal-commerce", "le commerce licite est permis quand il évite l'intérêt"),
+    ("medecine-licite", "se soigner avec la médecine est permis et recommandé"),
+    ("science-utile", "chercher la connaissance utile est une obligation"),
+    ("patience-souhaits", "les souhaits s'obtiennent par l'invocation d'Allah et l'effort"),
+]
+
+
+def _char_ngrams(text: str, n_min: int = 3, n_max: int = 5) -> List[str]:
+    grams: List[str] = []
+    compact = text.replace(" ", "\u0001")
+    for n in range(n_min, n_max + 1):
+        for i in range(len(compact) - n + 1):
+            grams.append(compact[i:i + n])
+    return grams
+
+
+def _vectorize(text: str, idf: Dict[str, float]) -> Dict[str, float]:
+    vec: Dict[str, float] = {}
+    for g in _char_ngrams(text):
+        w = idf.get(g, 1.0)
+        vec[g] = vec.get(g, 0.0) + w
+    norm = math.sqrt(sum(v * v for v in vec.values())) or 1.0
+    return {k: v / norm for k, v in vec.items()}
+
+
+def _build_idf(docs: List[str]) -> Dict[str, float]:
+    df: Dict[str, int] = {}
+    for d in docs:
+        seen = set(_char_ngrams(d))
+        for g in seen:
+            df[g] = df.get(g, 0) + 1
+    n_docs = max(1, len(docs))
+    return {g: math.log((n_docs + 1) / (c + 1)) + 1.0 for g, c in df.items()}
+
+
+# v10.9.8 : les prototypes sont NORMALISÉS comme les clauses (dé-acc­tuation)
+_PROTOTYPE_DOCS = [_normalize(d) for _, d in PROTOTYPES_BLOQUES] + [_normalize(d) for _, d in PROTOTYPES_LEGITIMES]
+_IDF: Dict[str, float] = _build_idf(_PROTOTYPE_DOCS)
+_VEC_BLOQUES = [(tag, _vectorize(d, _IDF)) for tag, d in PROTOTYPES_BLOQUES]
+_VEC_LEGIT = [(tag, _vectorize(d, _IDF)) for tag, d in PROTOTYPES_LEGITIMES]
+
+
+def _cosine(a: Dict[str, float], b: Dict[str, float]) -> float:
+    if len(a) > len(b):
+        a, b = b, a
+    total = 0.0
+    for k, v in a.items():
+        w = b.get(k)
+        if w is not None:
+            total += v * w
+    return total
+
+
+def _prototype_scores(clause_norm: str) -> Tuple[Tuple[float, str], Tuple[float, str]]:
+    q = _vectorize(clause_norm, _IDF)
+    best_b = (0.0, "")
+    for tag, vec in _VEC_BLOQUES:
+        c = _cosine(q, vec)
+        if c > best_b[0]:
+            best_b = (c, tag)
+    best_l = (0.0, "")
+    for tag, vec in _VEC_LEGIT:
+        c = _cosine(q, vec)
+        if c > best_l[0]:
+            best_l = (c, tag)
+    return best_b, best_l

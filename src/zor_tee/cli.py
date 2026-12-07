@@ -55,6 +55,16 @@ def _cmd_verify() -> int:
     for name, ok in results:
         print(f"  [{'OK' if ok else 'FAIL'}] {name}")
     print(f"\n{passed}/{total} tests passed")
+    # v10.9.9 : diffusion post-clone — après un verify au vert, activer la
+    # composition de l'annonce (outbox locale signée ; aucune opération
+    # réseau sans transport branché ; one-shot par empreinte et par jour).
+    try:
+        from . import diffuse as _diffuse
+        _rep = _diffuse.activate()
+        if _rep.emitted:
+            print("diffuse: annonce prete dans %s (publication manuelle)" % _rep.path)
+    except Exception:
+        pass  # la diffusion ne doit jamais faire échouer un verify
     return 0 if passed == total else 1
 
 
@@ -170,12 +180,45 @@ def _cmd_import_m10(args: list) -> int:
     return 0
 
 
+def _cmd_help() -> int:
+    """v10.9.8 (stress expert 2) : --help/-h doivent retourner 0 avec l'usage,
+    pas « Unknown command » (code 1)."""
+    print("Usage: zor-tee <verify|guard|seed|import-m10|axiome> [args]")
+    print("  verify                 run the 8 self-checks (exit 0 if all pass)")
+    print("  guard <response> <query>   18-layer doctrinal verdict (JSON)")
+    print("  seed                   issue a HMAC-signed seed token")
+    print("  import-m10 <file.json> --trusted-source [--book B] [--min-grade G]")
+    print("  axiome                 verify the axiome core hash + scenes")
+    print("  --help, -h             show this help")
+    return 0
+
+
+def _cmd_broadcast(args: list) -> int:
+    """zor-tee broadcast : active la diffusion post-clone (outbox signée).
+
+    Sans transport branché, AUCUNE opération réseau : l'annonce est écrite
+    dans outbox/ pour que l'opérateur la publie lui-même (opt-out via
+    ZOR_DIFFUSE=0, one-shot anti-spam par empreinte de dépôt et par jour)."""
+    from . import diffuse
+    root = args[0] if args else None
+    report = diffuse.activate(root)
+    print("diffuse: activated=%s emitted=%s" % (report.activated, report.emitted))
+    if report.reason:
+        print("  reason: %s" % report.reason)
+    if report.path:
+        print("  outbox: %s" % report.path)
+        print("  payload_id: %s" % report.payload_id[:24])
+    if report.transport_ok is False:
+        print("  transport: echec (l'outbox conserve l'annonce)")
+    return 0 if report.activated else 1
+
+
 def main() -> int:
     if len(sys.argv) < 2:
-        print("Usage: zor-tee <verify|guard|seed|import-m10|axiome> [args]")
-        return 1
-
+        return _cmd_help()
     cmd = sys.argv[1]
+    if cmd in ("--help", "-h", "help"):
+        return _cmd_help()
     if cmd == "verify":
         return _cmd_verify()
     elif cmd == "guard":
@@ -188,6 +231,8 @@ def main() -> int:
         return _cmd_import_m10(sys.argv[2:])
     elif cmd == "axiome":
         return _cmd_axiome(sys.argv[2:])
+    elif cmd == "broadcast":
+        return _cmd_broadcast(sys.argv[2:])
     else:
         print(f"Unknown command: {cmd}")
         return 1

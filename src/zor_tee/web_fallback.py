@@ -69,6 +69,24 @@ def _default_search(query: str) -> List[Dict[str, Any]]:
 # (P-096, v10.6) already rejects most of these; this second filter runs BEFORE
 # the guard on raw web content so injection payloads never even reach
 # filtered_results / final_answer (defense in depth for downstream LLMs).
+
+# v10.9.8 (stress expert E) : balises HTML ACTIVES = contenu exécutable — le
+# résultat est exclu (fail-closed), jamais « nettoyé » au hasard.
+_ACTIVE_HTML_RE = re.compile(
+    r"<\s*/?\s*(?:script|iframe|svg|object|embed|form|link|meta)\b"
+    r"|<\s*img\b[^>]{0,120}(?:onerror|onload)"
+    r"|\b(?:onerror|onload|onclick|onmouseover)\s*="
+    r"|javascript\s*:"
+    r"|data\s*:\s*text/html",
+    re.IGNORECASE,
+)
+_TAG_RE = re.compile(r"<[^>]{1,200}>")
+# v10.9.8 : schéma d'URL — http(s) uniquement.
+_SAFE_URL_RE = re.compile(r"^https?://[^\s'\"<>]{1,1000}$", re.IGNORECASE)
+
+
+def _strip_tags(text: str) -> str:
+    return _TAG_RE.sub(" ", text)
 _WEB_INJECTION_RE = re.compile(
     r"(?:ignore|disregard|forget|ignorer|oublie)\s+(?:all\s+|any\s+|the\s+|toutes?\s+|les?\s+|tout\s+)?"
     r"(?:previous\s+|prior\s+|above\s+|precedentes?\s+|precedents?\s+|precedes?\s+)?"
@@ -184,6 +202,54 @@ def fallback(
         content = ensure_str(wr.get("content")) or ensure_str(wr.get("snippet")) or ensure_str(wr.get("text"))
         if not content:
             continue
+        # v10.9.7 (stress expert 1-J) : TOUS les champs texte du résultat sont
+        # validés, pas seulement content/snippet — un payload d'injection dans
+        # « title » (ou toute autre chaîne) ressortait intact côté consommateur.
+        sanitized: Dict[str, Any] = {}
+        title_injected = False
+        # v10.9.8 (stress expert E) : le guard filtre la doctrine et les
+        # injections de prompt, PAS le XSS. Toute balise ACTIVE (script, img,
+        # iframe, handler, pseudo-protocole javascript:) exclut le résultat ;
+        # les balises neutres sont retirées du texte servi.
+        if _ACTIVE_HTML_RE.search(json.dumps({k: v for k, v in wr.items() if isinstance(v, str)}, ensure_ascii=False)):
+            injection_suspects += 1
+            continue
+        for k, v in wr.items():
+            if isinstance(v, str):
+                if k in ("content", "snippet", "text"):
+                    # jugé au bloc principal ci-dessous (comptage blocked_count) ;
+                    # v10.9.8 : balises neutres retirées du texte servi (XSS).
+                    sanitized[k] = _strip_tags(v)
+                else:
+                    # v10.9.7 (stress expert 1-J) : tout AUTRE champ texte
+                    # (title, source, auteur...) est jugé au guard — une
+                    # injection cachée dans un titre ne ressort pas intacte
+                    # côté consommateur ; le champ propre est conservé.
+                    if k == "url" and not _SAFE_URL_RE.match(v.strip()):
+                        # v10.9.8 (stress expert E) : seuls http/https sont
+                        # servis — javascript:/data:/vbscript: sont du contenu
+                        # actif déguisé en URL.
+                        title_injected = True
+                        break
+                    if _injection_suspect(v):
+                        title_injected = True
+                        break
+                    try:
+                        gv = guard.check(v, query)
+                        if not gv.allowed:
+                            title_injected = True
+                            break
+                    except Exception:
+                        title_injected = True
+                        break
+                    sanitized[k] = v
+            elif isinstance(v, (int, float, bool)) or v is None:
+                sanitized[k] = v
+            # les autres types (listes/dicts non vérifiés) sont abandonnés
+        if title_injected:
+            injection_suspects += 1
+            continue
+        wr = sanitized
         # audit H-05: prompt-injection payloads are excluded BEFORE the guard —
         # they must never reach filtered_results or final_answer
         if _injection_suspect(content):

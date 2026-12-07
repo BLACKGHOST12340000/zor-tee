@@ -9,3 +9,7 @@ m10_grades.json
 *.corrupt.bak
 .m10_*.tmp
 .m10_*.bak
+
+# v10.9.9 : outbox de diffusion locale (par clone, jamais commitée)
+outbox/
+

@@ -300,6 +300,13 @@ def check_trace(trace_text: str, question: str = "", max_steps: int = 12) -> Tra
     steps = _split_steps(trace_text)[:max_steps]
     verdicts = [check_step(s, question, i) for i, s in enumerate(steps, 1)]
     corrections = [c for sv in verdicts for c in sv.corrections]
+    # v10.9.8 (stress expert D) : all([]) est True en Python — une trace
+    # VIDE ne doit jamais valoir « passed » (fail-open) ; fail-closed.
+    if not verdicts:
+        return TraceReport(
+            steps=0, passed=False, clean_steps=0,
+            corrections=["Trace vide : aucune étape fournie — réémettre une trace structurée."],
+        )
     return TraceReport(
         steps=len(steps),
         passed=all(sv.allowed for sv in verdicts),

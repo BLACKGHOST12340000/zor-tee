@@ -4,10 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zor-tee"
-version = "10.9.6"
+version = "10.9.9"
 description = "Truth Enforcement Engine: deterministic 18-layer verification, M10 canonical corpus filtering, Isnad chain analysis, and Manhaj guardrails for LLM outputs"
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.9"
 license = { text = "MIT" }
 authors = [{ name = "ZOR-TEE Contributors" }]
 keywords = [

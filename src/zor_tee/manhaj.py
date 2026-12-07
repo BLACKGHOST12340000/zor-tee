@@ -193,7 +193,16 @@ _SECT_SIGNATURES: List[Dict] = [
         "patterns": [
             (r"\b(?:coran|mushaf)\b.{0,45}\b(?:altere|modifie|incomplet|falsifie|tahrif|diminue)\b", "Allégation de falsification/altération du Coran (Tahrif)"),
             (r"\b(?:abu bakr|umar|uthman|aisha|compagnons|sahaba)\b.{0,50}\b(?:usurpe|usurpateurs|apostasie|apostats|maudits|hypocrites|traitres|mecreants)\b", "Atteinte/Takfir contre les Compagnons et les Mères des Croyants"),
-            (r"\b(?:douze imams|12 imams|imam infaillible|imams infaillibles|ma'?sum|masum)\b.{0,60}\b(?:connaissent (?:l'?|l)?inconnu|al-?ghayb|ghayb|gerent (?:l'?|l)?univers|superieurs aux prophetes|meme rang)\b", "Ghuluw : Imams infaillibles connaissant l'inconnu (al-ghayb)"),
+            (r"\b(?:douze imams|12 imams|imam infaillible|imams infaillibles|ma'?sum|masum)\b.{0,80}\b(?:connaissent (?:l'?|l)?inconnu|al-?ghayb|ghayb|gerent (?:l'?|l)?univers|superieurs aux prophetes|meme rang|"
+             r"detiennen\w* (?:les )?cl[eé]s (?:de l'?|du )?(?:invisib\w*|ghayb|myst[eé]re\w*)|"
+             r"cl[eé]s de l'?invisib\w*|maqalid al-?ghayb|maitrisen\w* (?:le |l')?(?:ghayb|invisib\w*)|"
+             r"disposen\w* (?:du |de l'?|de la )(?:ghayb|connaissance de l'?invisib\w*|science de l'?invisib\w*)|"
+             r"ont (?:le |l')?(?:ghayb|invisib\w*|connaissance (?:de l'?|du )invisib\w*)|"
+             r"percoiven\w* (?:le |l')?(?:ghayb|invisib\w*)|inform[eé]s? (?:de|sur) (?:l'?|le )?(?:ghayb|invisib\w*|inconnu))\b", "Ghuluw : Imams infaillibles connaissant l'inconnu (al-ghayb)"),
+            (
+                # v10.9.8 (audit expert : angle mort arabe) — الأئمة الاثنا عشر معصومون ويعلمون الغيب
+                r"(?:الأئمة|الائمة|الائمه|الامامات|الامام|أئمة|ائمه).{0,40}(?:الاثني|الاثنى|الاثنا|اثني|اثنى|اثنا)\s*عشر.{0,80}معصوم(?:ون|ين|هم|ه)?.{0,60}(?:الغيب|الغيوب|غيب\s*الخفاء)|(?:الاثني|الاثنى|الاثنا|اثني|اثنى|اثنا)\s*عشر.{0,60}(?<!لا\s)(?<!ليست\s)(?<!ليس\s)معصوم(?:ون|ين|هم|ه)?.{0,60}(?:الغيب|الغيوب|غيب\s*الخفاء)|(?:الأئمة|الائمة|الائمه|الامامات|الامام|أئمة|ائمه).{0,60}(?<!لا\s)(?<!ليست\s)(?<!ليس\s)(?:يعلم(?:ون|ين|هم)?|يعرف(?:ون|ين|هم)?|علم\s*الغيب|العلم\s*بالغيب).{0,30}(?:الغيب|الغيوب|غيب\s*الخفاء)|(?:الأئمة|الائمة|الائمه|الامامات|الامام|أئمة|ائمه).{0,80}مفاتح\s*الغيب|مفاتحه",
+                "Ghuluw arabe : imams infaillibles connaissant l'occulte (al-ghayb)"),
             (r"\b(?:invoquer|implorer|appeler)\s+(?:ya ali|ya husayn|ya hussein|ali|husayn|fatima)\b", "Istighathah / invocation adressée à autre qu'Allah (Ya Ali / Ya Husayn)"),
             (r"\b(?:mut'?ah|mutah|mariage temporaire)\s+(?:est|serait)\s+(?:permis|permise|recommande|recommandee|obligatoire|grande recompense)\b", "Légitimation du mariage temporaire (Mut'ah) abrogé"),
             (r"\btaqiyyah\s+(?:est|serait)\s+(?:obligatoire|neuf dixiemes de la religion)\b", "Taqiyyah érigée en dogme de dissimulation religieuse"),

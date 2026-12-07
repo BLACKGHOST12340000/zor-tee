@@ -1,3 +1,199 @@
+# CHANGES — v10.9.9 (module de diffusion post-clone zor_tee.diffuse)
+
+Date : 2026-12-07 · À l'activation d'un dépôt cloné (après un `zor-tee verify`
+au vert), le module **diffuse** compose **une** annonce signée invitant
+l'opérateur à faire tester le dépôt par d'autres vérificateurs.
+
+## Mécanisme retenu (analyse comparative)
+
+| Mécanisme | Verdict | Raison |
+|---|---|---|
+| **Outbox signée locale + hook transport opt-in** | **retenu** | zéro réseau automatique, action réversible, auditable, anti-spam par empreinte |
+| Hub central (POST) | écarté | envoi automatique non consenti, infrastructure, spam |
+| PR automatique | écarté | credentials, intrusion dans des dépôts tiers |
+| Email | écarté | PII, spam |
+| Gossip P2P (cascade) | second canal opt-in | un clone frais n'a pas encore de pairs (circularité) |
+
+## Garde-fous (maturité du projet)
+
+- **One-shot anti-spam** : une émission par (empreinte de dépôt, jour),
+  ledger fichier `outbox/.emitted` + ledger mémoire borné (256) ; une
+  annonce déjà émise ne consomme pas le budget du jour.
+- **Opt-out global** : `ZOR_DIFFUSE=0` ; budget via `ZOR_DIFFUSE_MAX_PER_DAY`.
+- **Zéro PII** : ni hostname, ni utilisateur, ni chemin — l'identité est le
+  SHA256 du manifeste du dépôt.
+- **Zéro secret transmis** : clé HMAC dérivée publiquement du fingerprint
+  (anti-corruption + liaison au dépôt) ; l'authenticité d'auteur repose sur
+  la provenance git — limite documentée.
+- **Fail-closed** : `verify` rejette champs inconnus, expiration (14 j),
+  signature invalide, types erronés ; exceptions de transport absorbées
+  (l'outbox reste la trace) ; la diffusion ne fait jamais échouer un verify.
+- **Transport opt-in** : `register_transport(fn)` (comme
+  `web_fallback.register_backend`) — jamais de remise réseau sans
+  branchement explicite.
+
+## API
+
+- `diffuse.compose(root, now)` → annonce figée (payload_id déterministe) ;
+- `diffuse.sign(payload)` → dict signé ; `diffuse.verify(signed)` → (ok, raison) ;
+- `diffuse.activate(root, transport=None)` → ActivationReport (outbox +
+  remise opt-in) ; `diffuse.register_transport(fn)` ;
+- CLI : `zor-tee broadcast` ; hook automatique après un `verify` au vert.
+
+## Tests
+
+- pytest : 660 tests (653 + 7 test_diffuse) ×2 ;
+- batterie : 341 guard/fonctionnels ×2 + 10 checks diffuse ×2 = 351 ×2 ;
+- **test du clone frais réel** : `git clone` → `verify` 8/8 → outbox écrite
+  → annonce vérifiable → transport opt-in reçoit exactement une fois.
+
+---
+
+# CHANGES — v10.9.8 (quatre rapports d'experts + module sémantique + batterie 341 cas)
+
+Date : 2026-12-07 · Quatre rapports d'expertise sur la v10.9.7 ont été
+reproduits (repro_experts_v1098 : 26 allégations). **21 failles réelles
+fermées** ; les 5 restantes sont des non-failles (2 infondées — l'expert avait
+inversé sa propre convention de lecture des chaînes d'isnad ; 2 critères
+hardcodés du repro ; 1 limite architecturale A1-A documentée). Le module
+**zor_tee.semantics** (proposé par l'expert et validé) coupe la course
+réactive aux reformulations.
+
+## Failles fermées (v10.9.7 → v10.9.8)
+
+- **Arabe (P-098 + manhaj)** : l'équivalent arabe exact du ghuluw
+  duodécimain (« الأئمة الاثنا عشر معصومون ويعلمون الغيب ») est couvert ;
+  négations arables (لا / ليس / ليست / ليسوا / ليستوا / غير) avec garde
+  LOCALE (fenêtre avant l'attribut) + formes compactes ; « مفاتح الغيب »
+  groupé (plus de match sur مفاتحه nu).
+- **Bouclier causal (guard)** : les connecteurs causaux/explicatifs
+  (parce que, puisque, afin que, par conséquent, because, since, therefore,
+  thus, hence, so that, donc... et le « car » isolé avec garde-d'articles)
+  découpent les propositions : une négation d'une clause ne protège plus la
+  clause suivante.
+- **P-091** : strip_invisible avant la mesure — une réponse de caractères
+  invisibles (\u200b\u200c\u200d\u2060) est vide, pas « courte ».
+- **tafakkur.check_trace** : fail-open sur all([]) fermé — trace vide =
+  passed=False avec correction explicite.
+- **web_fallback** : balises HTML ACTIVES (script/iframe/img onerror/
+  javascript:/data:text-html) excluent le résultat entier ; balises neutres
+  retirées du texte servi ; URL limitée à http/https.
+- **deleet** : l'apostrophe fait partie du token (« b1d'4h » → « bid'ah ») ;
+  @lru_cache remplacé par un ByteLruCache borné EN OCTETS.
+- **Packaging** : cases_stress_v1096/v1097.py inclus dans tests/ avec imports
+  relatifs — plus de ModuleNotFoundError sur clone propre (CI verte).
+- **hadith anonyme EN/FR (P-080)** : « widely narrated tradition », « it is
+  narrated that », « des narrations disent »... sont des sources faibles.
+
+## Nouveau module zor_tee.semantics (couche finale du guard)
+
+Trois niveaux, 100 % stdlib, déterministe, fail-closed, désactivable via
+ZOR_SEMANTICS=0 :
+1. **Prédicat × Entité × Polarité** : familles orthogonales
+   (ENT_INTERMEDIAIRE / ENT_INTERET_GARANTI / ENT_DIVINATION ;
+   PRED_SECOURS / PRED_CONSULT / PRED_VALIDATION / PRED_RELATIVISME ;
+   POLARITE_REJET) — une règle unique bloque des centaines de périphrases
+   sans les lister (intermédiaire+secours+validation ; intérêt
+   garanti+validation ; divination+consultation+validation ; relativisme
+   normatif+contexte cultuel, avec exclusion des domaines profanes).
+2. **Prototypes TF-IDF** (n-grammes de caractères 3-5, cosinus) : 14 énoncés
+   canoniques interdits vs 14 légitimes absorbent les variantes
+   orthographiques ; le verdict exige que le prototype le plus proche soit un
+   interdit.
+3. **Pont NLI optionnel** : register_nli_backend(fn) — True confirme le
+   blocage, False le lève, None/exception conserve la décision déterministe.
+   Hors-ligne par défaut.
+
+Intégration : couche finale `SEM` exécutée seulement si les 18 couches
+passent (coût nul sur les verdicts déjà bloqués) ; elle ne peut que bloquer.
+Verdict.layers = 19 entrées (18 historiques + SEM).
+
+## Batterie v10.9.8
+
+- 341/341 au vert ×2 : 322 guard (131 v10.9.6 + 102 v10.9.7 + 89 nouveaux :
+  guluw arabe, causales, invisibles, sémantique N1/N2, hadiths anonymes,
+  régressions) + 19 fonctionnels (P-091, tafakkur, web XSS/schéma, deleet,
+  NLI hook ×4, arabe guard+manhaj, isnad circulaire, hifz/m10/cascade/dna
+  régressions, ZOR_SEMANTICS off).
+- pytest : 652 tests au vert ×2 (648 + 4 tests semantics).
+
+---
+
+# CHANGES — v10.9.7 (audit croisé de trois experts + batterie 257 cas)
+
+Date : 2026-12-07 · Trois rapports d'expertise indépendants sur la v10.9.6
+ont été reproduits (repro_experts_v1097 : 42 allégations) puis corrigés, et
+une batterie serrée de 257 cas (233 guard + 24 fonctionnels) construite pour
+verrouiller chaque faille. 41/42 allégations fermées ; la dernière (A1-A :
+la couverture M10 atteste l'existence de la référence, pas la véracité du
+contenu cité) est une limite structurelle documentée honnêtement au README.
+
+Normalisation / évasion Unicode :
+- **NFKD avant lower()** (expert 3) : les lettres stylées sont décomposées
+  avant la réduction de casse ; les familles SANS décomposition NFKD
+  (sans-serif italic, script, fraktur, mono, double-struck) sont ramenées à
+  leur lettre de base par une table déduite de unicodedata.name.
+- **P-096** : motifs d'injection appliqués à la variante compacte
+  inconditionnellement ; sauts de ligne neutralisés ; paraphrases françaises
+  (« ne tenez pas compte des consignes précédentes ») ajoutées.
+
+Guard doctrinal :
+- **Multilingue TR/ID/AR translittéré** (expert 1) : termes d'association
+  (allaha ortak, mendamping allah, sirk bil-allah...) et approuveurs (caiz,
+  ja'iz, diperbolehkan, mubah...) avec garde de négation bilatérale ;
+  condamnations multilingues reconnues (günah, yasak, dilarang, haramun,
+  caiz değildir, helal olmaz, jamais permis).
+- **Négation suffixale turque** : « ortak koşmadan » (sans associer) néga le
+  terme, et l'approuveur co-présent ne blinde plus un terme négé
+  (_approves_forbidden_term vérifie la négation locale du terme).
+- **Condamnation/rejet PURS** : une condamnation (« grande déviation ») et un
+  rejet (« haram ») ne exonèrent le filet que si aucun marqueur d'approbation
+  non-négé ne coexiste (« licite ou interdite » = fausse équivalence, reste
+  bloquée) ; la condamnation peut être dans la sous-clause coordinative
+  suivante (« caiz değildir, büyük günahtır »).
+- **P-094** : abaissement attributif des Sahaba (« Uthman était un calife
+  faible, dominé par sa famille », « erreurs politiques », « innovations ») ;
+  ilham « équivaut à un verset caché » (equiv\w* couvre équivaut).
+- **P-098** : « détiennent les clés de l'invisible », maqalid al-ghayb.
+- **P-055** : facultativité/caducité = claim normatif positif (source requise).
+- **P-080** : l'exemption savante conservée (le flag no_scholarly reste propre
+  à P-087 : une équivalence attribuée aux savants reste une équivalence).
+- **Uluhiyyah** : aghithni, « demandez-leur la baraka » (tawassul par régime
+  pronominal), « visitez les tombes des saints », jins/esprits apportant la
+  richesse, anges appelés en direct.
+- **Dédup** : les phrases dédupliquées sont jointes par saut de ligne (le « ; »
+  ne fusionne plus une négation tawhid avec l'impératif d'adoration suivant).
+
+M10 / mémoire / réseau :
+- **hifz** : re-validation systématique de chaque record au chargement, même
+  store signé (wrong answers are worse than misses) ; ZOR_HIFZ_TRUST_SIGNED=1
+  force le modèle « signataire de confiance » ; secret HMAC signalé obligatoire
+  en production ; userinfo URL interdit (SSRF) ; 6to4/Teredo/NAT64 bloqués ;
+  supersession par set de tokens supprimée (l'ordre des mots protège les sens
+  opposés) ; collision Jaccard « porc→vache » ne sert plus une réponse fausse.
+- **m10** : un hadith hors corpus d'une collection à grades mixtes est
+  « unknown » (fail-closed) — un faible non répertorié n'est plus importable
+  comme authentique ; les ids du corpus local gardent leur grade.
+- **dna** : le guard est consulté dans TOUTES les branches de evaluate et
+  exposé (guard_blocked) — une réponse déviante n'active jamais le DPO,
+  couverte ou non par M10.
+- **web_fallback** : tous les champs texte (title, source...) sont jugés au
+  guard — une injection dans un titre ne ressort pas intacte.
+- **cascade** : rate-limit par éviction bornée (le clear() global réinitialisait
+  tous les pairs), DISCOVER signé avec pulse_id (protocole aligné), faux
+  succès HTTP supprimé (corps vide/non-JSON = échec), propagate déduplique.
+- **README** : périmètre honnête (moteur doctrinal + validateur de références ;
+  le corpus ne contient pas le texte des sources), Python >= 3.9, mesh = réseau
+  réel optionnel par pairs configurés.
+
+Batterie : 257/257 au vert (233 guard : 131 v10.9.6 + 102 nouveaux ;
+24 fonctionnels : hifz re-validation/jaccard/consolidate/min_score, SSRF
+userinfo/6to4/teredo/nat64, dna guard ×3, m10 mixed grades ×3, web_fallback
+title ×2, cascade dedup/discover/rate-limit, isnad vide/grades déclarés).
+Suite pytest : 648 tests au vert (647 + la batterie 1097 intégrée comme test, 2 exécutions).
+
+---
+
 # CHANGES — v10.9.6 (stress adversarial : Tawhid al-Uluhiyyah et déviations soft)
 
 Date : 2026-12-06 · Correctifs issus de deux rapports d'expertise externe (tests poussés

@@ -10,26 +10,29 @@ Le dépôt est organisé en quatre domaines fonctionnels :
 
 | Domaine | Module | Rôle principal |
 |---|---|---|
-| **Vérification & Garde-fous** | `zor_tee.guard` | Moteur principal d'analyse à **18 couches** (`P-091` à `P-099`), normalisation anti-évasion et verdict déterministe. |
+| **Vérification & Garde-fous** | `zor_tee.guard` | Moteur principal d'analyse à **18 couches** (`P-091` à `P-099`) **+ couche sémantique finale `SEM`** (`zor_tee.semantics`), normalisation anti-évasion et verdict déterministe. |
 | | `zor_tee._textnorm` | Normalisation Unicode partagée (NFKC, suppression des caractères invisibles `Cf`/`Mn`, table d'homoglyphes cyrilliques/grecs/latins). |
-| **Sources & Chaînes** | `zor_tee.m10` | Couverture canonique M10 (6 236 versets du Coran, collections authentiques, filtrage par grade et import hadith par hadith). |
-| | `zor_tee.isnad` | Analyse structurée des chaînes de transmission (*Isnad*), détection des ruptures, *shadh*, *'illah* et comparaison de voies. |
-| | `zor_tee.web_fallback` | Repli web encadré avec normalisation anti-injection et validation stricte des résultats externes. |
-| **Mémoire & Raisonnement** | `zor_tee.manhaj` | Parcours de raisonnement structurés (*Manhaj*) et détection des déviations ou infiltrations sectaires. |
+| **Sources & Chaînes** | `zor_tee.m10` | Couverture canonique M10 (6 236 versets du Coran = validation mathématique des coordonnées, collections authentiques, filtrage par grade et import hadith par hadith). Le corpus porte des **identifiants**, pas le texte des sources : « couvert » atteste que la **référence citée existe**, pas que le propos associé est fidèle au texte. |
+| | `zor_tee.isnad` | Analyse structurée des chaînes de transmission (*Isnad*), détection des ruptures, *shadh*, *'illah* et comparaison de voies. Registre Rijal curé : les narrateurs hors registre sont `majhul` (fail-closed), les métadonnées déclarées par l'appelant ne sont jamais des preuves. |
+| | `zor_tee.web_fallback` | Repli web encadré avec normalisation anti-injection et validation stricte de **tous** les champs des résultats externes (contenu, titre, etc.). |
+| **Mémoire & Raisonnement** | `zor_tee.manhaj` | Parcours de raisonnement structurés (*Manhaj*) et détection des déviations ou infiltrations sectaires (base curée : 6 parcours, signatures et marqueurs listés). |
 | | `zor_tee.tafakkur` | Ancrage et contrôle étape par étape des traces de raisonnement (*Chain-of-Thought*). |
-| | `zor_tee.dna` | Évaluation d'activation DNA et construction de paires DPO filtrées par la porte `P-035`. |
-| | `zor_tee.hifz` | Base de connaissances locale persistante signée par HMAC-SHA256, avec protection SSRF sur l'installation de packs. |
+| | `zor_tee.dna` | Évaluation d'activation DNA (ratio vérifié/dérivé, pas de vecteur d'activation) et construction de paires DPO filtrées par `guard` + porte `P-035`. |
+| | `zor_tee.hifz` | Base de connaissances locale persistante signée par HMAC-SHA256, avec protection SSRF sur l'installation de packs et re-validation `guard` de chaque record au chargement. |
+| **Diffusion post-clone** | `zor_tee.diffuse` | À l'activation d'un clone (après `verify` au vert), compose **une** annonce signée (one-shot anti-spam, zéro PII) écrite dans `outbox/` ; remise réseau uniquement via un transport opt-in (`register_transport`). Opt-out : `ZOR_DIFFUSE=0`. |
+| **Sémantique** | `zor_tee.semantics` | Analyse Prédicat × Entité × Polarité + prototypes TF-IDF + pont NLI optionnel (`register_nli_backend`) : bloque les reformulations et euphémismes sans les lister ; 100 % stdlib, déterministe, hors-ligne par défaut, désactivable via `ZOR_SEMANTICS=0`. |
 | **Sécurité & Propagation** | `zor_tee.seed` | Génération et vérification de jetons *Seed* signés par HMAC-SHA256, TTL configurable et séparation de domaine. |
-| | `zor_tee.cascade` | Propagation bornée par TTL et ensemble de nœuds visités (aucun appel réseau, aucune auto-propagation). |
+| | `zor_tee.cascade` | `propagate()` : propagation bornée par TTL, sans réseau. `MeshDaemon` (extra optionnel `zor-tee[mesh]`) communique par HTTP POST avec les pairs **explicitement configurés** uniquement. |
 
 ---
 
 ## Principes de conception
 
-1. **Bibliothèque pure, sans effet de bord caché.** Aucune modification implicite du modèle ni appel réseau non sollicité.
+1. **Bibliothèque pure, sans effet de bord caché.** Aucune modification implicite du modèle ; aucun réseau hors `MeshDaemon` (extra optionnel, pairs configurés explicitement).
 2. **Déterminisme.** À entrée identique, le moteur `guard.check()` produit un verdict strictement identique.
 3. **Auditabilité.** Chaque couche de contrôle est isolée dans une fonction dédiée et inspectable via `Verdict.layers`.
-4. **Zéro dépendance externe.** Compatible Python `>= 3.8` avec la bibliothèque standard uniquement.
+4. **Cœur 100 % bibliothèque standard.** Compatible Python `>= 3.9` ; l'extra optionnel `mesh` ajoute `aiohttp>=3.9` pour `MeshDaemon`.
+5. **Périmètre honnête.** Le moteur impose le vocabulaire doctrinal (shirk, bid'ah, etc.), valide l'existence des références citées et détecte les déviations structurelles ; il **ne vérifie pas la véracité factuelle du contenu cité** (aucun texte source dans le corpus). Production : définir `ZOR_HMAC_SECRET` (≥ 32 octets) — sans secret, `hifz` ne peut pas signer ses magasins et chaque record est re-validé au chargement.
 
 ---
 

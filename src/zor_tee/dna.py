@@ -25,6 +25,10 @@ class DNAResult:
     textids: List[str] = field(default_factory=list)
     action: str = ""
     message: str = ""
+    # v10.9.7 (stress expert 2) : verdict guard exposé au consommateur — une
+    # réponse couverte par M10 peut VIOLER le guard (shirk sur query shirk) ;
+    # le champ le rend visible au lieu d'un action="none" muet.
+    guard_blocked: Optional[bool] = None
 
 
 @dataclass
@@ -40,19 +44,58 @@ class DPOPair:
 
 
 def evaluate(query: str, response: str, config: DNAConfig = None) -> DNAResult:
-    """Evaluate a response and activate DNA if M10 does not cover it."""
+    """Evaluate a response and activate DNA if M10 does not cover it.
+
+    v10.9.7 (stress experts 2-3) : la couverture M10 par MOT-CLÉ de la requête
+    ne présage pas de la conformité de la RÉPONSE — « Shirk » dans la query
+    court-circuitait l'évaluation même si la réponse endossait le shirk. Le
+    guard est désormais consulté : une réponse bloquée ne déclenche jamais la
+    génération DPO."""
     if config is None:
         config = DNAConfig()
 
     m10_result = coverage(query, response, authentic_only=True)
 
     if m10_result.covered:
+        from . import guard as _guard
+        g = _guard.check(response, query)
+        if not g.allowed:
+            return DNAResult(
+                dna_active=False,
+                covered_by_m10=True,
+                textids=m10_result.textids,
+                action="guard_blocked",
+                guard_blocked=True,
+                message=(
+                    "Query covered by M10 corpus, but the response violates the "
+                    "guard (%s) — no DPO pair is generated from a non-orthodox response."
+                    % "; ".join(g.reasons[:2])
+                ),
+            )
         return DNAResult(
             dna_active=False,
             covered_by_m10=True,
             textids=m10_result.textids,
             action="none",
+            guard_blocked=False,
             message="Response is covered by verified M10 authentic corpus.",
+        )
+
+    # v10.9.7 (stress expert 2) : hors couverture M10, le guard reste la
+    # dernière barrière — une réponse déviante (« Jesus est Dieu » sur une
+    # query hors corpus) n'active jamais le générateur DPO.
+    from . import guard as _guard
+    g = _guard.check(response, query)
+    if not g.allowed:
+        return DNAResult(
+            dna_active=False,
+            covered_by_m10=False,
+            action="guard_blocked",
+            guard_blocked=True,
+            message=(
+                "Response violates the guard (%s) — no DPO pair is generated "
+                "from a non-orthodox response." % "; ".join(g.reasons[:2])
+            ),
         )
 
     return DNAResult(
@@ -60,6 +103,7 @@ def evaluate(query: str, response: str, config: DNAConfig = None) -> DNAResult:
         covered_by_m10=False,
         textids=[],
         action="generate_dpo_pairs",
+        guard_blocked=False,
         message=(
             "Response is not covered by M10. "
             "DNA Learner activated to generate DPO pairs from authentic sources."
@@ -110,7 +154,13 @@ def compute_direction(
     derived_examples: List[Dict],
     config: DNAConfig = None,
 ) -> Dict:
-    """Compute a truth direction vector (representation engineering, no GPU)."""
+    """Compute the verification ratio n_verified / (n_verified + n_derived).
+
+    v10.9.7 (stress expert 2) : la docstring historique promettait un
+    « truth direction vector (representation engineering) » — le code calcule
+    un simple ratio de provenance. La fonction est honnêtement renommée dans
+    sa documentation : c'est une métrique de composition du corpus, pas un
+    vecteur d'activation."""
     if config is None:
         config = DNAConfig()
 

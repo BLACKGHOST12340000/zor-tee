@@ -243,11 +243,13 @@ def analyze_chain(
     hadith_id = ensure_str(hadith_id) or "H-CUSTOM"
     title = ensure_str(title) or "Chaîne analysée"
     if not links:
+        # v10.9.7 (stress expert 1-J) : une entrée VIDE n'est pas un « hadith
+        # forgé » (mawdu) — aucune chaîne à juger : l'entrée est invalide.
         return ChainAnalysis(
             hadith_id=hadith_id,
             title=title,
-            grade="mawdu",
-            grade_label=GRADE_LABELS_FR["mawdu"],
+            grade="invalide",
+            grade_label="Entrée invalide (aucun isnad fourni)",
             score=0,
             shurut={
                 "ittisal": False,

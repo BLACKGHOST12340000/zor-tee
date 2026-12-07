@@ -415,7 +415,20 @@ def get_source_grade(textid: str) -> str:
         return _PER_HADITH_GRADES[tid]
     prefix = tid.split(":")[0]
     if prefix in _COLLECTION_CATALOG:
-        return _COLLECTION_CATALOG[prefix]["grade"]
+        meta = _COLLECTION_CATALOG[prefix]
+        # Collections 100 % authentiques (quran, bukhari, muslim) : le statut
+        # du recueil couvre chaque numéro.
+        if meta.get("pure_authentic"):
+            return meta["grade"]
+        # v10.9.7 (stress expert 2) : collection À GRADES MIXTES (abudawud,
+        # tirmidhi, ahmad, hakim...) — le grade du recueil ne vaut QUE pour
+        # les ids présents dans le corpus local vérifié (choisis par les
+        # mainteneurs). Un id importé hors corpus reste « unknown »
+        # (fail-closed) jusqu'à listing par-hadith : un faible non répertorié
+        # ne peut plus être importé comme authentique.
+        if tid in _VALID_TEXTIDS:
+            return meta["grade"]
+        return "unknown"
     return "unknown"
 
 

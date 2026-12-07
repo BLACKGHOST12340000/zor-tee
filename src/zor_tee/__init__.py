@@ -32,6 +32,9 @@ from zor_tee.manhaj import (
     InfiltrationReport,
 )
 from zor_tee.web_fallback import fallback, WebFallbackResult, register_backend
+from zor_tee import semantics
+from zor_tee.semantics import register_nli_backend
+from zor_tee.diffuse import compose as diffuse_compose, sign as diffuse_sign, verify as diffuse_verify, activate as diffuse_activate, register_transport as register_diffuse_transport
 
 from zor_tee.axiome import (
     Axiome, Scene, AxiomeError,
@@ -65,7 +68,7 @@ from zor_tee.tafakkur import (
     ModelProfile,
 )
 
-__version__ = "10.9.6"
+__version__ = "10.9.9"
 
 __all__ = [
     "check", "Verdict",
