@@ -1,0 +1,211 @@
+# -*- coding: utf-8 -*-
+"""zor_tee.universal — contrat de vérification universel (v10.9.10).
+
+PROBLÈME : les harnais d'exécution varient énormément. Une CI peut tout
+exécuter ; un agent LLM « rapide » coupe souvent les commandes à ~2 minutes ;
+un agent à grand contexte peut tout lire, un agent borné non. La suite
+complète (pytest 660 + batterie + verify) dépasse fréquemment ces limites
+et le résultat du testeur est incomplet ou illisible pour lui.
+
+CONTRAT UNIVERSEL (méthode retenue) :
+1. **Découpage atomique** — la vérification complète est un plan d'étapes
+   indépendantes : chacune tient dans un budget de temps court (défaut 90 s,
+   ``ZOR_UNIVERSAL_BUDGET_S``) et produit une sortie bornée.
+2. **État persistant + resume** — ``universal_state.json`` est écrit après
+   CHAQUE étape ; toute interruption (timeout, crash, reprise manuelle) se
+   résout par un simple re-lancement : les étapes réussies ne rejouent pas.
+3. **Rapport compact normalisé** — ``compact_report`` (≤ 20 lignes, ~1,5 Ko)
+   : verdict global + statut par étape. C'est LE document que tout
+   vérificateur renvoie — humain, CI, LLM rapide ou gros.
+
+UNIVERSEL DANS LES DEUX SENS : la même interface sert le testeur (entrée)
+et la diffusion par voisins (sortie) — le rapport compact circule dans les
+métadonnées de ``diffuse.relay_for`` sans saturer personne.
+
+MODES : budget élevé → peu d'étapes longues ; budget serré → le même plan,
+étapes plus nombreuses, exécutées en plusieurs invocations (resume). Aucun
+réseau ; échecs absorbés (status ``fail``/``timeout``, détail tronqué à
+120 chars) ; le verdict global est toujours explicite (PASS/PARTIAL/FAIL).
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+_STATE_NAME = "universal_state.json"
+_DETAIL_MAX = 120
+_REPORT_MAX_STEPS = 20
+_DEFAULT_BUDGET = 90
+
+__all__ = ["plan", "run", "compact_report", "load_state"]
+
+# Groupes de tests pytest : chaque groupe s'exécute bien sous 90 s.
+_TEST_GROUPS = (
+    ("pytest-guard", "tests/test_guard.py tests/test_guard_stress.py tests/test_guard_stress_externes.py "
+                     "tests/test_guard_definitions_descriptives.py tests/test_tawhid_fp_fn.py"),
+    ("pytest-identite", "tests/test_seed.py tests/test_hifz.py tests/test_dna.py"),
+    ("pytest-corpus", "tests/test_m10.py tests/test_m10_coverage_precision.py tests/test_m10_filtering.py "
+                      "tests/test_isnad.py tests/test_isnad_grade_injection.py tests/test_manhaj_sectes.py"),
+    ("pytest-reflexion", "tests/test_tafakkur.py tests/test_semantics.py tests/test_axiome.py"),
+    ("pytest-reseau", "tests/test_cascade.py tests/test_web_fallback.py tests/test_hifz_cascade_hardening_v109.py "
+                      "tests/test_mesh_hardening_v2.py"),
+    ("pytest-diffusion", "tests/test_diffuse.py tests/test_stress_1096.py tests/test_stress_1097.py "
+                         "tests/test_stress_1098.py tests/test_stress_deep.py tests/test_audit_fixes_v108.py "
+                         "tests/test_audit_v5_regression.py tests/test_external_audit_regression.py "
+                         "tests/test_external_audit_v1093.py tests/test_external_audit_v1094.py "
+                         "tests/test_security_regression.py tests/conftest.py"),
+)
+
+
+def plan(budget_s: int = _DEFAULT_BUDGET) -> List[Dict[str, object]]:
+    """Plan de vérification universel (étapes atomiques, bornées en temps).
+
+    ``budget_s`` borne le timeout de chaque étape ; le découpage est
+    constante (les groupes ci-dessus tiennent largement sous 90 s) : un
+    budget serré n'élague pas la couverture, il étale l'exécution via le
+    resume — c'est ce qui rend le contrat universel."""
+    budget = max(15, int(budget_s))
+    steps: List[Dict[str, object]] = [
+        {"id": "seed-check", "title": "identite signee du depot", "timeout": 30, "kind": "seed"},
+    ]
+    for gid, files in _TEST_GROUPS:
+        steps.append({"id": gid, "title": "pytest " + gid.split("pytest-")[1], "timeout": budget,
+                      "kind": "pytest", "cmd": [sys.executable, "-m", "pytest"] + files.split() + ["-q", "--no-header"]})
+    steps.append({"id": "verify-cli", "title": "zor-tee verify (8 auto-contrôles)", "timeout": budget,
+                  "kind": "cmd", "cmd": [sys.executable, "-m", "zor_tee.cli", "verify"]})
+    steps.append({"id": "battery", "title": "batterie de stress v10.9.10", "timeout": budget + 60,
+                  "kind": "cmd", "cmd": [sys.executable, "scripts/batterie_stress_v1099.py"]})
+    steps.append({"id": "broadcast", "title": "diffusion one-shot + verification de l'annonce",
+                  "timeout": 30, "kind": "broadcast"})
+    return steps
+
+
+def _env(root: Path) -> Dict[str, str]:
+    env = dict(os.environ)
+    env["PYTHONPATH"] = "src" + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
+    env.setdefault("ZOR_HMAC_SECRET", "u" * 48)
+    env.pop("PYTEST_CURRENT_TEST", None)
+    return env
+
+
+def _short_summary(kind: str, out: str, err: str) -> str:
+    """Détail compact pour une étape (dernières lignes pertinentes, borné)."""
+    lines = [l for l in (out or err).splitlines() if l.strip()]
+    pick: List[str] = []
+    for l in reversed(lines):
+        if ("passed" in l or "BATTERIE" in l or "tests passed" in l or "failed" in l
+                or "error" in l.lower() or "announce" in l or "diffuse" in l):
+            pick.insert(0, l.strip())
+            if len(pick) >= 2:
+                break
+    if not pick and lines:
+        pick = [lines[-1].strip()]
+    detail = " | ".join(pick)
+    return detail[:_DETAIL_MAX]
+
+
+def _step_status(proc: Optional[subprocess.CompletedProcess], timeout: bool) -> Tuple[str, str]:
+    if timeout:
+        return "timeout", "step exceeded its time budget (resume will retry)"
+    if proc.returncode != 0:
+        return "fail", _short_summary("cmd", proc.stdout or "", proc.stderr or "")
+    return "ok", _short_summary("cmd", proc.stdout or "", proc.stderr or "")
+
+
+def run(repo_root: Optional[str] = None, budget_s: Optional[int] = None,
+        reset: bool = False, state_path: Optional[str] = None) -> Dict[str, object]:
+    """Exécuter les étapes en attente (resume automatique), une par une.
+
+    Chaque étape réussie est persistée immédiatement : re-lancer la
+    fonction reprend là où tout s'est arrêté. ``reset=True`` repart à
+    zéro. Retourne le rapport compact (``compact_report``)."""
+    root = Path(repo_root) if repo_root else Path.cwd()
+    budget = int(budget_s if budget_s is not None else os.environ.get("ZOR_UNIVERSAL_BUDGET_S", _DEFAULT_BUDGET))
+    spath = Path(state_path) if state_path else root / _STATE_NAME
+    state: Dict[str, object] = {}
+    if spath.exists() and not reset:
+        try:
+            state = json.loads(spath.read_text(encoding="utf-8"))
+        except (ValueError, OSError):
+            state = {}
+    if not state or state.get("version") != "10.9.10":
+        state = {"version": "10.9.10", "budget_s": budget, "steps": []}
+    done = {s["id"]: s for s in state.get("steps", []) if isinstance(s, dict)}
+
+    for step in plan(budget):
+        prev = done.get(step["id"])
+        if prev and prev.get("status") == "ok":
+            continue  # resume : étape déjà verte, ne rejoue pas
+        status, detail = "fail", ""
+        proc, timed_out = None, False
+        try:
+            if step["kind"] == "seed":
+                sys.path.insert(0, str(root / "src"))
+                from zor_tee.seed import build, verify as seed_verify  # noqa: E402
+                s = build("universal-check", secret="u" * 48)
+                status = "ok" if seed_verify(s, secret="u" * 48) else "fail"
+                detail = "seed built+verified" if status == "ok" else "seed verify refused"
+                sys.path.pop(0)
+            elif step["kind"] == "broadcast":
+                sys.path.insert(0, str(root / "src"))
+                from zor_tee import diffuse  # noqa: E402
+                rep = diffuse.activate(str(root))
+                signed = {}
+                if rep.emitted and rep.path:
+                    signed = json.loads((root / rep.path).read_text(encoding="utf-8"))
+                okv, _ = diffuse.verify(signed) if signed else (False, "no announcement")
+                status = "ok" if (rep.emitted and okv) or (not rep.emitted and "already" in rep.reason) else "fail"
+                detail = (rep.reason[:_DETAIL_MAX]) + (" ; announcement verified" if okv else "")
+                sys.path.pop(0)
+            else:
+                proc = subprocess.run(step["cmd"], cwd=str(root), env=_env(root),
+                                      capture_output=True, text=True, timeout=step["timeout"])
+                status, detail = _step_status(proc, False)
+        except subprocess.TimeoutExpired:
+            status, detail = "timeout", "step exceeded its time budget (resume will retry)"
+        except Exception as exc:  # jamais d'exception vers le testeur
+            status, detail = "fail", ("error: " + str(exc))[:_DETAIL_MAX]
+        rec = {"id": step["id"], "status": status, "detail": detail}
+        done[step["id"]] = rec
+        state["steps"] = [done[k] for k in [s["id"] for s in plan(budget)] if k in done]
+        state["ts"] = int(time.time())
+        spath.write_text(json.dumps(state, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    return compact_report(state)
+
+
+def load_state(state_path: Optional[str] = None) -> Optional[Dict[str, object]]:
+    """Charger l'état persistant (None si absent ou illisible)."""
+    spath = Path(state_path) if state_path else Path.cwd() / _STATE_NAME
+    if not spath.exists():
+        return None
+    try:
+        return json.loads(spath.read_text(encoding="utf-8"))
+    except (ValueError, OSError):
+        return None
+
+
+def compact_report(state: Dict[str, object]) -> Dict[str, object]:
+    """Rapport compact normalisé (≤ ~1,5 Ko) : ce que le testeur renvoie.
+
+    verdict : PASS (toutes étapes vertes) · PARTIAL (en cours, aucune
+    échec) · FAIL (au moins une étape en échec/timeout)."""
+    steps = [s for s in state.get("steps", []) if isinstance(s, dict)]
+    total = len(plan(int(state.get("budget_s", _DEFAULT_BUDGET))))
+    done = len(steps)
+    bad = sum(1 for s in steps if s["status"] in ("fail", "timeout"))
+    ok = sum(1 for s in steps if s["status"] == "ok")
+    verdict = "PASS" if ok == total and bad == 0 else ("FAIL" if bad else "PARTIAL")
+    return {
+        "tool": "zor-tee-universal",
+        "version": state.get("version", "10.9.10"),
+        "verdict": verdict,
+        "steps_done": done,
+        "steps_total": total,
+        "ok": ok,
+        "failed": bad,
+        "steps": [{"id": s["id"], "status": s["status"]} for s in steps][-_REPORT_MAX_STEPS:],
+    }

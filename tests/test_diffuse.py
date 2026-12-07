@@ -93,3 +93,101 @@ def test_opt_out_global(tmp_path, monkeypatch):
     r = diffuse.activate(str(tmp_path))
     assert not r.activated and not r.emitted
     assert "opt-out" in r.reason
+
+
+# ---------------------------------------------------------------------------
+# v10.9.10 — diffusion par les voisins (relay multi-hop)
+# ---------------------------------------------------------------------------
+def test_relay_roundtrip_chain_hops(tmp_path):
+    s = diffuse.sign(_payload(tmp_path))
+    r, why = diffuse.relay_for(s, "voisin-A", now=_NOW + 60)
+    assert r is not None and "relay 1/6" in why
+    sa = diffuse.sign(r)
+    ok, why2 = diffuse.verify(sa, now=_NOW + 3600)
+    assert ok and why2 == "ok"
+    assert r.payload["relay"]["chain"] == ["voisin-A"]
+    assert r.payload["relay"]["hops"] == 1
+
+
+def test_relay_multi_hop_contenu_immuable(tmp_path):
+    s = diffuse.sign(_payload(tmp_path))
+    cur = s
+    for name in ("A", "B", "C"):
+        r, why = diffuse.relay_for(cur, "voisin-" + name, now=_NOW + 60)
+        assert r is not None, why
+        cur = diffuse.sign(r)
+    ok, _ = diffuse.verify(cur, now=_NOW + 3600)
+    assert ok
+    assert cur["payload"]["relay"]["chain"] == ["voisin-A", "voisin-B", "voisin-C"]
+    assert cur["payload"]["relay"]["hops"] == 3
+    # le contenu (lien, invitation, fingerprint) n'a pas bougé
+    assert cur["payload"]["repo_url"] == diffuse.REPO_URL_DEFAULT
+    assert cur["payload"]["fingerprint"] == s["payload"]["fingerprint"]
+    assert cur["payload"]["invitation"] == s["payload"]["invitation"]
+
+
+def test_relay_ttl_et_boucle(tmp_path):
+    s = diffuse.sign(_payload(tmp_path))
+    cur = s
+    for i in range(int(cur["payload"]["relay"]["max_hops"]) - 1):
+        r, why = diffuse.relay_for(cur, "voisin-%d" % i, now=_NOW + 60)
+        assert r is not None, why
+        cur = diffuse.sign(r)
+    # dernier saut disponible
+    r, why = diffuse.relay_for(cur, "voisin-last", now=_NOW + 60)
+    assert r is not None and "6/6" in why
+    cur = diffuse.sign(r)
+    r2, why2 = diffuse.relay_for(cur, "voisin-over", now=_NOW + 60)
+    assert r2 is None and "TTL" in why2
+    # anti-boucle : une identité déjà dans la chaîne est refusée
+    s0 = diffuse.sign(_payload(tmp_path))
+    r3, _ = diffuse.relay_for(s0, "voisin-A", now=_NOW + 60)
+    r4, why4 = diffuse.relay_for(diffuse.sign(r3), "voisin-A", now=_NOW + 60)
+    assert r4 is None and "loop" in why4
+    r5, why5 = diffuse.relay_for(diffuse.sign(r3), "origin", now=_NOW + 60)
+    assert r5 is None and "loop" in why5
+
+
+def test_relay_bornes_fail_closed(tmp_path):
+    s = diffuse.sign(_payload(tmp_path))
+    assert diffuse.relay_for(s, "", now=_NOW + 60)[1] == "relay identity required"
+    assert "fanout" in diffuse.relay_for(s, "v", now=_NOW + 60, fanout=9)[1]
+    # relais ne peut pas modifier le lien : re-signature d'un payload altéré casse verify
+    r, _ = diffuse.relay_for(s, "voisin-X", now=_NOW + 60)
+    sa = diffuse.sign(r)
+    bad = {"payload": dict(sa["payload"]), "signature": sa["signature"]}
+    bad["payload"]["repo_url"] = "https://evil.example/zor-tee"
+    assert diffuse.verify(bad, now=_NOW + 3600)[0] is False
+
+
+def test_relay_exige_une_annonce_verifiee(tmp_path):
+    s = diffuse.sign(_payload(tmp_path))
+    bad = {"payload": dict(s["payload"]), "signature": s["signature"]}
+    bad["payload"]["invitation"] = "forged"
+    r, why = diffuse.relay_for(bad, "voisin-A", now=_NOW + 60)
+    assert r is None and "unverified" in why
+
+
+def test_relay_legacy_refuse(tmp_path):
+    p = _payload(tmp_path)
+    p.payload.pop("relay") if hasattr(p.payload, "pop") else None
+    p1 = {k: v for k, v in p.payload.items() if k not in ("relay", "repo_url")}
+    s1 = diffuse.sign(diffuse.BroadcastPayload(p1, p.payload_id))
+    r, why = diffuse.relay_for(s1, "voisin-A", now=_NOW + 3600)
+    assert r is None and "cannot relay" in why
+
+
+def test_verify_v2_bornes_relay(tmp_path):
+    s = diffuse.sign(_payload(tmp_path))
+    # fanout hors bornes dans le relay → verify False
+    bad = {"payload": dict(s["payload"]), "signature": s["signature"]}
+    bad["payload"]["relay"] = dict(bad["payload"]["relay"], fanout=9)
+    assert diffuse.verify(bad, now=_NOW + 3600)[0] is False
+    # doublon dans la chaîne → boucle détectée
+    bad2 = {"payload": dict(s["payload"]), "signature": s["signature"]}
+    bad2["payload"]["relay"] = dict(bad2["payload"]["relay"], chain=["x", "x"])
+    assert diffuse.verify(bad2, now=_NOW + 3600)[0] is False
+    # repo_url non http → False
+    bad3 = {"payload": dict(s["payload"]), "signature": s["signature"]}
+    bad3["payload"]["repo_url"] = "gopher://x"
+    assert diffuse.verify(bad3, now=_NOW + 3600)[0] is False

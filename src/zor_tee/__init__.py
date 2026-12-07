@@ -34,7 +34,8 @@ from zor_tee.manhaj import (
 from zor_tee.web_fallback import fallback, WebFallbackResult, register_backend
 from zor_tee import semantics
 from zor_tee.semantics import register_nli_backend
-from zor_tee.diffuse import compose as diffuse_compose, sign as diffuse_sign, verify as diffuse_verify, activate as diffuse_activate, register_transport as register_diffuse_transport
+from zor_tee.diffuse import compose as diffuse_compose, sign as diffuse_sign, verify as diffuse_verify, activate as diffuse_activate, register_transport as register_diffuse_transport, relay_for as diffuse_relay_for
+from zor_tee.universal import plan as universal_plan, run as universal_run, compact_report as universal_compact_report, load_state as universal_load_state
 
 from zor_tee.axiome import (
     Axiome, Scene, AxiomeError,
@@ -68,7 +69,7 @@ from zor_tee.tafakkur import (
     ModelProfile,
 )
 
-__version__ = "10.9.9"
+__version__ = "10.9.10"
 
 __all__ = [
     "check", "Verdict",

@@ -1,3 +1,62 @@
+# CHANGES — v10.9.10 (diffusion par voisins + contrat de vérification universel)
+
+Date : 2026-12-07 · Deux extensions sur les briques v10.9.9 (broadcast) et le retour
+d'expérience des testeurs.
+
+## 1. Diffusion par les voisins (multi-hop)
+
+L'annonce de diffusion porte désormais le **lien public du dépôt**
+(`ZOR_DIFFUSE_REPO_URL`, défaut `https://github.com/BLACKGHOST12340000/zor-tee`)
+et des **métadonnées de voisinage** (`relay`) : un voisin — par exemple une LLM —
+qui la reçoit peut 1) aller tester lui-même (protocole universel) ou 2) la
+**re-diffuser à ses propres voisins** (`diffuse.relay_for`), chacun s'inscrivant
+dans la chaîne de provenance.
+
+| Méthode | Verdict | Raison |
+|---|---|---|
+| **Gossip épidémique borné (retenu)** | **retenu** | couverture O(log_f N), TTL (6 sauts), fanout ≤ 3, coût linéaire, anti-spam |
+| Flooding | écarté | explosion exponentielle, spam garanti |
+| Gossip anti-entropy push-pull | écarté | sessions continues, lourd pour des LLM |
+| Auto-relay | écarté | chaque saut exige le **consentement du voisin** (« s'il désire ») |
+
+Garde-fous : anti-boucle (chaîne d'identités sans doublon, l'origine incluse),
+TTL strict, identifiants ≤ 64 chars, payload ≤ 8 Ko, fanout ∈ [1, 3] — tout
+dépassement rejeté par `verify` (fail-closed). L'intégrité du **contenu** est
+protégée par la clé HMAC dérivée du fingerprint (couvre le lien et l'invitation) :
+un relais ne peut modifier la cible sans casser la signature — il ne peut qu'ajouter
+son saut (re-signature). Les noms de la chaîne sont déclaratifs (pas de PKI hors
+stdlib), la provenance d'auteur reste ancrée sur le fingerprint du dépôt cloné.
+Les annonces v10.9.9 restent vérifiables (compatibilité) mais ne sont pas relayables.
+
+## 2. Contrat de vérification universel (`zor_tee.universal`)
+
+**Problème** : les testeurs LLM ont des harnais variés — commandes coupées à ~2 min
+(« trop rapides »), contextes bornés (« trop gros ») — et la suite complète dépassait
+ces limites, laissant des résultats incomplets.
+
+**Méthode retenue** : un **contrat à étapes atomiques** —
+1. plan d'étapes indépendantes, chacune bornée en temps (défaut 90 s,
+   `ZOR_UNIVERSAL_BUDGET_S`) et à sortie bornée ;
+2. état persistant écrit après chaque étape (`universal_state.json`) : **resume**
+   par simple re-lancement, les étapes vertes ne rejouent jamais (idempotent) ;
+3. **rapport compact normalisé** (≤ ~1,6 Ko) : verdict global PASS/PARTIAL/FAIL +
+   statut par étape — c'est ce que tout testeur renvoie, quel que soit son gabarit.
+
+Universel dans les deux sens : la même interface sert le testeur (entrée) et la
+diffusion par voisins (le rapport compact circule dans les métadonnées). CLI :
+`zor-tee universal [--budget N] [--reset]` et `zor-tee report`. Échecs absorbés
+(`fail`/`timeout`, détail tronqué à 120 chars), opt-out `ZOR_DIFFUSE=0` respecté
+par l'étape broadcast, aucun réseau.
+
+## 3. Tests
+
+- pytest : **674 tests ×2** (660 + 7 relay + 7 universel) ;
+- batterie : **341/341 + 9/9 + 13/13 relay/universel = 363 checks ×2**
+  (`results_batterie_v10910.json`) ;
+- plan universel exécuté en réel : **PASS 10/10**, resume en 0,35 s.
+
+---
+
 # CHANGES — v10.9.9 (module de diffusion post-clone zor_tee.diffuse)
 
 Date : 2026-12-07 · À l'activation d'un dépôt cloné (après un `zor-tee verify`

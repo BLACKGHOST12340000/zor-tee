@@ -1,33 +1,45 @@
 # -*- coding: utf-8 -*-
-"""zor_tee.diffuse — diffusion post-clone (v10.9.9).
+"""zor_tee.diffuse — diffusion post-clone et propagation par voisins (v10.9.10).
 
 À l'activation d'un dépôt cloné (seed vérifié + émission non encore faite),
 le module compose **une** annonce signée invitant l'opérateur à faire tester
-le dépôt par d'autres vérificateurs (zor-tee verify, batterie, pytest).
+le dépôt par d'autres vérificateurs (protocole universel ``zor-tee universal``).
 
-CONCEPTION DU MÉCANISME (écarté/retenu) :
-- **Outbox signée locale (retenu)** — l'annonce est écrite dans
-  ``outbox/`` ; l'opérateur la publie lui-même. Zéro réseau automatique,
-  action réversible, auditable, conforme aux politiques anti-spam.
-- Hook transport opt-in (comme ``web_fallback.register_backend``) —
-  ``register_transport(fn)`` remet la annonce au canal branché par
-  l'opérateur ; **jamais appelé sans branchement explicite**.
-- Hub central / PR automatique / email — écartés : envoi automatique non
-  consenti, credentials, PII.
+v10.9.10 — **diffusion par les voisins** : l'annonce porte le lien public du
+dépôt et des métadonnées de voisinage (``relay``) ; un voisin qui la reçoit
+peut 1) aller tester lui-même (protocole universel) ou 2) la re-diffuser à
+ses propres voisins via ``relay_for`` — chacun s'inscrit dans la chaîne de
+provenance, jusqu'à ``max_hops`` sauts.
 
-GARDE-FOUS :
+MÉTHODE RETENUE (analyse comparative) :
+- **Flooding** — écarté : chaque voisin transmet à tous → explosion, spam.
+- **Gossip anti-entropy push-pull** — écarté : sessions continues, lourd.
+- **Gossip épidémique borné (retenu)** : chaque relais transmet à au plus
+  ``fanout`` voisins et seulement s'il le DÉSIRE (consentement par saut),
+  avec TTL (``max_hops``) et anti-boucle (chaîne d'identités sans doublon).
+  Couverture en O(log_f N) rondes pour un coût linéaire — le compromis
+  épidémique classique, plafonné pour l'anti-spam.
+
+GARDE-FOUS (inchangés + nouveaux) :
 - **One-shot anti-spam** : une émission par (fingerprint, jour civile),
-  ledger fichier ``outbox/.emitted`` + ledger mémoire borné.
-- **Zéro donnée personnelle** : ni hostname, ni utilisateur, ni chemin
-  absolu — le fingerprint = SHA256 du manifeste du dépôt.
-- **Zéro secret transmis** : la clé HMAC est DÉRIVÉE publiquement du
-  fingerprint (anti-corruption de transport + liaison au dépôt) ;
-  l'authenticité d'auteur repose sur la provenance git du fingerprint, pas
-  sur la signature — la limite est documentée, pas cachée.
-- **Fail-closed** : ``verify`` rejette champs inconnus, fenêtre temporelle
-  dépassée, taille non bornée, HMAC invalide ; les exceptions de transport
-  n'interrompent jamais ``activate`` (l'outbox reste la trace).
-- **Opt-out global** : ``ZOR_DIFFUSE=0`` désactive toute activation.
+  ledger fichier ``outbox/.emitted`` + ledger mémoire borné — un dépôt ne
+  re-diffuse qu'UNE annonce par jour, même s'il reçoit plusieurs fois.
+- **Consentement par saut** : ``relay_for`` ne s'exécute que sur décision
+  du relais ; aucun auto-relay, aucune opération réseau sans transport
+  branché explicitement.
+- **Anti-boucle + TTL** : chaîne d'identités sans doublon, ``hops ≤
+  max_hops`` (défaut 6), fanout ∈ [1, 3], identifiants ≤ 64 chars, payload
+  ≤ 8 Ko — tout dépassement est rejeté par ``verify`` (fail-closed).
+- **Intégrité du contenu** : la clé HMAC dérivée du fingerprint couvre tout
+  le payload (lien compris) — un relais ne peut pas modifier le dépôt visé
+  sans casser la signature ; il ne peut qu'ajouter son saut (re-signature).
+  Les noms de la chaîne sont déclaratifs (pas de PKI hors stdlib) ; la
+  provenance d'auteur reste ancrée sur le fingerprint du dépôt cloné.
+- **Zéro PII** : identifiants choisis par l'opérateur, jamais hostname/
+  utilisateur/chemin machine ; le lien public du dépôt est configurable
+  (``ZOR_DIFFUSE_REPO_URL``).
+- **Fail-closed + opt-out** : champs inconnus, expiration (14 j), types et
+  bornes rejetés ; exceptions de transport absorbées ; ``ZOR_DIFFUSE=0``.
 """
 import hashlib
 import hmac
@@ -46,7 +58,7 @@ def _canonical(obj) -> str:
     return json.dumps(obj, sort_keys=True, ensure_ascii=False)
 
 __all__ = [
-    "compose", "sign", "verify", "activate", "register_transport",
+    "compose", "sign", "verify", "activate", "register_transport", "relay_for",
     "BroadcastPayload", "ActivationReport",
 ]
 
@@ -54,15 +66,18 @@ _TRANSPORT: Optional[Callable[..., bool]] = None
 
 _TYPE = "zor-tee-invite"
 _MAX_AGE_S = 14 * 86400  # une invitation valable 14 jours
-_MAX_FIELDS = 10
-_MAX_STR = 2000
-_PAYLOAD_FIELDS = ("domain", "fingerprint", "invitation", "payload_id", "ts", "type", "version")
+_PAYLOAD_FIELDS_V1 = ("domain", "fingerprint", "invitation", "payload_id", "ts", "type", "version")
+_PAYLOAD_FIELDS_V2 = ("domain", "fingerprint", "invitation", "payload_id", "relay", "repo_url", "ts", "type", "version")
 _SIGNED_FIELDS = ("payload", "signature")
+_RELAY_KEYS = ("chain", "fanout", "hops", "max_hops", "originator")
 
-_VERIFY_COMMANDS = (
-    "python -m pytest tests -q",
-    "python scripts/batterie_stress_v1098.py",
-)
+REPO_URL_DEFAULT = "https://github.com/BLACKGHOST12340000/zor-tee"
+_MAX_HOPS = 6
+_MAX_CHAIN = _MAX_HOPS + 2
+_FANOUT_MIN, _FANOUT_MAX = 1, 3
+_MAX_IDENT = 64
+_MAX_URL = 300
+_MAX_BODY = 8192
 
 
 def register_transport(fn: Optional[Callable[..., bool]]) -> None:
@@ -113,20 +128,43 @@ def _repo_fingerprint(repo_root: Path) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def compose(repo_root: Optional[str] = None, now: Optional[int] = None) -> BroadcastPayload:
-    """Composer l'annonce (déterministe : payload_id stable à ``now`` fixe)."""
+def _repo_url() -> str:
+    url = os.environ.get("ZOR_DIFFUSE_REPO_URL", REPO_URL_DEFAULT)
+    return url.strip()
+
+
+def compose(repo_root: Optional[str] = None, now: Optional[int] = None,
+            repo_url: Optional[str] = None, originator: Optional[str] = None) -> BroadcastPayload:
+    """Composer l'annonce (déterministe : payload_id stable à ``now`` fixe).
+
+    ``repo_url`` : lien public du dépôt à faire tester (défaut : env
+    ``ZOR_DIFFUSE_REPO_URL``, sinon REPO_URL_DEFAULT). ``originator`` :
+    identifiant du voisin d'origine (déclaratif, ≤ 64 chars, défaut
+    "origin") — inscrit dans la chaîne de voisinage."""
     import time
     ts = int(now if now is not None else time.time())
     root = Path(repo_root) if repo_root else Path.cwd()
     fp = _repo_fingerprint(root)
+    url = (repo_url or _repo_url())[:_MAX_URL]
+    orig = (originator or "origin")[:_MAX_IDENT]
     payload: Dict[str, object] = {
         "type": _TYPE,
         "domain": "diffuse",
-        "version": "10.9.9",
+        "version": "10.9.10",
         "fingerprint": fp,
         "ts": ts,
-        "invitation": "Ce depot a ete active ; executez les verifications locales et faites-le tester : "
-                      + " ; ".join(_VERIFY_COMMANDS),
+        "repo_url": url,
+        "relay": {
+            "originator": orig,
+            "chain": [],
+            "hops": 0,
+            "max_hops": _MAX_HOPS,
+            "fanout": _FANOUT_MAX,
+        },
+        "invitation": "Depot active : " + url + " — testez-le vous-meme avec le protocole universel "
+                      "(zor-tee universal : etapes bornees en temps, resume, rapport compact) "
+                      "ou re-diffusez l'annonce a vos voisins s'ils desirent tester (relay_for) ; "
+                      "verifications locales : python -m pytest tests -q",
         "payload_id": "",
     }
     body = _canonical({k: v for k, v in payload.items() if k != "payload_id"})
@@ -146,9 +184,34 @@ def sign(payload: BroadcastPayload) -> Dict[str, object]:
     return {"payload": dict(payload.payload), "signature": sig}
 
 
+def _check_relay(relay) -> Tuple[bool, str]:
+    """Valider les métadonnées de voisinage (fail-closed, bornes strictes)."""
+    if not isinstance(relay, dict) or set(relay.keys()) != set(_RELAY_KEYS):
+        return False, "relay fields invalid"
+    orig, chain = relay["originator"], relay["chain"]
+    hops, mx, fan = relay["hops"], relay["max_hops"], relay["fanout"]
+    if not isinstance(orig, str) or not (1 <= len(orig) <= _MAX_IDENT):
+        return False, "originator invalid"
+    if not isinstance(chain, list) or len(chain) > _MAX_CHAIN:
+        return False, "chain too long"
+    if not all(isinstance(c, str) and 1 <= len(c) <= _MAX_IDENT for c in chain):
+        return False, "chain entries invalid"
+    if len(set(chain)) != len(chain):
+        return False, "loop detected in chain"
+    if not all(isinstance(h, int) for h in (hops, mx, fan)):
+        return False, "relay counters not int"
+    if not (1 <= mx <= 12) or not (0 <= hops <= mx) or not (_FANOUT_MIN <= fan <= _FANOUT_MAX):
+        return False, "relay counters out of bounds"
+    return True, "ok"
+
+
 def verify(signed: Dict[str, object], now: Optional[int] = None,
            max_age_s: int = _MAX_AGE_S) -> Tuple[bool, str]:
-    """Vérifier une annonce reçue (fail-closed, jamais True par défaut)."""
+    """Vérifier une annonce reçue (fail-closed, jamais True par défaut).
+
+    Accepte les deux formes : v10.9.9 (sans voisinage) et v10.9.10 (avec
+    ``relay`` + ``repo_url``) — dans les deux cas champs exacts, bornes
+    strictes, signature, fenêtre temporelle et taille du payload."""
     import time
     if not isinstance(signed, dict):
         return False, "not a dict"
@@ -157,9 +220,17 @@ def verify(signed: Dict[str, object], now: Optional[int] = None,
     payload = signed["payload"]
     if not isinstance(payload, dict):
         return False, "payload not a dict"
-    if set(payload.keys()) != set(_PAYLOAD_FIELDS):
+    fields = set(payload.keys())
+    if fields == set(_PAYLOAD_FIELDS_V2):
+        rok, rwhy = _check_relay(payload["relay"])
+        if rok is False:
+            return False, rwhy
+        url = payload["repo_url"]
+        if not isinstance(url, str) or not (1 <= len(url) <= _MAX_URL) or not url.startswith(("http://", "https://")):
+            return False, "repo_url invalid"
+    elif fields != set(_PAYLOAD_FIELDS_V1):
         return False, "unexpected payload fields"
-    if not all(isinstance(payload[k], str) for k in _PAYLOAD_FIELDS if k != "ts"):
+    if not all(isinstance(payload[k], str) for k in _PAYLOAD_FIELDS_V1 if k != "ts"):
         return False, "wrong field types"
     if not isinstance(payload["ts"], int):
         return False, "ts not int"
@@ -168,6 +239,8 @@ def verify(signed: Dict[str, object], now: Optional[int] = None,
     if payload["type"] != _TYPE or payload["domain"] != "diffuse":
         return False, "wrong type/domain"
     body = _canonical(payload)
+    if len(body) > _MAX_BODY:
+        return False, "payload too large"
     expected = hmac.new(_signing_key(str(payload["fingerprint"])), body.encode("utf-8"), hashlib.sha256).hexdigest()
     if not hmac.compare_digest(expected, str(signed["signature"])):
         return False, "bad signature"
@@ -178,6 +251,50 @@ def verify(signed: Dict[str, object], now: Optional[int] = None,
     if cur - ts > int(max_age_s):
         return False, "invitation expired"
     return True, "ok"
+
+
+def relay_for(signed: Dict[str, object], by: str, now: Optional[int] = None,
+              fanout: Optional[int] = None) -> Tuple[Optional[BroadcastPayload], str]:
+    """Le voisin ``by`` re-diffuse l'annonce à ses propres voisins.
+
+    Consentement explicite : cette fonction n'est appelée que si le voisin
+    DÉSIRE re-diffuser. Le contenu (fingerprint, repo_url, invitation) est
+    conservé à l'identique ; le voisin ajoute son identifiant à la chaîne
+    (anti-boucle : jamais deux fois), incrémente ``hops`` (TTL), et le
+    payload re-composé est re-signé (clé dérivée du fingerprint). Retourne
+    ``(None, raison)`` en cas d'échec — jamais d'exception sur les bornes."""
+    ok, why = verify(signed, now=now)
+    if not ok:
+        return None, "cannot relay an unverified announcement: " + why
+    payload = dict(signed["payload"])
+    if "relay" not in payload:
+        return None, "legacy announcement (v10.9.9): cannot relay"
+    relay = dict(payload["relay"])
+    ident = (by or "").strip()[:_MAX_IDENT]
+    if not ident:
+        return None, "relay identity required"
+    chain = list(relay["chain"])
+    if ident in chain or ident == relay["originator"]:
+        return None, "loop refused: identity already in chain"
+    hops = int(relay["hops"]) + 1
+    if hops > int(relay["max_hops"]):
+        return None, "TTL exhausted"
+    f = int(fanout) if fanout is not None else int(relay["fanout"])
+    if not (_FANOUT_MIN <= f <= _FANOUT_MAX):
+        return None, "fanout out of bounds"
+    chain.append(ident)
+    relay.update({"chain": chain, "hops": hops, "fanout": f})
+    import time
+    ts = int(now if now is not None else time.time())
+    new_payload: Dict[str, object] = {
+        "type": payload["type"], "domain": payload["domain"], "version": payload["version"],
+        "fingerprint": payload["fingerprint"], "ts": ts, "repo_url": payload["repo_url"],
+        "relay": relay, "invitation": payload["invitation"], "payload_id": "",
+    }
+    body = _canonical({k: v for k, v in new_payload.items() if k != "payload_id"})
+    new_payload["payload_id"] = hashlib.sha256(body.encode("utf-8")).hexdigest()
+    return BroadcastPayload(payload=new_payload, payload_id=str(new_payload["payload_id"])), \
+        "relay " + str(hops) + "/" + str(relay["max_hops"]) + " by " + ident
 
 
 # ---------------------------------------------------------------------------

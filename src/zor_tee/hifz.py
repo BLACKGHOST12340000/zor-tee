@@ -273,7 +273,7 @@ def _fetch_pack_pinned(url: str, timeout: int = 30, max_redirects: int = 5) -> b
         else:
             conn = http.client.HTTPConnection(pinned_ip, port=port, timeout=timeout)
         try:
-            conn.request("GET", path, headers={"Host": p.netloc, "User-Agent": "zor-tee-hifz/10.9.9"})
+            conn.request("GET", path, headers={"Host": p.netloc, "User-Agent": "zor-tee-hifz/10.9.10"})
             resp = conn.getresponse()
             if resp.status in (301, 302, 303, 307, 308):
                 loc = resp.getheader("Location")

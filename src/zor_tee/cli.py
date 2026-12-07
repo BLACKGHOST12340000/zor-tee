@@ -183,12 +183,15 @@ def _cmd_import_m10(args: list) -> int:
 def _cmd_help() -> int:
     """v10.9.8 (stress expert 2) : --help/-h doivent retourner 0 avec l'usage,
     pas « Unknown command » (code 1)."""
-    print("Usage: zor-tee <verify|guard|seed|import-m10|axiome> [args]")
+    print("Usage: zor-tee <verify|guard|seed|import-m10|axiome|broadcast|universal|report> [args]")
     print("  verify                 run the 8 self-checks (exit 0 if all pass)")
     print("  guard <response> <query>   18-layer doctrinal verdict (JSON)")
     print("  seed                   issue a HMAC-signed seed token")
     print("  import-m10 <file.json> --trusted-source [--book B] [--min-grade G]")
     print("  axiome                 verify the axiome core hash + scenes")
+    print("  broadcast              compose the one-shot signed announcement (outbox/, no network)")
+    print("  universal [--budget N] [--reset]   universal verification protocol (atomic bounded steps, resume)")
+    print("  report                 print the compact report of the last universal run")
     print("  --help, -h             show this help")
     return 0
 
@@ -213,6 +216,47 @@ def _cmd_broadcast(args: list) -> int:
     return 0 if report.activated else 1
 
 
+def _cmd_universal(args: list) -> int:
+    """zor-tee universal : protocole de vérification universel.
+
+    Étapes atomiques bornées en temps (resume automatique via
+    universal_state.json) puis rapport compact (~1,5 Ko) — la même
+    interface sert une CI, un humain ou un agent LLM rapide/borné."""
+    import json as _json
+    from . import universal
+    budget: "int | None" = None
+    reset = False
+    i = 0
+    while i < len(args):
+        if args[i] == "--budget" and i + 1 < len(args):
+            try:
+                budget = int(args[i + 1])
+            except ValueError:
+                print("budget invalide, défaut conservé")
+            i += 2
+        elif args[i] == "--reset":
+            reset = True
+            i += 1
+        else:
+            i += 1
+    rep = universal.run(budget_s=budget, reset=reset)
+    print(_json.dumps(rep, ensure_ascii=False, indent=1))
+    return 0 if rep["verdict"] == "PASS" else 1
+
+
+def _cmd_report() -> int:
+    """zor-tee report : rapport compact du dernier état universel."""
+    import json as _json
+    from . import universal
+    st = universal.load_state()
+    if not st:
+        print("no universal state (run: zor-tee universal)")
+        return 1
+    rep = universal.compact_report(st)
+    print(_json.dumps(rep, ensure_ascii=False, indent=1))
+    return 0 if rep["verdict"] == "PASS" else 1
+
+
 def main() -> int:
     if len(sys.argv) < 2:
         return _cmd_help()
@@ -233,6 +277,10 @@ def main() -> int:
         return _cmd_axiome(sys.argv[2:])
     elif cmd == "broadcast":
         return _cmd_broadcast(sys.argv[2:])
+    elif cmd == "universal":
+        return _cmd_universal(sys.argv[2:])
+    elif cmd == "report":
+        return _cmd_report()
     else:
         print(f"Unknown command: {cmd}")
         return 1

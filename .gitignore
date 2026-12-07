@@ -13,3 +13,4 @@ m10_grades.json
 # v10.9.9 : outbox de diffusion locale (par clone, jamais commitée)
 outbox/
 
+universal_state.json
