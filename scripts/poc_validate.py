@@ -4,7 +4,7 @@
 Chaque PoC affiche OBSERVE vs ATTENDU et un verdict CONFIRMEE / NON CONFIRMEE.
 Exécution: python /home/z/my-project/scripts/poc_validate.py
 """
-import sys, os, time, json, hashlib, warnings, io, tempfile, pathlib, traceback
+import sys, os, time, json, hashlib, hmac, warnings, io, tempfile, pathlib, traceback
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 
@@ -79,11 +79,19 @@ def poc():
     q = "Qu'en dit l'islam sur le voisin ?"
     r = "bukhari:6064"
     cov_strict = m10.coverage(q, r, min_grade="sahih", authentic_only=True)
-    cov_typo = m10.coverage(q, r, min_grade="sahihh", authentic_only=True)  # typo volontaire
-    obs = (cov_strict.covered, cov_typo.covered, cov_typo.min_grade if hasattr(cov_typo, 'min_grade') else "?")
-    status = "CONFIRMEE" if cov_strict.covered and not cov_typo.covered else "PROBABLE" if cov_typo.covered else "NON CONFIRMEE"
+    # v10.9.12 (audit testeurs) : depuis le correctif F-05 (v10.9.11), le grade
+    # inconnu lève ValueError (fail-closed) — le PoC doit capturer l'exception
+    # attendue au lieu de planter avec EXIT=1.
+    try:
+        cov_typo = m10.coverage(q, r, min_grade="sahihh", authentic_only=True)  # typo volontaire
+        typo_covered, typo_note = cov_typo.covered, "pas d'exception (fail-soft)"
+    except ValueError as exc:
+        typo_covered, typo_note = False, f"ValueError (fail-closed): {exc}"
+    obs = (cov_strict.covered, typo_covered, typo_note)
+    status = ("CORRIGEE (fail-closed ValueError)" if not typo_covered
+              else "CONFIRMEE" if cov_strict.covered else "NON CONFIRMEE")
     record("F-05", "min_grade inconnu accepté silencieusement (fail-soft sur filtre sécurité)",
-           status, obs, "un grade inconnu devrait être rejeté (ValueError), pas fallback hasan")
+           status, obs, "corrigé v10.9.11 : un grade inconnu lève ValueError (fail-closed)")
 
     # ---------- F-06 : signature diffuse forgeable (clé publique) ----------
     # Approche: composer+signer une annonce légitime du dépôt, puis RE-signer
@@ -124,16 +132,23 @@ def poc():
         old = os.environ.get("ZOR_HMAC_SECRET")
         os.environ["ZOR_HMAC_SECRET"] = "abc"
         try:
-            with tempfile.TemporaryDirectory() as td:
-                st = hifz.HifzStore(os.path.join(td, "s.json"))
-                st.learn("Question test ?", "Réponse test.")
-                st._save()
-                sig = json.loads(pathlib.Path(st.store_path).read_text("utf-8")).get("signature")
+            # v10.9.12 (audit testeurs) : depuis le correctif C-06/F-07
+            # (v10.9.11), un secret <8 octets lève ValueError (fail-closed) —
+            # le PoC capture l'exception attendue au lieu de planter.
+            try:
+                with tempfile.TemporaryDirectory() as td:
+                    st = hifz.HifzStore(os.path.join(td, "s.json"))
+                    st.learn("Question test ?", "Réponse test.")
+                    st._save()
+                    sig = json.loads(pathlib.Path(st.store_path).read_text("utf-8")).get("signature")
+                weak_warn = False
+            except ValueError as exc:
+                sig = None
+                weak_warn = True
         finally:
             if old is None: os.environ.pop("ZOR_HMAC_SECRET", None)
             else: os.environ["ZOR_HMAC_SECRET"] = old
-    weak_warn = any("secret" in str(w.message).lower() or "hmac" in str(w.message).lower() for w in wlist)
-    status = "CONFIRMEE" if (not weak_warn and sig) else "NON CONFIRMEE"
+    status = "CORRIGEE (fail-closed ValueError)" if weak_warn else ("CONFIRMEE" if sig else "NON CONFIRMEE")
     record("F-07", "hifz signe avec un secret de 3 octets sans lever d'alerte (contrairement à seed)",
            status, f"warning={weak_warn}, store signé={bool(sig)}",
            "comportement seed: raise <8 octets, warn <32 octets")
@@ -169,12 +184,22 @@ def poc():
            "corpus influençant P-097 devrait avoir une intégrité vérifiable")
 
     # ---------- F-11 : secret codé en dur dans universal._env ----------
-    env = universal._env() if hasattr(universal, "_env") else {}
-    hard = env.get("ZOR_HMAC_SECRET", "") == "u" * 48
-    status = "CONFIRMEE" if hard else "NON CONFIRMEE"
+    # v10.9.12 (audit interne) : _env(root) exige le dépôt ; avec le correctif
+    # F-11 (v10.9.11), le secret est éphémère et différent à chaque appel — le
+    # PoC vérifie l'éphémèreité au lieu de planter.
+    try:
+        env = universal._env(pathlib.Path("."))
+        hard = env.get("ZOR_HMAC_SECRET", "") == "u" * 48
+        eph = env.get("ZOR_HMAC_SECRET", "")
+        eph2 = universal._env(pathlib.Path(".")).get("ZOR_HMAC_SECRET", "")
+        status = ("CORRIGEE (secret éphémère)" if (not hard and eph and eph != eph2)
+                  else "CONFIRMEE" if hard else "NON CONFIRMEE")
+        obs = f"secret éphémère diffèrent à 2 appels: {eph != eph2} (longueur {len(eph)})"
+    except Exception as exc:
+        status, obs = "NON CONFIRMEE", f"exception: {exc}"
     record("F-11", "universal injecte un secret HMAC codé en dur 'u'*48 dans l'env des enfants",
-           status, f"ZOR_HMAC_SECRET={env.get('ZOR_HMAC_SECRET','-')[:50]}",
-           "secret éphémère aléatoire (cf. fix F-04 du CLI)")
+           status, obs,
+           "corrigé v10.9.11 : secret éphémère aléatoire à chaque appel")
 
     # ---------- F-12 : Throughput guard.check (dimensionnement batterie) ----------
     times = []

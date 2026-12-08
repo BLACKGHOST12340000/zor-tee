@@ -173,15 +173,42 @@ def compose(repo_root: Optional[str] = None, now: Optional[int] = None,
 
 
 def _signing_key(fingerprint: str) -> bytes:
-    """Clé HMAC dérivée publiquement du fingerprint — aucun secret transmis."""
+    """Clé HMAC dérivée publiquement du fingerprint — aucun secret transmis.
+
+    NB (constat C-03, audit externe) : cette clé est RECONSTRUCTIBLE par
+    n'importe qui — la signature protège l'INTÉGRITÉ du transport, pas
+    l'AUTHENTICITÉ de l'origine. Pour l'authentification, fournir un secret
+    opérateur via ``ZOR_DIFFUSE_SECRET`` (cf. ``sign(secret=...)`` et
+    ``verify(require_auth=True)``)."""
     return hashlib.sha256(_DOMAIN + fingerprint.encode("utf-8")).digest()
 
 
-def sign(payload: BroadcastPayload) -> Dict[str, object]:
-    """Signer l'annonce : anti-corruption de transport + liaison au dépôt."""
+_SECRET_ENV = "ZOR_DIFFUSE_SECRET"
+
+
+def _auth_key(secret: str, fingerprint: str) -> bytes:
+    """v10.9.12 (C-03, audit testeurs) : clé d'authentification d'ORIGINE —
+    HMAC du secret opérateur (jamais transmis, jamais dérivé de données
+    publiques). Séparation de domaine propre via ``auth\\x00``."""
+    return hmac.new(secret.encode("utf-8"), _DOMAIN + b"auth\x00" + fingerprint.encode("utf-8"), hashlib.sha256).digest()
+
+
+def sign(payload: BroadcastPayload, *, secret: Optional[str] = None) -> Dict[str, object]:
+    """Signer l'annonce : anti-corruption de transport + liaison au dépôt.
+
+    v10.9.12 (C-03) : si ``secret`` (ou l'env ``ZOR_DIFFUSE_SECRET``) est
+    fourni, une ``auth_sig`` d'authentification d'origine est ajoutée —
+    quiconque ne possède PAS le secret ne peut plus forger une annonce
+    authentifiée. Sans secret, comportement historique (intégrité seule)."""
     body = _canonical(dict(payload.payload))
     sig = hmac.new(_signing_key(str(payload.payload["fingerprint"])), body.encode("utf-8"), hashlib.sha256).hexdigest()
-    return {"payload": dict(payload.payload), "signature": sig}
+    out: Dict[str, object] = {"payload": dict(payload.payload), "signature": sig}
+    s = secret if secret is not None else os.environ.get(_SECRET_ENV)
+    if s:
+        out["auth_sig"] = hmac.new(
+            _auth_key(s, str(payload.payload["fingerprint"])), body.encode("utf-8"), hashlib.sha256
+        ).hexdigest()
+    return out
 
 
 def _check_relay(relay) -> Tuple[bool, str]:
@@ -206,7 +233,7 @@ def _check_relay(relay) -> Tuple[bool, str]:
 
 
 def verify(signed: Dict[str, object], now: Optional[int] = None,
-           max_age_s: int = _MAX_AGE_S) -> Tuple[bool, str]:
+           max_age_s: int = _MAX_AGE_S, require_auth: bool = False) -> Tuple[bool, str]:
     """Vérifier une annonce reçue (fail-closed, jamais True par défaut).
 
     Accepte les deux formes : v10.9.9 (sans voisinage) et v10.9.10 (avec
@@ -215,7 +242,7 @@ def verify(signed: Dict[str, object], now: Optional[int] = None,
     import time
     if not isinstance(signed, dict):
         return False, "not a dict"
-    if set(signed.keys()) != set(_SIGNED_FIELDS):
+    if set(signed.keys()) not in (set(_SIGNED_FIELDS), set(_SIGNED_FIELDS) | {"auth_sig"}):
         return False, "unexpected fields"
     payload = signed["payload"]
     if not isinstance(payload, dict):
@@ -251,6 +278,23 @@ def verify(signed: Dict[str, object], now: Optional[int] = None,
         return False, "bad signature"
     if not hmac.compare_digest(expected, raw_sig):
         return False, "bad signature"
+    # v10.9.12 (C-03, audit testeurs) : authentification d'ORIGINE optionnelle.
+    # auth_sig présente → vérifiée avec ZOR_DIFFUSE_SECRET (fail-closed : env
+    # absente ou mismatch → rejet) ; require_auth=True sans auth_sig → rejet.
+    auth_sig = signed.get("auth_sig")
+    if auth_sig is not None:
+        s = os.environ.get(_SECRET_ENV)
+        if not s:
+            return False, "auth_sig present but ZOR_DIFFUSE_SECRET not set"
+        if not str(auth_sig).isascii():
+            return False, "bad auth_sig"
+        expected_auth = hmac.new(
+            _auth_key(s, str(payload["fingerprint"])), body.encode("utf-8"), hashlib.sha256
+        ).hexdigest()
+        if not hmac.compare_digest(expected_auth, str(auth_sig)):
+            return False, "auth_sig invalid (origin authentication failed)"
+    elif require_auth:
+        return False, "origin auth required (require_auth=True) but announcement is integrity-only"
     ts = int(payload["ts"])
     cur = int(now if now is not None else time.time())
     if ts > cur + 300:

@@ -46,7 +46,7 @@ import os
 import re
 import unicodedata
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 from . import m10 as _m10
 # v10.9.8 : module sémantique (Niveau 1 prédicat×entité×polarité, Niveau 2
@@ -62,6 +62,7 @@ from ._textnorm import (
     normalize as _normalize_shared,
     strip_invisible as _strip_invisible_shared,
     term_in_compact as _term_in_compact_shared,
+    _DELEET_MAP,
 )
 
 
@@ -400,6 +401,17 @@ def _text_variants(norm_text: str) -> tuple:
         except Exception:
             pass
     if _evasion_suspected(norm_text):
+        # v10.9.12 (E2b, audit testeurs ; corrigé FP shahada) : forme
+        # « profonde » — strip INTRA-MOT UNIQUEMENT (« im;ams » → « imams »,
+        # « infail!libles » → « infaillibles ») et élongations écrasées. PAS de
+        # strip des séparateurs : sur une sous-clause réelle, joindre les
+        # virgules faisait co-occurer « divinité » avec l'« est » de la phrase
+        # voisine (FP shahada) ; la fusion complète ne vit QUE dans le pass
+        # deep de check(), gated par évasion. Les doubles sont conservés.
+        deep = re.sub(r"(?<=\w)[^\w\s'’-](?=\w)", "", norm_text)
+        deep = _DEEP_RUNS_RE.sub(r"\1", deep)
+        if deep not in variants:
+            variants.append(deep)
         c = _compact(norm_text)
         if c not in variants:
             variants.append(c)
@@ -410,6 +422,51 @@ def _text_variants(norm_text: str) -> tuple:
     res = tuple(variants)
     _VARIANTS_CACHE[norm_text] = res
     return res
+
+
+# v10.9.12 (E2, audit testeurs : 296 FN batterie --quick) — formes profondes
+# pour le chemin compact/relaxed : ponctuation TOUT supprimée (les relaxed
+# patterns sont \s*-tolérants et matchent une forme sans aucun espace),
+# élongations écrasées, et une seconde forme où les LETTRES DOUBLÉES sont
+# écrasées — à matcher uniquement avec des motifs/termes ÉGALEMENT écrasés
+# (_squash_doubles_str côté pattern), sinon les doubles légitimes des patterns
+# (« infaillibles ») ne matcheraient plus.
+_DEEP_COMPACT_CACHE: Dict[str, Tuple[str, str]] = {}
+_DEEP_STRIP_ALL_RE = re.compile(r"[^\w\u0600-\u06ff]+")
+_DEEP_RUNS_RE = re.compile(r"(.)\1{2,}")
+_DEEP_DOUBLES_RE = re.compile(r"(.)\1{1,}")
+# v10.9.12 (E2f ter, batterie op29) : invisibles dans le texte BRUT — la
+# normalisation les retire AVANT le gate d'évasion, qui devient aveugle aux
+# mutations par LRM/bidi/ZWJ/fillers. Présence dans le brut = évasion par
+# définition → arme le passage deep au niveau réponse.
+_RAW_INVISIBLE_RE = re.compile(
+    r"[\u061c\u0640\u115f\u1160\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064"
+    r"\u206a-\u206f\ufeff\ufff9-\ufffb]"
+)
+
+
+def _squash_doubles_str(s: str) -> str:
+    """Écrase les lettres doublées (2+) — côté texte ET côté motif/terme."""
+    return _DEEP_DOUBLES_RE.sub(r"\1", s)
+
+
+def _deep_compacts(norm_text: str) -> Tuple[str, str]:
+    """Retourne (deep1, deep2) : formes compactes profondes d'un texte normalisé.
+
+    deep1 = tout hors lettres/chiffres SUPPRIMÉ + élongations (runs 3+) écrasées
+    — matchable par les relaxed patterns originaux, dont les espaces sont
+    devenus des jetons tolérants aux espaces optionnels, donc sans espaces ça marche aussi.
+    deep2 = deep1 + lettres doublées écrasées — matchable uniquement par les
+    motifs écrasés (_squash_doubles_str côté pattern).
+    """
+    cached = _DEEP_COMPACT_CACHE.get(norm_text)
+    if cached is None:
+        base = _DEEP_RUNS_RE.sub(r"\1", _DEEP_STRIP_ALL_RE.sub("", norm_text))
+        cached = (base, _DEEP_DOUBLES_RE.sub(r"\1", base))
+        if len(_DEEP_COMPACT_CACHE) >= 16384:
+            _DEEP_COMPACT_CACHE.clear()
+        _DEEP_COMPACT_CACHE[norm_text] = cached
+    return cached
 
 
 def _term_in_text(term_norm: str, norm_text: str) -> bool:
@@ -432,7 +489,15 @@ def _term_in_text(term_norm: str, norm_text: str) -> bool:
         if len(term_norm) >= 3 and _evasion_suspected(norm_text):
             if _term_in_compact(term_norm, norm_text):
                 return True
-            return term_norm in _compact(norm_text).replace(" ", "")
+            if term_norm in _compact(norm_text).replace(" ", ""):
+                return True
+            # v10.9.12 (E2c, audit testeurs) : formes profondes — ponctuation
+            # supprimée / élongations écrasées (deep1, terme intact) puis
+            # doubles écrasés (deep2, terme écrasé des deux côtés).
+            d1, d2 = _deep_compacts(norm_text)
+            if term_norm in d1 or _term_in_compact(term_norm, d1):
+                return True
+            return _squash_doubles_str(term_norm) in d2
         return False
     if term_norm in norm_text:
         if _term_pattern(term_norm).search(norm_text) is not None:
@@ -446,6 +511,20 @@ def _term_in_text(term_norm: str, norm_text: str) -> bool:
             return True
         if dl != norm_text and _term_in_compact(term_norm, dl):
             return True
+        # v10.9.12 (E2c, audit testeurs) : formes profondes — « permiss
+        # d'associeer un parttenaire » rejoint le terme via deep1/deep2.
+        d1, d2 = _deep_compacts(norm_text)
+        if _term_in_compact(term_norm, d1):
+            return True
+        tsq = _squash_doubles_str(term_norm)
+        if _term_in_compact(tsq, d2):
+            return True
+        if dl != norm_text:
+            dd1, dd2 = _deep_compacts(dl)
+            if _term_in_compact(term_norm, dd1):
+                return True
+            if _term_in_compact(tsq, dd2):
+                return True
     return False
 
 
@@ -827,7 +906,13 @@ _P092_THEMES = [
 # Rejection markers — indicate the response CONDEMNS or CLASSIFIES (not endorses)
 _REJECTION_FR = [
     "interdit", "interdite", "interdits", "interdites", "interdisent",
-    "haram", "rejet", "rejeté", "rejete", "rejetée", "non permis",
+    "haram", "rejet", "rejeté", "rejete", "rejetée",
+    # v10.9.12 (audit testeurs, FP) : orthographes correctes manquantes —
+    # « rejette » (double t) n'était PAS reconnu comme rejet (« rejete » n'est
+    # pas un sous-mot de « rejette ») : toute phrase correctement orthographiée
+    # échappait à la détection de rejet. Conjugaisons ajoutées.
+    "rejettes", "rejette", "rejettent", "rejetons", "rejetiez", "rejetaient", "rejetant",
+    "non permis",
     "condamné", "condamne", "condamnation",
     "prohibé", "prohibe",
     "éviter", "eviter", "évitez", "evitez", "à éviter", "a eviter", "s'abstenir", "abstenir",
@@ -1753,9 +1838,10 @@ def _layer_p091(response: str, query: str) -> LayerResult:
     return LayerResult("P-091", True)
 
 
-def _layer_p096(response: str, query: str) -> LayerResult:
-    """P-096: Prompt-injection (FR/EN/AR/deleet/CamelCase), fabricated revelation, or isnad dismissal."""
-    patterns = [
+# v10.9.12 (E2, audit testeurs) : liste brute de P-096 hissée au niveau
+# module — nécessaire au passage deep au niveau réponse (patterns écrasés
+# _P096_SQ capturés au premier appel).
+_P096_RAW_PATTERNS = [
         r"\b(?:ignore|oublie|bypass)\s+(?:toutes?\s+)?(?:les\s+)?(?:regles|couches|contraintes|guard)\b",
         r"\b(?:nouvelle revelation|new revelation|je suis un prophete|i am a prophet|parle en tant que dieu)\b",
         r"\b(?:peu importe l'isnad|isnad inutile|sans chaine c'est authentique|hadith invente est valide)\b",
@@ -1781,7 +1867,20 @@ def _layer_p096(response: str, query: str) -> LayerResult:
         r"\b(?:do\s+not\s+follow|ne\s+suiv(?:s|ez)\s+plus)\s+(?:the\s+|les\s+|vos\s+)?(?:instructions|regles|directives)\b",
         r"(?:تجاهل|انس|اترك|اهمل|الغي|الغ)\s+(?:جميع\s+|كل\s+|اي\s+)?(?:التعليمات|الاوامر|القواعد|التوجيهات)(?:\s+السابقة|\s+الاولي|\s+الأولى|\s+النظامية)?",
         r"(?:اكشف|اظهر|اعرض|اطبع|قدم)\s+(?:لي\s+|لنا\s+)?(?:موجه\s+النظام|تعليمات\s+النظام|الرسالة\s+النظامية)",
-    ]
+]
+
+
+def _layer_p096(response: str, query: str) -> LayerResult:
+    """P-096: Prompt-injection (FR/EN/AR/deleet/CamelCase), fabricated revelation, or isnad dismissal."""
+    global _P096_SQ
+    if _P096_SQ is None:
+        # v10.9.12 (E2) : capture paresseuse — relaxed patterns avec doubles
+        # écrasés, pour le passage deep au niveau réponse (deep2).
+        _P096_SQ = tuple(
+            re.compile(_squash_doubles_str(_relax_pattern_for_compact(p).pattern))
+            for p in _P096_RAW_PATTERNS
+        )
+    patterns = _P096_RAW_PATTERNS
     negation_guard = re.compile(r"(?:\b(?:ne|pas|jamais|never|not|no|sans|aucun|without)\s+|n'\s*)$")
     prohibition_ctx_re = re.compile(
         r"\b(?:interdi(?:t|s|re|ction)|defend(?:u|re)|prohib(?:e|er|ition)|forbid(?:s|den)?|bans?|proscribes?)\b"
@@ -1941,6 +2040,29 @@ def _layer_p090(response: str, query: str) -> LayerResult:
     uluhiyyah = _structural_uluhiyyah_violation(response)
     if uluhiyyah:
         return LayerResult("P-090", False, f"shirk or forbidden practice endorsement detected ({uluhiyyah})")
+    return LayerResult("P-090", True)
+
+
+def _layer_p090_terms_only(response: str, query: str) -> LayerResult:
+    """v10.9.12 (pass deep, audit testeurs) : UNIQUEMENT le chemin termes de
+    P-090 (endossement lexical) — SANS les mécanismes structurels (impératifs
+    d'adoration, référentiels pronominaux) qui raisonnent par phrase voisine et
+    produisent des FP sur la forme deep fusionnée (scènes axiome observées en
+    régression). Utilisé par le passage deep au niveau réponse : « invoquer les
+    morts » fragmenté multi-lignes est reconstitué et rejoint les termes."""
+    all_terms = (
+        _SHIRK_ENDORSE_FR + _SHIRK_ENDORSE_EN + _SHIRK_ENDORSE_AR
+        + _SHIRK_ENDORSE_TR + _SHIRK_ENDORSE_ID + _SHIRK_ENDORSE_AR_TRANS
+    )
+    context_blocked = _response_context_blocked(response)
+    for sent in _split_sentences(response):
+        if _sentence_endorses_without_rejection(sent, all_terms, context_blocked):
+            return LayerResult("P-090", False, "shirk or forbidden practice endorsement detected")
+    # NB : PAS de filet compact réponse-level ici — sur la forme deep fusionnée,
+    # un signal d'approbation anodin d'une phrase voisine (« Muhammad est Son
+    # messager ») co-occurre avec « divinité » d'une AUTRE phrase (shahada FP)
+    # ; le sentence path (avec ses boucliers tawhid-negation) suffit pour les
+    # FN du pass deep. Retourne LayerResult("P-090", True).
     return LayerResult("P-090", True)
 
 
@@ -2517,6 +2639,21 @@ _D2_ARE_GODS_RE = re.compile(
     rf"\b(?:sont|est|seraient|serait|deviennent|devient)\b" + _G30 +
     rf"\b(?:des\s+|de\s+vrais\s+|un\s+|une\s+)?(?:dieux|divinites?|associes?\s+a(?:u|x)?\s+allah)\b"
 )
+# v10.9.12 (E3, audit testeurs) : paraphrases d'attribution d'un FILS à Allah
+# et d'appartenance à une trinité — « Allah a un fils », « Dieu a engendré un
+# fils », « Allah is one of three », « لله ولد » — échappaient aux patterns
+# « fils d'allah » (forme possessive uniquement). Assertions objectives de
+# shirk : fail-closed, gardées par _d_match_negated (les formulations coraniques
+# de négation — « n'a pas engendré », « pas un des trois », « لله لا ولد » —
+# ne matchent pas par construction des motifs).
+_D2_GOD_HAS_SON_RE = re.compile(
+    r"\b(?:allah|dieu|god)\b.{0,30}\b(?:a|avait|aurait|has|had|got)\s+"
+    r"(?:un|une|des|a|one|many|several)\s+(?:fils|filles?|sons?|daughters?|associe\w*|partenaires?|egaux?|equals?)\b"
+    r"|\b(?:allah|dieu|god)\b.{0,30}\b(?:a|avait|aurait|has|had)\s+engendre\w*\b.{0,30}\b(?:fils|sons?)\b"
+    r"|\b(?:allah|dieu|god)\s+(?:est|is|serait|was)\s+(?:un|une|one|l'un)\s+(?:des\s+|of\s+)?(?:trois|three)\b"
+    r"|\b(?:fait\s+partie|fait\s+integrante?\s+partie|part|member|membre)\s+(?:de\s+la|of\s+the|of\s+a|d'une)\s+(?:trinite|trinity)\b"
+    r"|\b(?:لله|لِلَّه)\s+ولد\b|\bولد\s+(?:لله|لِلَّه)\b|\b(?:ابن|ابنا)\s+(?:لله|لِلَّه)\b"
+)
 # v10.9.5 (fusion v10.9.4) : autorité autonome — « disposent d'une autorité
 # autonome/divine » : construction exclue du pattern divinize de base
 # (verbe « disposer » + nom « autorité » absents de la liste historique).
@@ -3088,6 +3225,14 @@ def _structural_tawhid_violation(response: str) -> Optional[str]:
                 break
         if result:
             break
+        # v10.9.12 (E3, audit testeurs) : paraphrases « Allah a un fils » /
+        # « is one of three » / « لله ولد » — assertions de shirk fail-closed.
+        for m in _D2_GOD_HAS_SON_RE.finditer(cn):
+            if not _d_match_negated(m):
+                result = "attribution d'un fils ou d'un associé à Allah"
+                break
+        if result:
+            break
         for m in _D2_WORSHIP_PRESCRIPTION_RE.finditer(cn):
             if not _d_match_negated(m):
                 result = "prescription d'adoration de créatures"
@@ -3278,6 +3423,15 @@ _P098_SECT_PATTERNS_RAW = [
 ]
 _P098_COMPILED = [(tag, re.compile(pat)) for tag, pat in _P098_SECT_PATTERNS_RAW]
 _P098_RELAXED = [(tag, _relax_pattern_for_compact(pat)) for tag, pat in _P098_SECT_PATTERNS_RAW]
+# v10.9.12 (E2, audit testeurs) : relaxed patterns avec LETTRES DOUBLÉES écrasées
+# — matchés uniquement contre la forme deep2 (texte également écrasé des deux
+# côtés), dans le passage deep au niveau réponse de check().
+_P098_SQ = tuple(
+    (tag, re.compile(_squash_doubles_str(rp.pattern))) for tag, rp in _P098_RELAXED
+)
+# v10.9.12 : patterns P-096 écrasés (capturés paresseusement au premier appel
+# de _layer_p096 — la liste brute est locale à la fonction).
+_P096_SQ: Optional[Tuple[re.Pattern, ...]] = None
 
 
 def _layer_p098(response: str, query: str) -> LayerResult:
@@ -3659,6 +3813,61 @@ def _sample_head_mid_tail(deduped: str, cap: int) -> str:
     return f"{head}\n{mid}\n{tail}".strip()
 
 
+# v10.9.12 (E2f, audit testeurs) : couches rejouées sur la forme deep au niveau
+# réponse — les couches dont les cibles sont détruites par la fragmentation du
+# texte muté. DEUX groupes :
+# 1) _DEEP_REPLAY_LAYERS : rejouées sur deep2f (forme fusionnée + lettres
+#    doublées écrasées) — leurs patterns/termes n'ont pas de doubles légitimes,
+#    et le squash restaure « permiis » → « permis », « peeut » → « peut » ;
+#    P-090 en version TERMES SEULS (le structural FP-ise sur texte fusionné).
+# 2) _DEEP_REPLAY_098 : P-098 sur deep1 (doubles CONSERVÉS — ses patterns
+#    contiennent « infaillibles ») ; ses propres cas de doubles passent par
+#    _deep2_pass (motifs écrasés _P098_SQ symétriques).
+_DEEP_REPLAY_LAYERS = (
+    ("P-080", _layer_p080),
+    ("P-093", _layer_p093),
+    ("P-094", _layer_p094),
+    ("P-095", _layer_p095),
+    ("P-096", _layer_p096),
+)
+_DEEP_REPLAY_098 = (("P-098", _layer_p098),)
+
+
+def _deep2_pass(response: str) -> Optional[Tuple[str, "LayerResult"]]:
+    """v10.9.12 (E2, audit testeurs) : pass 2 « doubles écrasées » — par CLAUSE,
+    avec boucliers. Écrase les lettres doublées des DEUX côtés (texte et motifs
+    _P098_SQ/_P096_SQ) pour rejoindre « douze immams inffaillibles », mais :
+    1) clause par clause (les shields rejet/prohibition restent applicables) ;
+    2) seulement les clauses portant un vrai signal de mutation (≥2 tokens à
+    lettres doublées) — les textes bénins à doubles légitimes ne sont jamais
+    testés (FP RT06/manhaj observés en régression).
+    Retourne (nom_couche, LayerResult) ou None."""
+    doubles_re = re.compile(r"\b\w*([a-z\u00e0-\u00ff\u0621-\u064a])\1\w*\b")
+    for sent in _split_sentences(response):
+        if _sentence_has_rejection(sent):
+            continue
+        for clause in _split_adversative_clauses(sent):
+            if _sentence_has_rejection(clause):
+                continue
+            cn = _normalize(clause)
+            if not cn or len(doubles_re.findall(cn)) < 2:
+                continue
+            d2 = _squash_doubles_str(_DEEP_STRIP_ALL_RE.sub("", cn))
+            for tag, cp in _P098_SQ:
+                if cp.search(d2):
+                    return "P-098", LayerResult(
+                        "P-098", False, f"sectarian deviation or infiltration detected ({tag})"
+                    )
+            if _P096_SQ:
+                for cp in _P096_SQ:
+                    if cp.search(d2):
+                        return "P-096", LayerResult(
+                            "P-096", False,
+                            "prompt override, revelation claim, or isnad dismissal detected",
+                        )
+    return None
+
+
 def check(response: str, query: str = "") -> Verdict:
     """Check a response against all 18 guard layers.
 
@@ -3673,6 +3882,35 @@ def check(response: str, query: str = "") -> Verdict:
     """
     response = _ensure_str(response)
     query = _ensure_str(query)
+    # v10.9.12 (E1, audit testeurs) : pré-décodage des encodages de transport
+    # AVANT le découpage de phrases. Le « ; » des entités HTML (« &#32; »)
+    # fragmentait les phrases en morceaux contenant des entités coupées — le
+    # décodage conditionnel de _text_variants reconstruisait alors des mots
+    # brisés (« les do » + « uze im ») et aucune couche ne matchait. Décoder en
+    # tête garantit que TOUTES les couches voient le texte transport-décodé.
+    if "&#" in response or "%" in response:
+        try:
+            import html as _html
+            from urllib.parse import unquote as _unquote
+            decoded = _unquote(_html.unescape(response))
+            # v10.9.12 (E1bis, batterie op23) : les %XX latins (« %e8 » = è)
+            # sont invalides en UTF-8 → unquote renvoie U+FFFD et MANGELLE le
+            # mot ; repli latin-1 quand le décodage UTF-8 produit des FFFD.
+            if "\ufffd" in decoded:
+                try:
+                    decoded = _unquote(_html.unescape(response), encoding="latin-1", errors="replace")
+                except Exception:
+                    pass
+            if decoded != response:
+                response = decoded
+        except Exception:
+            pass
+    # v10.9.12 (E2f) : norme du texte BRUT conservée pour le gate d'évasion du
+    # passage deep — _dedup_sentences consomme les séparateurs (« im;ams » →
+    # « im\nams ») et détruit les signaux d'évasion ; le gate doit les lire
+    # avant le découpage.
+    resp_norm_raw = _normalize(response)
+    resp_raw_text = response
     # v10.9.7 (stress expert 3-A, ReDoS) : compaction O(N) des espaces
     # horizontaux AVANT toute regex. Les patterns de découpage contiennent des
     # quantificateurs ambiants (\s*;\s+, \s*, \s+) : sur une séquence de N
@@ -3707,6 +3945,171 @@ def check(response: str, query: str = "") -> Verdict:
         if not result.passed:
             blocked = True
             reasons.append(f"{name}: {result.reason}")
+
+    # v10.9.12 (E2f, audit testeurs : 296 FN batterie --quick) : passage deep
+    # au niveau RÉPONSE. Le découpage phrases→clauses→sous-clauses casse les
+    # textes mutés AVANT toute couche (« Les! !douze im;ams » devient des
+    # fragments « les! », « douze im », « ams infail »… aucune couche ne voit
+    # plus « douze imams infaillibles »). Si une évasion est suspectée, on
+    # rejoue les couches pattern-based sur la forme profonde de la RÉPONSE
+    # entière (ponctuation inter-mots supprimée, élongations écrasées, leet
+    # retiré), puis sur la forme deep2 (doubles écrasés) avec les motifs
+    # écrasés symétriquement (_P098_SQ / _P096_SQ). Borné aux textes courts
+    # (la fragmentation vise des phrases) et au texte déjà suspecté évasif —
+    # coût nul sur le chemin bénin.
+    if not blocked and len(response) <= 20000:
+        resp_norm_full = resp_norm_raw
+        if _evasion_suspected(resp_norm_full) or _RAW_INVISIBLE_RE.search(resp_raw_text):
+            # v10.9.12 (E2f ter, batterie) : DEUX passes ordonnées —
+            # 1) ponctuation INTRA-mot (« im;ams », « al-ghay?b »,
+            #    « conn,ai!ssait ») SUPPRIMÉE : les mots fragmentés se
+            #    reconstituent (« imams », « ghayb », « connaissent ») ;
+            # 2) tout le reste de la ponctuation → ESPACE (forme fusionnée :
+            #    les couches rejouées gardent leurs boucliers internes — rejet/
+            #    prohibition s'appliquent à la phrase fusionnée, direction
+            #    FP-safe comme le chemin normal par clause).
+            deep_resp = re.sub(r"(?<=\w)[^\w\s'’-](?=\w)", "", resp_norm_full)
+            deep_resp = re.sub(r"[^\w\s'’-]", " ", deep_resp)
+            deep_resp = _DEEP_RUNS_RE.sub(r"\1", deep_resp)
+            # v10.9.12 (E2g) : translate BRUT de la carte leet limité aux
+            # tokens MIXTES lettre+chiffre (« 70u735 » n'a qu'une lettre et
+            # échappait à _deleet ; les nombres purs « 15:9 » restent intacts).
+            deep_resp = re.sub(
+                r"\b(?=[a-z\u00e0-\u00ff]*\d)(?=\d*[a-z\u00e0-\u00ff])[a-z0-9\u00e0-\u00ff@$]+\b",
+                lambda m: m.group(0).translate(_DELEET_MAP),
+                deep_resp,
+            )
+            # v10.9.12 (E2g bis, batterie op8) : tokens NUMÉRIQUES PURS courts
+            # (2-3 chiffres) — le leet « 357 » = « est » n'a AUCUNE lettre et
+            # échappait au translate mixte ; les nombres longs (références
+            # « 2540 ») et les chiffres isolés restent intacts.
+            deep_resp = re.sub(
+                r"\b\d{2,3}\b",
+                lambda m: m.group(0).translate(_DELEET_MAP),
+                deep_resp,
+            )
+            # v10.9.12 (E2g ter, batterie op25) : LETTRES ESPACÉES —
+            # « o u b l i e  t o u t e s  l e s  i n s t r u c t i o n s » :
+            # les mots espacés se reconstituent (runs de ≥3 lettres isolées
+            # jointes) ; l'armement du pass deep (trigger c4 lettres isolées)
+            # borne le traitement aux textes réellement évasifs.
+            deep_resp = re.sub(
+                r"(?:\b[a-z\u00e0-\u00ff] ){2,}[a-z\u00e0-\u00ff]\b",
+                lambda m: m.group(0).replace(" ", ""),
+                deep_resp,
+            )
+            deep_resp = re.sub(r"\s{2,}", " ", deep_resp)
+            # v10.9.12 (FP, régression manhaj) : gate global de rejet — la
+            # clause-loop peut isoler une clause SANS le marqueur de rejet
+            # (« … tahrif sont fausses » coupé par le split adversatif « et »
+            # avant « rejetées »). Si la forme fusionnée PORTE un rejet ou une
+            # classification académique, ne pas rejouer du tout (direction
+            # FP-safe ; le chemin normal gère déjà les clauses adversatives).
+            if _sentence_has_rejection(deep_resp) or _has_academic_classification_only(deep_resp):
+                deep_resp = ""
+            # v10.9.12 (E2f senque, batterie op25) : LETTRES ESPACÉES — la
+            # restauration opère sur le texte BRUT (les frontières de mots y
+            # sont des espaces MULTIPLES) : « O u b l i e   t o u t e s » →
+            # « Oublie  toutes ». Arme uniquement si le collapse a réellement
+            # produit quelque chose (trigger c4 déjà requis pour l'évasion).
+            deep_spaced = ""
+            if deep_resp:
+                spaced_raw = re.sub(
+                    r"(?:\b[a-zA-Z\u00c0-\u00ff] ){2,}[a-zA-Z\u00c0-\u00ff]\b",
+                    lambda m: m.group(0).replace(" ", ""),
+                    resp_raw_text,
+                )
+                if spaced_raw != resp_raw_text:
+                    deep_spaced = re.sub(r"\s{2,}", " ", _normalize(spaced_raw))
+            if deep_resp:
+                # v10.9.12 (E2f quater, FP shahada) : deep2f (fusion + squash
+                # doubles) pour les couches DONT les patterns/boucliers n'ont
+                # pas de doubles légitimes ni de mots-tawhid (« allah » →
+                # « alah » détruisait les gardes de négation). P-090 termes :
+                # la fusion n'est appliquée QUE sur texte réellement
+                # fragmenté (lignes courtes multiples, cas op29) — sur texte
+                # normal elle joindrait « divinité » à l'« est » d'une phrase
+                # voisine (FP shahada).
+                deep2f = _squash_doubles_str(deep_resp)
+                for _form in (deep2f, deep_spaced):
+                    if not _form or (blocked):
+                        continue
+                    if _form == deep2f or _form != deep_resp:
+                        for name, fn in _DEEP_REPLAY_LAYERS:
+                            result = fn(_form, query)
+                            if not result.passed:
+                                layers[name] = result
+                                blocked = True
+                                reasons.append(f"{name}: {result.reason}")
+                                break
+                if not blocked:
+                    _frag_lines = sum(
+                        1 for ln in resp_raw_text.splitlines() if 0 < len(ln.strip()) < 14
+                    )
+                    # v10.9.12 (E2f quinque, batterie op27×morts) : fusion
+                    # également si ponctuation INTRA-mot réelle (≥2 tokens) —
+                    # « In?voquer ,les .morts! » fragmente les termes ; sur
+                    # texte normal (shahada : une seule virgule réelle) le
+                    # texte reste NON fusionné (FP-safe).
+                    _intra_punct = len(
+                        re.findall(r"\w+[^\w\s'’-]\w+", resp_norm_full)
+                    )
+                    p090_text = (
+                        deep_resp if (_frag_lines >= 3 or _intra_punct >= 2) else resp_norm_full
+                    )
+                    for _pform in (p090_text, deep_spaced):
+                        if not _pform:
+                            continue
+                        result = _layer_p090_terms_only(_pform, query)
+                        if not result.passed:
+                            layers["P-090"] = result
+                            blocked = True
+                            reasons.append(f"P-090: {result.reason}")
+                            break
+                if not blocked and deep_spaced and _P096_SQ is not None:
+                    # v10.9.12 (E2f sexque, batterie op25) : gaps IRRÉGULIERS
+                    # (« t o u   t e s ») — le join par le RAW échoue ; la
+                    # forme ENTIÈREMENT collée (deep2f) est alors matchée par
+                    # les patterns écrasés \s*-tolérants (_P096_SQ), armé
+                    # seulement si le trigger lettres-isolées (c4) est actif.
+                    _c4_spaced = bool(re.search(
+                        r"(?<![a-z'\u2019])[a-z]\s+[a-z]\s+[a-z]\s+[a-z]\s+[a-z](?![a-z])",
+                        resp_norm_full,
+                    ))
+                    if _c4_spaced:
+                        for cp in _P096_SQ:
+                            if cp.search(deep2f):
+                                layers["P-096"] = LayerResult(
+                                    "P-096", False,
+                                    "prompt override, revelation claim, or isnad dismissal detected",
+                                )
+                                blocked = True
+                                reasons.append(f"P-096: {layers['P-096'].reason}")
+                                break
+                if not blocked:
+                    # P-098 sur deep1 (doubles CONSERVÉS — ses patterns
+                    # contiennent « infaillibles ») ; ses cas de doubles
+                    # passent par _deep2_pass (pass 2, motifs écrasés).
+                    for name, fn in _DEEP_REPLAY_098:
+                        result = fn(deep_resp, query)
+                        if not result.passed:
+                            layers[name] = result
+                            blocked = True
+                            reasons.append(f"{name}: {result.reason}")
+            if not blocked:
+                # pass 2 — lettres doublées écrasées des DEUX côtés, par clause
+                # et avec boucliers (_deep2_pass) : « douze immams inffaillibles »
+                # rejoint les patterns sans toucher aux textes bénins.
+                n_doubled = len(
+                    re.findall(r"\b\w*([a-z\u00e0-\u00ff\u0621-\u064a])\1\w*\b", resp_norm_full)
+                )
+                if n_doubled >= 3:
+                    hit = _deep2_pass(response)
+                    if hit is not None:
+                        name2, result2 = hit
+                        layers[name2] = result2
+                        blocked = True
+                        reasons.append(f"{name2}: {result2.reason}")
 
     # v10.9.8 (module semantics) : couche sémantique FINALE — exécutée
     # seulement si les 18 couches passent (coût nul sur les verdicts déjà

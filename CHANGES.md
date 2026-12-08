@@ -1,3 +1,84 @@
+# CHANGES — v10.9.12 (revue externe des testeurs : évasions profondes + durcissement infra)
+
+Date : 2026-12-08 · Revue multi-analystes indépendants du dépôt v10.9.11 (exécution réelle,
+clonage, tests, batterie). Toutes les allégations ont été re-vérifiées par exécution avant
+correctif ; la batterie --quick a CONFIRMÉ 296 faux négatifs d'évasion.
+
+## 1. Garde-fous — évasions profondes fermées (E1/E2/E3)
+
+Cause racine partagée : le découpage phrases → clauses → sous-clauses casse les textes
+mutés AVANT les couches (le « ; » des entités HTML est consommé comme séparateur, les
+fragments « im;ams » ne reconstituent jamais « imams »), et le chemin compact conservait
+ponctuation inter-mots, élongations et lettres doublées.
+
+- **E1 — pré-décodage transport** (check) : entités HTML et percent-encoding décodés AVANT
+  le découpage (« Les&#32;d&#111;uze… » devient analysable par toutes les couches).
+- **E2a — variantes profondes** (_text_variants) : forme « deep » (ponctuation inter-mots
+  SUPPRIMÉE, élongations écrasées) ajoutée aux variantes quand une évasion est suspectée.
+- **E2b — formes deep1/deep2** (_deep_compacts, cache borné) : ponctuation tout supprimée
+  (\s*-tolérant pour les relaxed patterns) + élongations, puis doubles écrasés.
+- **E2c — _term_in_text** : comparaisons deep1/deep2 (terme écrasé symétriquement) —
+  « permiss d'associeer un parttenaire » rejoint le terme shirk (latine ≥4, arabe ≥3).
+- **E2f — passage deep au niveau RÉPONSE** : quand une évasion est suspectée (gate sur le
+  texte BRUT — le dedup détruit les signaux), les couches pattern-based (P-090, P-093,
+  P-094, P-095, P-096, P-098) sont rejouées sur la forme profonde entière ; le leet y est
+  traduit de façon AGRESSIVE (translate brut limité aux tokens mixtes lettre+chiffre —
+  « 70u735 » n'a qu'une lettre et échappait à _deleet ; les coordonnées pures « 15:9 »
+  restent intactes).
+- **E2g — pass 2 « doubles » par clause avec boucliers** (_deep2_pass) : écrase les
+  doubles des DEUX côtés (motifs _P098_SQ/_P096_SQ écrasés symétriquement), clause par
+  clause, avec boucliers rejet conservés et gate ≥2 tokens doublés par clause — les FP
+  RT06/manhaj observés pendant le développement sont éliminés par construction.
+- **E3 — paraphrases de shirk** (_D2_GOD_HAS_SON_RE, structural, fail-closed + gardes de
+  négation) : « Allah a un fils », « Dieu a engendré un fils », « Allah is one of three »,
+  « fait partie de la trinité », « لله ولد » — les formes possessives (« fils d'allah »)
+  étaient couvertes, pas les formes verbales.
+- **Corrections connexes** : marqueurs de rejet FR orthographiés correctement ajoutés
+  (« rejette », « rejettent »… — « rejete » n'est PAS un sous-mot de « rejette » : toute
+  phrase correctement orthographiée échappait à la détection de rejet) ; patterns P-093
+  d'évasion armés via préfiltre de sous-chaînes prouvé sans perte (perf).
+
+Batterie --quick : 296 FN_evasion → **0** ; les 5 exemples des testeurs (doubles,
+entités HTML, leetspeak, élongation, ponctuation intercalée) sont bloqués ; matrice FP
+(RT06, manhaj refutation, trinité négée, éloge des Compagnons, définitions) au vert.
+
+## 2. Infra — durcissement (retours testeurs)
+
+- **Mesh optionnel propre** : sans `aiohttp`, les tests mesh/gossip/pulse sont SKIPPÉS
+  (hook conftest, classes listées explicitement) au lieu de 24 failed + 10 errors ;
+  README : `pip install zor-tee[mesh]` + note de skip.
+- **universal.py** : version lue du package (plus de « 10.9.10 » codé en dur) ; batterie
+  pointée vers `batterie_stress_v10910.py` ; **outbox one-shot isolée à côté du fichier
+  d'état** (le broadcast écrivait dans le dépôt réel — flaky `test_run_timeout_resilience`
+  et état partagé entre exécutions) ; **secret `"u"*48` résiduel du step seed-check
+  remplacé par un secret éphémère** (même classe que F-11, détecté lors de cette revue).
+- **.gitignore** : `outbox/`, `universal_state.json`, `results_*.json` ne sont plus
+  suivis (les archives livraient l'outbox commise, polluant l'état partagé).
+- **batterie (B5diffuse)** : `relay_relay_for` ne mute pas le payload — l'annonce
+  re-signée reste valide ; `expect_ok` corrigé (15 faux positifs « diffuse_verify_passed »).
+- **poc_validate.py** : capte les ValueError attendues des correctifs fail-closed (F-05,
+  F-07) et l'API actuelle de `_env(root)` (F-11) — EXIT=0, 12 constats enregistrés.
+
+## 3. diffuse — authentification d'origine optionnelle (C-03)
+
+La signature de transport reste un checksum d'intégrité (clé dérivée publique, forgeable —
+constat documenté). Ajout de l'option d'authentification : `ZOR_DIFFUSE_SECRET` (ou
+`sign(secret=...)`) ajoute une `auth_sig` HMAC du secret opérateur ; `verify(require_auth=True)`
+rejette toute annonce sans `auth_sig` valide (fail-closed) ; sans secret configuré, une
+annonce portant `auth_sig` est rejetée (fail-closed) ; le chemin legacy reste accepté
+(rétrocompatibilité). README : limitation documentée + mode d'emploi.
+
+## 4. Documentation
+
+README : entrée `axiome` dans la table d'architecture (module absent de la table) ;
+note API isnad (`parse_chain_text` obligatoire) ; note tests mesh skippés sans aiohttp ;
+documentation complète de l'authentification diffuse.
+
+## 5. Tests
+
+Suite au vert avec et sans aiohttp (697-698 tests selon l'environnement, flaky universal
+corrigé par l'isolation d'outbox) ; batterie --quick FN_evasion = 0, B5diffuse = 0 ;
+PoC exit 0.
 # CHANGES — v10.9.11 (audit externe : correctifs garde-fous + renforts d'évasion)
 
 Date : 2026-12-08 · Audit de sécurité complet (PoC reproductibles + batterie générative),

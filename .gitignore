@@ -14,3 +14,10 @@ m10_grades.json
 outbox/
 
 universal_state.json
+
+# v10.9.12 (audit testeurs) : artefacts d execution et one-shot de diffusion
+# ne doivent jamais etre suivis par git (etat partage entre runs/tests).
+outbox/
+universal_state.json
+results_*.json
+results_batterie_*.json

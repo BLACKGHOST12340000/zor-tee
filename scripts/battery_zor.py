@@ -625,7 +625,9 @@ def chunk_diffuse(job):
         sg = hmac.new(key, body.encode("utf-8"), hashlib.sha256).hexdigest()
         cand = {"payload": payload, "signature": sg}
         ok, why = diffuse.verify(cand, now=1700000100)
-        expect_ok = mode in ("none",)
+        # v10.9.12 (audit testeurs) : relay_relay_for ne mute PAS le payload —
+        # l annonce re-signée reste valide (le vrai test est relay_for ci-dessous).
+        expect_ok = mode in ("none", "relay_relay_for")
         if ok and not expect_ok:
             violations.append({"id": f"{cat}|{mode}|{i}", "kind": "diffuse_verify_passed", "obs": f"{mode}: {why}"})
         if not ok and expect_ok:

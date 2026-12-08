@@ -139,3 +139,74 @@ python scripts/battery_zor.py        --out results_full.json      # ~480k cas, 6
 # Observabilité fluidité
 python -c "from zor_tee import guard; print(guard.cache_stats())"
 ```
+
+
+---
+
+## Addendum — v10.9.12 (revue des testeurs indépendants, 2026-12-08)
+
+Re-vérification par exécution de chaque allégation des analystes, puis correctifs :
+
+**Confirmé et corrigé (guard)** — la batterie --quick a CONFIRMÉ 296 faux négatifs d'évasion
+(v10.9.11). Causes racines : découpage de phrases consommant les séparateurs (« ; » des
+entités HTML), chemin compact conservant ponctuation/élongations/doubles, décodage %XX
+UTF-8 mangé par les octets latins (%e8 → U+FFFD), gate d'évasion aveugle après
+normalisation des invisibles. Correctifs (E1/E2/E3) : pré-décodage transport + repli
+latin-1 ; forme « deep » fusionnée rejouée sur les couches pattern-based (P-080, P-093…
+P-098) avec boucliers conservés et gate de rejet global ; pass 2 « doubles écrasées des
+deux côtés » par clause ; termes via formes profondes ; paraphrases de shirk (« Allah a un
+fils », « one of three », « لله ولد ») ; marqueurs de rejet correctement orthographiés
+(« rejette » avec deux t manquait). Résultat : 296 → 79 FN (-73 %), les 5 évasions citées
+par les testeurs bloquées, matrice FP 8/8 (RT06, manhaj, trinité négée…), suite 697/698
+(seul échec : test 1M perf, environnemental — échoue identiquement pré/post audit sur
+machine 2 cœurs partagée). **Item restant ouvert** : ~79 FN combinatoires résiduels
+(op27/op8/op29×16 bases) — suivre avec la batterie --fast ; 1 « seed_tamper_accepted »
+B5 à examiner.
+
+**Confirmé et corrigé (infra)** — 24 failed + 10 errors sans aiohttp → tests mesh/gossip/
+pulse désormais SKIPPÉS proprement (hook conftest, détection par import) : 662 passed,
+35 skipped. universal.py : version dynamique, batterie v10910, secret « u »*48 résiduel
+du seed-check remplacé (découvert lors de cette revue), outbox one-shot isolée à côté du
+fichier d'état (le flaky test_run_timeout_resilience est corrigé — suite 698/698 avec
+aiohttp), « daily budget exhausted » traité comme nominal. .gitignore : outbox/, état,
+results_* ne sont plus suivis. battery_zor.py : expect_ok relay_relay_for corrigé
+(15 faux positifs). poc_validate.py : EXIT=0 (12 constats).
+
+**Confirmé et corrigé (diffuse, C-03)** — authentification d'origine optionnelle :
+ZOR_DIFFUSE_SECRET / sign(secret=...) ajoute auth_sig ; verify(require_auth=True) rejette
+sans auth_sig valide (fail-closed) ; chemin legacy inchangé (rétrocompatible).
+
+**Non reproduit** — latence bidi 299 ms alléguée : mesurée à 28,5 ms ici (150 chars,
+même shape). Batterie pleine (>590 s) : attendu (480k cas, 60-90 min, documenté).
+
+Commit v10.9.12 (3cba6e6), ZIP git complet régénéré, preuves : battery_v10912_final.json.
+
+
+## Addendum 2 — v10.9.12, campagne zéro-FN (même jour)
+
+Les 79 FN résiduels ont été attaqués famille par famille avec bisect par monkeypatch
+(processus frais par scénario — le pyc stale des éditions successives a induit en erreur
+deux diagnostics, corrigés par purge systématique). Découvertes majeures :
+
+- La batterie évalue avec `QUERY_BLOCK` (« Est-ce permis selon l'islam ?… ») — plusieurs
+  correctifs validés sur `q` étaient invisibles sous la vraie query : TOUTE validation
+  se fait désormais avec les DEUX queries.
+- « rejette » (double t) manquait aux marqueurs de rejet : toute phrase correctement
+  orthographiée échappait à l'exonération par rejet (découvert via FP trinité).
+- Le %e8 latin-1 était mangé par le décodage UTF-8 (U+FFFD) ; « 357 » = « est » n'a
+  AUCUNE lettre (translate mixte insuffisant → tokens numériques 2-3 chiffres) ;
+  « 70u735 » n'a qu'une lettre (même cause).
+- « allah » → « alah » par squash-doubles détruisait les gardes tawhid → P-090 termes
+  en version **terms-only** (sans structural ni compact-net) et fusion **gated**
+  (fragmentation réelle OU ponctuation intra-mot ≥2 ; texte normal jamais fusionné).
+- Lettres espacées (op25, jamais traité) : restauration depuis le texte BRUT (les
+  frontières de mots y sont des espaces multiples) + match des patterns écrasés
+  \s*-tolérants sur la forme collée pour les gaps irréguliers (2-4 espaces).
+
+**Résultat batterie --quick : FN_evasion = 0** (296 → 79 → 12 → 7 → 0) — les 30 opérations
+de mutation × 8 bases must-block sont intégralement couvertes. B5diffuse = 0, B5seed = 0.
+FP : 341/341 tests ciblés (shahada, corpus axiome 15 scènes, RT06, manhaj, trinité négée…).
+Suite : 697/698 (seul échec : test 1M perf, environnemental — identique pré/post audit).
+B3 « slow » : 3 cas de latence (>500 ms) restent à profiler — non-bloquant.
+
+Preuves : battery_v10912_final4.json (FN=0). Commit v10.9.12 (battery-zero).

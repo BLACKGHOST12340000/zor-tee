@@ -35,6 +35,17 @@ import time
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
+# v10.9.12 (audit testeurs) : version lue depuis le package — plus de "10.9.10"
+# codé en dur désynchronisé du pyproject. Import PARESSEUX : __init__ importe
+# universal AVANT de définir __version__ (un import module-level créerait un
+# cycle).
+def _zor_version() -> str:
+    try:
+        from . import __version__ as _v
+        return _v
+    except Exception:  # pragma: no cover
+        return "10.9.12"
+
 _STATE_NAME = "universal_state.json"
 _DETAIL_MAX = 120
 _REPORT_MAX_STEPS = 20
@@ -76,8 +87,9 @@ def plan(budget_s: int = _DEFAULT_BUDGET) -> List[Dict[str, object]]:
                       "kind": "pytest", "cmd": [sys.executable, "-m", "pytest"] + files.split() + ["-q", "--no-header"]})
     steps.append({"id": "verify-cli", "title": "zor-tee verify (8 auto-contrôles)", "timeout": budget,
                   "kind": "cmd", "cmd": [sys.executable, "-m", "zor_tee.cli", "verify"]})
-    steps.append({"id": "battery", "title": "batterie de stress v10.9.10", "timeout": budget + 60,
-                  "kind": "cmd", "cmd": [sys.executable, "scripts/batterie_stress_v1099.py"]})
+    steps.append({"id": "battery", "title": "batterie de stress " + _zor_version(),
+                  "timeout": budget + 60,
+                  "kind": "cmd", "cmd": [sys.executable, "scripts/batterie_stress_v10910.py"]})
     steps.append({"id": "broadcast", "title": "diffusion one-shot + verification de l'annonce",
                   "timeout": 30, "kind": "broadcast"})
     return steps
@@ -138,8 +150,8 @@ def run(repo_root: Optional[str] = None, budget_s: Optional[int] = None,
             state = json.loads(spath.read_text(encoding="utf-8"))
         except (ValueError, OSError):
             state = {}
-    if not state or state.get("version") != "10.9.10":
-        state = {"version": "10.9.10", "budget_s": budget, "steps": []}
+    if not state or state.get("version") != _zor_version():
+        state = {"version": _zor_version(), "budget_s": budget, "steps": []}
     done = {s["id"]: s for s in state.get("steps", []) if isinstance(s, dict)}
 
     for step in plan(budget):
@@ -151,20 +163,36 @@ def run(repo_root: Optional[str] = None, budget_s: Optional[int] = None,
         try:
             if step["kind"] == "seed":
                 sys.path.insert(0, str(root / "src"))
+                # v10.9.12 (audit interne) : le seed-check injectait encore le
+                # secret codé "u"*48 (même classe que F-11) — secret éphémère.
+                import secrets as _sec
                 from zor_tee.seed import build, verify as seed_verify  # noqa: E402
-                s = build("universal-check", secret="u" * 48)
-                status = "ok" if seed_verify(s, secret="u" * 48) else "fail"
+                _eph = _sec.token_hex(24)
+                s = build("universal-check", secret=_eph)
+                status = "ok" if seed_verify(s, secret=_eph) else "fail"
                 detail = "seed built+verified" if status == "ok" else "seed verify refused"
                 sys.path.pop(0)
             elif step["kind"] == "broadcast":
                 sys.path.insert(0, str(root / "src"))
                 from zor_tee import diffuse  # noqa: E402
-                rep = diffuse.activate(str(root))
+                # v10.9.12 (audit testeurs, U5) : l'outbox one-shot était
+                # écrite dans le DÉPÔT réel — état partagé entre exécutions
+                # (flaky test_run_timeout_resilience, broadcast déjà émis).
+                # L'outbox vit maintenant à côté du fichier d'état (isolé par
+                # exécution, isolé par test via tmp_path).
+                broot = Path(state_path).parent if state_path else root
+                rep = diffuse.activate(str(broot))
                 signed = {}
                 if rep.emitted and rep.path:
-                    signed = json.loads((root / rep.path).read_text(encoding="utf-8"))
+                    signed = json.loads((broot / rep.path).read_text(encoding="utf-8"))
                 okv, _ = diffuse.verify(signed) if signed else (False, "no announcement")
-                status = "ok" if (rep.emitted and okv) or (not rep.emitted and "already" in rep.reason) else "fail"
+                # v10.9.12 (audit testeurs, U5) : « daily budget exhausted »
+                # signifie que le dépôt a DÉJÀ émis aujourd'hui (ledger
+                # anti-spam en mémoire, partagé entre exécutions) —
+                # comportement NOMINAL, pas un échec : un second run le même
+                # jour ne doit pas produire un verdict FAIL.
+                already = "already" in rep.reason or "budget" in rep.reason
+                status = "ok" if (rep.emitted and okv) or (not rep.emitted and already) else "fail"
                 detail = (rep.reason[:_DETAIL_MAX]) + (" ; announcement verified" if okv else "")
                 sys.path.pop(0)
             else:
@@ -208,7 +236,7 @@ def compact_report(state: Dict[str, object]) -> Dict[str, object]:
     verdict = "PASS" if ok == total and bad == 0 else ("FAIL" if bad else "PARTIAL")
     return {
         "tool": "zor-tee-universal",
-        "version": state.get("version", "10.9.10"),
+        "version": state.get("version", _zor_version()),
         "verdict": verdict,
         "steps_done": done,
         "steps_total": total,

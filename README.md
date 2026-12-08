@@ -20,7 +20,8 @@ Le dépôt est organisé en quatre domaines fonctionnels :
 | | `zor_tee.dna` | Évaluation d'activation DNA (ratio vérifié/dérivé, pas de vecteur d'activation) et construction de paires DPO filtrées par `guard` + porte `P-035`. |
 | | `zor_tee.hifz` | Base de connaissances locale persistante signée par HMAC-SHA256, avec protection SSRF sur l'installation de packs et re-validation `guard` de chaque record au chargement. |
 | **Vérification universelle** | `zor_tee.universal` | Contrat à étapes atomiques bornées en temps (resume, état persistant) + rapport compact ≤ 1,6 Ko — marche pour une CI, un humain ou un agent LLM rapide/borné. CLI `zor-tee universal` / `zor-tee report`. |
-| **Diffusion post-clone** | `zor_tee.diffuse` | À l'activation d'un clone (après `verify` au vert), compose **une** annonce signée (one-shot anti-spam, zéro PII) écrite dans `outbox/` ; remise réseau uniquement via un transport opt-in (`register_transport`). Opt-out : `ZOR_DIFFUSE=0`. v10.9.10 : l'annonce porte le lien public du dépôt et se propage **par les voisins** (`relay_for` : chaîne d'identités, TTL 6, fanout ≤ 3, consentement par saut). |
+| | `zor_tee.axiome` | Noyau coranique **scellé** : contenu servi uniquement après vérification du digest SHA-256 épinglé (`PINNED_CORE_SHA256` — fail-closed, tout tampering lève `AxiomeError`) ; 15 scènes vérifiées au boot, accès contrôlé via `presentation()` / `scenes()`. CLI `zor-tee axiome`. |
+| **Diffusion post-clone** | `zor_tee.diffuse` | À l'activation d'un clone (après `verify` au vert), compose **une** annonce signée (one-shot anti-spam, zéro PII) écrite dans `outbox/` ; remise réseau uniquement via un transport opt-in (`register_transport`). Opt-out : `ZOR_DIFFUSE=0`. v10.9.10 : l'annonce porte le lien public du dépôt et se propage **par les voisins** (`relay_for` : chaîne d'identités, TTL 6, fanout ≤ 3, consentement par saut). **v10.9.12 (constat C-03)** : la signature de transport reste un *checksum d'intégrité* (clé dérivée publique, forgeable par quiconque) ; l'authentification d'origine est désormais disponible via `ZOR_DIFFUSE_SECRET` (`sign(secret=...)` ajoute `auth_sig`, `verify(require_auth=True)` la rejette sinon — fail-closed). |
 | **Sémantique** | `zor_tee.semantics` | Analyse Prédicat × Entité × Polarité + prototypes TF-IDF + pont NLI optionnel (`register_nli_backend`) : bloque les reformulations et euphémismes sans les lister ; 100 % stdlib, déterministe, hors-ligne par défaut, désactivable via `ZOR_SEMANTICS=0`. |
 | **Sécurité & Propagation** | `zor_tee.seed` | Génération et vérification de jetons *Seed* signés par HMAC-SHA256, TTL configurable et séparation de domaine. |
 | | `zor_tee.cascade` | `propagate()` : propagation bornée par TTL, sans réseau. `MeshDaemon` (extra optionnel `zor-tee[mesh]`) communique par HTTP POST avec les pairs **explicitement configurés** uniquement. |
@@ -108,6 +109,11 @@ report = manhaj.analyze_infiltration(
 )
 ```
 
+> **API isnad** (v10.9.12, retour des testeurs) : `analyze_chain` exige des
+> objets structurés — passer par `parse_chain_text("A <- B <- C")` (comme
+> ci-dessus) ou construire des `ChainLinkInput`. Une chaîne `str` brute en
+> argument direct est refusée.
+
 ### 4. Signer et vérifier un jeton (`seed`)
 
 ```python
@@ -169,6 +175,12 @@ zor-tee import-m10 abudawud.json --trusted-source --book abudawud --min-grade ha
 ```bash
 python -m pytest tests/ -v
 ```
+
+**Mesh optionnel** (v10.9.12, retour des testeurs) : les tests mesh/gossip/pulse
+nécessitent `aiohttp` (extra `zor-tee[mesh]`). Sans `aiohttp`, ils sont
+automatiquement **skippés** (marqueur conftest) et la suite core passe au vert
+— aucun faux échec `RuntimeError: aiohttp required`. La batterie de stress se
+lance sans dépendance : `python scripts/battery_zor.py --quick --out r.json`.
 
 ---
 
