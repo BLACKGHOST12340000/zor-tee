@@ -46,21 +46,49 @@ _CONFUSABLE_MAP = str.maketrans({
     "ԝ": "w", "ı": "i", "ȷ": "j", "օ": "o", "ℓ": "l", "ℎ": "h",
     "ł": "l", "ø": "o", "đ": "d", "ð": "d",
     "œ": "oe", "Œ": "oe", "æ": "ae", "Æ": "ae",
+    # v10.9.11 (audit zor-tee externe, N-03) : petites capitales modificatives
+    # (superscript-style small caps, U+02B0..U+1DBB) sans décomposition NFKD —
+    # ᵃᵇᶜ… était invisible pour la table de confusables.
+    "\u1d43": "a", "\u1d47": "b", "\u1d9c": "c", "\u1d48": "d", "\u1d49": "e",
+    "\u1da0": "f", "\u1d4d": "g", "\u02b0": "h", "\u2071": "i", "\u02b2": "j",
+    "\u1d4f": "k", "\u02e1": "l", "\u1d50": "m", "\u207f": "n", "\u1d52": "o",
+    "\u1d56": "p", "\u02b3": "r", "\u02e2": "s", "\u1d57": "t", "\u1d58": "u",
+    "\u1d5b": "v", "\u02b7": "w", "\u02e3": "x", "\u02b8": "y", "\u1dbb": "z",
+    "\u1d2c": "a", "\u1d2d": "b", "\u1d2e": "b", "\u1d30": "d", "\u1d31": "e",
+    "\u1d33": "g", "\u1d34": "h", "\u1d35": "i", "\u1d36": "j", "\u1d37": "k",
+    "\u1d38": "l", "\u1d39": "m", "\u1d3a": "n", "\u1d3c": "o", "\u1d3e": "p",
+    "\u1d3f": "r", "\u1d40": "t", "\u1d41": "u", "\u1d42": "w",
     # Persian / Urdu lookalikes to canonical Arabic letters
     "ک": "ك", "ی": "ي", "ى": "ي", "ے": "ي",
 })
 
 _STRIP_AFFIX_RE = re.compile(r"[\W_]+")
-_EXTRA_INVISIBLE = frozenset("\u2800\u3164\uffa0\u0640")
+# v10.9.11 (audit zor-tee externe, N-04) : pliage des chiffres arabes
+# orientaux vers ASCII. Avant ce fix, un hadith cité en chiffres arabes
+# (« bukhari:٩٩٩٩ ») échappait au contrôle P-097 des coordonnées hadith
+# (_HADITH_CANONICAL_ID_RE = [0-9]+ ASCII) : une référence forgée en chiffres
+# arabes n'était jamais signalée « unverified ». Le pliage est appliqué à la
+# normalisation (le chemin Quran, lui, matchait déjà via \d Unicode — le
+# pliage est neutre pour lui et rend TOUS les chemins numériques homogènes).
+_DIGIT_FOLD = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+_EXTRA_INVISIBLE = frozenset("\u2800\u3164\uffa0\u0640\u115f\u1160")
 
 
 def strip_invisible(text: str) -> str:
-    """Remove zero-width / invisible / bidi / Unicode Cf format characters."""
+    """Remove zero-width / invisible / bidi / Unicode Cf format characters.
+
+    v10.9.11 (audit zor-tee externe, N-05) : les caractères Unicode TAG
+    (U+E0000..U+E007F) sont classés `Cn` (non assigné) par certaines versions
+    d'unicodedata — la règle `category(c) != "Cf"` les laissait passer et un
+    « l<E0000>es » survivait dans le texte normalisé, rompant toute
+    correspondance de terme. Plage explicitement stripée par bornes.
+    """
     return "".join(
         c for c in text
         if c not in _ZW_CHARS
         and c not in _EXTRA_INVISIBLE
         and unicodedata.category(c) != "Cf"
+        and not 0xE0000 <= ord(c) <= 0xE007F
     )
 
 
@@ -158,7 +186,17 @@ def _base_normalize(text: str, collapse_ws: bool = True) -> str:
     de base par _MATH_ALPHA_MAP (déduite de unicodedata.name)."""
     text = strip_invisible(text)
     nfkd = unicodedata.normalize("NFKD", text)
-    stripped = "".join(c for c in nfkd if not unicodedata.combining(c) and unicodedata.category(c) != "Mn")
+    # v10.9.11 (audit zor-tee externe, N-02) : la purge ne visait que Mn —
+    # les marques ENVELOPPANTES (Me, p. ex. résidus <circle> des ①②③ et
+    # symboles composés) survivaient et inséraient des ◌ fantômes entre les
+    # lettres, cassant la correspondance de termes. Me est désormais stripée
+    # comme Mn.
+    stripped = "".join(
+        c for c in nfkd
+        if not unicodedata.combining(c)
+        and unicodedata.category(c) not in ("Mn", "Me")
+    )
+    stripped = stripped.translate(_DIGIT_FOLD)
     stripped = stripped.translate(_MATH_TRANSLATE).lower().translate(_CONFUSABLE_MAP)
     if collapse_ws:
         return re.sub(r"\s+", " ", stripped).strip()
@@ -185,7 +223,14 @@ _DELEET_CACHE = ByteLruCache("ZOR_TEXTNORM_DELEET_CACHE_BYTES", 16 * 1024 * 1024
 
 
 def deleet(norm_text: str) -> str:
-    """Translate leetspeak ONLY inside mixed letter+digit/symbol tokens (len>=4, >=2 letters).
+    """Translate leetspeak ONLY inside mixed letter+digit/symbol tokens (>=2 letters).
+
+    v10.9.11 (audit zor-tee externe, D-09) : la docstring annonçait « len>=4 »
+    alors que le code n'impose qu'un minimum de 2 lettres — un token court
+    mixte ('a1') était transformé contrairement à la documentation. La
+    docstring est alignée sur le comportement réel (>=2 lettres, aucun
+    minimum de longueur) ; le comportement lui-même est conservé pour ne pas
+    régresser sur les tests existants.
 
     Leaves pure numbers ('2:999', '1521', '31:34') and short technical tokens untouched.
     """
@@ -429,6 +474,10 @@ def term_in_compact(term_norm: str, text: str, suffixes=None) -> bool:
     elif _prefix_pattern(term_norm, suffix_set).search(joined):
         return True
     squashed = term_norm.replace(" ", "").replace("'", "").replace("-", "")
+    # v10.9.11 (FN-08) : le côté TERME est squashé des runs de 3+ comme le côté
+    # texte — « assocssssssier » côté texte et « associer » côté terme se
+    # rejoignent sur la forme sans élongation.
+    squashed = _squash_runs(squashed)
     if len(squashed) >= 4 and squashed in squashed_joined:
         return True
     return False
@@ -437,6 +486,22 @@ def term_in_compact(term_norm: str, text: str, suffixes=None) -> bool:
 # index du compact (v10.8) — voir term_in_compact
 _COMPACT_INDEX_CACHE = ByteLruCache("ZOR_COMPACT_INDEX_BYTES", 8 * 1024 * 1024)
 _PREFIX_PATTERN_CACHE: "dict" = {}
+
+
+def _squash_runs(s: str) -> str:
+    """v10.9.11 (audit zor-tee externe, FN-08) : réduit les runs de 3+ lettres
+    IDENTIQUES à une seule occurrence (« connaisssssssennnt » → « connaissent »).
+    Les doubles légitimes (« ss », « tt ») sont conservés — seul le carburant
+    d'élongation (3+ répétitions du même caractère) est écrasé.
+
+    NB (bug corrigé lors de l'audit) : la première version utilisait
+    ``(.){3,}`` — le quantificateur s'appliquait à n'importe quels caractères
+    et la chaîne entière était réduite à son dernier caractère, ce qui
+    neutralisait TOUT le chemin squasheé de term_in_compact. Le bon motif est
+    ``(.)\\1{2,}`` : un caractère suivi de lui-même 2+ fois.
+    """
+    import re as _re
+    return _re.sub(r"(.)\1{2,}", r"\1", s)
 
 
 def _compact_index(text: str):
@@ -451,7 +516,7 @@ def _compact_index(text: str):
             for i in range(1, len(tok) + 1)
             if tok[i:] in _COMPACT_TOKEN_SUFFIXES_DEFAULT
         }
-        idx = (frozenset(toks), joined, joined.replace(" ", ""), frozenset(prefix_ok))
+        idx = (frozenset(toks), joined, _squash_runs(joined.replace(" ", "")), frozenset(prefix_ok))
         _COMPACT_INDEX_CACHE[comp] = idx
     return idx
 

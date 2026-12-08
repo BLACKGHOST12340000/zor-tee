@@ -86,7 +86,14 @@ def plan(budget_s: int = _DEFAULT_BUDGET) -> List[Dict[str, object]]:
 def _env(root: Path) -> Dict[str, str]:
     env = dict(os.environ)
     env["PYTHONPATH"] = "src" + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
-    env.setdefault("ZOR_HMAC_SECRET", "u" * 48)
+    # v10.9.11 (audit zor-tee externe, F-11) : plus de secret codé en dur.
+    # "u"*48 était injecté dans l'environnement des sous-processus de
+    # vérification : toute log/crash-dump de ces enfants fuyait une clé HMAC
+    # constante et publiquement connue (elle-même imprimée dans le code
+    # source). Un secret ÉPHÉMÈRE généré à chaque run ne sert qu'à la durée
+    # de la vérification (comme le fix F-04 du CLI).
+    import secrets as _secrets
+    env.setdefault("ZOR_HMAC_SECRET", _secrets.token_hex(24))
     env.pop("PYTEST_CURRENT_TEST", None)
     return env
 

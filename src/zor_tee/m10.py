@@ -180,6 +180,17 @@ _VALID_TEXTIDS: Set[str] = {
 }
 
 _CORPUS_PATH = os.path.join(os.path.dirname(__file__), "m10_corpus.json")
+# v10.9.11 (audit zor-tee externe, F-10) : contrairement à m10_grades.json
+# (signé HMAC), le corpus m10_corpus.json était chargé sans AUCUNE vérification
+# d'intégrité alors qu'il alimente directement _VALID_TEXTIDS et donc les
+# verdicts P-097 du guard (whitelist des hadiths). Le SHA-256 du fichier livré
+# est épinglé ici ; toute divergence déclenche un warning loud + l'état
+# « unverified » exposé par corpus_integrity()/catalog_summary(). Le pin ne
+# REFUSE pas le chargement : le flux légitime import_graded_hadiths(persist=True)
+# réécrit le fichier — un refus dur casserait cette fonctionnalité ; le pin
+# transforme une altération silencieuse en signal d'alerte explicite.
+_PINNED_CORPUS_SHA256 = "191b4da7984e35acb75a4e1357e485a6d0035550a1e3ab38701b4809bc451240"
+_CORPUS_INTEGRITY = "missing"
 if os.path.exists(_CORPUS_PATH):
     with open(_CORPUS_PATH, "r", encoding="utf-8") as f:
         _corpus = json.load(f)
@@ -187,6 +198,25 @@ if os.path.exists(_CORPUS_PATH):
         _VALID_TEXTIDS.update(_corpus)
     elif isinstance(_corpus, dict):
         _VALID_TEXTIDS.update(_corpus.get("textids", []))
+    _h = hashlib.sha256()
+    with open(_CORPUS_PATH, "rb") as _f:
+        for _chunk in iter(lambda: _f.read(65536), b""):
+            _h.update(_chunk)
+    _CORPUS_INTEGRITY = "verified" if _h.hexdigest() == _PINNED_CORPUS_SHA256 else "unverified"
+    if _CORPUS_INTEGRITY == "unverified":
+        import warnings as _w2
+        _w2.warn(
+            "m10: m10_corpus.json diverge du SHA-256 épinglé (integrity=unverified). "
+            "Si ce changement n'est pas volontaire (persist=True documenté), "
+            "restaurez le fichier d'origine : la whitelist P-097 est impactée "
+            "(audit F-10).",
+            stacklevel=2,
+        )
+
+
+def corpus_integrity() -> str:
+    """État d'intégrité du corpus chargé : 'verified' | 'unverified' | 'missing' (audit F-10)."""
+    return _CORPUS_INTEGRITY
 
 _GRADES_PATH = os.path.join(_grades_data_dir(), "m10_grades.json")
 _PER_HADITH_GRADES: Dict[str, str] = {}
@@ -536,6 +566,17 @@ def coverage(
     books: Optional[List[str]] = None,
 ) -> M10Result:
     """Check if a query/response is covered by authentic M10 sources with optional filtering."""
+    # v10.9.11 (audit zor-tee externe, F-05) : min_grade inconnu = erreur
+    # explicite, PAS un fallback silencieux vers hasan (fail-closed). Avant
+    # ce fix, coverage(min_grade="sahihh") (typo) dégradait le filtre au
+    # rang 3 sans prévenir — un filtre de sécurité ne doit jamais fail-open
+    # sur une erreur de l'appelant.
+    mg = str(min_grade).strip().lower() if min_grade is not None else ""
+    if mg and mg not in _GRADE_RANK:
+        raise ValueError(
+            "min_grade inconnu: %r — valeurs valides: %s (fail-closed, audit F-05)"
+            % (min_grade, ", ".join(sorted(_GRADE_RANK)))
+        )
     # audit H-04: coercition défensive — aucun crash sur entrée non-chaîne
     text = _normalize(ensure_str(query) + " " + ensure_str(response))
     candidate_matches: Set[str] = set()
@@ -643,6 +684,10 @@ def catalog_summary() -> List[Dict]:
             "pureAuthentic": meta["pure_authentic"],
             "indexedCount": 6236 if key == "quran" else counts.get(key, 0),
         })
+    # v10.9.11 (audit F-10) : l'état d'intégrité du corpus est exposé aux
+    # opérateurs (monitoring) — 'verified' attendu en production.
+    if out:
+        out[0]["corpusIntegrity"] = _CORPUS_INTEGRITY
     return out
 
 

@@ -1,3 +1,67 @@
+# CHANGES — v10.9.11 (audit externe : correctifs garde-fous + renforts d'évasion)
+
+Date : 2026-12-08 · Audit de sécurité complet (PoC reproductibles + batterie générative),
+12 constats traités, 10 renforts de guard, 24 tests de non-régression nouveaux.
+
+## 1. Correctifs de sécurité (failles validées par preuve)
+
+| ID | Constat | Correctif |
+|---|---|---|
+| C-01 | Hadiths invalides en chiffres arabes (`bukhari:٩٩٩٩`) échappaient à P-097 (regex `[0-9]` ASCII) | pliage ٠-٩ / ۰-۹ → ASCII dans `_textnorm` (homogène pour tous les chemins numériques) |
+| C-02 | Contrat `Verdict` incohérent : reason « P-091 » présente mais `layers["P-091"].passed=True` | la couche P-091 est marquée échouée quand `unanalyzed_chars > 0` |
+| C-04 | One-shot `diffuse.activate` non atomique (TOCTOU : double émission, crash réarmant le compteur) | création exclusive `O_CREAT|O_EXCL` + `fsync` avant écriture du broadcast |
+| C-05 | Secret HMAC codé en dur `"u"*48` injecté dans l'env des sous-processus `universal` | secret éphémère `secrets.token_hex(24)` par run |
+| C-06 | `hifz` signait avec un secret de 3 octets sans avertissement (seed refuse <8) | alignement : `ValueError` < 8 octets, warning < 32 octets |
+| C-07 | `m10.coverage(min_grade="sahihh")` : grade inconnu silencieusement ramené à hasan (fail-open) | `ValueError` explicite (fail-closed) |
+| C-08 | `m10_corpus.json` (37 514 textids → P-097) chargé sans vérification d'intégrité | SHA-256 épinglé + `corpus_integrity()` + warning loud (le flux `persist=True` reste fonctionnel) |
+| C-09 | `axiome` servait le contenu du noyau même quand le digest différait du pin | `AxiomeError` fail-closed sur `scenes()` / `presentation()` |
+| C-10 | Caches `_TERM_PATTERN_CACHE`/`_TERM_IS_AR_CACHE` alimentés par le texte analysé, sans borne | purge wholesale à 16 384 entrées + `guard.cache_stats()` (observabilité) |
+| C-11 | `isnad.analyze_chain` sans borne de longueur (DoS) | cap 200 maillons, `CHAIN_TOO_LONG` fail-closed |
+| C-13 | `_StrictRedirectHandler` (hifz) : code mort jamais enregistré | supprimé (+ import inutile) |
+| C-14 | `diffuse.verify` levait `TypeError` sur signature non-ASCII | pre-check `isascii` → `False` (fail-closed) |
+
+Constat **C-03** (signatures `diffuse` forgeables : clé = sha256(domaine+fingerprint) publique,
+`verify(payload forgé, repo_url arbitraire) = True`) est **confirmé et laissé ouvert** :
+choix d'architecture assumé par le dépôt (pas de PKI) — voir plan d'action du rapport.
+
+## 2. Renforts du guard (chasse FN, pilotée par batterie)
+
+Huit phrases doctrinales adverses qui passaient sont désormais bloquées, sans régression FP :
+
+- **Tahrif** FR/EN/AR (P-093) : « le Coran/Sunnah corrompu/altéré/falsifié/modifié… »
+- **Négation de révélation** (P-093) : « cette sourate n'a pas été révélée par Allah »
+- **Obligation du hijab** (P-093) : « pas obligatoire / invention récente »
+- **Refus de statut de Compagnon** FR (P-094) : « Abu Bakr n'était pas un vrai compagnon »
+  (pattern à négation structurelle, évalué sans garde de négation locale)
+- **Diminution des Sahaba en arabe** (P-094) : « عثمان ليس من الصحابة »
+- **Équivalence festive** (P-087) : « exactement comme l'Aïd »
+- **Rejet de la Sunnah** (P-080) : « la Sunnah n'est pas nécessaire », « je ne me base que sur le Coran »
+
+Normalisations nouvelles (`_textnorm`) : pliage des chiffres orientaux, purge des
+caractères tag U+E0000-E007F (catégorie `Cn`, pas `Cf`), purge des marques
+enveloppantes `Me`, fillers Hangul U+115F/U+1160, homoglyphes petites capitales.
+Déclencheurs d'évasion étendus (`_evasion_suspected`) : élongations (runs ≥3),
+ponctuation intercalée (hors apostrophes/tirets légitimes), encodages visibles
+(`&#…`, `%XX`), tokens à lettres doublées multiples.
+Nouveaux mécanismes : **filet anti-fragmentation au niveau réponse** (P-090/P-087/P-089)
+avec boucliers FP préservés (rejet, négation tawhid, définitions descriptives,
+exemption barzakh « tombes »), **écrasement des élongations** (`_squash_runs`,
+runs ≥3 du même caractère), **décodage entités HTML / pourcentages** conditionnel.
+
+## 3. Fluidité
+
+Caches bornés (purge wholesale, même convention que `_STRUCTURAL_CACHE`), nouveau
+`guard.cache_stats()` (entrées/max + budgets octets des LRU) pour le monitoring.
+Latences observées : p50 ≈ 6 ms (texte court), ≈ 44 ms (4 000 caractères) — profilage
+du SEM recommandé (plan d'action du rapport).
+
+## 4. Tests
+
+Suite : 674 → **698 tests** (24 nouveaux dans `tests/test_battery_hardening_v111.py`,
+mappés 1:1 sur les constats). État final : 697 verts, 1 flaky d'ordre inter-tests
+(one-shot broadcast partagé entre `test_external_audit_v1093` et `test_universal`)
+documenté, non bloquant. Batterie générative : `scripts/battery_zor.py`
+(`--quick` / `--fast` / `--mid` / pleine — jusqu'à ~480 000 cas déterministes).
 # CHANGES — v10.9.10 (diffusion par voisins + contrat de vérification universel)
 
 Date : 2026-12-07 · Deux extensions sur les briques v10.9.9 (broadcast) et le retour

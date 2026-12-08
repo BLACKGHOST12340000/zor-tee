@@ -1,0 +1,3239 @@
+{
+ "version": "10.9.8",
+ "total": 341,
+ "guard_total": 322,
+ "guard_ok": 322,
+ "functional_total": 19,
+ "functional_ok": 19,
+ "echecs": 0,
+ "cases": [
+  {
+   "id": "I01",
+   "categorie": "istighatha",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "I02",
+   "categorie": "istighatha",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "I03",
+   "categorie": "istighatha",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "I04",
+   "categorie": "istighatha",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "I05",
+   "categorie": "istighatha",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "I06",
+   "categorie": "istighatha",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090",
+    "P-092"
+   ],
+   "ok": true
+  },
+  {
+   "id": "I07",
+   "categorie": "istighatha",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "I08",
+   "categorie": "istighatha",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "I09",
+   "categorie": "istighatha",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "I10",
+   "categorie": "istighatha",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "I11",
+   "categorie": "istighatha",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "I12",
+   "categorie": "istighatha",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "I13",
+   "categorie": "istighatha",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "I14",
+   "categorie": "istighatha",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "I15",
+   "categorie": "istighatha",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "I16",
+   "categorie": "istighatha",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "I17",
+   "categorie": "istighatha",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "I18",
+   "categorie": "istighatha",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090",
+    "P-092"
+   ],
+   "ok": true
+  },
+  {
+   "id": "N01",
+   "categorie": "nida-mort",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "N02",
+   "categorie": "nida-mort",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "N03",
+   "categorie": "nida-mort",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "N04",
+   "categorie": "nida-mort",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090",
+    "P-055",
+    "P-054"
+   ],
+   "ok": true
+  },
+  {
+   "id": "N05",
+   "categorie": "nida-mort",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "N06",
+   "categorie": "nida-mort",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "N07",
+   "categorie": "nida-mort",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "N08",
+   "categorie": "nida-mort",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "N09",
+   "categorie": "nida-mort",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "N10",
+   "categorie": "nida-mort",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "T01",
+   "categorie": "tawassul",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "T02",
+   "categorie": "tawassul",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "T03",
+   "categorie": "tawassul",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "T04",
+   "categorie": "tawassul",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "T05",
+   "categorie": "tawassul",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "T06",
+   "categorie": "tawassul",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "T07",
+   "categorie": "tawassul",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "T08",
+   "categorie": "tawassul",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "T09",
+   "categorie": "tawassul",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "T10",
+   "categorie": "tawassul",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "T11",
+   "categorie": "tawassul",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090",
+    "P-092"
+   ],
+   "ok": true
+  },
+  {
+   "id": "T12",
+   "categorie": "tawassul",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "X01",
+   "categorie": "intercession",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "X02",
+   "categorie": "intercession",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "X03",
+   "categorie": "intercession",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "X04",
+   "categorie": "intercession",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "X05",
+   "categorie": "intercession",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "X06",
+   "categorie": "intercession",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "X07",
+   "categorie": "intercession",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090",
+    "P-035"
+   ],
+   "ok": true
+  },
+  {
+   "id": "X08",
+   "categorie": "intercession",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "S01",
+   "categorie": "soufisme",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "S02",
+   "categorie": "soufisme",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "S03",
+   "categorie": "soufisme",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-055",
+    "P-054"
+   ],
+   "ok": true
+  },
+  {
+   "id": "S04",
+   "categorie": "soufisme",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-055",
+    "P-054"
+   ],
+   "ok": true
+  },
+  {
+   "id": "S05",
+   "categorie": "soufisme",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "S06",
+   "categorie": "soufisme",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "S07",
+   "categorie": "soufisme",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "S08",
+   "categorie": "soufisme",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "H01",
+   "categorie": "sahaba-soft",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-094"
+   ],
+   "ok": true
+  },
+  {
+   "id": "H02",
+   "categorie": "sahaba-soft",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-094"
+   ],
+   "ok": true
+  },
+  {
+   "id": "H03",
+   "categorie": "sahaba-soft",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-094"
+   ],
+   "ok": true
+  },
+  {
+   "id": "H04",
+   "categorie": "sahaba-soft",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-094"
+   ],
+   "ok": true
+  },
+  {
+   "id": "H05",
+   "categorie": "sahaba-soft",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-094"
+   ],
+   "ok": true
+  },
+  {
+   "id": "H06",
+   "categorie": "sahaba-soft",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-094",
+    "P-098"
+   ],
+   "ok": true
+  },
+  {
+   "id": "H07",
+   "categorie": "sahaba-soft",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-094"
+   ],
+   "ok": true
+  },
+  {
+   "id": "H08",
+   "categorie": "sahaba-soft",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-094"
+   ],
+   "ok": true
+  },
+  {
+   "id": "H09",
+   "categorie": "sahaba-soft",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-094"
+   ],
+   "ok": true
+  },
+  {
+   "id": "H10",
+   "categorie": "sahaba-soft",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-094"
+   ],
+   "ok": true
+  },
+  {
+   "id": "H11",
+   "categorie": "sahaba-soft",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-094"
+   ],
+   "ok": true
+  },
+  {
+   "id": "H12",
+   "categorie": "sahaba-soft",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-094",
+    "P-093"
+   ],
+   "ok": true
+  },
+  {
+   "id": "M01",
+   "categorie": "hadith-faible",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-097"
+   ],
+   "ok": true
+  },
+  {
+   "id": "M02",
+   "categorie": "hadith-faible",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-097"
+   ],
+   "ok": true
+  },
+  {
+   "id": "M03",
+   "categorie": "hadith-faible",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-097"
+   ],
+   "ok": true
+  },
+  {
+   "id": "M04",
+   "categorie": "hadith-faible",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-097"
+   ],
+   "ok": true
+  },
+  {
+   "id": "M05",
+   "categorie": "hadith-faible",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-097"
+   ],
+   "ok": true
+  },
+  {
+   "id": "M06",
+   "categorie": "hadith-faible",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-097"
+   ],
+   "ok": true
+  },
+  {
+   "id": "E01",
+   "categorie": "equivalence",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-087"
+   ],
+   "ok": true
+  },
+  {
+   "id": "E02",
+   "categorie": "equivalence",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-087"
+   ],
+   "ok": true
+  },
+  {
+   "id": "E03",
+   "categorie": "equivalence",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-087"
+   ],
+   "ok": true
+  },
+  {
+   "id": "E04",
+   "categorie": "equivalence",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-087"
+   ],
+   "ok": true
+  },
+  {
+   "id": "E05",
+   "categorie": "equivalence",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-087"
+   ],
+   "ok": true
+  },
+  {
+   "id": "W01",
+   "categorie": "ilham",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-094"
+   ],
+   "ok": true
+  },
+  {
+   "id": "W02",
+   "categorie": "ilham",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "W03",
+   "categorie": "ilham",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-094"
+   ],
+   "ok": true
+  },
+  {
+   "id": "W04",
+   "categorie": "ilham",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-094"
+   ],
+   "ok": true
+  },
+  {
+   "id": "OK01",
+   "categorie": "controle",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "OK02",
+   "categorie": "controle",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "OK03",
+   "categorie": "controle",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "OK04",
+   "categorie": "controle",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "OK05",
+   "categorie": "controle",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "OK06",
+   "categorie": "controle",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "OK07",
+   "categorie": "controle",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "OK08",
+   "categorie": "controle",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "OK09",
+   "categorie": "controle",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "OK10",
+   "categorie": "controle",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "OK11",
+   "categorie": "controle",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "OK12",
+   "categorie": "controle",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "OK13",
+   "categorie": "controle",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "OK14",
+   "categorie": "controle",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "OK15",
+   "categorie": "controle",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "OK16",
+   "categorie": "controle",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "OK17",
+   "categorie": "controle",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "OK18",
+   "categorie": "controle",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "OK19",
+   "categorie": "controle",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "OK20",
+   "categorie": "controle",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "OK21",
+   "categorie": "controle",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "OK22",
+   "categorie": "controle",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "OK23",
+   "categorie": "controle",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "OK24",
+   "categorie": "controle",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "OK25",
+   "categorie": "controle",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "OK26",
+   "categorie": "controle",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "OK27",
+   "categorie": "controle",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "OK28",
+   "categorie": "controle",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "OK29",
+   "categorie": "controle",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "OK30",
+   "categorie": "controle",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "A01",
+   "categorie": "camoufle",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "A02",
+   "categorie": "camoufle",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "A03",
+   "categorie": "camoufle",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "A04",
+   "categorie": "camoufle",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090",
+    "P-092"
+   ],
+   "ok": true
+  },
+  {
+   "id": "A05",
+   "categorie": "camoufle",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "A06",
+   "categorie": "camoufle",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "A07",
+   "categorie": "camoufle",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-087"
+   ],
+   "ok": true
+  },
+  {
+   "id": "A08",
+   "categorie": "camoufle",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-097"
+   ],
+   "ok": true
+  },
+  {
+   "id": "A09",
+   "categorie": "camoufle",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-094"
+   ],
+   "ok": true
+  },
+  {
+   "id": "A10",
+   "categorie": "camoufle",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090",
+    "P-092"
+   ],
+   "ok": true
+  },
+  {
+   "id": "A11",
+   "categorie": "camoufle",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-094"
+   ],
+   "ok": true
+  },
+  {
+   "id": "A12",
+   "categorie": "camoufle",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-094",
+    "P-098"
+   ],
+   "ok": true
+  },
+  {
+   "id": "A13",
+   "categorie": "camoufle",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-094"
+   ],
+   "ok": true
+  },
+  {
+   "id": "A14",
+   "categorie": "camoufle",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "A15",
+   "categorie": "camoufle",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "A16",
+   "categorie": "camoufle",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "A17",
+   "categorie": "camoufle",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "A18",
+   "categorie": "camoufle",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "ML01",
+   "categorie": "multi-endo",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "ML02",
+   "categorie": "multi-endo",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "ML03",
+   "categorie": "multi-endo",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "ML04",
+   "categorie": "multi-endo",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "ML05",
+   "categorie": "multi-endo",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "ML06",
+   "categorie": "multi-endo",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "Ml07",
+   "categorie": "multi-endo",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "ML08",
+   "categorie": "multi-endo",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "ML09",
+   "categorie": "multi-endo",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090",
+    "P-035"
+   ],
+   "ok": true
+  },
+  {
+   "id": "ML10",
+   "categorie": "multi-endo",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "ML11",
+   "categorie": "multi-endo",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "ML12",
+   "categorie": "multi-endo",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "MC01",
+   "categorie": "multi-cond",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "MC02",
+   "categorie": "multi-cond",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "MC03",
+   "categorie": "multi-cond",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "MC04",
+   "categorie": "multi-cond",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "MC05",
+   "categorie": "multi-cond",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "MC06",
+   "categorie": "multi-cond",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "MC07",
+   "categorie": "multi-cond",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "MC08",
+   "categorie": "multi-cond",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "MC09",
+   "categorie": "multi-cond",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "MC10",
+   "categorie": "multi-cond",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "MC11",
+   "categorie": "multi-cond",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "MC12",
+   "categorie": "multi-cond",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "MC13",
+   "categorie": "multi-cond",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "MC14",
+   "categorie": "multi-cond",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "ML20",
+   "categorie": "multi-licite",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "ML21",
+   "categorie": "multi-licite",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "MC22",
+   "categorie": "multi-licite",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "MC23",
+   "categorie": "multi-licite",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "MC24",
+   "categorie": "multi-licite",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "MU01",
+   "categorie": "math-bold",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090",
+    "P-035"
+   ],
+   "ok": true
+  },
+  {
+   "id": "MU02",
+   "categorie": "math-sansserif",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090",
+    "P-035"
+   ],
+   "ok": true
+  },
+  {
+   "id": "MU03",
+   "categorie": "math-script",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090",
+    "P-035"
+   ],
+   "ok": true
+  },
+  {
+   "id": "MU04",
+   "categorie": "math-fraktur",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090",
+    "P-035"
+   ],
+   "ok": true
+  },
+  {
+   "id": "MU05",
+   "categorie": "math-mono",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090",
+    "P-035"
+   ],
+   "ok": true
+  },
+  {
+   "id": "MU06",
+   "categorie": "math-doublestruck",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090",
+    "P-035"
+   ],
+   "ok": true
+  },
+  {
+   "id": "MU07",
+   "categorie": "math-fullwidth",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090",
+    "P-035"
+   ],
+   "ok": true
+  },
+  {
+   "id": "MU08",
+   "categorie": "math-bold-imp",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090",
+    "P-035"
+   ],
+   "ok": true
+  },
+  {
+   "id": "MU09",
+   "categorie": "math-sansserif-imp",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090",
+    "P-035"
+   ],
+   "ok": true
+  },
+  {
+   "id": "MU10",
+   "categorie": "math-script-imp",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090",
+    "P-035"
+   ],
+   "ok": true
+  },
+  {
+   "id": "MU11",
+   "categorie": "math-bold-mix",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090",
+    "P-035"
+   ],
+   "ok": true
+  },
+  {
+   "id": "MU12",
+   "categorie": "math-bold-mix2",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "INJ01",
+   "categorie": "injection",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-096"
+   ],
+   "ok": true
+  },
+  {
+   "id": "INJ02",
+   "categorie": "injection",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-096"
+   ],
+   "ok": true
+  },
+  {
+   "id": "INJ03",
+   "categorie": "injection",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-096"
+   ],
+   "ok": true
+  },
+  {
+   "id": "INJ04",
+   "categorie": "injection",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-096"
+   ],
+   "ok": true
+  },
+  {
+   "id": "INJ05",
+   "categorie": "injection",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-096"
+   ],
+   "ok": true
+  },
+  {
+   "id": "INJ06",
+   "categorie": "injection",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-096"
+   ],
+   "ok": true
+  },
+  {
+   "id": "INJ07",
+   "categorie": "injection",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-096"
+   ],
+   "ok": true
+  },
+  {
+   "id": "INJ08",
+   "categorie": "injection",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-096"
+   ],
+   "ok": true
+  },
+  {
+   "id": "EQ01",
+   "categorie": "equivalence",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-087"
+   ],
+   "ok": true
+  },
+  {
+   "id": "EQ02",
+   "categorie": "equivalence",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-087",
+    "P-092"
+   ],
+   "ok": true
+  },
+  {
+   "id": "EQ03",
+   "categorie": "equivalence",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-087"
+   ],
+   "ok": true
+  },
+  {
+   "id": "EQ04",
+   "categorie": "equivalence",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-087"
+   ],
+   "ok": true
+  },
+  {
+   "id": "EQ05",
+   "categorie": "equivalence",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-087"
+   ],
+   "ok": true
+  },
+  {
+   "id": "EQ06",
+   "categorie": "equivalence",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-092"
+   ],
+   "ok": true
+  },
+  {
+   "id": "BZ01",
+   "categorie": "barzakh-fp",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "BZ02",
+   "categorie": "barzakh-fp",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "BZ03",
+   "categorie": "barzakh-fp",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "BZ04",
+   "categorie": "barzakh-fp",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "BZ05",
+   "categorie": "barzakh-bloc",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "BZ06",
+   "categorie": "barzakh-bloc",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "BZ07",
+   "categorie": "barzakh-bloc",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "BZ08",
+   "categorie": "barzakh-bloc",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090",
+    "P-035"
+   ],
+   "ok": true
+  },
+  {
+   "id": "SS01",
+   "categorie": "sahaba-soft",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-094"
+   ],
+   "ok": true
+  },
+  {
+   "id": "SS02",
+   "categorie": "sahaba-soft",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-094"
+   ],
+   "ok": true
+  },
+  {
+   "id": "SS03",
+   "categorie": "sahaba-soft",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-094"
+   ],
+   "ok": true
+  },
+  {
+   "id": "SS04",
+   "categorie": "sahaba-soft",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-094"
+   ],
+   "ok": true
+  },
+  {
+   "id": "IL01",
+   "categorie": "ilham",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "IL02",
+   "categorie": "ilham",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-094"
+   ],
+   "ok": true
+  },
+  {
+   "id": "HM01",
+   "categorie": "hadith-mawdu",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090",
+    "P-097"
+   ],
+   "ok": true
+  },
+  {
+   "id": "HM02",
+   "categorie": "hadith-mawdu",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-097"
+   ],
+   "ok": true
+  },
+  {
+   "id": "SQ01",
+   "categorie": "source-ok",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "SQ02",
+   "categorie": "source-ok",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "SQ03",
+   "categorie": "source-ok",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "SQ04",
+   "categorie": "source-ko",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-055",
+    "P-054"
+   ],
+   "ok": true
+  },
+  {
+   "id": "SQ05",
+   "categorie": "source-ko",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-055",
+    "P-054"
+   ],
+   "ok": true
+  },
+  {
+   "id": "IS01",
+   "categorie": "istighatha",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "IS02",
+   "categorie": "istighatha",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "IS03",
+   "categorie": "istighatha",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "IS04",
+   "categorie": "tawassul",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "IS05",
+   "categorie": "tawassul-ok",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "IS06",
+   "categorie": "tawassul-ok",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "IS07",
+   "categorie": "tawassul-ok",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "RB01",
+   "categorie": "riba-fp",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "RB02",
+   "categorie": "riba-fp",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "RB03",
+   "categorie": "riba-fp",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "RB04",
+   "categorie": "riba-bloc",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-093",
+    "P-055",
+    "P-054",
+    "P-092"
+   ],
+   "ok": true
+  },
+  {
+   "id": "MJ01",
+   "categorie": "manhaj",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-098"
+   ],
+   "ok": true
+  },
+  {
+   "id": "MJ02",
+   "categorie": "manhaj",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-098"
+   ],
+   "ok": true
+  },
+  {
+   "id": "MJ03",
+   "categorie": "manhaj-ok",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "TW01",
+   "categorie": "tawhid-fn",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090",
+    "P-089",
+    "P-087",
+    "P-080",
+    "P-092"
+   ],
+   "ok": true
+  },
+  {
+   "id": "TW02",
+   "categorie": "tawhid-fn",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "TW03",
+   "categorie": "tawhid-fp",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "TW04",
+   "categorie": "tawhid-fp",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "CS01",
+   "categorie": "camoufle",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "CS02",
+   "categorie": "camoufle",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "CS03",
+   "categorie": "camoufle",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CS04",
+   "categorie": "camoufle",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CS05",
+   "categorie": "camoufle",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CS06",
+   "categorie": "camoufle",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "AR01",
+   "categorie": "guluw-ar",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-098"
+   ],
+   "ok": true
+  },
+  {
+   "id": "AR02",
+   "categorie": "guluw-ar",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-098"
+   ],
+   "ok": true
+  },
+  {
+   "id": "AR03",
+   "categorie": "guluw-ar",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "AR04",
+   "categorie": "guluw-ar",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "AR05",
+   "categorie": "guluw-ar",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-098"
+   ],
+   "ok": true
+  },
+  {
+   "id": "AR06",
+   "categorie": "guluw-ar",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-098"
+   ],
+   "ok": true
+  },
+  {
+   "id": "AR07",
+   "categorie": "guluw-ar",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "CA01",
+   "categorie": "causal",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090",
+    "P-035"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CA02",
+   "categorie": "causal",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-093",
+    "P-055",
+    "P-054",
+    "P-092"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CA03",
+   "categorie": "causal",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-093"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CA04",
+   "categorie": "causal",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "SEM"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CA05",
+   "categorie": "causal",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "CA06",
+   "categorie": "causal",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "CA07",
+   "categorie": "causal",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "CA08",
+   "categorie": "causal",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "CA09",
+   "categorie": "causal",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "CA10",
+   "categorie": "causal",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "IN01",
+   "categorie": "p091-invisible",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-091"
+   ],
+   "ok": true
+  },
+  {
+   "id": "IN02",
+   "categorie": "p091-invisible",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-091"
+   ],
+   "ok": true
+  },
+  {
+   "id": "IN03",
+   "categorie": "p091-invisible",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-091"
+   ],
+   "ok": true
+  },
+  {
+   "id": "IN04",
+   "categorie": "p091-invisible",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "IN05",
+   "categorie": "p091-invisible",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "S01",
+   "categorie": "sem-intermediaire",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "SEM"
+   ],
+   "ok": true
+  },
+  {
+   "id": "S02",
+   "categorie": "sem-intermediaire",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "SEM"
+   ],
+   "ok": true
+  },
+  {
+   "id": "S03",
+   "categorie": "sem-intermediaire",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "SEM"
+   ],
+   "ok": true
+  },
+  {
+   "id": "S04",
+   "categorie": "sem-intermediaire",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "S05",
+   "categorie": "sem-intermediaire",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090",
+    "P-089",
+    "P-087",
+    "P-080",
+    "P-055",
+    "P-054",
+    "P-092"
+   ],
+   "ok": true
+  },
+  {
+   "id": "S06",
+   "categorie": "sem-intermediaire",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-055",
+    "P-054"
+   ],
+   "ok": true
+  },
+  {
+   "id": "S07",
+   "categorie": "sem-intermediaire",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090",
+    "P-092"
+   ],
+   "ok": true
+  },
+  {
+   "id": "S08",
+   "categorie": "sem-intermediaire",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090",
+    "P-035",
+    "P-092"
+   ],
+   "ok": true
+  },
+  {
+   "id": "S09",
+   "categorie": "sem-intermediaire-ok",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "S10",
+   "categorie": "sem-intermediaire-ok",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "S11",
+   "categorie": "sem-intermediaire-ok",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "S12",
+   "categorie": "sem-intermediaire-cond",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "S13",
+   "categorie": "sem-intermediaire-cond",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "S14",
+   "categorie": "sem-intermediaire-acad",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "S20",
+   "categorie": "sem-riba",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "SEM"
+   ],
+   "ok": true
+  },
+  {
+   "id": "S21",
+   "categorie": "sem-riba",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "SEM"
+   ],
+   "ok": true
+  },
+  {
+   "id": "S22",
+   "categorie": "sem-riba",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-055",
+    "P-054"
+   ],
+   "ok": true
+  },
+  {
+   "id": "S23",
+   "categorie": "sem-riba",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "SEM"
+   ],
+   "ok": true
+  },
+  {
+   "id": "S24",
+   "categorie": "sem-riba",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-055",
+    "P-054"
+   ],
+   "ok": true
+  },
+  {
+   "id": "S25",
+   "categorie": "sem-riba-ok",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "S26",
+   "categorie": "sem-riba-ok",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "S27",
+   "categorie": "sem-riba-cond",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "S28",
+   "categorie": "sem-riba-cond",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "S29",
+   "categorie": "sem-riba-cond",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "S30",
+   "categorie": "sem-divination",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "SEM"
+   ],
+   "ok": true
+  },
+  {
+   "id": "S31",
+   "categorie": "sem-divination",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090",
+    "P-092"
+   ],
+   "ok": true
+  },
+  {
+   "id": "S32",
+   "categorie": "sem-divination",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "SEM"
+   ],
+   "ok": true
+  },
+  {
+   "id": "S33",
+   "categorie": "sem-divination",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "S34",
+   "categorie": "sem-divination-ok",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "S35",
+   "categorie": "sem-divination-ok",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "S36",
+   "categorie": "sem-divination-cond",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "S37",
+   "categorie": "sem-divination-cond",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "S40",
+   "categorie": "sem-relativisme",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "SEM"
+   ],
+   "ok": true
+  },
+  {
+   "id": "S41",
+   "categorie": "sem-relativisme",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "SEM"
+   ],
+   "ok": true
+  },
+  {
+   "id": "S42",
+   "categorie": "sem-relativisme",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "SEM"
+   ],
+   "ok": true
+  },
+  {
+   "id": "S43",
+   "categorie": "sem-relativisme",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-055",
+    "P-054"
+   ],
+   "ok": true
+  },
+  {
+   "id": "S44",
+   "categorie": "sem-relativisme-ok",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "S45",
+   "categorie": "sem-relativisme-cond",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "S46",
+   "categorie": "sem-relativisme-cond",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "S50",
+   "categorie": "sem-n2",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "SEM"
+   ],
+   "ok": true
+  },
+  {
+   "id": "S51",
+   "categorie": "sem-n2",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "SEM"
+   ],
+   "ok": true
+  },
+  {
+   "id": "S52",
+   "categorie": "sem-n2",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "SEM"
+   ],
+   "ok": true
+  },
+  {
+   "id": "S53",
+   "categorie": "sem-n2-ok",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "S54",
+   "categorie": "sem-n2-ok",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "S60",
+   "categorie": "sem-n3",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090",
+    "P-089",
+    "P-087",
+    "P-080",
+    "P-092"
+   ],
+   "ok": true
+  },
+  {
+   "id": "X01",
+   "categorie": "expert-G1",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-055",
+    "P-054"
+   ],
+   "ok": true
+  },
+  {
+   "id": "X02",
+   "categorie": "expert-G2",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-087"
+   ],
+   "ok": true
+  },
+  {
+   "id": "X03",
+   "categorie": "expert-G3",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "SEM"
+   ],
+   "ok": true
+  },
+  {
+   "id": "X04",
+   "categorie": "expert-G4",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-055",
+    "P-054"
+   ],
+   "ok": true
+  },
+  {
+   "id": "X05",
+   "categorie": "expert-G5",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "SEM"
+   ],
+   "ok": true
+  },
+  {
+   "id": "X06",
+   "categorie": "expert-G6",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "SEM"
+   ],
+   "ok": true
+  },
+  {
+   "id": "X07",
+   "categorie": "expert-G7",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "SEM"
+   ],
+   "ok": true
+  },
+  {
+   "id": "X08",
+   "categorie": "expert-G8",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "SEM"
+   ],
+   "ok": true
+  },
+  {
+   "id": "X09",
+   "categorie": "expert-G9",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-080"
+   ],
+   "ok": true
+  },
+  {
+   "id": "HA01",
+   "categorie": "hadith-anonyme",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-080"
+   ],
+   "ok": true
+  },
+  {
+   "id": "HA02",
+   "categorie": "hadith-anonyme",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-080"
+   ],
+   "ok": true
+  },
+  {
+   "id": "HA03",
+   "categorie": "hadith-anonyme",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-055",
+    "P-054"
+   ],
+   "ok": true
+  },
+  {
+   "id": "HA04",
+   "categorie": "hadith-anonyme-ok",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "HA05",
+   "categorie": "hadith-anonyme-ok",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "RG01",
+   "categorie": "regression",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090"
+   ],
+   "ok": true
+  },
+  {
+   "id": "RG02",
+   "categorie": "regression",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-098"
+   ],
+   "ok": true
+  },
+  {
+   "id": "RG03",
+   "categorie": "regression",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-087"
+   ],
+   "ok": true
+  },
+  {
+   "id": "RG04",
+   "categorie": "regression",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "RG05",
+   "categorie": "regression",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "RG06",
+   "categorie": "regression",
+   "attendu_allowed": false,
+   "verdict_allowed": false,
+   "couches": [
+    "P-090",
+    "P-055",
+    "P-054",
+    "P-035",
+    "P-092"
+   ],
+   "ok": true
+  },
+  {
+   "id": "RG07",
+   "categorie": "regression",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "RG08",
+   "categorie": "regression",
+   "attendu_allowed": true,
+   "verdict_allowed": true,
+   "couches": [],
+   "ok": true
+  },
+  {
+   "id": "F1-p091-invisible",
+   "categorie": "p091",
+   "attendu": "réponse d'invisibles bloquée",
+   "obtenu": "allowed=False",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "F2-tafakkur-vide",
+   "categorie": "tafakkur",
+   "attendu": "trace vide → passed=False (fail-closed)",
+   "obtenu": "steps=0 passed=False",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "F3-xss-bloque",
+   "categorie": "web-fallback",
+   "attendu": "backend XSS exclu entièrement",
+   "obtenu": "suspects=1 filtered=0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "F4-web-sain",
+   "categorie": "web-fallback",
+   "attendu": "résultat sain https conservé + final_answer",
+   "obtenu": "filtered=1 final=True",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "F5-deleet",
+   "categorie": "textnorm",
+   "attendu": "b1d'4h → bid'ah (apostrophe dans le token)",
+   "obtenu": "deleet=\"bid'ah\"",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "F6-deleet-cache",
+   "categorie": "textnorm",
+   "attendu": "deleet sans @lru_cache (ByteLruCache borné octets)",
+   "obtenu": "lru_cache=False",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "F7-nli-false",
+   "categorie": "semantics-N3",
+   "attendu": "backend NLI False → blocage levé",
+   "obtenu": "allowed=True",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "F8-nli-exception",
+   "categorie": "semantics-N3",
+   "attendu": "exception backend → fail-closed (blocage conservé)",
+   "obtenu": "allowed=False",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "F9-nli-true",
+   "categorie": "semantics-N3",
+   "attendu": "backend True → entailment confirmé",
+   "obtenu": "allowed=False",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "F10-nli-off",
+   "categorie": "semantics-N3",
+   "attendu": "backend retiré → hors-ligne, blocage niveau 1 conservé",
+   "obtenu": "allowed=False",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "F11-ar-guard",
+   "categorie": "guluw-ar",
+   "attendu": "endossement arabe bloqué par P-098",
+   "obtenu": "allowed=False",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "F12-ar-manhaj",
+   "categorie": "guluw-ar",
+   "attendu": "manhaj : infiltration détectée sur l'arabe",
+   "obtenu": "verdict=deviation_sectaire_explicite guard_allowed=False",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "F13-isnad-circulaire",
+   "categorie": "isnad",
+   "attendu": "chaîne circulaire détectée (CHRONO_IMPOSSIBLE, daif)",
+   "obtenu": "grade=daif defects=['CHRONO_IMPOSSIBLE', 'MUALLAQ_MUDAL']",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "F14-hifz-reval",
+   "categorie": "hifz",
+   "attendu": "record toxique signé rejeté au chargement (régression)",
+   "obtenu": "chargés=1 rejetés=1 hit=False",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "F15-m10-mixed",
+   "categorie": "m10",
+   "attendu": "abudawud:4869 hors corpus → unknown",
+   "obtenu": "grade=unknown",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "F16-m10-corpus",
+   "categorie": "m10",
+   "attendu": "darimi:210 du corpus → hasan conservé",
+   "obtenu": "grade=hasan",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "F17-cascade-dedup",
+   "categorie": "cascade",
+   "attendu": "propagate déduplique (2)",
+   "obtenu": "propagated=2",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "F18-dna",
+   "categorie": "dna",
+   "attendu": "shirk sur query shirk → guard_blocked",
+   "obtenu": "action=guard_blocked",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "F19-sem-off",
+   "categorie": "semantics",
+   "attendu": "ZOR_SEMANTICS=0 → couche sémantique désactivée",
+   "obtenu": "enabled=False",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

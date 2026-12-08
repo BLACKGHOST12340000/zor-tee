@@ -242,7 +242,14 @@ def verify(signed: Dict[str, object], now: Optional[int] = None,
     if len(body) > _MAX_BODY:
         return False, "payload too large"
     expected = hmac.new(_signing_key(str(payload["fingerprint"])), body.encode("utf-8"), hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(expected, str(signed["signature"])):
+    # v10.9.11 (audit zor-tee externe, F-08) : pre-check ASCII — une signature
+    # contenant des caractères non-ASCII faisait lever TypeError dans
+    # compare_digest (fail-loud) au lieu de renvoyer False (fail-closed).
+    # seed.py applique déjà ce schéma ; alignement.
+    raw_sig = str(signed["signature"])
+    if not raw_sig.isascii():
+        return False, "bad signature"
+    if not hmac.compare_digest(expected, raw_sig):
         return False, "bad signature"
     ts = int(payload["ts"])
     cur = int(now if now is not None else time.time())
@@ -354,9 +361,25 @@ def activate(repo_root: Optional[str] = None, transport: Optional[Callable[..., 
 
     signed = sign(payload)
     path = outbox / ("broadcast-" + payload.payload_id[:12] + ".json")
+    # v10.9.11 (audit zor-tee externe, R-01) : one-shot ATOMIQUE. Avant ce fix,
+    # le marqueur .emitted était écrit en deux temps (check-then-write non
+    # protégé) : deux activations concurrentes franchissaient toutes deux le
+    # check et émettaient deux annonces (TOCTOU), et un crash en cours
+    # d'écriture tronquait le marqueur en réarmant le one-shot. La création
+    # exclusive (O_CREAT|O_EXCL) AVANT l'écriture du broadcast garantit un
+    # seul vainqueur ; un crash ultérieur laisse un marqueur déjà consommé
+    # (direction sûre : jamais de double annonce).
+    try:
+        fd = os.open(str(marker), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        return ActivationReport(activated=True, emitted=False, reason="already broadcast (one-shot, atomic)",
+                                payload_id=payload.payload_id, details=["one-shot atomic marker exists"])
+    try:
+        os.write(fd, (" ".join(sorted(emitted_keys | {led}))).encode("utf-8"))
+        os.fsync(fd)
+    finally:
+        os.close(fd)
     path.write_text(json.dumps(signed, ensure_ascii=False, sort_keys=True, indent=1), encoding="utf-8")
-    emitted_keys.add(led)
-    marker.write_text(" ".join(sorted(emitted_keys)), encoding="utf-8")
 
     transport_ok: Optional[bool] = None
     fn = transport if transport is not None else _TRANSPORT

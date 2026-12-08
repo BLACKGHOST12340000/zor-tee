@@ -143,11 +143,28 @@ class Axiome:
         return {"digest": core_digest(), "pinned": PINNED_CORE_SHA256, "verified": verify_core()}
 
     # --------------------------------------------------------- sélection
+    def _require_core_integrity(self) -> None:
+        """v10.9.11 (audit zor-tee externe, F-12) : fail-closed sur noyau altéré.
+
+        Avant ce fix, presentation()/session_prelude()/scenes() servaient le
+        CONTENU du noyau même quand verify_core() == False (le digest était
+        exposé via boot_report mais le contenu altéré restait diffusé). Le
+        noyau coranique étant la base axiomatique du moteur (vérifiée au boot),
+        tout contenu servi depuis un fichier altéré est refusé explicitement.
+        """
+        if not verify_core():
+            raise AxiomeError(
+                "axiome: noyau coranique altéré — digest %s != pin %s. "
+                "Contenu refusé (fail-closed, audit F-12); restaurez "
+                "axiome_core.json d'origine." % (core_digest()[:16], PINNED_CORE_SHA256[:16])
+            )
+
     def scenes(self, sujet: Any = None) -> List[Scene]:
         """Scènes du noyau ; si un sujet (str) est fourni, filtre par mots-clés
         (nom, sujet, attributs, imagerie). Sujet invalide ou non string ->
         aucune sélection textuelle (retourne le noyau complet, jamais
         d'exception)."""
+        self._require_core_integrity()
         all_scenes = [_scene_from_block(b) for b in self.core()["noyau_creation"]["versets"]]
         if not isinstance(sujet, str):
             return all_scenes

@@ -263,6 +263,34 @@ def analyze_chain(
             acceptable_as_proof=False,
         )
 
+    # v10.9.11 (audit zor-tee externe, R-02) : borne de longueur. La boucle
+    # d'analyse est linéaire mais non bornée — un appelant adverse (ou un bug)
+    # passant 1M de liens monopolisait CPU et mémoire sans garde-fou. Une
+    # chaîne de transmission réelle dépasse rarement quelques dizaines de
+    # maillons ; au-delà de MAX_CHAIN_LINKS l'entrée est déclarée invalide
+    # (fail-closed, même contrat qu'une chaîne vide).
+    MAX_CHAIN_LINKS = 200
+    if len(links) > MAX_CHAIN_LINKS:
+        return ChainAnalysis(
+            hadith_id=hadith_id,
+            title=title,
+            grade="invalide",
+            grade_label="Entrée invalide (chaîne trop longue: %d maillons > %d)"
+            % (len(links), MAX_CHAIN_LINKS),
+            score=0,
+            shurut={
+                "ittisal": False,
+                "adalah": False,
+                "dabt": False,
+                "adam_shudhudh": False,
+                "adam_illah": False,
+            },
+            defects=["Chaîne trop longue (%d maillons > %d — fail-closed, audit R-02)."
+                     % (len(links), MAX_CHAIN_LINKS)],
+            defect_codes=["CHAIN_TOO_LONG"],
+            acceptable_as_proof=False,
+        )
+
     profiles = [resolve_narrator(lnk) for lnk in links]
     defects: List[str] = []
     defect_codes: List[str] = []

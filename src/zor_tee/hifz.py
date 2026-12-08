@@ -36,7 +36,7 @@ import tempfile
 import threading
 import time
 import urllib.error
-import urllib.request
+# v10.9.11 (audit C-05) : import urllib.request supprimé avec _StrictRedirectHandler
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional
 from urllib.parse import urljoin, urlparse
@@ -91,11 +91,31 @@ _DRIFT_VERDICTS = ("infiltration_dissimulee", "deviation_sectaire_explicite", "a
 # ---------------------------------------------------------------------------
 
 def _get_hifz_secret() -> Optional[bytes]:
-    """Dedicated secret first (ZOR_HIFZ_SECRET), falling back to ZOR_HMAC_SECRET."""
+    """Dedicated secret first (ZOR_HIFZ_SECRET), falling back to ZOR_HMAC_SECRET.
+
+    v10.9.11 (audit zor-tee externe, F-07) : alignement sur la politique de
+    seed.py — un secret < 8 octets lève ValueError, un secret de 8 à 31
+    octets déclenche un warning. Avant ce fix, hifz signait silencieusement
+    magasins et packs avec un secret de 3 octets, sans aucun signal vers
+    l'opérateur (seed, lui, refusait).
+    """
+    import warnings as _w
     for var in ("ZOR_HIFZ_SECRET", "ZOR_HMAC_SECRET"):
         v = os.environ.get(var)
         if v:
-            return v.encode("utf-8")
+            key = v.encode("utf-8")
+            if len(key) < 8:
+                raise ValueError(
+                    "hifz: secret HMAC trop court (%d octets < 8) — refuse de "
+                    "signer (alignement seed.py, audit F-07)" % len(key)
+                )
+            if len(key) < 32:
+                _w.warn(
+                    "hifz: secret HMAC de %d octets — entropie potentiellement "
+                    "insuffisante (recommandé: >= 32 octets)" % len(key),
+                    stacklevel=3,
+                )
+            return key
     return None
 
 
@@ -139,15 +159,11 @@ def _clamp_str_list(value, max_items: int, max_item_chars: int) -> List[str]:
 # ---------------------------------------------------------------------------
 # Pack URL safety (audit C-03 — SSRF) — local paths stay allowed, HTTP(S) is gated
 # ---------------------------------------------------------------------------
-
-class _StrictRedirectHandler(urllib.request.HTTPRedirectHandler):
-    """Refuse any redirect towards a URL that the policy would have rejected."""
-
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        ok, _ = _pack_url_allowed(newurl)
-        if not ok:
-            return None
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
+# v10.9.11 (audit zor-tee externe, C-05) : la classe _StrictRedirectHandler
+# (jamais enregistrée auprès d'un opener — code mort) est supprimée. La
+# politique de redirection effective est la boucle manuelle de
+# _fetch_pack_pinned, qui re-résout et re-valide chaque saut.
+# ---------------------------------------------------------------------------
 
 
 def _resolve_pack_ip(url: str) -> tuple[bool, str, Optional[str]]:

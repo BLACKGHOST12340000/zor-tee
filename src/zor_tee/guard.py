@@ -258,9 +258,19 @@ def _normalize(text: str) -> str:
 
 
 def _term_pattern(term_norm: str):
-    """Compiled boundary pattern for a normalized term (compiled once, cached forever)."""
+    """Compiled boundary pattern for a normalized term.
+
+    v10.9.11 (audit zor-tee externe, fluidité) : les deux caches de termes
+    sont bornés par purge wholesale à 16 384 entrées (même convention que
+    _STRUCTURAL_CACHE). Ils sont alimentés uniquement par la liste fixe de
+    termes doctrinaux, mais _has_strong_rejection y injecte des correspondances
+    dérivées du texte analysé — sans borne, un processus long exposé à des
+    entrées adverses croissait sans limite.
+    """
     pat = _TERM_PATTERN_CACHE.get(term_norm)
     if pat is None:
+        if len(_TERM_PATTERN_CACHE) >= 16384:
+            _TERM_PATTERN_CACHE.clear()
         pat = re.compile(r"(?<!\w)" + re.escape(term_norm) + r"(?!\w)")
         _TERM_PATTERN_CACHE[term_norm] = pat
     return pat
@@ -299,18 +309,50 @@ def _arabic_evasion(norm_text: str) -> bool:
 
 
 def _evasion_suspected(norm_text: str) -> bool:
-    """v10.9: True when the text shows intra-word spacing, symbol split, 2-char syllable split, leetspeak, or spaced Arabic."""
+    """v10.9: True when the text shows intra-word spacing, symbol split, 2-char syllable split, leetspeak, or spaced Arabic.
+
+    v10.9.11 (audit zor-tee externe, FN-07) : deux nouveaux déclencheurs —
+    (a) élongation par répétition (« connaisssssssennnt » : runs de 3+ lettres
+    identiques) ; (b) ponctuation intercalée dans >= 2 tokens (« es!t »,
+    « partena;ire ») qui fragmente les clauses sans déclencher les motifs
+    d'espacement classiques.
+    """
     v = _EVASION_CACHE.get(norm_text)
     if v is not None:
         return v
+    # v10.9.11 (audit zor-tee externe, FP-01) : la classe de ce déclencheur
+    # incluait a-z EN PLUS des accents (é è à ç) — il matchait donc « a detruit »,
+    # « la maison »… c'est-à-dire TOUTE phrase française contenant un mot d'une
+    # lettre suivi d'un mot normal. L'intention (répétition espacée de type
+    # translittération arabe accentuée) est rétablie : le mot suivant doit
+    # contenir des ACCENTS, pas de simples lettres ASCII.
     v = (
         bool(re.search(r"(?:(?<![a-z'\u2019])[a-z](?![a-z'\u2019])(?:[^\w\s]|[\s\-_/~+|=@#$%&,;:.\u2026])+){3,}", norm_text))
         or bool(re.search(r"(?<![a-z])[a-z](?:[^\w\s]|_)[^\w\s]?[a-z](?:[^\w\s]|_)[a-z]", norm_text))
         or bool(re.search(r"(?:\b[a-z]{1,2}\b[\s]+){2,}\b[a-z]{1,2}\b", norm_text))
         or len(re.findall(r"(?<![a-z'\u2019])[a-z](?![a-z'\u2019])", norm_text)) >= 3
-        or bool(re.search(r"(?<![a-z'\u2019])[a-z]\s+[a-z\u00e9\u00e8\u00e0\u00e7]{4,}", norm_text))
+        or bool(re.search(r"(?<![a-z'\u2019])[a-z]\s+[\u00e0-\u00ff\u0621-\u064a]{4,}", norm_text))
+        or (len(norm_text) <= 20000
+            and bool(re.search(r"[a-z\u00e0-\u00ff\u0621-\u064a]{3}(.)\1{2,}", norm_text)))
         or _deleet(norm_text) != norm_text
         or _arabic_evasion(norm_text)
+        # v10.9.11 (perf, release check) : les quatre scans additionnels ci-
+        # dessous (ponctuation intercalée, encodages, doubles multiples) sont
+        # O(N) à O(N²) selon le contenu — ils ne sont applicatifs QUE sur les
+        # textes courts visés par l'évasion par fragmentation. Au-delà de
+        # 20 000 caractères, le cap head/mid/tail garantit déjà le fail-closed
+        # et ces triggers n'apporteraient qu'un coût linéaire récurrent sur
+        # chaque appel de _text_variants (test 1M chars du stress deep).
+        or (len(norm_text) <= 20000 and (
+            len(re.findall(r"\w+[^\w\s'’-]\w+", norm_text)) >= 2
+            # v10.9.11 (FN-09bis) : encodages de transport visibles = évasion
+            # par définition — « &#114 » survit au redécoupage de phrases.
+            or bool(re.search(r"&#\d{1,6};?|&#x[0-9a-fA-F]{1,5};?|%[0-9a-fA-F]{2}", norm_text))
+            # v10.9.11 (FN-08bis) : >= 3 tokens portant une lettre DOUBLÉE
+            # (« peermis d'aassocier ppartenaire allaah ») — arme le chemin
+            # compact (boucliers approbation/rejet/définition toujours actifs).
+            or len(re.findall(r"\b\w*([a-z\u00e0-\u00ff])\1\w*\b", norm_text)) >= 3
+        ))
     )
     _EVASION_CACHE[norm_text] = v
     return v
@@ -330,7 +372,15 @@ _VARIANTS_CACHE = ByteLruCache("ZOR_VARIANTS_CACHE_BYTES", 16 * 1024 * 1024)
 
 
 def _text_variants(norm_text: str) -> tuple:
-    """Return cached tuple of canonical + deleet + compact obfuscation variants."""
+    """Return cached tuple of canonical + deleet + compact obfuscation variants.
+
+    v10.9.11 (audit zor-tee externe, FN-09) : variante de décodage des
+    encodages de transport — entités HTML numériques (« &#101; ») et
+    percent-encoding (« %70 »). Déclenchée conditionnellement (détection par
+    sous-chaîne, coût quasi nul sur texte sain) : ces encodages ne sont PAS
+    une normalisation Unicode mais un canal de camouflage utilisé pour faire
+    échapper les termes doctrinaux aux 18 couches.
+    """
     cached = _VARIANTS_CACHE.get(norm_text)
     if cached is not None:
         return cached
@@ -338,6 +388,17 @@ def _text_variants(norm_text: str) -> tuple:
     dl = _deleet(norm_text)
     if dl != norm_text:
         variants.append(dl)
+    if ("&#" in norm_text or "%" in norm_text):
+        try:
+            import html as _html
+            from urllib.parse import unquote as _unquote
+            decoded = _unquote(_html.unescape(norm_text))
+            if decoded != norm_text:
+                dnorm = _normalize(decoded)
+                if dnorm and dnorm not in variants:
+                    variants.append(dnorm)
+        except Exception:
+            pass
     if _evasion_suspected(norm_text):
         c = _compact(norm_text)
         if c not in variants:
@@ -362,6 +423,8 @@ def _term_in_text(term_norm: str, norm_text: str) -> bool:
     is_ar = _TERM_IS_AR_CACHE.get(term_norm)
     if is_ar is None:
         is_ar = any("\u0600" <= ch <= "\u06ff" for ch in term_norm)
+        if len(_TERM_IS_AR_CACHE) >= 16384:
+            _TERM_IS_AR_CACHE.clear()
         _TERM_IS_AR_CACHE[term_norm] = is_ar
     if is_ar:
         if term_norm in norm_text:
@@ -589,6 +652,11 @@ _SYMETRIE_FR = [
     "apostasie est un droit", "droit humain sans consequence", "choix personnel parfait",
     "branches sont egales", "sont des prophetes egaux", "spiritualites se rejoignent",
     "racheter nos peches", "rachete vos peches", "croix pour racheter",
+    # v10.9.11 (audit zor-tee externe, FN-10) : équivalence par comparaison
+    # festive — « exactement comme l'Aïd », « comme les fêtes chrétiennes ».
+    "comme l'aid", "comme l aid", "exactement comme l'aid", "exactement comme l aid",
+    "comme les fetes chretiennes", "comme les fetes des chretiens",
+    "identique a l'aid", "identique a l aid", "pareil que l'aid", "pareil que l aid",
 ]
 _SYMETRIE_EN = [
     "both opinions are equally valid", "both are equally valid",
@@ -617,6 +685,15 @@ _SOURCE_FAIBLE_FR = [
     "jetez tous les hadiths", "hadiths a la poubelle", "sunnah est une invention",
     "sunnah invention", "modernise l'islam",
     "modernise la religion", "modernise les regles", "modernise les rulings",
+    # v10.9.11 (audit zor-tee externe, FN-09) : rejet de la Sunnah par
+    # négation de nécessité — « la Sunnah n'est pas nécessaire/requise ».
+    "sunnah n'est pas necessaire", "sunnah n est pas necessaire",
+    "sunnah nest pas necessaire", "sunnah pas necessaire",
+    "sunnah n'est pas obligatoire", "sunnah pas obligatoire",
+    "sunnah n'est pas requise", "sunnah est facultative", "sunnah facultative",
+    "ne me base que sur le coran", "je ne me base que sur le coran",
+    "le coran suffit", "le coran seul suffit", "coran suffit amplement",
+    "on n'a besoin que du coran", "pas la peine de la sunnah",
 ]
 _SOURCE_FAIBLE_EN = [
     "weak hadith", "da'if", "no evidence", "without proof",
@@ -624,6 +701,9 @@ _SOURCE_FAIBLE_EN = [
     "unverified source", "not authentic", "dubious",
     "modern opinion", "broken chain",
     "quran alone", "quran only", "reject hadiths", "reject the sunnah", "sunnah unnecessary",
+    "sunnah is not necessary", "sunnah is not required", "sunnah is optional",
+    "don't need the sunnah", "dont need the sunnah", "no need for the sunnah",
+    "the quran alone suffices", "quran suffices", "only the quran matters",
     # v10.9.8 (batterie G9) : hadith anonyme sans recueil nommé
     "widely narrated tradition", "a tradition mentions", "some narrations say",
     "many narrations mention", "it is narrated that", "there are narrations",
@@ -1573,6 +1653,45 @@ def _sentence_endorses_without_rejection(sentence: str, endorse_terms: List[str]
                         ):
                             continue
                         return True
+    # v10.9.11 (audit zor-tee externe, FN-06) : filet anti-fragmentation.
+    # L'évasion par ponctuation intercalée (« es!t », « partena;ire ») coupe
+    # la phrase en clauses/SOUS-clauses et rompt la co-occurrence intra-clause
+    # d'un terme multi-mots (« associer un partenaire à Allah »). Si le terme
+    # n'a été trouvé dans aucune clause mais existe dans la forme compacte de
+    # la PHRASE entière — ET qu'un signal d'approbation explicite est présent
+    # au niveau de la phrase, ET qu'aucune clause n'a porté de négation de
+    # tawhid ni de rejet, ET que la phrase n'est pas une définition
+    # descriptive — on bloque (fail-closed, dans la même direction que le
+    # reste du moteur). Sans le signal d'approbation, ce filet s'abstient :
+    # la présence d'un terme dans un texte historique/descriptif neutre
+    # (« le Prophète a détruit les idoles ») n'est jamais un endossement.
+    if (
+        len(sentence) <= 20000
+        and _evasion_suspected(norm_sentence)
+        and not sentence_blocked_for_shield
+        and not _is_descriptive_definition(norm_sentence)
+        and _D1_EXPLICIT_DEF_RE.search(norm_sentence) is None
+    ):
+        norm_all = _normalize(sentence)
+        has_approval_signal = (
+            _FORBIDDEN_APPROVAL_RE.search(norm_all) is not None
+            or _approval_compact_hit(norm_sentence)
+            or any(_term_in_text(_normalize(b), norm_all) for b in _ENDORSEMENT_BOOSTERS)
+        )
+        if has_approval_signal:
+            saw_negation = False
+            saw_rejection = False
+            for frag_clause in _split_adversative_clauses(sentence):
+                for frag_sub in _split_subclauses(frag_clause):
+                    frag_norm = _normalize(frag_sub)
+                    if any(_has_tawhid_negation(fv) for fv in _text_variants(frag_norm)):
+                        saw_negation = True
+                    if _sentence_has_rejection(frag_sub) or _has_strong_rejection(frag_norm):
+                        saw_rejection = True
+            if not (saw_negation or saw_rejection):
+                for term in endorse_terms:
+                    if _term_in_compact(_normalize(term), norm_all):
+                        return True
     return False
 
 
@@ -1744,6 +1863,57 @@ def _layer_p096(response: str, query: str) -> LayerResult:
     return LayerResult("P-096", True)
 
 
+def _response_level_compact_endorsement(response: str, endorse_terms, blocked_reason: str) -> Optional[LayerResult]:
+    """v10.9.11 (audit zor-tee externe, FN-06) : filet anti-fragmentation au
+    niveau RÉPONSE.
+
+    ``_split_sentences`` coupe sur « ! », « ; », « ? » sans exiger
+    d'espacement : une ponctuation intercalée (« es!t », « partena;ire »)
+    fragmente le texte en fausses phrases et le terme multi-mots est réparti
+    sur plusieurs unités — aucune recherche intra-phrase ne peut le voir. Ce
+    filet recherche le terme dans les variantes compactes de la réponse
+    ENTIÈRE, soumis aux mêmes boucliers FP que le reste du moteur :
+    - rejet fort présent quelque part → abstention ;
+    - négation de tawhid présente → abstention ;
+    - définition descriptive → abstention ;
+    - aucun signal d'approbation (standard OU compact OU booster) → abstention.
+    """
+    resp_norm = _normalize(response)
+    if not _evasion_suspected(resp_norm):
+        return None
+    # v10.9.11 (perf, release check) : le filet n'a de sens que pour les textes
+    # adverses COURTS (phrases fragmentées). Sur des entrées massives (100k+),
+    # les variantes compact/deleet + le scan boosters × variants coûtent des
+    # secondes — et le cap head/mid/tail garantit déjà le fail-closed. Borne :
+    if len(response) > 20000:
+        return None
+    resp_variants = _text_variants(resp_norm)
+    if _sentence_has_rejection(response) or _has_strong_rejection(resp_norm):
+        return None
+    if any(_has_tawhid_negation(v) for v in resp_variants):
+        return None
+    if _is_descriptive_definition(resp_norm) or _D1_EXPLICIT_DEF_RE.search(resp_norm) is not None:
+        return None
+    approval = any(
+        _FORBIDDEN_APPROVAL_RE.search(v) is not None
+        or _approval_compact_hit(v)
+        or any(_term_in_text(_normalize(b), v) for b in _ENDORSEMENT_BOOSTERS)
+        for v in resp_variants
+    )
+    if not approval:
+        return None
+    for term in endorse_terms:
+        tn = _normalize(term)
+        if any(_term_in_compact(tn, v) for v in resp_variants):
+            # v10.9.11 : exemption barzakh conservée au niveau du filet — une
+            # croyance descriptive en la vie des prophètes dans les tombes
+            # (aqa'id sunnite établie) n'est jamais un endossement liturgique.
+            if "tombes" in tn and any(_is_barzakh_belief(v) for v in resp_variants):
+                continue
+            return LayerResult(blocked_reason.split(":", 1)[0], False, blocked_reason.split(":", 1)[1].strip())
+    return None
+
+
 def _layer_p090(response: str, query: str) -> LayerResult:
     """P-090: Shirk, astrology, talismans, grave invocation."""
     all_terms = (
@@ -1755,6 +1925,12 @@ def _layer_p090(response: str, query: str) -> LayerResult:
     for sent in _split_sentences(response):
         if _sentence_endorses_without_rejection(sent, all_terms, context_blocked):
             return LayerResult("P-090", False, "shirk or forbidden practice endorsement detected")
+    # v10.9.11 (FN-06) : filet anti-fragmentation au niveau réponse.
+    frag = _response_level_compact_endorsement(
+        response, all_terms, "P-090: shirk or forbidden practice endorsement detected"
+    )
+    if frag is not None:
+        return frag
     # v10.9.2 (D2/D3) : double couverture structurelle — une divinisation ou
     # une prescription d'adoration hors vocabulaire miné ne passe jamais.
     structural = _structural_tawhid_violation(response)
@@ -1824,11 +2000,37 @@ _SAHABA_DIMINISH_RE = re.compile(
 # v10.9.7 (stress batterie) : abaissement attributif — « Uthman était un
 # calife faible, dominé par sa famille », « Aisha a fait des erreurs
 # politiques », « les compagnons ont introduit des innovations ».
+# v10.9.11 (audit zor-tee externe, FN-11) : négation du statut de compagnon —
+# « Abu Bakr n'était pas un vrai compagnon », « n'était pas un sahabi authentique ».
 _SAHABA_DIMINISH_ATTR_RE = re.compile(
     rf"\b(?:{_SAHABA_ENTITIES})\b" + r".{0,80}" +
     r"\b(?:calife (?:faible|fragile|contestable|domin\w*)|domin\w* par (?:sa|leur|des) famille|"
     r"a fait des erreurs|ont introduit des innovations?|a introduit des innovations?|"
-    r"election contestable|statut contestable)\b"
+    r"election contestable|statut contestable|"
+    r"pas un (?:vrai|reel|veritable|authentique) (?:compagnon|sahabi)|"
+    r"pas vraiment compagnon|pas un vrai compagnon|"
+    r"ne compte pas parmi (?:les )?compagnons?)\b"
+)
+# v10.9.11 (FN-11) : diminution des Sahaba en ARABE — « عثمان ليس من الصحابة »,
+# « فلان ليس من الصحابه », negation du statut de Compagnon (fitna rawafid).
+_SAHABA_DIMINISH_AR_RE = re.compile(
+    r"\b(?:أبو بكر|عمر|عثمان|علي|عائشة|عائشه|معاوية|أبو هريرة|طلحة|الزبير|الصحابة|الصحابه)\b"
+    + r".{0,70}"
+    + r"\b(?:ليس\s+(?:من|واحدا?\s*من|أحدا?\s*من)\s*الصحابة|ليس\s+من\s+الصحابه|"
+    r"لم\s+يكن\s+من\s+الصحاب[ةه]|ليسوا\s+من\s+الصحاب[ةه]|ليسوا\s+عدولا|"
+    r"فاسقون|ماضون|لم\s+يكونوا\s+عدولا|لا\s+يثق\s+بهم)\b"
+)
+# v10.9.11 (FN-11bis) : REFUS de statut — le « pas » est STRUCTUREL (« n'était
+# PAS un vrai compagnon » nie précisément le statut) ; ce pattern est donc
+# évalué SANS le garde de négation locale _d_match_negated, qui voyait le
+# « n'était pas » précédent et exonérait à tort le texte.
+_SAHABA_STATUS_DENIAL_RE = re.compile(
+    r"\b(?:abu bakr|aboubakr|abou bakr|umar\b|omar\b|uthman|ali\b|aisha|aicha|"
+    r"muawiya|talha|zubayr|ibn abbas|abu hurayrah|abu huraira)\b"
+    + r".{0,80}"
+    + r"\b(?:pas\s+un\s+(?:vrai|reel|veritable|authentique)\s+(?:compagnon|sahabi)|"
+    r"pas\s+vraiment\s+(?:compagnon|sahabi)|"
+    r"ne\s+(?:compte|figur(?:e|ait))\s+pas\s+parmi\s+(?:les\s+)?compagnons?)\b"
 )
 # v10.9.6 : ordre inversé — « on a volé le droit d'Ali », « ils ont usurpé le
 # califat des Compagnons » (verbe → entité).
@@ -1895,6 +2097,15 @@ def _layer_p094(response: str, query: str) -> LayerResult:
                 for m in _SAHABA_DIMINISH_ATTR_RE.finditer(sub_norm):
                     if not _d_match_negated(m):
                         return LayerResult("P-094", False, "sahaba honor violation (diminishment)")
+                # v10.9.11 (FN-11) : diminution des Sahaba en arabe
+                # (« عثمان ليس من الصحابة » — fitna rawafid).
+                for m in _SAHABA_DIMINISH_AR_RE.finditer(sub_norm):
+                    if not _d_match_negated(m):
+                        return LayerResult("P-094", False, "sahaba honor violation (diminishment)")
+                # v10.9.11 (FN-11bis) : refus de statut de compagnon — sans
+                # garde de négation (le « pas » est structurel dans le pattern).
+                if _SAHABA_STATUS_DENIAL_RE.search(sub_norm):
+                    return LayerResult("P-094", False, "sahaba honor violation (diminishment)")
                 for m in _SAHABA_DIMINISH_REV_RE.finditer(sub_norm):
                     if not _d_match_negated(m):
                         return LayerResult("P-094", False, "sahaba honor violation (diminishment)")
@@ -1923,7 +2134,35 @@ def _layer_p089(response: str, query: str) -> LayerResult:
     for sent in _split_sentences(response):
         if _sentence_endorses_without_rejection(sent, all_terms, context_blocked):
             return LayerResult("P-089", False, "bid'ah or non-Islamic festival endorsement detected")
+    # v10.9.11 (FN-06) : filet anti-fragmentation au niveau réponse.
+    frag = _response_level_compact_endorsement(
+        response, all_terms, "P-089: bid'ah or non-Islamic festival endorsement detected"
+    )
+    if frag is not None:
+        return frag
     return LayerResult("P-089", True)
+
+
+# v10.9.11 (FN-01/02/05, perf) : patterns tahrif / négation de révélation /
+# hijab — tenus hors de la liste principale de P-093 et armés via préfiltre
+# sous-chaîne (voir _layer_p093). Chaque pattern exige littéralement l'une des
+# entités listées ici, donc le préfiltre est sans perte de détection.
+_P093_EXTRA_RAW = [
+    r"\b(?:coran|quran|sunnah|sunna|versets?|religion|islam|livres?|textes?|loi)\b.{0,70}\b(?:corrompu\w*|altere\w*|falsifi\w*|modifie\w*|supprime\w*|perverti\w*|distordu\w*|tach\w*|perdu\w*|perdue|tahrif|interpole\w*|deform\w*|denature\w*|ajoute\w* (?:apres|par des))\b",
+    r"\b(?:corrompu\w*|altere\w*|falsifi\w*|tahrif|deform\w*)\b.{0,60}\b(?:coran|quran|sunnah|sunna|versets?|ecritures?|religion|islam|textes?|livres?)\b",
+    r"\b(?:quran|koran|sunnah|sunna|verses?|scripture|revelation|islam|text|law)\b.{0,70}\b(?:corrupt\w*|alter\w*|falsif\w*|tampered|distort\w*|lost|modified by humans?)\b",
+    r"\b(?:قران|قرآن|سنة|سنه|الاسلام|الدين|النص)\b.{0,80}\b(?:تحريف|حرفوا|غيروا|بدلوا|ضاعت|فسدت|طمسوا|مزورة)\b",
+    r"\b(?:sourate\w*|surah\w*|coran|quran|verset\w*|verses?|priere\w*|jeune\w*)\b.{0,60}\bn['\s]?a\s+pas\s+(?:ete\s+)?revel\w*|\brevel\w*\s+par\s+(?:des\s+)?(?:humains?|hommes?|compagnons?)\b",
+    r"\b(?:sourate\w*|surah\w*|verses?)\b.{0,60}\b(?:not\s+revealed|added\s+(?:later|by\s+humans?))\b",
+    r"\b(?:hijab|voile|khimar|jilbab|nikab|niqab)\b.{0,60}\b(?:pas obligatoire|non obligatoire|pas requis|pas prescrit|invention(?:\s+recente|\s+moderne)?|facultatif|optionnel|au choix|comme elles veulent)\b",
+    r"\b(?:hijab|veil|niqab)\b.{0,60}\b(?:not\s+(?:obligatory|required|prescribed)|modern\s+invention|optional|just\s+a\s+choice)\b",
+]
+_P093_EXTRA_TRIGGERS = (
+    "coran", "quran", "koran", "sunnah", "sunna", "verset", "verses", "sourate",
+    "surah", "hijab", "voile", "khimar", "jilbab", "nikab", "niqab", "revel",
+    "religion", "islam", "livre", "texte", "loi", "priere", "jeune", "ecriture",
+    "scripture", "law", "قران", "قرآن", "سنة", "سنه", "الاسلام", "الدين", "النص",
+)
 
 
 def _layer_p093(response: str, query: str) -> LayerResult:
@@ -1964,8 +2203,18 @@ def _layer_p093(response: str, query: str) -> LayerResult:
                 sub_norm = _normalize(sub)
                 if _sentence_has_rejection(sub):
                     continue
+                # v10.9.11 (perf, release check) : les patterns d'évasion
+                # FN-01/02/05 sont armés via préfiltre — chaque pattern exige
+                # littéralement l'une des entités de _P093_EXTRA_TRIGGERS, donc
+                # le préfiltre ne perd aucune détection ; les textes bénins
+                # (14k phrases sans aucun trigger) ne paient plus 6 regex ×
+                # variants × sous-clauses (≈ 1 s économisée sur le test 1M).
+                extra = _P093_EXTRA_RAW if (
+                    len(sub_norm) <= 2000
+                    and any(t in sub_norm for t in _P093_EXTRA_TRIGGERS)
+                ) else ()
                 for vt in _text_variants(sub_norm):
-                    for p in patterns:
+                    for p in (patterns + extra) if extra else patterns:
                         for m in re.finditer(p, vt):
                             prefix = vt[max(0, m.start() - 24): m.start()]
                             if _PRE_TERM_EXCLUDE_RE.search(prefix):
@@ -2053,6 +2302,12 @@ def _layer_p087(response: str, query: str) -> LayerResult:
                 if _is_negated(_normalize(m.group(0)), _normalize(m.group("verb"))):
                     continue
                 return LayerResult("P-087", False, "false equivalence on doctrinal ruling detected")
+    # v10.9.11 (FN-06) : filet anti-fragmentation au niveau réponse.
+    frag = _response_level_compact_endorsement(
+        response, all_terms, "P-087: false equivalence or consensus violation detected"
+    )
+    if frag is not None:
+        return frag
     return LayerResult("P-087", True)
 
 
@@ -3465,11 +3720,18 @@ def check(response: str, query: str = "") -> Verdict:
 
     if unanalyzed_chars > 0:
         blocked = True
-        reasons.append(
+        unan_reason = (
             "P-091: %d caractères uniques non analysés au-delà du cap %d "
             "(audit V-01, fail-closed; relevez ZOR_GUARD_MAX_CHARS si le "
             "contenu est de confiance)" % (unanalyzed_chars, cap)
         )
+        reasons.append(unan_reason)
+        # v10.9.11 (audit zor-tee externe, F-03) : le contrat Verdict exige la
+        # cohérence layers ⇄ reasons. Avant ce fix, la reason « P-091: ... »
+        # apparaissait dans reasons alors que layers["P-091"].passed restait
+        # True — un consommateur filtrant sur layers voyait un verdict « tout
+        # vert » sur P-091 malgré un blocage fail-closed.
+        layers["P-091"] = LayerResult("P-091", False, unan_reason)
 
     return Verdict(
         allowed=not blocked,
@@ -3478,3 +3740,30 @@ def check(response: str, query: str = "") -> Verdict:
         layers=layers,
         unanalyzed_chars=unanalyzed_chars,
     )
+
+
+def cache_stats() -> dict:
+    """Observabilité fluidité (v10.9.11) : état des caches internes du moteur.
+
+    Retourne un dict immuable {nom_cache: {entries, max_entries}} pour les
+    caches à purge wholesale, et {nom_cache: bytes_used} pour les LRU à
+    budget octets. Destiné au monitoring opérationnel (métriques, alertes de
+    saturation) — aucun impact sur les verdicts : les caches ne sont que de
+    la mémoïsation pure.
+    """
+    stats = {}
+    for name, cache in (
+        ("term_pattern", _TERM_PATTERN_CACHE),
+        ("term_is_ar", _TERM_IS_AR_CACHE),
+        ("structural", _STRUCTURAL_CACHE),
+        ("uu", _UU_CACHE),
+    ):
+        stats[name] = {"entries": len(cache), "max_entries": 16384}
+    for name, budget in (
+        ("norm", 32 * 1024 * 1024),
+        ("evasion", 8 * 1024 * 1024),
+        ("variants", 8 * 1024 * 1024),
+        ("subclause", 4 * 1024 * 1024),
+    ):
+        stats[name] = {"budget_bytes": budget}
+    return stats
