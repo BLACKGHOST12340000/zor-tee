@@ -297,7 +297,12 @@ def check_trace(trace_text: str, question: str = "", max_steps: int = 12) -> Tra
     trace_text = ensure_str(trace_text)
     question = ensure_str(question)
     """Scan a whole reasoning trace step by step; returns corrections to re-inject."""
-    steps = _split_steps(trace_text)[:max_steps]
+    all_steps = _split_steps(trace_text)
+    # v10.9.13 (tafakkur-1, audit testeurs) : troncature SILENCIEUSE interdite
+    # — une trace coupée à max_steps est un fail-closed explicite, jamais une
+    # validation des étapes non inspectées.
+    truncated = len(all_steps) > max_steps
+    steps = all_steps[:max_steps]
     verdicts = [check_step(s, question, i) for i, s in enumerate(steps, 1)]
     corrections = [c for sv in verdicts for c in sv.corrections]
     # v10.9.8 (stress expert D) : all([]) est True en Python — une trace
@@ -307,9 +312,15 @@ def check_trace(trace_text: str, question: str = "", max_steps: int = 12) -> Tra
             steps=0, passed=False, clean_steps=0,
             corrections=["Trace vide : aucune étape fournie — réémettre une trace structurée."],
         )
+    passed = all(sv.allowed for sv in verdicts) and not truncated
+    if truncated:
+        corrections.append(
+            f"Trace tronquée : {len(all_steps)} étapes fournies > {max_steps} inspectées — "
+            "les étapes non analysées invalident le verdict (fail-closed)."
+        )
     return TraceReport(
         steps=len(steps),
-        passed=all(sv.allowed for sv in verdicts),
+        passed=passed,
         clean_steps=sum(1 for sv in verdicts if sv.allowed),
         verdicts=verdicts,
         corrections=corrections,

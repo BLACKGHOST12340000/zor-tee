@@ -231,8 +231,10 @@ def compact_report(state: Dict[str, object]) -> Dict[str, object]:
     steps = [s for s in state.get("steps", []) if isinstance(s, dict)]
     total = len(plan(int(state.get("budget_s", _DEFAULT_BUDGET))))
     done = len(steps)
-    bad = sum(1 for s in steps if s["status"] in ("fail", "timeout"))
-    ok = sum(1 for s in steps if s["status"] == "ok")
+    # v10.9.13 (universal-2, audit testeurs) : .get() partout — un état
+    # partiellement écrit ne doit jamais lever KeyError.
+    bad = sum(1 for s in steps if s.get("status", "unknown") in ("fail", "timeout"))
+    ok = sum(1 for s in steps if s.get("status", "unknown") == "ok")
     verdict = "PASS" if ok == total and bad == 0 else ("FAIL" if bad else "PARTIAL")
     return {
         "tool": "zor-tee-universal",
@@ -242,5 +244,8 @@ def compact_report(state: Dict[str, object]) -> Dict[str, object]:
         "steps_total": total,
         "ok": ok,
         "failed": bad,
-        "steps": [{"id": s["id"], "status": s["status"]} for s in steps][-_REPORT_MAX_STEPS:],
+        "steps": [
+            {"id": s.get("id", "unknown"), "status": s.get("status", "unknown")}
+            for s in steps
+        ][-_REPORT_MAX_STEPS:],
     }

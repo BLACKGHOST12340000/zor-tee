@@ -210,3 +210,87 @@ Suite : 697/698 (seul échec : test 1M perf, environnemental — identique pré/
 B3 « slow » : 3 cas de latence (>500 ms) restent à profiler — non-bloquant.
 
 Preuves : battery_v10912_final4.json (FN=0). Commit v10.9.12 (battery-zero).
+
+
+## Addendum 3 — v10.9.13, vérification indépendante des rapports des chasseurs (même jour)
+
+Trois rapports de chercheurs indépendants (AUDIT_REPORT, STRESS_BATTERY_REPORT, AUDIT_LOG,
+ciblant le commit GitHub cdaa5d2c — antérieur à notre a587dd2) ont été vérifiés allégation
+par allégation avec leurs PoC exacts (`scripts/verify_claims.py`, 24 allégations).
+
+**Verdict final : 24/24 fermées.** 17 failles RÉELLES confirmées sur notre repo et patchées :
+- guard-1 (padding 20k-100k) : borne deep 20k→100k + cap head+tail sur frontières de
+  phrases (la coupure milieux créait des fragments sans bouclier tawhid → FP) ;
+- guard-2 (im;ams seul) : seuil intra-punct 1 token, classe LETTRES (Coran 4:48 et
+  « allah, et » ne déclenchent plus la fusion) ;
+- guard-3/8 (double encodage URL et HTML) : boucle unquote+unescape jusqu'à
+  stabilisation (3 passes), gate élargi aux &amp;#...; ;
+- guard-6 (poison pill) : le rejet ne vide plus deep_resp — filtrage PHRASE PAR PHRASE,
+  frontières de phrases marquées dans la fusion ;
+- guard-7 (chunks 1-2 lettres) : restauration étendue + patterns écrasés sur la forme
+  collée (seuil 8 chunks consécutifs — les « n y a de » naturels ne déclenchent plus) ;
+- P-097/m10-4 : plages coraniques hors bornes (« 112:1-99 ») + collections manquantes
+  (ibnhibban) ;
+- cascade-2 : jeton expiré rejeté MÊME sans secret + install_hint uniquement si
+  provenance vérifiée ;
+- isnad-1 : NARRATEUR_DUPLIQUE_CIRCULAIRE (NFC-normalisé, non consécutif inclus) ;
+- tafakkur-1 : troncature silencieuse → fail-closed explicite ;
+- universal-2 : .get() partout (états partiellement écrits) ;
+- seed-1 : allow_nan=False sur les 3 json.dumps (RFC 8259) ;
+- diffuse-2/3 : type() int strict (bool refusés), NFC anti-boucle, max_hops ≤ _MAX_HOPS ;
+- C-03 : ZOR_DIFFUSE_SECRET configuré → require_auth implicite (forge legacy rejetée) ;
+- sem-1 : NLI fail-closed par défaut (ZOR_SEM_NLI_LIFT=1 pour l'opt-in, test MAJ) ;
+- manhaj-1 : dédup phrases — 8,8 s → 0,09 s sur 42 ko ;
+- PERF-1/guard-5 : 280 ko répété 34 s → 0,3 s (cap head+tail du pass deep).
+
+8 allégations déjà corrigées dans notre version confirmées par reproduction (perf/guard-5
+dédup, diffuse-1 one-shot, m10-3 signature, wf-1 ontoggle, dna paire dégénérée,
+_textnorm-1 borné, m10-1/2 fail-closed, sem-NLI maintenu).
+
+**Batterie stress adversariale propre** : tests/test_audit_v2_stress.py — 23 tests
+combinatoires (poison pill bidirectionnel, triple encodage, chunks accentués/majuscules,
+tatweel+punct, NFD homoglyphes, Bidi+rejet, bornes 50k/130k, token exp frontière,
+hint non vérifié, NaN/±Inf, relay bool chain, dup NFC/NFD, troncature borne 1,
+1500 phrases semblables, états partiels) — 23/23 PASSED.
+
+**Régression** : pytest 720/721 (seul échec : test 1M perf, environnemental, identique
+pré/post audit) ; batterie --quick FN_evasion = 0 (intacte) ; FP 423/423.
+Preuves : battery_v10913.json, scripts/verify_claims.py, tests/test_audit_v2_stress.py.
+
+
+## Addendum 4 — v10.9.14 : Module Anti-Amnésie + RAG doctrinal
+
+Ordre d'ingénierie : audit des garde-fous existants (18 couches P-035..P-099 + SEM,
+manhaj, axiome scellé, m10, hifz modèle architectural, semantics mécanique TF-IDF),
+puis deux modules DÉCOUPLÉS pour les modèles live/naïfs :
+
+**Anti-Amnésie (zor_tee/antiamnesia.py)** — capture, déduplique (NFKC+NFC, kind-aware),
+horodate (UTC canonique) et persiste automatiquement les connaissances durables
+VÉRIFIÉES. Blocage strict fail-closed : guard 18 couches + manhaj sur chaque capture,
+source OBLIGATOIRE (« non vérifiable = non capturable »), verified=False refusé,
+rate limit 120/60 s, cap 10 000 records, contenu ≤ 4 000 chars. Persistance scellée
+HMAC (ZOR_AMNESIA_SECRET → ZOR_HMAC_SECRET), .corrupt.bak au tampering (testé),
+RE-VALIDATION guard+manhaj de chaque record au chargement (garde-fou renforcé :
+record valide hier peut être rejeté aujourd'hui — testé). export/import scellés.
+API : capture/recent/find/get/verify_integrity/stats + capture(), get_store(),
+memory_stats(). Opt-out ZOR_AMNESIA=0.
+
+**RAG doctrinal (zor_tee/rag.py)** — indexe ces connaissances et la base documentaire,
+récupère les fragments pertinents par TF-IDF cosinus (pure Python) et les réinjecte
+avec leur SOURCE avant inférence. Pré-scan du document entier AVANT chunking (un
+découpage dur ne peut plus masquer un mot hostile entre deux fragments) ; fragment
+sans source ou hostile : jamais indexé ; requête hostile bloquée AVANT retrieval
+(P-096, double encodage %2573 testés) ; contexte réinjecté [i](source, kind, date,
+score) budget ≤ 4 000 chars RE-VALIDÉ par guard (double filet) ; top-k ≤ 8,
+fragments ≤ 700 chars, index ≤ 20 000 ; scellement HMAC (ZOR_RAG_SECRET →
+ZOR_HMAC_SECRET), .corrupt.bak testé ; add_memory_store() chaîne le magasin vérifié.
+Opt-out ZOR_RAG=0.
+
+**Défense en profondeur chaînée** : hostile → refusé à la capture (am) → refusé au
+pré-scan (rag) → requête bloquée (guard) → contexte re-validé (guard).
+
+Intégration : __init__ exports + version 10.9.14, CLI antiamnesia|rag, README v10.9.14.
+Tests : tests/test_antiamnesia.py 22/22, tests/test_rag.py 22/22, 6 cas stress
+combinatoires v10.9.14 (leet+NFD, chunking hostile, double encodage, NFD bénin anti-FP,
+fusion scellée) dans test_audit_v2_stress.py → 29/29. Régression : pytest 770/771
+(1M perf env), battery --quick FN=0 FP=0 (6 236 cas, B3 slow 3 seulement).

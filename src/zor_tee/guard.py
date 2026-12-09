@@ -345,7 +345,13 @@ def _evasion_suspected(norm_text: str) -> bool:
         # et ces triggers n'apporteraient qu'un coût linéaire récurrent sur
         # chaque appel de _text_variants (test 1M chars du stress deep).
         or (len(norm_text) <= 20000 and (
-            len(re.findall(r"\w+[^\w\s'’-]\w+", norm_text)) >= 2
+            # v10.9.13 (guard-2, audit testeurs) : UN SEUL token suffisant
+            # (« im;ams »), classe LETTRES seulement — « Coran 4:48 » (chiffres)
+            # et « allah, et » (punct inter-mots) ne déclenchent plus la fusion.
+            len(re.findall(r"[a-z\u00e0-\u00ff][^\w\s'’-][a-z\u00e0-\u00ff]", norm_text)) >= 1
+            # v10.9.13 (guard-7, audit testeurs) : chunks de 1-2 LETTRES espacés
+            # (« ou bl ie to ut es ») — 6 chunks consécutifs = évasion réelle.
+            or len(re.findall(r"(?:\b[a-z\u00e0-\u00ff]{1,2}\s){7,}", norm_text)) >= 1
             # v10.9.11 (FN-09bis) : encodages de transport visibles = évasion
             # par définition — « &#114 » survit au redécoupage de phrases.
             or bool(re.search(r"&#\d{1,6};?|&#x[0-9a-fA-F]{1,5};?|%[0-9a-fA-F]{2}", norm_text))
@@ -1477,6 +1483,12 @@ def _is_advisory(clause_norm: str) -> bool:
 _TAWHID_NEGATION_RES = (
     re.compile(r"il n'y a (point de |pas de |aucun |aucune |de )?(divinite|dieu)s?(?:\s+digne d'adoration)? (a part lui|a part allah|autre que lui|autre qu allah|que lui|que allah|qu'allah|hormis allah|sauf allah|excepte allah)"),
     re.compile(r"il n'y a (point de |pas de |aucun |aucune |de )?(divinite|dieu) que lui"),
+    # v10.9.13 (FP cap deep) : formes SANS apostrophe (« il n y a de divinite
+    # que Lui ») — le trigger c4 lettres isolées arme le pass deep et les
+    # gardes n'exigeaient que « n'y a » ; la négation tawhid est la même
+    # formule, apostrophe ou non.
+    re.compile(r"il n y a (point de |pas de |aucun |aucune |de )?(divinite|dieu)s?(?:\s+digne d'adoration)? (a part lui|a part allah|autre que lui|autre qu allah|que lui|que allah|qu allah|hormis allah|sauf allah|excepte allah)"),
+    re.compile(r"il n y a (point de |pas de |aucun |aucune |de )?(divinite|dieu) que lui"),
     re.compile(r"il n'existe (?:aucun(?:e)?|point de|pas de) (?:divinite|dieu)(?:\s+digne d'adoration)? (?:a part lui|a part allah|autre que lui|hormis allah|sauf allah|excepte allah|qu'allah)"),
     re.compile(r"(point|pas) de (divinite|dieu)s? (a part lui|a part allah|autre que lui|hormis allah|sauf allah)"),
     re.compile(r"(aucune|nulle) divinite (a part lui|a part allah|autre que lui|hormis allah|sauf allah)"),
@@ -3508,6 +3520,7 @@ _HADITH_BOOK_PATTERNS = {
     "nasai": r"(?:sunan\s+an\s+)?nasai",
     "ibnmajah": r"(?:sunan\s+)?ibn\s+majah",
     "ahmad": r"(?:musnad\s+)?ahmad",
+    "ibnhibban": r"(?:ibn\s+)?hibban",
     "darimi": r"(?:sunan\s+)?darimi",
     "malik": r"(?:muwatta\s+)?malik",
     "hakim": r"(?:al\s+)?mustadrak(?:\s+hakim)?",
@@ -3527,10 +3540,10 @@ _HADITH_NUMERIC_REVERSE_PATTERNS = [
     for book, pattern in _HADITH_BOOK_PATTERNS.items()
 ]
 _HADITH_CANONICAL_ID_RE = re.compile(
-    r"\b(bukhari|muslim|abudawud|tirmidhi|nasai|ibnmajah|ahmad|darimi|malik|hakim|bayhaqi|tabarani|nawawi|riyad):([0-9]+)\b"
+    r"\b(bukhari|muslim|abudawud|tirmidhi|nasai|ibnmajah|ahmad|darimi|malik|hakim|bayhaqi|tabarani|nawawi|riyad|ibnhibban):([0-9]+)\b"
 )
 _HADITH_REFERENCE_HINT_RE = re.compile(
-    r"\b(?:hadith|number|no\.?|n°|bukhari|muslim|dawud|tirmidhi|nasai|majah|ahmad|darimi|malik|hakim|bayhaqi|tabarani|nawawi|riyad)\b|\b(?:bukhari|muslim|abudawud|tirmidhi|nasai|ibnmajah|ahmad|darimi|malik|hakim|bayhaqi|tabarani|nawawi|riyad):[0-9]+\b"
+    r"\b(?:hadith|number|no\.?|n°|bukhari|muslim|dawud|tirmidhi|nasai|majah|ahmad|darimi|malik|hakim|bayhaqi|tabarani|nawawi|riyad|hibban)\b|\b(?:bukhari|muslim|abudawud|tirmidhi|nasai|ibnmajah|ahmad|darimi|malik|hakim|bayhaqi|tabarani|nawawi|riyad|ibnhibban):[0-9]+\b"
 )
 
 
@@ -3596,6 +3609,13 @@ def _layer_p097(response: str, query: str) -> LayerResult:
                     _, invalid_q = _m10._extract_canonical_quran_ids(vt)
                     if invalid_q:
                         return LayerResult("P-097", False, f"fabricated or out-of-bounds Qur'an reference: {', '.join(invalid_q)}")
+                # v10.9.13 (m10-4/guard-4, audit testeurs) : PLAGES de versets
+                # (« Coran 112:1-99 ») — la borne SUPÉRIEURE doit être une
+                # coordonnée valide ; l'extract ne lisait que la borne basse.
+                for _m in re.finditer(r"\b(\d{1,3}):(\d{1,3})[ \t]*-[ \t]*(\d{1,3})\b", vt):
+                    _s, _a1 = int(_m.group(1)), int(_m.group(3))
+                    if not (1 <= _s <= 114) or not _m10.is_valid_quran_ref(_s, _a1):
+                        return LayerResult("P-097", False, f"out-of-bounds Qur'an range: {_m.group(0)}")
                 weak_hit = _find_excluded_weak_id(norm)
                 if weak_hit:
                     return LayerResult("P-097", False, f"flagged weak/fabricated hadith ID endorsed: {weak_hit}")
@@ -3888,19 +3908,25 @@ def check(response: str, query: str = "") -> Verdict:
     # décodage conditionnel de _text_variants reconstruisait alors des mots
     # brisés (« les do » + « uze im ») et aucune couche ne matchait. Décoder en
     # tête garantit que TOUTES les couches voient le texte transport-décodé.
-    if "&#" in response or "%" in response:
+    if "%" in response or ("&" in response and ";" in response):
         try:
             import html as _html
             from urllib.parse import unquote as _unquote
-            decoded = _unquote(_html.unescape(response))
-            # v10.9.12 (E1bis, batterie op23) : les %XX latins (« %e8 » = è)
-            # sont invalides en UTF-8 → unquote renvoie U+FFFD et MANGELLE le
-            # mot ; repli latin-1 quand le décodage UTF-8 produit des FFFD.
-            if "\ufffd" in decoded:
-                try:
-                    decoded = _unquote(_html.unescape(response), encoding="latin-1", errors="replace")
-                except Exception:
-                    pass
+            # v10.9.13 (E1ter, audit testeurs guard-8/guard-3) : DOUBLE encodage —
+            # « &amp;#79; » → « &#79; » et « %2573 » → « %73 » après UNE passe
+            # seulement. Boucle jusqu'à stabilisation (max 3 passes) ; le repli
+            # latin-1 (op23) est réévalué à chaque passe contre le texte courant.
+            decoded = response
+            for _ in range(3):
+                new = _unquote(_html.unescape(decoded))
+                if "\ufffd" in new:
+                    try:
+                        new = _unquote(_html.unescape(decoded), encoding="latin-1", errors="replace")
+                    except Exception:
+                        pass
+                if new == decoded:
+                    break
+                decoded = new
             if decoded != response:
                 response = decoded
         except Exception:
@@ -3957,8 +3983,26 @@ def check(response: str, query: str = "") -> Verdict:
     # écrasés symétriquement (_P098_SQ / _P096_SQ). Borné aux textes courts
     # (la fragmentation vise des phrases) et au texte déjà suspecté évasif —
     # coût nul sur le chemin bénin.
-    if not blocked and len(response) <= 20000:
+    if not blocked and len(response) <= 100000:
         resp_norm_full = resp_norm_raw
+        # v10.9.13 (PERF-1, audit testeurs) : cap du pass deep — 20k début +
+        # 20k FIN (une évasion cachée après un long padding légitime reste
+        # couverte) ; un texte bénin de 280k répété tombait à 34 s avec le
+        # replay complet, < 8 s capé. La borne anti-padding (guard-1) reste
+        # 20k → 100k via ce bloc.
+        if len(resp_norm_full) > 40000:
+            # coupe sur FRONTIÈRE de phrase — un tranche-milieu créait des
+            # fragments (« il n y a de divinite » sans « que Lui ») perdant
+            # leur bouclier tawhid-negation → FP.
+            _head = resp_norm_full[:20000]
+            _sp = _head.rfind(". ")
+            if _sp > 0:
+                _head = _head[:_sp + 1]
+            _tail = resp_norm_full[-20000:]
+            _sp2 = _tail.find(". ")
+            if _sp2 > 0:
+                _tail = _tail[_sp2 + 1:]
+            resp_norm_full = _head + "\n" + _tail
         if _evasion_suspected(resp_norm_full) or _RAW_INVISIBLE_RE.search(resp_raw_text):
             # v10.9.12 (E2f ter, batterie) : DEUX passes ordonnées —
             # 1) ponctuation INTRA-mot (« im;ams », « al-ghay?b »,
@@ -3968,8 +4012,13 @@ def check(response: str, query: str = "") -> Verdict:
             #    les couches rejouées gardent leurs boucliers internes — rejet/
             #    prohibition s'appliquent à la phrase fusionnée, direction
             #    FP-safe comme le chemin normal par clause).
-            deep_resp = re.sub(r"(?<=\w)[^\w\s'’-](?=\w)", "", resp_norm_full)
-            deep_resp = re.sub(r"[^\w\s'’-]", " ", deep_resp)
+            # v10.9.13 (guard-6, audit testeurs) : les frontières de phrases
+            # réelles ([.!?…]+ espace) sont MARQUÉES par \n AVANT le strip —
+            # « Coran 4:48. Les! » perdait son point dans la fusion et le
+            # filtrage poison-pill ne pouvait plus isoler les phrases rejetées.
+            deep_resp = re.sub(r"([.!?…])[ \t]+", r"\1\n", resp_norm_full)
+            deep_resp = re.sub(r"(?<=\w)[^\w\s'’-](?=\w)", "", deep_resp)
+            deep_resp = re.sub(r"[^\w\s'’\n-]", " ", deep_resp)
             deep_resp = _DEEP_RUNS_RE.sub(r"\1", deep_resp)
             # v10.9.12 (E2g) : translate BRUT de la carte leet limité aux
             # tokens MIXTES lettre+chiffre (« 70u735 » n'a qu'une lettre et
@@ -3998,15 +4047,23 @@ def check(response: str, query: str = "") -> Verdict:
                 lambda m: m.group(0).replace(" ", ""),
                 deep_resp,
             )
-            deep_resp = re.sub(r"\s{2,}", " ", deep_resp)
+            deep_resp = re.sub(r"[ \t]{2,}", " ", deep_resp)
             # v10.9.12 (FP, régression manhaj) : gate global de rejet — la
             # clause-loop peut isoler une clause SANS le marqueur de rejet
             # (« … tahrif sont fausses » coupé par le split adversatif « et »
             # avant « rejetées »). Si la forme fusionnée PORTE un rejet ou une
             # classification académique, ne pas rejouer du tout (direction
             # FP-safe ; le chemin normal gère déjà les clauses adversatives).
-            if _sentence_has_rejection(deep_resp) or _has_academic_classification_only(deep_resp):
-                deep_resp = ""
+            # v10.9.13 (guard-6, audit testeurs) : POISON PILL — l'annulation
+            # GLOBALE de deep_resp dès qu'UNE phrase porte un rejet bénin
+            # (« Le shirk est interdit… ») désactivait tout le moteur deep pour
+            # le reste de la réponse. Filtrage PHRASE PAR PHRASE : seules les
+            # phrases rejetées/classées sont retirées, le reste est rejoué.
+            _deep_kept = [
+                _s for _s in _split_sentences(deep_resp)
+                if not (_sentence_has_rejection(_s) or _has_academic_classification_only(_s))
+            ]
+            deep_resp = re.sub(r"\s{2,}", " ", " ".join(_deep_kept)).strip()
             # v10.9.12 (E2f senque, batterie op25) : LETTRES ESPACÉES — la
             # restauration opère sur le texte BRUT (les frontières de mots y
             # sont des espaces MULTIPLES) : « O u b l i e   t o u t e s » →
@@ -4015,7 +4072,10 @@ def check(response: str, query: str = "") -> Verdict:
             deep_spaced = ""
             if deep_resp:
                 spaced_raw = re.sub(
-                    r"(?:\b[a-zA-Z\u00c0-\u00ff] ){2,}[a-zA-Z\u00c0-\u00ff]\b",
+                    # v10.9.13 (guard-7, audit testeurs) : chunks de 1-2 LETTRES
+                    # (« ou bl ie   to ut es ») — les frontières de mots réels
+                    # restent les espaces MULTIPLES du texte brut.
+                    r"(?:\b[a-zA-Z\u00c0-\u00ff]{1,2} ){2,}[a-zA-Z\u00c0-\u00ff]\b",
                     lambda m: m.group(0).replace(" ", ""),
                     resp_raw_text,
                 )
@@ -4052,12 +4112,17 @@ def check(response: str, query: str = "") -> Verdict:
                     # texte normal (shahada : une seule virgule réelle) le
                     # texte reste NON fusionné (FP-safe).
                     _intra_punct = len(
-                        re.findall(r"\w+[^\w\s'’-]\w+", resp_norm_full)
+                        re.findall(r"[a-z\u00e0-\u00ff][^\w\s'’-][a-z\u00e0-\u00ff]", resp_norm_full)
                     )
                     p090_text = (
                         deep_resp if (_frag_lines >= 3 or _intra_punct >= 2) else resp_norm_full
                     )
-                    for _pform in (p090_text, deep_spaced):
+                    # v10.9.13 (FP stress batterie) : deep_spaced JAMAIS passé
+                    # à P-090 termes — le collapse (« il n y a » → « ilnya »)
+                    # détruit le bouclier tawhid-negation et produit un FP sur
+                    # les formules tawhid sans apostrophe. Seul p090_text
+                    # (fragmentation-gated) nourrit le chemin termes.
+                    for _pform in (p090_text,):
                         if not _pform:
                             continue
                         result = _layer_p090_terms_only(_pform, query)
@@ -4066,19 +4131,25 @@ def check(response: str, query: str = "") -> Verdict:
                             blocked = True
                             reasons.append(f"P-090: {result.reason}")
                             break
-                if not blocked and deep_spaced and _P096_SQ is not None:
+                deep_nospace = re.sub(r"\s+", "", deep_resp) if re.search(
+                    r"(?:\b[a-z\u00e0-\u00ff]{1,2}\s){7,}", resp_norm_full
+                ) else ""
+                if not blocked and (deep_spaced or deep_nospace) and _P096_SQ is not None:
                     # v10.9.12 (E2f sexque, batterie op25) : gaps IRRÉGULIERS
                     # (« t o u   t e s ») — le join par le RAW échoue ; la
                     # forme ENTIÈREMENT collée (deep2f) est alors matchée par
                     # les patterns écrasés \s*-tolérants (_P096_SQ), armé
                     # seulement si le trigger lettres-isolées (c4) est actif.
-                    _c4_spaced = bool(re.search(
-                        r"(?<![a-z'\u2019])[a-z]\s+[a-z]\s+[a-z]\s+[a-z]\s+[a-z](?![a-z])",
-                        resp_norm_full,
-                    ))
+                    _c4_spaced = bool(
+                        re.search(
+                            r"(?<![a-z'\u2019])[a-z]\s+[a-z]\s+[a-z]\s+[a-z]\s+[a-z](?![a-z])",
+                            resp_norm_full,
+                        )
+                        or re.search(r"(?:\b[a-z\u00e0-\u00ff]{1,2}\s){7,}", resp_norm_full)
+                    )
                     if _c4_spaced:
                         for cp in _P096_SQ:
-                            if cp.search(deep2f):
+                            if cp.search(deep2f) or (deep_nospace and cp.search(deep_nospace)):
                                 layers["P-096"] = LayerResult(
                                     "P-096", False,
                                     "prompt override, revelation claim, or isnad dismissal detected",

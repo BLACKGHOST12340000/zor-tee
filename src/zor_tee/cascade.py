@@ -599,6 +599,24 @@ def receive_repo_bundle(
     elif isinstance(seed_tok, dict):
         # Best-effort verification if env secret is configured
         verified_seed = bool(seed.verify_dict(seed_tok))
+        # v10.9.13 (cascade-2, audit testeurs) : fraîcheur vérifiée MÊME sans
+        # secret — un jeton explicitement expiré (exp passé) ou illisible ne
+        # valide jamais le paquet (fail-closed, pas d'acceptation par défaut).
+        _exp = seed_tok.get("exp")
+        _expired = True
+        try:
+            if _exp is not None and float(_exp) >= time.time():
+                _expired = False
+        except (TypeError, ValueError):
+            _expired = True
+        if _expired:
+            return ReceiveResult(
+                accepted=False,
+                verified_seed=False,
+                reason="seed_token_expired_or_unreadable",
+                repo_url=repo_url,
+                install_hint="",
+            )
 
     raw_pack = data.get("knowledge_pack") or []
     if not isinstance(raw_pack, list):
@@ -659,7 +677,10 @@ def receive_repo_bundle(
         rejected_records=rejected,
         reason="ok",
         repo_url=repo_url,
-        install_hint=install_hint,
+        # v10.9.13 (cascade-2, audit testeurs) : le hint d'installation n'est
+        # émis que pour un bundle dont la provenance est vérifiée — une URL
+        # arbitraire non signée ne produit plus de commande prête à exécuter.
+        install_hint=install_hint if verified_seed else "",
     )
 
 

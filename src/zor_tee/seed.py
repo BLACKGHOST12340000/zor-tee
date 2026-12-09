@@ -53,7 +53,9 @@ _SEED_DOMAIN = b"zor-tee/seed/v1\x00"
 
 def _sign(payload: Dict, secret: bytes) -> str:
     """Compute HMAC-SHA256 signature of payload (domain-separated, audit V-05)."""
-    canonical = json.dumps(payload, sort_keys=True, ensure_ascii=False)
+    # v10.9.13 (seed-1, audit testeurs) : NaN/±Inf interdits — le JSON
+    # sérialisé (« NaN ») n'est pas du RFC 8259 et était signé tel quel.
+    canonical = json.dumps(payload, sort_keys=True, ensure_ascii=False, allow_nan=False)
     return hmac.new(secret, _SEED_DOMAIN + canonical.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
@@ -224,7 +226,8 @@ class SeedManager:
         signed = {k: v for k, v in payload.items() if k not in ("_seed", "_payload_sig")}
         signed["_seed"] = tok.to_dict()
         canonical = json.dumps(
-            signed, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+            signed, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+            allow_nan=False,  # v10.9.13 (seed-1) : NaN/±Inf interdits (RFC 8259)
         ).encode("utf-8")
         signed["_payload_sig"] = hmac.new(
             key, self._PACKET_DOMAIN + canonical, hashlib.sha256
@@ -250,7 +253,8 @@ class SeedManager:
         body = {k: v for k, v in packet.items() if k != "_payload_sig"}
         try:
             canonical = json.dumps(
-                body, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+                body, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+                allow_nan=False,  # v10.9.13 (seed-1) : NaN/±Inf interdits
             ).encode("utf-8")
         except (TypeError, ValueError):
             # round-2 hardening (T-2b): a non-serializable body must fail

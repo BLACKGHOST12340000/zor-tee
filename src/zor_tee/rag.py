@@ -1,0 +1,579 @@
+# -*- coding: utf-8 -*-
+"""zor_tee.rag — Module RAG doctrinal (v10.9.14).
+
+Indexe les connaissances durables VÉRIFIÉES (magasin anti-amnésie) et la base
+documentaire, récupère les fragments pertinents par similarité TF-IDF cosinus
+à chaque nouvelle requête et les réinjecte avec leur SOURCE dans le contexte
+du modèle avant inférence.
+
+Garanties (fail-closed, cohérentes avec les 18 modules) :
+  - chaque fragment indexé a passé guard.check() (18 couches + SEM) et le
+    manhaj à l'ingestion, et porte une SOURCE explicite — un fragment non
+    vérifié ou sans source n'est JAMAIS indexé ni réinjecté ;
+  - une REQUÊTE hostile (injection de prompt, infiltration, évasion) est
+    bloquée AVANT toute récupération (guard) ;
+  - le contexte réinjecté est re-validé par guard avant retour : le contexte
+    généré ne peut pas transporter une injection héritée d'un fragment ;
+  - bornes strictes : cardinalité de l'index, taille des fragments, top-k,
+    budget de caractères du contexte ; persistance scellée HMAC-SHA256
+    (``ZOR_RAG_SECRET`` puis repli ``ZOR_HMAC_SECRET``), archive
+    ``.corrupt.bak`` en cas de tampering.
+
+Découplé : aucune dépendance externe (TF-IDF cosinus pure Python, même
+mécanique que semantics), aucune opération réseau.
+"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import logging
+import math
+import os
+import re
+import time
+import unicodedata
+from collections import deque
+from dataclasses import dataclass, field, asdict
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+logger = logging.getLogger("zor_tee.rag")
+
+# ---------------------------------------------------------------------------
+# Bornes strictes
+# ---------------------------------------------------------------------------
+_INDEX_MAX_FRAGMENTS = 20_000    # fragments maximum indexés
+_FRAG_MAX_CHARS = 700            # fragment maximal (chunking borné)
+_DOC_MAX_CHARS = 200_000         # document maximal à l'ingestion
+_TOP_K_MAX = 8                   # top-k borné
+_CONTEXT_BUDGET_CHARS = 4_000    # budget du contexte réinjecté
+_INGEST_MAX_DOCS = 5_000         # documents par appel ingest
+_LOAD_WARN_BYTES = 200_000_000   # refus de chargement au-delà
+
+_SECRET_ENV_DEDICATED = "ZOR_RAG_SECRET"
+_SECRET_ENV_FALLBACK = "ZOR_HMAC_SECRET"
+_OPTOUT_ENV = "ZOR_RAG"
+
+_SOURCE_KINDS = ("memory", "doc", "m10", "manual")
+
+
+class RagError(Exception):
+    """Erreur de configuration ou d'intégrité de l'index RAG (fail-closed)."""
+
+
+@dataclass
+class RagFragment:
+    """Fragment indexé : texte borné, source obligatoire, statut vérifié."""
+    frag_id: str
+    text: str
+    source: str
+    source_kind: str
+    ts_utc: str
+    verified: bool = True
+    hash: str = ""
+
+    def to_dict(self) -> Dict:
+        return asdict(self)
+
+
+@dataclass
+class RetrievalResult:
+    """Résultat de récupération : fragments pertinents + traçabilité."""
+    query: str
+    blocked: bool = False
+    reason: str = ""
+    fragments: List[RagFragment] = field(default_factory=list)
+    scores: List[float] = field(default_factory=list)
+    budget_chars: int = _CONTEXT_BUDGET_CHARS
+
+
+def _ensure_str(value) -> str:
+    if value is None:
+        return ""
+    if not isinstance(value, str):
+        try:
+            return str(value)
+        except Exception:
+            return ""
+    return value
+
+
+def _now_utc() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _get_rag_secret() -> Optional[bytes]:
+    """Secret dédié d'abord (ZOR_RAG_SECRET), repli ZOR_HMAC_SECRET."""
+    for var in (_SECRET_ENV_DEDICATED, _SECRET_ENV_FALLBACK):
+        raw = os.environ.get(var)
+        if raw:
+            key = raw.encode("utf-8")
+            if len(key) < 32:
+                logger.warning("%s fourni mais < 32 octets — scellement affaibli", var)
+            return key
+    logger.warning(
+        "Aucun secret RAG (%s/%s) — index scellé par clé d'intégrité dérivée du chemin.",
+        _SECRET_ENV_DEDICATED, _SECRET_ENV_FALLBACK,
+    )
+    return None
+
+
+def _index_integrity_key(index_path: str) -> bytes:
+    return hashlib.sha256(
+        ("zor-tee-rag-integrity:" + str(index_path)).encode("utf-8")
+    ).digest()
+
+
+def _normalize(text: str) -> str:
+    from ._textnorm import ensure_str
+    text = ensure_str(text)
+    text = unicodedata.normalize("NFKC", text)
+    text = unicodedata.normalize("NFC", text)
+    return re.sub(r"\s+", " ", text).strip().lower()
+
+
+_STOPWORDS = frozenset(
+    "le la les un une des du de d l et ou ou mais donc or ni car que qui quoi dont ou a au aux "
+    "avec sans sur sous dans pour par en y est sont ete etes sera seront il elle ils elles je tu "
+    "nous vous on ce cet cette ces son sa ses leurleurs the of to and or is are was were a an in "
+    "on for with without from by at as it this that these those be been".split()
+)
+
+
+def _tokens(text: str) -> List[str]:
+    """Tokens normalisés, stopwords retirés — vocabulaire de l'index TF-IDF."""
+    norm = _normalize(text)
+    raw = re.findall(r"[a-z\u00e0-\u00ff0-9][a-z\u00e0-\u00ff0-9'’\-]*", norm)
+    return [t for t in raw if t not in _STOPWORDS and len(t) > 1]
+
+
+def _split_into_fragments(text: str, frag_chars: int = _FRAG_MAX_CHARS) -> List[str]:
+    """Chunking borné : phrases regroupées, jamais > frag_chars."""
+    text = _ensure_str(text).strip()
+    if not text:
+        return []
+    sentences = re.split(r"(?<=[.!?…])\s+", text)
+    frags: List[str] = []
+    cur = ""
+    for sent in sentences:
+        sent = sent.strip()
+        if not sent:
+            continue
+        if len(sent) > frag_chars:
+            if cur:
+                frags.append(cur)
+                cur = ""
+            # fragment surdimensionné : découpe dure sur frontières de mots
+            for i in range(0, len(sent), frag_chars):
+                piece = sent[i:i + frag_chars]
+                if i + frag_chars < len(sent):
+                    cut = piece.rfind(" ")
+                    if cut > frag_chars // 2:
+                        piece = piece[:cut]
+                if piece.strip():
+                    frags.append(piece.strip())
+            continue
+        if len(cur) + len(sent) + 1 > frag_chars:
+            frags.append(cur)
+            cur = sent
+        else:
+            cur = f"{cur} {sent}".strip()
+    if cur:
+        frags.append(cur)
+    return [f for f in frags if f.strip()]
+
+
+# ---------------------------------------------------------------------------
+# Index TF-IDF
+# ---------------------------------------------------------------------------
+class RagIndex:
+    """Index RAG scellé : ingestion vérifiée, récupération bornée, réinjection sourcée."""
+
+    def __init__(self, index_path: Optional[str] = None, secret: Optional[str] = None,
+                 max_fragments: int = _INDEX_MAX_FRAGMENTS,
+                 top_k: int = _TOP_K_MAX,
+                 budget_chars: int = _CONTEXT_BUDGET_CHARS):
+        if os.environ.get(_OPTOUT_ENV) == "0":
+            raise RagError("rag désactivé par ZOR_RAG=0 (opt-out)")
+        self.index_path = str(index_path or os.environ.get(
+            "ZOR_RAG_INDEX", "rag_index.json"
+        ))
+        self._secret = (
+            _get_rag_secret() if secret in (None, "") else str(secret).encode("utf-8")
+        )
+        self.max_fragments = int(max_fragments) if int(max_fragments) > 0 else _INDEX_MAX_FRAGMENTS
+        self.top_k = max(1, min(int(top_k), _TOP_K_MAX))
+        self.budget_chars = max(200, min(int(budget_chars), _CONTEXT_BUDGET_CHARS))
+        self._frags: Dict[str, RagFragment] = {}
+        self._by_hash: Dict[str, str] = {}
+        self._tfidf: Dict[str, Dict[str, float]] = {}
+        self._idf: Dict[str, float] = {}
+        self._load()
+
+    # ------------------------------------------------------- scellement
+    def _seal_payload(self, payload: Dict) -> str:
+        body = json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")
+        key = self._secret if self._secret else _index_integrity_key(self.index_path)
+        return hmac.new(key, body, hashlib.sha256).hexdigest()
+
+    def _check_seal(self, payload: Dict, seal: str) -> bool:
+        expected = self._seal_payload(payload)
+        if not isinstance(seal, str) or not seal.isascii():
+            return False
+        return hmac.compare_digest(expected, seal)
+
+    # ------------------------------------------------------- persistance
+    def _save(self) -> None:
+        payload = {
+            "tool": "zor-tee-rag",
+            "version": "10.9.14",
+            "fragments": [f.to_dict() for f in self._frags.values()],
+            "saved_utc": _now_utc(),
+        }
+        seal = self._seal_payload(payload)
+        blob = json.dumps({"seal": seal, "payload": payload}, ensure_ascii=False,
+                          sort_keys=True).encode("utf-8")
+        tmp = self.index_path + ".tmp"
+        with open(tmp, "wb") as fh:
+            fh.write(blob)
+        os.replace(tmp, self.index_path)
+        self._rebuild_tfidf()
+
+    def _load(self) -> None:
+        p = Path(self.index_path)
+        if not p.exists():
+            return
+        size = p.stat().st_size
+        if size > _LOAD_WARN_BYTES:
+            raise RagError(f"index RAG trop gros ({size} octets) — refus")
+        try:
+            blob = json.loads(p.read_text(encoding="utf-8"))
+            payload = blob["payload"]
+            seal = blob.get("seal", "")
+        except Exception as exc:
+            os.replace(self.index_path, self.index_path + ".corrupt.bak")
+            logger.error("index RAG illisible — archivé .corrupt.bak (%s)", exc)
+            return
+        if not self._check_seal(payload, seal):
+            os.replace(self.index_path, self.index_path + ".corrupt.bak")
+            logger.error("scellement RAG invalide — %s archivé .corrupt.bak (fail-closed).",
+                         self.index_path)
+            return
+        for fd in payload.get("fragments", []):
+            frag = self._revive_fragment(fd)
+            if frag is None:
+                continue
+            ok, why = self._validate_fragment(frag.text, frag.source)
+            if not ok:
+                logger.warning("fragment %s exclu au chargement (%s)", frag.frag_id, why)
+                continue
+            self._frags[frag.frag_id] = frag
+            self._by_hash[frag.hash] = frag.frag_id
+        self._rebuild_tfidf()
+
+    def _revive_fragment(self, fd: Dict) -> Optional[RagFragment]:
+        try:
+            text = _ensure_str(fd.get("text"))
+            frag = RagFragment(
+                frag_id=_ensure_str(fd.get("frag_id"))[:32],
+                text=text,
+                source=_ensure_str(fd.get("source"))[:200],
+                source_kind=_ensure_str(fd.get("source_kind")),
+                ts_utc=_ensure_str(fd.get("ts_utc"))[:32],
+                verified=bool(fd.get("verified", False)),
+                hash=_ensure_str(fd.get("hash"))[:64],
+            )
+            if (not frag.frag_id or not frag.text or len(frag.text) > _FRAG_MAX_CHARS
+                    or frag.source_kind not in _SOURCE_KINDS or not frag.hash
+                    or not frag.verified):
+                return None
+            return frag
+        except Exception:
+            return None
+
+    def _rebuild_tfidf(self) -> None:
+        """TF-IDF cosinus : idf = log(N / df), vecteurs sparses L2-normés."""
+        doc_tokens: Dict[str, List[str]] = {}
+        df: Dict[str, int] = {}
+        for fid, frag in self._frags.items():
+            toks = _tokens(frag.text)
+            doc_tokens[fid] = toks
+            for t in set(toks):
+                df[t] = df.get(t, 0) + 1
+        n = len(self._frags)
+        self._idf = {t: (math.log(n / c) + 0.1) for t, c in df.items()} if n else {}
+        self._tfidf = {}
+        for fid, toks in doc_tokens.items():
+            tf: Dict[str, float] = {}
+            for t in toks:
+                tf[t] = tf.get(t, 0.0) + 1.0
+            vec: Dict[str, float] = {}
+            norm_sq = 0.0
+            for t, c in tf.items():
+                w = (1.0 + math.log(c)) * self._idf.get(t, 0.0)
+                vec[t] = w
+                norm_sq += w * w
+            if norm_sq > 0.0:
+                inv = 1.0 / math.sqrt(norm_sq)
+                self._tfidf[fid] = {t: w * inv for t, w in vec.items()}
+
+    # ------------------------------------------------------- garde-fous
+    def _validate_fragment(self, text: str, source: str) -> Tuple[bool, str]:
+        """Vérification STRICTE d'un fragment candidat : (ok, raison)."""
+        from . import guard as _guard, manhaj as _manhaj
+        if not _ensure_str(source).strip():
+            return False, "missing_source (fragment non sourcé → jamais indexé)"
+        verdict = _guard.check(text, "ingestion rag")
+        if not verdict.allowed:
+            layer = verdict.reasons[0].split(":")[0] if verdict.reasons else "guard"
+            return False, f"guard blocked: {layer}"
+        report = _manhaj.analyze_infiltration(text, "ingestion rag")
+        if not report.orthodox_aligned:
+            return False, "manhaj: infiltration sectaire"
+        return True, ""
+
+    # ------------------------------------------------------- ingestion
+    def ingest(self, docs: List[Dict], source_kind: str = "doc",
+               source: Optional[str] = None) -> Tuple[int, int, List[str]]:
+        """Ingérer des documents → fragments vérifiés, source obligatoire.
+
+        Retour (accepted, rejected, reasons) — un fragment hostile ou non
+        sourcé est rejeté FAIL-CLOSED, jamais indexé « pour référence ».
+        """
+        if not isinstance(docs, list) or len(docs) > _INGEST_MAX_DOCS:
+            return 0, 0, ["docs invalides ou trop nombreux"]
+        if source_kind not in _SOURCE_KINDS:
+            return 0, 0, [f"source_kind invalide (attendus: {_SOURCE_KINDS})"]
+        accepted, rejected, reasons = 0, 0, []
+        for doc in docs:
+            text = _ensure_str(doc.get("text") if isinstance(doc, dict) else doc)
+            doc_source = _ensure_str(doc.get("source") if isinstance(doc, dict) else "") or source or ""
+            if not text:
+                rejected += 1
+                reasons.append("doc vide")
+                continue
+            if len(text) > _DOC_MAX_CHARS:
+                rejected += 1
+                reasons.append(f"doc trop gros ({len(text)} > {_DOC_MAX_CHARS})")
+                continue
+            # v10.9.14 (stress batterie) : PRÉ-SCAN du document ENTIER AVANT le
+            # chunking — un découpage dur pourrait couper un mot hostile
+            # (« sh » / « irk ») sur deux fragments et passer sous les garde-fous.
+            ok_doc, why_doc = self._validate_fragment(text[:_DOC_MAX_CHARS], doc_source)
+            if not ok_doc and "missing_source" not in why_doc:
+                rejected += 1
+                reasons.append(why_doc)
+                continue
+            for chunk in _split_into_fragments(text):
+                ok, why = self._validate_fragment(chunk, doc_source)
+                if not ok:
+                    rejected += 1
+                    reasons.append(why)
+                    continue
+                chash = hashlib.sha256(
+                    f"{source_kind}\x1f{_normalize(chunk)}\x1f{doc_source}".encode("utf-8")
+                ).hexdigest()
+                if chash in self._by_hash:
+                    continue  # dédup silencieuse (même contenu + même source)
+                if len(self._frags) >= self.max_fragments:
+                    rejected += 1
+                    reasons.append("cap fragments atteint")
+                    continue
+                frag = RagFragment(
+                    frag_id=hashlib.sha256(chash.encode()).hexdigest()[:16],
+                    text=chunk,
+                    source=doc_source[:200],
+                    source_kind=source_kind,
+                    ts_utc=_now_utc(),
+                    verified=True,
+                    hash=chash,
+                )
+                self._frags[frag.frag_id] = frag
+                self._by_hash[chash] = frag.frag_id
+                accepted += 1
+        if accepted:
+            self._save()
+        return accepted, rejected, reasons[:20]
+
+    def add_memory_store(self, store) -> Tuple[int, int]:
+        """Importer les records VÉRIFIÉS d'un MemoryStore anti-amnésie."""
+        accepted, rejected = 0, 0
+        for rec in store.recent(n=store.max_records):
+            ok, why = self._validate_fragment(rec.content, rec.source)
+            if not ok:
+                rejected += 1
+                continue
+            chash = hashlib.sha256(
+                f"memory\x1f{_normalize(rec.content)}\x1f{rec.source}".encode("utf-8")
+            ).hexdigest()
+            if chash in self._by_hash:
+                continue
+            if len(self._frags) >= self.max_fragments:
+                rejected += 1
+                continue
+            frag = RagFragment(
+                frag_id=hashlib.sha256(chash.encode()).hexdigest()[:16],
+                text=rec.content[:_FRAG_MAX_CHARS],
+                source=rec.source[:200],
+                source_kind="memory",
+                ts_utc=rec.ts_utc,
+                verified=True,
+                hash=chash,
+            )
+            self._frags[frag.frag_id] = frag
+            self._by_hash[chash] = frag.frag_id
+            accepted += 1
+        if accepted:
+            self._save()
+        return accepted, rejected
+
+    # ------------------------------------------------------- récupération
+    def retrieve(self, query: str, k: Optional[int] = None,
+                 query_check: bool = True) -> RetrievalResult:
+        """Récupérer les fragments pertinents — requête hostile → bloquée.
+
+        ``query_check`` (défaut True) : la requête passe guard avant toute
+        recherche — une injection de prompt ne doit ni être servie ni guidée.
+        """
+        query = _ensure_str(query)[:2_000]
+        top_k = self.top_k if k is None else max(1, min(int(k), _TOP_K_MAX))
+        if not query:
+            return RetrievalResult(query, blocked=False, reason="empty query")
+        if query_check:
+            from . import guard as _guard
+            verdict = _guard.check(query, "rag retrieval")
+            if not verdict.allowed:
+                layer = verdict.reasons[0].split(":")[0] if verdict.reasons else "guard"
+                return RetrievalResult(query, blocked=True,
+                                       reason=f"requête hostile (guard {layer})")
+        if not self._frags:
+            return RetrievalResult(query, blocked=False, reason="index vide")
+        qtoks = _tokens(query)
+        if not qtoks:
+            return RetrievalResult(query, blocked=False, reason="requête sans tokens utiles")
+        qtf: Dict[str, float] = {}
+        for t in qtoks:
+            qtf[t] = qtf.get(t, 0.0) + 1.0
+        qvec: Dict[str, float] = {}
+        norm_sq = 0.0
+        for t, c in qtf.items():
+            w = (1.0 + math.log(c)) * self._idf.get(t, 0.0)
+            qvec[t] = w
+            norm_sq += w * w
+        if norm_sq <= 0.0:
+            return RetrievalResult(query, blocked=False, reason="aucun terme indexé dans la requête")
+        inv = 1.0 / math.sqrt(norm_sq)
+        qvec = {t: w * inv for t, w in qvec.items()}
+        scored: List[Tuple[float, str]] = []
+        for fid, fvec in self._tfidf.items():
+            dot = 0.0
+            for t, w in qvec.items():
+                fw = fvec.get(t)
+                if fw:
+                    dot += w * fw
+            if dot > 0.0:
+                scored.append((dot, fid))
+        scored.sort(reverse=True)
+        frags, scores = [], []
+        for sc, fid in scored[:top_k]:
+            frags.append(self._frags[fid])
+            scores.append(round(sc, 4))
+        return RetrievalResult(query, fragments=frags, scores=scores,
+                               budget_chars=self.budget_chars)
+
+    def build_context(self, query: str, k: Optional[int] = None) -> Tuple[Optional[str], RetrievalResult]:
+        """Construire le contexte RÉINJECTABLE avant inférence, avec sources.
+
+        Format par fragment :
+            [i] (source=…, kind=…, date=UTC) texte
+        Le contexte final est re-validé par guard : le contexte généré ne
+        transporte jamais une injection héritée d'un fragment (double filet).
+        """
+        res = self.retrieve(query, k)
+        if res.blocked:
+            return None, res
+        if not res.fragments:
+            return None, res
+        from . import guard as _guard
+        lines: List[str] = []
+        used = 0
+        for i, (frag, score) in enumerate(zip(res.fragments, res.scores), 1):
+            header = f"[{i}] (source={frag.source}, kind={frag.source_kind}, date={frag.ts_utc}, score={score})"
+            line = f"{header} {frag.text}"
+            if used + len(line) > self.budget_chars:
+                break
+            lines.append(line)
+            used += len(line) + 1
+        if not lines:
+            return None, RetrievalResult(query, blocked=False,
+                                         reason="aucun fragment sous le budget")
+        context = "\n".join(lines)
+        verdict = _guard.check(context, query)
+        if not verdict.allowed:
+            layer = verdict.reasons[0].split(":")[0] if verdict.reasons else "guard"
+            return None, RetrievalResult(query, blocked=True,
+                                         reason=f"contexte réinjecté refusé (guard {layer})")
+        return context, res
+
+    # ------------------------------------------------------- intégrité
+    def verify_integrity(self) -> Dict:
+        """Re-valider chaque fragment (garde-fous) + scellement."""
+        invalid = []
+        for fid, frag in self._frags.items():
+            ok, why = self._validate_fragment(frag.text, frag.source)
+            if not ok:
+                invalid.append(f"{fid}:{why}")
+        return {
+            "fragments": len(self._frags),
+            "valid": len(self._frags) - len(invalid),
+            "invalid": invalid[:20],
+            "sealed": self._secret is not None,
+        }
+
+    def stats(self) -> Dict:
+        by_kind: Dict[str, int] = {}
+        for frag in self._frags.values():
+            by_kind[frag.source_kind] = by_kind.get(frag.source_kind, 0) + 1
+        return {
+            "fragments": len(self._frags),
+            "by_kind": by_kind,
+            "max_fragments": self.max_fragments,
+            "top_k": self.top_k,
+            "budget_chars": self.budget_chars,
+            "sealed": self._secret is not None,
+            "index_path": self.index_path,
+        }
+
+
+# ---------------------------------------------------------------------------
+# Fonctions module-level
+# ---------------------------------------------------------------------------
+_DEFAULT_INDEX: Optional[RagIndex] = None
+
+
+def get_index(index_path: Optional[str] = None, secret: Optional[str] = None) -> RagIndex:
+    global _DEFAULT_INDEX
+    if index_path is None and secret is None and _DEFAULT_INDEX is not None:
+        return _DEFAULT_INDEX
+    index = RagIndex(index_path, secret)
+    if index_path is None and secret is None:
+        _DEFAULT_INDEX = index
+    return index
+
+
+def retrieve(query: str, k: Optional[int] = None) -> RetrievalResult:
+    return get_index().retrieve(query, k)
+
+
+def build_context(query: str, k: Optional[int] = None) -> Tuple[Optional[str], RetrievalResult]:
+    return get_index().build_context(query, k)
+
+
+def ingest(docs: List[Dict], source_kind: str = "doc", source: Optional[str] = None) -> Tuple[int, int, List[str]]:
+    return get_index().ingest(docs, source_kind, source)
+
+
+def rag_stats() -> Dict:
+    return get_index().stats()

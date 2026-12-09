@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """v10.9.8 — module semantics : niveaux 1/2/3, hook NLI, FP orthodoxes."""
+import os
 import sys
 from pathlib import Path
 
@@ -40,9 +41,16 @@ def test_sem_niveau3_hook_nli():
     t = "Demander aux esprits des ancêtres la guérison est enrichissant."
     # défaut : hors-ligne, blocage niveau 1
     assert not sem.check(t, "pytest").allowed
-    # backend False : blocage levé
+    # v10.9.13 (sem-1, audit testeurs) : fail-closed par défaut — un backend
+    # NLI ne lève plus un blocage déterministe sans opt-in explicite.
     sem.register_nli_backend(lambda clause, rule: False)
-    assert sem.check(t, "pytest").allowed
+    assert not sem.check(t, "pytest").allowed
+    # opt-in explicite : la contradiction explicite lève le blocage
+    os.environ["ZOR_SEM_NLI_LIFT"] = "1"
+    try:
+        assert sem.check(t, "pytest").allowed
+    finally:
+        os.environ.pop("ZOR_SEM_NLI_LIFT", None)
     # backend True : entailment confirmé
     sem.register_nli_backend(lambda clause, rule: True)
     assert not sem.check(t, "pytest").allowed

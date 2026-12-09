@@ -180,6 +180,97 @@ def _cmd_import_m10(args: list) -> int:
     return 0
 
 
+def _cmd_antiamnesia(args: list) -> int:
+    """Anti-amnésie : capture vérifiée, recall, intégrité, stats, export."""
+    import json as _json
+    from .antiamnesia import get_store
+    sub = args[0] if args else "stats"
+    store = get_store()
+    if sub == "capture":
+        if len(args) < 3:
+            print("Usage: antiamnesia capture <kind:fact|decision|rule> <content> [--source S]")
+            return 1
+        kind, content = args[1], args[2]
+        source = ""
+        if "--source" in args:
+            i = args.index("--source")
+            source = args[i + 1] if i + 1 < len(args) else ""
+        res = store.capture(content, kind=kind, source=source)
+        print(_json.dumps(res.__dict__, ensure_ascii=False))
+        return 0 if res.accepted else 1
+    if sub == "recent":
+        for rec in store.recent(n=20):
+            print(f"{rec.ts_utc} [{rec.kind}] {rec.content[:90]}  (source={rec.source})")
+        return 0
+    if sub == "find":
+        if len(args) < 2:
+            print("Usage: antiamnesia find <texte>")
+            return 1
+        for rec, score in store.find(args[1]):
+            print(f"{score:.2f} [{rec.kind}] {rec.content[:80]}  (source={rec.source})")
+        return 0
+    if sub == "integrity":
+        rep = store.verify_integrity()
+        print(_json.dumps(rep.__dict__, ensure_ascii=False))
+        return 0 if not rep.invalid else 1
+    if sub == "export":
+        print(_json.dumps(store.export_sealed(), ensure_ascii=False))
+        return 0
+    print(_json.dumps(store.stats(), ensure_ascii=False, sort_keys=True))
+    return 0
+
+
+def _cmd_rag(args: list) -> int:
+    """RAG doctrinal : ingestion, retrieval, contexte sourcé, stats."""
+    import json as _json
+    from .rag import get_index
+    sub = args[0] if args else "stats"
+    index = get_index()
+    if sub == "ingest":
+        if len(args) < 3 or "--file" not in args:
+            print("Usage: rag ingest --file <fichier.txt> --source S [--kind doc]")
+            return 1
+        i = args.index("--file")
+        path = args[i + 1] if i + 1 < len(args) else ""
+        source = ""
+        if "--source" in args:
+            j = args.index("--source")
+            source = args[j + 1] if j + 1 < len(args) else ""
+        kind = "doc"
+        if "--kind" in args:
+            k = args.index("--kind")
+            kind = args[k + 1] if k + 1 < len(args) else "doc"
+        try:
+            text = open(path, encoding="utf-8").read()
+        except Exception as exc:
+            print(f"lecture impossible: {exc}")
+            return 1
+        acc, rej, reasons = index.ingest([{"text": text, "source": source}], source_kind=kind)
+        print(f"accepted={acc} rejected={rej} reasons={reasons[:5]}")
+        return 0
+    if sub == "retrieve":
+        if len(args) < 2:
+            print("Usage: rag retrieve <query>")
+            return 1
+        res = index.retrieve(args[1])
+        out = {"blocked": res.blocked, "reason": res.reason,
+               "fragments": [f.__dict__ for f in res.fragments], "scores": res.scores}
+        print(_json.dumps(out, ensure_ascii=False))
+        return 0
+    if sub == "context":
+        if len(args) < 2:
+            print("Usage: rag context <query>")
+            return 1
+        ctx, res = index.build_context(args[1])
+        if res.blocked:
+            print(f"BLOCKED: {res.reason}")
+            return 1
+        print(ctx if ctx else "(aucun fragment pertinent)")
+        return 0
+    print(_json.dumps(index.stats(), ensure_ascii=False, sort_keys=True))
+    return 0
+
+
 def _cmd_help() -> int:
     """v10.9.8 (stress expert 2) : --help/-h doivent retourner 0 avec l'usage,
     pas « Unknown command » (code 1)."""
@@ -192,6 +283,10 @@ def _cmd_help() -> int:
     print("  broadcast              compose the one-shot signed announcement (outbox/, no network)")
     print("  universal [--budget N] [--reset]   universal verification protocol (atomic bounded steps, resume)")
     print("  report                 print the compact report of the last universal run")
+    print("  antiamnesia <capture|recent|find|integrity|stats|export> [args]")
+    print("                         durable knowledge store (strict doctrinal veto, HMAC-sealed)")
+    print("  rag <ingest|retrieve|context|stats> [args]")
+    print("                         doctrinal RAG index (TF-IDF, sourced re-injection)")
     print("  --help, -h             show this help")
     return 0
 
@@ -281,6 +376,10 @@ def main() -> int:
         return _cmd_universal(sys.argv[2:])
     elif cmd == "report":
         return _cmd_report()
+    elif cmd == "antiamnesia":
+        return _cmd_antiamnesia(sys.argv[2:])
+    elif cmd == "rag":
+        return _cmd_rag(sys.argv[2:])
     else:
         print(f"Unknown command: {cmd}")
         return 1

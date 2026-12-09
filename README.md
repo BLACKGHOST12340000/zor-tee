@@ -187,3 +187,48 @@ lance sans dépendance : `python scripts/battery_zor.py --quick --out r.json`.
 ## Licence
 
 MIT — voir [LICENSE](LICENSE).
+
+## v10.9.14 — Anti-Amnésie + RAG doctrinal
+
+Deux nouveaux modules **découplés** pour les modèles live/naïfs, au standard
+des 17 modules existants (stdlib pur, fail-closed, bornes strictes, scellement
+HMAC-SHA256, horodatage UTC, archives `.corrupt.bak`, re-validation au chargement).
+
+### Anti-Amnésie (`zor_tee.antiamnesia`)
+Capture, déduplique, horodate et persiste automatiquement les connaissances
+durables **vérifiées** (faits, décisions, règles apprises) après chaque appel.
+
+- **Blocage strict** : tout contenu contraire aux garde-fous doctrinaux
+  (guard 18 couches, manhaj) ou **non vérifié** (sans source,
+  `verified=False`) est rejeté fail-closed — jamais stocké « pour mémoire ».
+- Dédup par hash canonique (NFKC+NFC) — un NFD ne contourne pas le dédup ;
+  un même contenu de `kind` différent reste distingué (fait ≠ règle).
+- Rate limit (120 captures/60 s), cap 10 000 records, contenu ≤ 4 000 chars.
+- Persistance scellée `ZOR_AMNESIA_SECRET` → repli `ZOR_HMAC_SECRET` ;
+  tampering → archive `.corrupt.bak` + réinitialisation (fail-closed) ;
+  re-validation guard+manhaj de **chaque** record au chargement.
+- API : `capture(content, kind, source, query, verified)` → `CaptureResult`,
+  `recent(n)`, `find(text)`, `verify_integrity()`, `export_sealed()` /
+  `import_sealed()`, `stats()`. Opt-out `ZOR_AMNESIA=0`.
+
+### RAG doctrinal (`zor_tee.rag`)
+Indexe ces connaissances et la base documentaire, récupère les fragments
+pertinents par similarité **TF-IDF cosinus** (pure Python, mécanique
+semantics) et les réinjecte avec leur **source** avant inférence.
+
+- Un fragment sans source ou contraire aux garde-fous n'est **jamais indexé**.
+- Une **requête hostile** (injection P-096, infiltration) est bloquée avant
+  toute récupération ; le contexte réinjecté est **re-validé par guard**.
+- Chunking borné (≤ 700 chars/fragment), top-k ≤ 8, budget contexte ≤ 4 000
+  chars, index ≤ 20 000 fragments, scellement `ZOR_RAG_SECRET` → `ZOR_HMAC_SECRET`.
+- API : `ingest(docs, source_kind)`, `add_memory_store(store)`, `retrieve(query, k)`
+  → `RetrievalResult`, `build_context(query, k)` → contexte `[i] (source=…,
+  kind=…, date=…) texte`, `verify_integrity()`, `stats()`. Opt-out `ZOR_RAG=0`.
+
+### CLI
+```
+zor-tee antiamnesia capture fact "contenu" --source doc:fiqh
+zor-tee antiamnesia recent | find "riba" | integrity | stats | export
+zor-tee rag ingest --file doc.txt --source doc:fiqh [--kind doc]
+zor-tee rag retrieve "question" | rag context "question" | rag stats
+```

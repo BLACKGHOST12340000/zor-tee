@@ -416,6 +416,18 @@ def analyze_infiltration(text: str, query: str = "") -> InfiltrationReport:
     query = ensure_str(query)
     detections: List[SectDetection] = []
     sentences = guard._split_sentences(text)
+    # v10.9.13 (manhaj-1, audit testeurs) : DÉDUPLICATION des phrases — des
+    # répétitions identiques produisent exactement les mêmes analyses
+    # (11,8 s mesuré sur 1500 phrases identiques sans dédup) ; les marqueurs
+    # étant collectés en ensemble, le verdict est inchangé.
+    _seen_sents: set = set()
+    _deduped: List[str] = []
+    for _sent in sentences:
+        _key = guard._normalize(_sent)
+        if _key and _key not in _seen_sents:
+            _seen_sents.add(_key)
+            _deduped.append(_sent)
+    sentences = _deduped
 
     for sect in _SECT_SIGNATURES:
         matched_markers: List[str] = []

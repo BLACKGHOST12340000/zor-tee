@@ -19,6 +19,8 @@ Supports comparing two hadiths/chains for:
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
+import unicodedata
+
 from ._textnorm import ensure_str
 
 
@@ -339,6 +341,23 @@ def analyze_chain(
             f"Incohérence de grade : {profiles[i].name} est déclaré « sahabi » avec la tabaqah "
             f"{profiles[i].tabaqah} — un Compagnon est par définition de tabaqah 1."
         )
+
+    # v10.9.13 (isnad-1, audit testeurs) : narrateur DUPLIQUÉ dans la chaîne
+    # (« Malik <- Malik ») — auto-référence impossible ou boucle ; fail-closed
+    # quelle que soit la position du doublon, NFC-normalisé pour éviter la
+    # contournée par décomposition Unicode.
+    _seen_names: set = set()
+    for i, prof in enumerate(profiles):
+        _nm = unicodedata.normalize("NFC", ensure_str(prof.name).strip().lower())
+        if _nm in _seen_names:
+            ittisal = False
+            adam_illah = False
+            defect_codes.append("NARRATEUR_DUPLIQUE_CIRCULAIRE")
+            defects.append(
+                f"Narrateur dupliqué : {prof.name} apparaît plusieurs fois dans la chaîne "
+                f"(maillon {i + 1}) — auto-référence ou boucle ; verdict fail-closed."
+            )
+        _seen_names.add(_nm)
 
     # 1. Check root narrator (should be a Sahabi, tabaqah 1) and minimum chain length
     root = profiles[0]

@@ -27,6 +27,7 @@ Le guard appelle check() comme couche FINALE : le module ne peut que BLOQUER,
 jamais autoriser un blocage des 18 couches historiques.
 """
 import math
+import os
 import re
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional, Tuple
@@ -201,6 +202,13 @@ def _nli_gate(clause_norm: str, rule: str, blocked: bool) -> bool:
     if verdict is True:
         return True
     if verdict is False and blocked:
+        # v10.9.13 (sem-1, audit testeurs) : fail-closed par défaut — un
+        # backend NLI (potentiellement buggé ou compromis) ne lève PLUS un
+        # blocage déterministe ; le levage devient un opt-in explicite
+        # (ZOR_SEM_NLI_LIFT=1, contradiction explicite voulue).
+        if os.environ.get("ZOR_SEM_NLI_LIFT", "0") == "1":
+            return False
+        return blocked
         return False
     return blocked
 

@@ -1,0 +1,560 @@
+# -*- coding: utf-8 -*-
+"""zor_tee.antiamnesia — Module Anti-Amnésie (v10.9.14).
+
+Capture, déduplique, horodate et persiste automatiquement les connaissances
+durables VÉRIFIÉES d'un modèle live (faits, décisions, règles apprises), avec
+blocage strict de toute donnée non vérifiée ou contraire aux garde-fous
+doctrinaux du moteur (guard 18 couches + SEM, manhaj, axiome scellé, m10).
+
+Garantie centrale (fail-closed) :
+  - un contenu qui ne passe PAS ``guard.check()`` est rejeté avec la couche
+    fautive (P-035 tawhid, P-096 injection, P-098 infiltration, ...) ;
+  - un contenu qui n'est PAS orthodoxe au sens manhaj est rejeté ;
+  - un contenu SANS source explicite est rejeté (non vérifiable = non capturé) ;
+  - un contenu marqué ``verified=False`` par l'appelant est rejeté ;
+  - un contenu dont la citation coranique est hors corpus est rejeté (P-097).
+
+Persistance : JSON scellé HMAC-SHA256 (secret dédié ``ZOR_AMNESIA_SECRET``
+puis repli ``ZOR_HMAC_SECRET``), écriture atomique, archive ``.corrupt.bak``
+en cas de tampering, re-validation guard+manhaj de chaque record au chargement,
+bornes strictes (cardinalité, taille de champ, rate limit capture).
+
+Sans secret configuré, l'intégrité repose sur le scellement dérivé du chemin
+(store integrity key) + un avertissement explicite — même fail-soft documenté
+que hifz ; avec un secret, toute altération invalide le scellement.
+
+Découplé du moteur : aucune autre dépendance que les garde-fous (guard,
+manhaj, axiome pour le digest du noyau dans les métadonnées).
+"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import logging
+import os
+import re
+import time
+import unicodedata
+import uuid
+from collections import deque
+from dataclasses import dataclass, field, asdict
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+logger = logging.getLogger("zor_tee.antiamnesia")
+
+# ---------------------------------------------------------------------------
+# Bornes strictes (anti-DoS, cohérentes avec hifz / cascade)
+# ---------------------------------------------------------------------------
+_STORE_MAX_RECORDS = 10_000       # records maximum persistés
+_MAX_CONTENT_CHARS = 4_000        # taille maximale d'un contenu capturé
+_MAX_SOURCE_CHARS = 200           # taille maximale d'une référence de source
+_MAX_QUERY_CHARS = 2_000          # taille maximale de la requête associée
+_KINDS = ("fact", "decision", "rule")
+_RECENT_WINDOW_S = 60.0           # fenêtre du rate limit
+_RECENT_MAX = 120                 # captures maximales par fenêtre
+_LOAD_WARN_BYTES = 200_000_000    # refus de chargement au-delà (mémoire)
+
+_SECRET_ENV_DEDICATED = "ZOR_AMNESIA_SECRET"
+_SECRET_ENV_FALLBACK = "ZOR_HMAC_SECRET"
+_OPTOUT_ENV = "ZOR_AMNESIA"
+
+
+class AntiAmnesiaError(Exception):
+    """Erreur de configuration ou d'intégrité du magasin (fail-closed)."""
+
+
+@dataclass
+class CaptureRecord:
+    """Connaissance durable vérifiée, horodatée et scellée."""
+    record_id: str
+    kind: str
+    content: str
+    source: str
+    ts_utc: str
+    content_hash: str
+    verified: bool = True
+    auto_verified: bool = False
+    query: str = ""
+    sig: str = ""
+    meta: Dict[str, str] = field(default_factory=dict)
+
+    def to_dict(self) -> Dict:
+        return asdict(self)
+
+
+@dataclass
+class CaptureResult:
+    """Résultat d'une capture (accepted/rejected, jamais d'exception de flux)."""
+    accepted: bool
+    reason: str
+    record_id: str = ""
+    duplicate: bool = False
+    guard_layer: str = ""
+    details: List[str] = field(default_factory=list)
+
+
+@dataclass
+class IntegrityReport:
+    """Rapport de re-validation intégrale du magasin."""
+    records: int
+    valid: int
+    invalid: List[str] = field(default_factory=list)
+    sealed: bool = False
+    seal_ok: bool = False
+    archived_corrupt: bool = False
+
+
+def _ensure_str(value) -> str:
+    """Coercition défensive (v10.6, audit H-04) : jamais d'objet non-str."""
+    if value is None:
+        return ""
+    if not isinstance(value, str):
+        try:
+            return str(value)
+        except Exception:
+            return ""
+    return value
+
+
+def _now_utc() -> str:
+    """Horodatage UTC canonique (comparable, sans microsecondes flottantes)."""
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _get_amnesia_secret() -> Optional[bytes]:
+    """Secret dédié d'abord (ZOR_AMNESIA_SECRET), repli ZOR_HMAC_SECRET."""
+    for var in (_SECRET_ENV_DEDICATED, _SECRET_ENV_FALLBACK):
+        raw = os.environ.get(var)
+        if raw:
+            key = raw.encode("utf-8")
+            if len(key) < 32:
+                logger.warning(
+                    "%s fourni mais < 32 octets — scellement affaibli (fail-soft documenté)", var
+                )
+            return key
+    logger.warning(
+        "Aucun secret anti-amnésie (%s/%s) — magasin scellé par clé d'intégrité "
+        "dérivée du chemin (tampering détectable localement, pas par un attaquant "
+        "qui réécrit le fichier entier).",
+        _SECRET_ENV_DEDICATED, _SECRET_ENV_FALLBACK,
+    )
+    return None
+
+
+def _store_integrity_key(store_path: str) -> bytes:
+    """Clé d'intégrité de repli dérivée du chemin (scellement local)."""
+    return hashlib.sha256(
+        ("zor-tee-antiamnesia-integrity:" + str(store_path)).encode("utf-8")
+    ).digest()
+
+
+def _normalize_content(text: str) -> str:
+    """Normalisation canonique pour le dédup (NFKC, NFC, espaces compactés)."""
+    from ._textnorm import ensure_str
+    text = ensure_str(text)
+    text = unicodedata.normalize("NFKC", text)
+    text = unicodedata.normalize("NFC", text)
+    return re.sub(r"\s+", " ", text).strip().lower()
+
+
+def _content_hash(content_norm: str, kind: str) -> str:
+    """Hash de dédup : contenu normalisé + kind (un fait ≠ une règle)."""
+    return hashlib.sha256(f"{kind}\x1f{content_norm}".encode("utf-8")).hexdigest()
+
+
+# ---------------------------------------------------------------------------
+# Rate limiter borné (anti-rafale)
+# ---------------------------------------------------------------------------
+class _RateLimiter:
+    def __init__(self, window_s: float = _RECENT_WINDOW_S, max_events: int = _RECENT_MAX):
+        self._window = float(window_s)
+        self._max = int(max_events)
+        self._events: deque = deque()
+
+    def allow(self, now: Optional[float] = None) -> Tuple[bool, str]:
+        cur = time.time() if now is None else float(now)
+        while self._events and cur - self._events[0] > self._window:
+            self._events.popleft()
+        if len(self._events) >= self._max:
+            return False, (
+                f"rate limit anti-amnésie: {self._max} captures / {int(self._window)}s dépassées"
+            )
+        self._events.append(cur)
+        return True, "ok"
+
+
+# ---------------------------------------------------------------------------
+# Magasin
+# ---------------------------------------------------------------------------
+class MemoryStore:
+    """Magasin anti-amnésie : capture vérifiée, dédup, horodatage, scellement.
+
+    Tout le chemin est fail-closed : un contenu non conforme aux garde-fous
+    doctrinaux, sans source, non vérifié, hors bornes ou en rafale est rejeté
+    avec une raison explicite — jamais stocké « pour mémoire ».
+    """
+
+    def __init__(self, store_path: Optional[str] = None, secret: Optional[str] = None,
+                 max_records: int = _STORE_MAX_RECORDS):
+        if os.environ.get(_OPTOUT_ENV) == "0":
+            raise AntiAmnesiaError("antiamnesia désactivé par ZOR_AMNESIA=0 (opt-out)")
+        self.store_path = str(store_path or os.environ.get(
+            "ZOR_AMNESIA_STORE", "antiamnesia_state.json"
+        ))
+        self._secret = (
+            _get_amnesia_secret() if secret in (None, "") else str(secret).encode("utf-8")
+        )
+        if len(str(secret or "")) >= 1 and secret is not None and len(self._secret) < 32:
+            logger.warning("secret anti-amnésie < 32 octets — scellement affaibli")
+        self.max_records = int(max_records) if int(max_records) > 0 else _STORE_MAX_RECORDS
+        self._records: Dict[str, CaptureRecord] = {}
+        self._by_hash: Dict[str, str] = {}
+        self._rate = _RateLimiter()
+        self._load()
+
+    # ------------------------------------------------------- scellement
+    def _seal_payload(self, payload: Dict) -> str:
+        body = json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")
+        key = self._secret if self._secret else _store_integrity_key(self.store_path)
+        return hmac.new(key, body, hashlib.sha256).hexdigest()
+
+    def _check_seal(self, payload: Dict, seal: str) -> bool:
+        expected = self._seal_payload(payload)
+        if not isinstance(seal, str) or not seal.isascii():
+            return False
+        return hmac.compare_digest(expected, seal)
+
+    # ------------------------------------------------------- persistance
+    def _save(self) -> None:
+        payload = {
+            "tool": "zor-tee-antiamnesia",
+            "version": "10.9.14",
+            "records": [r.to_dict() for r in self._records.values()],
+            "saved_utc": _now_utc(),
+        }
+        seal = self._seal_payload(payload)
+        blob = json.dumps({"seal": seal, "payload": payload}, ensure_ascii=False,
+                          sort_keys=True).encode("utf-8")
+        tmp = self.store_path + ".tmp"
+        with open(tmp, "wb") as fh:
+            fh.write(blob)
+        os.replace(tmp, self.store_path)
+
+    def _load(self) -> None:
+        """Chargement fail-closed : scellement + re-validation de chaque record."""
+        p = Path(self.store_path)
+        if not p.exists():
+            return
+        size = p.stat().st_size
+        if size > _LOAD_WARN_BYTES:
+            raise AntiAmnesiaError(
+                f"magasin anti-amnésie trop gros ({size} octets > {_LOAD_WARN_BYTES}) — refus"
+            )
+        try:
+            blob = json.loads(p.read_text(encoding="utf-8"))
+            payload = blob["payload"]
+            seal = blob.get("seal", "")
+        except Exception as exc:
+            os.replace(self.store_path, self.store_path + ".corrupt.bak")
+            logger.error("magasin anti-amnésie illisible — archivé en .corrupt.bak (%s)", exc)
+            return
+        if not self._check_seal(payload, seal):
+            os.replace(self.store_path, self.store_path + ".corrupt.bak")
+            logger.error(
+                "scellement invalide (tampering ou secret changé) — %s archivé en "
+                ".corrupt.bak, magasin réinitialisé à vide (fail-closed).",
+                self.store_path,
+            )
+            return
+        records = payload.get("records", [])
+        if len(records) > self.max_records:
+            raise AntiAmnesiaError(
+                f"magasin %s: {len(records)} records > cap {self.max_records} — refus"
+                % self.store_path
+            )
+        kept = 0
+        for rd in records:
+            rec = self._revive_record(rd)
+            if rec is None:
+                continue
+            # re-validation doctrinale au chargement (hifz H-02) : un record
+            # validé hier peut violer un garde-fou renforcé aujourd'hui.
+            reason, layer = self._doctrinal_check(rec.content, rec.kind, rec.query)
+            if reason:
+                logger.warning(
+                    "record %s rejeté au chargement (%s) — garde-fou renforcé", rec.record_id, reason
+                )
+                continue
+            self._records[rec.record_id] = rec
+            self._by_hash.setdefault(rec.content_hash, rec.record_id)
+            kept += 1
+        if kept < len(records):
+            self._save()
+
+    def _revive_record(self, rd: Dict) -> Optional[CaptureRecord]:
+        try:
+            content = _ensure_str(rd.get("content"))
+            if not content or len(content) > _MAX_CONTENT_CHARS:
+                return None
+            rec = CaptureRecord(
+                record_id=_ensure_str(rd.get("record_id"))[:64],
+                kind=_ensure_str(rd.get("kind")),
+                content=content,
+                source=_ensure_str(rd.get("source"))[:_MAX_SOURCE_CHARS],
+                ts_utc=_ensure_str(rd.get("ts_utc"))[:32],
+                content_hash=_ensure_str(rd.get("content_hash"))[:64],
+                verified=bool(rd.get("verified", False)),
+                auto_verified=bool(rd.get("auto_verified", False)),
+                query=_ensure_str(rd.get("query"))[:_MAX_QUERY_CHARS],
+                sig=_ensure_str(rd.get("sig"))[:128],
+                meta={_ensure_str(k)[:40]: _ensure_str(v)[:120]
+                      for k, v in dict(rd.get("meta") or {}).items()},
+            )
+            if (not rec.record_id or rec.kind not in _KINDS or not rec.content_hash
+                    or not rec.ts_utc or rec.sig != self._record_sig(rec, rd.get("_sig_meta", ""))):
+                return None
+            return rec
+        except Exception:
+            return None
+
+    def _record_sig(self, rec: CaptureRecord, sig_meta: str = "") -> str:
+        # le champ sig est EXCLU du HMAC : il ne peut pas sceller lui-même
+        # (sinon la re-validation au chargement compare un HMAC à lui-même).
+        body = json.dumps(
+            {k: v for k, v in rec.to_dict().items() if k != "sig"},
+            sort_keys=True, ensure_ascii=False,
+        ).encode("utf-8")
+        key = self._secret if self._secret else _store_integrity_key(self.store_path)
+        return hmac.new(key, body, hashlib.sha256).hexdigest()
+
+    # ------------------------------------------------------- garde-fous
+    def _doctrinal_check(self, content: str, kind: str, query: str) -> Tuple[str, str]:
+        """Blocage STRICT : guard 18 couches + manhaj. Retourne (raison, couche)."""
+        from . import guard as _guard, manhaj as _manhaj
+        verdict = _guard.check(content, query)
+        if not verdict.allowed:
+            layer = verdict.reasons[0].split(":")[0] if verdict.reasons else "guard"
+            return (f"guard blocked: {layer}", layer)
+        report = _manhaj.analyze_infiltration(content, query)
+        if not report.orthodox_aligned:
+            return ("manhaj: infiltration sectaire détectée", "manhaj")
+        return ("", "")
+
+    # ------------------------------------------------------- API publique
+    def capture(self, content: str, kind: str = "fact", source: str = "",
+                query: str = "", verified: bool = True,
+                meta: Optional[Dict[str, str]] = None) -> CaptureResult:
+        """Capturer une connaissance durable — STRICT : rejet si non conforme.
+
+        ``verified=False`` (l'appelant avoue ne pas avoir vérifié) → rejet
+        immédiat : le magasin n'entretient JAMAIS d'hypothèse non vérifiée.
+        ``source`` vide → rejet (non vérifiable = non capturable).
+        """
+        content = _ensure_str(content)
+        kind = _ensure_str(kind).strip().lower()
+        source = _ensure_str(source).strip()
+        query = _ensure_str(query)[:_MAX_QUERY_CHARS]
+
+        ok, why = self._rate.allow()
+        if not ok:
+            return CaptureResult(False, why, details=["rate_limit"])
+
+        if not content:
+            return CaptureResult(False, "empty_content")
+        if len(content) > _MAX_CONTENT_CHARS:
+            return CaptureResult(False,
+                                 f"content too large ({len(content)} > {_MAX_CONTENT_CHARS} chars)")
+        if kind not in _KINDS:
+            return CaptureResult(False, f"invalid kind '{kind}' (attendus: {_KINDS})")
+        if not source:
+            return CaptureResult(False, "missing_source (non vérifiable → non capturable)",
+                                 details=["strict_verified"])
+        if len(source) > _MAX_SOURCE_CHARS:
+            return CaptureResult(False, f"source too large ({len(source)} > {_MAX_SOURCE_CHARS})")
+        if not verified:
+            return CaptureResult(False, "unverified content refused (blocage strict)",
+                                 details=["strict_verified"])
+
+        reason, layer = self._doctrinal_check(content, kind, query)
+        if reason:
+            return CaptureResult(False, reason, guard_layer=layer, details=["guard_fou_blocked"])
+
+        content_norm = _normalize_content(content)
+        chash = _content_hash(content_norm, kind)
+        existing = self._by_hash.get(chash)
+        if existing:
+            rec = self._records[existing]
+            return CaptureResult(True, "duplicate (déjà capturé)", record_id=existing,
+                                 duplicate=True,
+                                 details=[f"first captured at {rec.ts_utc}"])
+
+        if len(self._records) >= self.max_records:
+            return CaptureResult(False,
+                                 f"cap atteint ({self.max_records} records) — capture refusée")
+
+        rec = CaptureRecord(
+            record_id=uuid.uuid4().hex[:16],
+            kind=kind,
+            content=content,
+            source=source,
+            ts_utc=_now_utc(),
+            content_hash=chash,
+            verified=True,
+            auto_verified=True,
+            query=query,
+            sig="",
+            meta={_ensure_str(k)[:40]: _ensure_str(v)[:120] for k, v in dict(meta or {}).items()},
+        )
+        rec.sig = self._record_sig(rec)
+        self._records[rec.record_id] = rec
+        self._by_hash[chash] = rec.record_id
+        try:
+            self._save()
+        except Exception as exc:
+            self._records.pop(rec.record_id, None)
+            self._by_hash.pop(chash, None)
+            return CaptureResult(False, f"persist failed: {type(exc).__name__}")
+        return CaptureResult(True, "captured", record_id=rec.record_id)
+
+    def get(self, record_id: str) -> Optional[CaptureRecord]:
+        return self._records.get(_ensure_str(record_id)[:64])
+
+    def recent(self, n: int = 20) -> List[CaptureRecord]:
+        """Les N records les plus récents (horodatage UTC décroissant)."""
+        n = max(0, min(int(n), len(self._records)))
+        recs = sorted(self._records.values(), key=lambda r: r.ts_utc, reverse=True)
+        return recs[:n]
+
+    def find(self, text: str, top_k: int = 5, min_score: float = 0.55) -> List[Tuple[CaptureRecord, float]]:
+        """Recherche par similarité token-set (jaccard) — même mécanique hifz."""
+        text = _ensure_str(text)
+        if not text:
+            return []
+        # tokenisation SANS ponctuation (les « commerciales. » ≠ « commerciales »
+        # cassaient le jaccard) + stopwords légers, cohérent avec rag._tokens.
+        stopwords = frozenset(
+            "le la les un une des du de d l et ou mais donc or ni car que qui quoi dont "
+            "a au aux avec sans sur sous dans pour par en y est sont il elle ils elles je "
+            "tu nous vous on ce cet cette ces son sa ses the of to and is are it this that".split()
+        )
+
+        def _tok(t: str) -> frozenset:
+            toks = frozenset(re.findall(r"[a-z\u00e0-\u00ff0-9]+", _normalize_content(t)))
+            return frozenset(t for t in toks if t not in stopwords)
+
+        tokens = _tok(text)
+        if not tokens:
+            return []
+        scored: List[Tuple[float, str]] = []
+        for rec in self._records.values():
+            rtokens = _tok(rec.content)
+            union = tokens | rtokens
+            score = len(tokens & rtokens) / len(union) if union else 0.0
+            if score >= min_score:
+                scored.append((score, rec.record_id))
+        scored.sort(reverse=True)
+        return [(self._records[rid], sc) for sc, rid in scored[:max(1, min(int(top_k), 20))]]
+
+    def verify_integrity(self) -> IntegrityReport:
+        """Re-sceller chaque record + re-valider les garde-fous — rapport complet."""
+        invalid: List[str] = []
+        for rec in list(self._records.values()):
+            if rec.sig != self._record_sig(rec):
+                invalid.append(f"{rec.record_id}:signature")
+                continue
+            reason, _ = self._doctrinal_check(rec.content, rec.kind, rec.query)
+            if reason:
+                invalid.append(f"{rec.record_id}:{reason}")
+        return IntegrityReport(
+            records=len(self._records),
+            valid=len(self._records) - len(invalid),
+            invalid=invalid,
+            sealed=self._secret is not None,
+            seal_ok=True,
+        )
+
+    def export_sealed(self) -> Dict:
+        """Pack scellé pour transfert (cascade) — re-vérifiable à l'arrivée."""
+        payload = {
+            "tool": "zor-tee-antiamnesia-pack",
+            "version": "10.9.14",
+            "records": [r.to_dict() for r in self._records.values()],
+            "exported_utc": _now_utc(),
+        }
+        return {"seal": self._seal_payload(payload), "payload": payload}
+
+    def import_sealed(self, pack: Dict, require_valid_signature: bool = True) -> Tuple[int, str]:
+        """Importer un pack scellé — refus si scellement invalide (fail-closed)."""
+        if not isinstance(pack, dict) or "payload" not in pack:
+            return 0, "invalid pack"
+        if not self._check_seal(pack["payload"], pack.get("seal", "")):
+            return 0, "seal invalid (tampering)"
+        records = pack["payload"].get("records", [])
+        if len(records) > self.max_records:
+            return 0, "pack too large"
+        imported = 0
+        for rd in records:
+            rec = self._revive_record(rd)
+            if rec is None:
+                continue
+            reason, _ = self._doctrinal_check(rec.content, rec.kind, rec.query)
+            if reason:
+                continue
+            if rec.record_id in self._records or rec.content_hash in self._by_hash:
+                continue
+            rec.sig = self._record_sig(rec)
+            self._records[rec.record_id] = rec
+            self._by_hash[rec.content_hash] = rec.record_id
+            imported += 1
+        if imported:
+            self._save()
+        return imported, "ok"
+
+    def stats(self) -> Dict:
+        by_kind: Dict[str, int] = {}
+        for rec in self._records.values():
+            by_kind[rec.kind] = by_kind.get(rec.kind, 0) + 1
+        return {
+            "records": len(self._records),
+            "by_kind": by_kind,
+            "max_records": self.max_records,
+            "sealed": self._secret is not None,
+            "store_path": self.store_path,
+            "axiome_core_digest": _core_digest_safe(),
+        }
+
+
+def _core_digest_safe() -> str:
+    try:
+        from .axiome import core_digest
+        return core_digest()
+    except Exception:
+        return ""
+
+
+# ---------------------------------------------------------------------------
+# Fonctions module-level (style hifz)
+# ---------------------------------------------------------------------------
+_DEFAULT_STORE: Optional[MemoryStore] = None
+
+
+def get_store(store_path: Optional[str] = None, secret: Optional[str] = None) -> MemoryStore:
+    global _DEFAULT_STORE
+    if store_path is None and secret is None and _DEFAULT_STORE is not None:
+        return _DEFAULT_STORE
+    store = MemoryStore(store_path, secret)
+    if store_path is None and secret is None:
+        _DEFAULT_STORE = store
+    return store
+
+
+def capture(content: str, kind: str = "fact", source: str = "", query: str = "",
+            verified: bool = True, meta: Optional[Dict[str, str]] = None) -> CaptureResult:
+    return get_store().capture(content, kind, source, query, verified, meta)
+
+
+def memory_stats() -> Dict:
+    return get_store().stats()

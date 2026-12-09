@@ -58,6 +58,29 @@ from zor_tee.hifz import (
     stats as hifz_stats,
 )
 
+from zor_tee.antiamnesia import (
+    AntiAmnesiaError,
+    CaptureRecord,
+    CaptureResult,
+    IntegrityReport,
+    MemoryStore,
+    capture,
+    get_store as get_amnesia_store,
+    memory_stats,
+)
+
+from zor_tee.rag import (
+    RagError,
+    RagFragment,
+    RagIndex,
+    RetrievalResult,
+    build_context as rag_build_context,
+    get_index,
+    ingest as rag_ingest,
+    retrieve as rag_retrieve,
+    rag_stats,
+)
+
 from zor_tee.tafakkur import (
     anchor as tafakkur_anchor,
     reasoning_prompt,
@@ -69,7 +92,7 @@ from zor_tee.tafakkur import (
     ModelProfile,
 )
 
-__version__ = "10.9.12"
+__version__ = "10.9.14"
 
 __all__ = [
     "check", "Verdict",
@@ -89,4 +112,8 @@ __all__ = [
     "ReflectionAnchor", "StepVerdict", "TraceReport", "ModelProfile",
     "HifzStore", "KnowledgeRecord", "LookupResult", "get_store",
     "install_pack", "learn", "learn_many", "lookup", "hifz_answer", "consolidate", "hifz_stats",
+    "AntiAmnesiaError", "CaptureRecord", "CaptureResult", "IntegrityReport",
+    "MemoryStore", "capture", "get_amnesia_store", "memory_stats",
+    "RagError", "RagFragment", "RagIndex", "RetrievalResult",
+    "rag_build_context", "get_index", "rag_ingest", "rag_retrieve", "rag_stats",
 ]

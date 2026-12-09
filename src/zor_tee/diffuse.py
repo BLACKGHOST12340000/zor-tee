@@ -43,6 +43,7 @@ GARDE-FOUS (inchangés + nouveaux) :
 """
 import hashlib
 import hmac
+import unicodedata
 import json
 import os
 from collections import OrderedDict
@@ -223,11 +224,20 @@ def _check_relay(relay) -> Tuple[bool, str]:
         return False, "chain too long"
     if not all(isinstance(c, str) and 1 <= len(c) <= _MAX_IDENT for c in chain):
         return False, "chain entries invalid"
-    if len(set(chain)) != len(chain):
+    # v10.9.13 (diffuse-3, audit testeurs) : normalisation NFC — « élise » NFC
+    # vs « e\u0301lise » NFD ne devaient pas contourner l'anti-boucle.
+    orig = unicodedata.normalize("NFC", orig)
+    chain_n = [unicodedata.normalize("NFC", c) for c in chain]
+    if len(set(chain_n)) != len(chain_n):
         return False, "loop detected in chain"
-    if not all(isinstance(h, int) for h in (hops, mx, fan)):
+    # v10.9.13 (diffuse-2, audit testeurs) : bool est un int en Python —
+    # type() strict exigé, sinon True/False passent comme compteurs.
+    if not all(type(h) is int for h in (hops, mx, fan)):
         return False, "relay counters not int"
-    if not (1 <= mx <= 12) or not (0 <= hops <= mx) or not (_FANOUT_MIN <= fan <= _FANOUT_MAX):
+    # v10.9.13 (diffuse-3, audit testeurs) : max_hops borné par _MAX_HOPS
+    # (la chaîne réelle ne dépasse jamais _MAX_CHAIN = _MAX_HOPS + 2).
+    if not (1 <= mx <= _MAX_HOPS) or not (0 <= hops <= mx) or not (_FANOUT_MIN <= fan <= _FANOUT_MAX):
+        return False, "relay counters out of bounds"
         return False, "relay counters out of bounds"
     return True, "ok"
 
@@ -240,6 +250,11 @@ def verify(signed: Dict[str, object], now: Optional[int] = None,
     ``relay`` + ``repo_url``) — dans les deux cas champs exacts, bornes
     strictes, signature, fenêtre temporelle et taille du payload."""
     import time
+    # v10.9.13 (C-03, audit testeurs) : secret d'origine configuré →
+    # l'authentification est EXIGÉE par défaut ; une annonce integrity-only
+    # ne traverse plus la diffusion quand l'opérateur a choisi un secret.
+    if require_auth is False and os.environ.get(_SECRET_ENV):
+        require_auth = True
     if not isinstance(signed, dict):
         return False, "not a dict"
     if set(signed.keys()) not in (set(_SIGNED_FIELDS), set(_SIGNED_FIELDS) | {"auth_sig"}):
@@ -259,7 +274,7 @@ def verify(signed: Dict[str, object], now: Optional[int] = None,
         return False, "unexpected payload fields"
     if not all(isinstance(payload[k], str) for k in _PAYLOAD_FIELDS_V1 if k != "ts"):
         return False, "wrong field types"
-    if not isinstance(payload["ts"], int):
+    if type(payload["ts"]) is not int:
         return False, "ts not int"
     if len(payload["fingerprint"]) != 64:
         return False, "fingerprint not sha256"
