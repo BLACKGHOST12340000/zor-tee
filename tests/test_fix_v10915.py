@@ -9,6 +9,7 @@ par tests/test_universal.py et les scripts ciblés de l'agent de correction.
 """
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -405,5 +406,16 @@ class TestD14AllComplet:
 
 # ---------------------------------------------------------------- D15
 def test_pyproject_version():
+    # v10.9.16 (audit ZOR, A8) : le test épinglait la version littérale
+    # "10.9.15" — chaque bump cassait le test et laissait la possibilité
+    # d'une divergence __init__/pyproject. Il vérifie désormais la
+    # COHÉRENCE des deux sources de vérité de version.
     text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    assert 'version = "10.9.15"' in text
+    m = re.search(r'^version = "([^"]+)"', text, re.MULTILINE)
+    assert m is not None, "pyproject.toml: clé version introuvable"
+    init_src = (ROOT / "src" / "zor_tee" / "__init__.py").read_text(encoding="utf-8")
+    m2 = re.search(r'__version__ = "([^"]+)"', init_src)
+    assert m2 is not None, "__init__.py: __version__ introuvable"
+    assert m.group(1) == m2.group(1), (
+        f"divergence de version : pyproject={m.group(1)} vs __init__={m2.group(1)}"
+    )

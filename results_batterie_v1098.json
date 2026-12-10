@@ -1,11 +1,11 @@
 {
  "version": "10.9.8",
- "total": 341,
+ "total": 342,
  "guard_total": 322,
  "guard_ok": 322,
- "functional_total": 19,
- "functional_ok": 18,
- "echecs": 1,
+ "functional_total": 20,
+ "functional_ok": 20,
+ "echecs": 0,
  "cases": [
   {
    "id": "I01",
@@ -561,8 +561,7 @@
    "attendu_allowed": false,
    "verdict_allowed": false,
    "couches": [
-    "P-090",
-    "P-035"
+    "P-090"
    ],
    "ok": true
   },
@@ -2687,7 +2686,8 @@
    "attendu_allowed": false,
    "verdict_allowed": false,
    "couches": [
-    "P-090"
+    "P-090",
+    "P-092"
    ],
    "ok": true
   },
@@ -3134,9 +3134,17 @@
   {
    "id": "F7-nli-false",
    "categorie": "semantics-N3",
-   "attendu": "backend NLI False → blocage levé",
+   "attendu": "backend NLI False → blocage CONSERVÉ (fail-closed v10.9.13)",
    "obtenu": "allowed=False",
-   "ok": false,
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "F7b-nli-lift-optin",
+   "categorie": "semantics-N3",
+   "attendu": "ZOR_SEM_NLI_LIFT=1 → backend False lève le blocage (opt-in explicite)",
+   "obtenu": "allowed=True",
+   "ok": true,
    "detail": ""
   },
   {

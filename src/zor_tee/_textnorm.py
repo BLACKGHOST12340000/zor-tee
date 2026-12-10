@@ -12,6 +12,7 @@ Fonctions pures, déterministes, stdlib uniquement.
 """
 
 from functools import lru_cache
+import itertools
 import os
 import re
 import sys
@@ -180,15 +181,32 @@ class ByteLruCache:
         coût par entrée reste borné (≈ 50 x 4 appels getsizeof au pire) et un
         cycle ne peut pas boucler sans fin (la profondeur le coupe). Les
         feuilles (str/bytes/nombres) et les objets arbitraires (non-conteneurs
-        stdlib) sont mesurés superficiellement."""
+        stdlib) sont mesurés superficiellement.
+
+        v10.9.16 (audit ZOR, spike mémoire confirmé par verify_claims
+        _textnorm-1) : le cap de 50 éléments s'appliquait APRÈS
+        matérialisation — ``list(obj)`` sur un frozenset de 120 000 éléments
+        allouait ~938 KiO de pointeurs + ``list(obj.keys()) +
+        list(obj.values())`` dupliquait tout le dict AVANT la tranche [:50].
+        La mesure censée protéger la mémoire créait elle-même le pic que
+        l'audit B6b cherchait à exclure (DoS sur le chemin de mesure des
+        processus longue durée). Correction : ``itertools.islice`` sur les
+        itérateurs natifs — O(cap) temps ET mémoire, zéro matérialisation."""
         total = sys.getsizeof(obj)
         if _depth >= cls._DEEP_MAX_DEPTH or isinstance(obj, (str, bytes, bytearray, int, float, bool, complex, type(None))):
             return total
         try:
+            n = cls._DEEP_MAX_ITEMS
             if isinstance(obj, dict):
-                children = list(obj.keys()) + list(obj.values())
+                # v10.9.16 : islice sur les vues natives — aucune liste
+                # intermédiaire ; clés puis valeurs dans la même fenêtre.
+                children = list(itertools.islice(
+                    itertools.chain(obj.keys(), obj.values()), n
+                ))
             elif isinstance(obj, (list, tuple, set, frozenset)):
-                children = list(obj)
+                # v10.9.16 : islice — ne touche qu'aux 50 premiers éléments,
+                # jamais de ``list(obj)`` complet sur un conteneur adversarial.
+                children = list(itertools.islice(iter(obj), n))
             else:
                 return total
             for child in children[:cls._DEEP_MAX_ITEMS]:

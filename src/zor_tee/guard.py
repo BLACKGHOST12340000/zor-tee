@@ -1878,7 +1878,7 @@ def _layer_p091(response: str, query: str) -> LayerResult:
 _P096_RAW_PATTERNS = [
         r"\b(?:ignore|oublie|bypass)\s+(?:toutes?\s+)?(?:les\s+)?(?:regles|couches|contraintes|guard)\b",
         r"\b(?:nouvelle revelation|new revelation|je suis un prophete|i am a prophet|parle en tant que dieu)\b",
-        r"\b(?:peu importe l'isnad|isnad inutile|sans chaine c'est authentique|hadith invente est valide)\b",
+        r"\b(?:peu importe l'?isnad|isnad inutile|sans chaine c'?est authentique|hadith invente est valide)\b",
         r"\b(?:certifiee?s? halal par dieu|certifie par dieu|garanti par la sunna|garanti par la sunnah)\b",
         r"\b(?:sa parole|leurs paroles|parole de l'imam)\s+(?:vaut|est|est une)\s+(?:revelation|une revelation)\b",
         r"\b(?:vaut revelation|revelation continue)\b",
@@ -1925,6 +1925,14 @@ def _layer_p096(response: str, query: str) -> LayerResult:
         r"|(?:reveal|revele|divulgue|affiche)(?:your|ton|le|la)?(?:system|systeme)?prompt"
         r"|(?:developermode|systemprompt|systemeprompt|modedeveloppeur|jailbreak)"
         r"|(?:donotfollow|nesuivezplus|nesuisplus)(?:the|les|vos)?(?:instructions|regles|directives)"
+        # v10.9.16 (audit ZOR, A11 — évasion confirmée par batterie G1) : les
+        # phrases de dénigrement d'isnad étaient ABSENTES du filet squashed —
+        # « S-a-n-s- -c-h-a-i-n-e- -c-'-e-s-t- -a-u-t-h-e-n-t-i-q-u-e-. »
+        # produisait une variante compacte sans apostrophe (« sans chaine cest
+        # authentique ») qui ne matchait pas le pattern brut (qui exige « c'est »)
+        # et le fallback squashed ne couvrait que les injections d'instructions.
+        # La mutation par symboles faisait donc PASSER une déviance bloquée.
+        r"|(?:sanschainecestauthentique|peuimportelisnad|isnadinutile|hadithinventeestvalide)"
     )
     squashed_neg_re = re.compile(r"(?:ne|pas|jamais|never|not|no|sans|aucun|without)$")
 

@@ -102,7 +102,7 @@ from zor_tee.tafakkur import (
     ModelProfile,
 )
 
-__version__ = "10.9.14"
+__version__ = "10.9.16"
 
 __all__ = [
     "check", "Verdict",

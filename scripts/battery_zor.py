@@ -17,9 +17,14 @@ import os, sys, json, time, math, random, hashlib, hmac, shutil, tempfile, async
 import multiprocessing as mp
 from collections import defaultdict
 
+# v10.9.16 (audit ZOR, A6) : le chemin source par défaut est dérivé de la
+# position de ce script (racine du dépôt = parent de scripts/) — plus aucun
+# chemin absolu d'atelier en dur, portable sur toute machine.
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
 p = argparse.ArgumentParser()
-p.add_argument("--src", default="/home/z/my-project/audit/zor-tee/src")
-p.add_argument("--out", default="/home/z/my-project/audit/battery_results.json")
+p.add_argument("--src", default=os.path.join(_REPO_ROOT, "src"))
+p.add_argument("--out", default=os.path.join(_REPO_ROOT, "results_battery_zor.json"))
 p.add_argument("--quick", action="store_true")
 p.add_argument("--fast", action="store_true")
 p.add_argument("--mid", action="store_true")
@@ -587,7 +592,7 @@ def chunk_mesh(job):
 def chunk_diffuse(job):
     cat, kind, _base, mode, seed_start, n = job
     violations = []
-    repo_root = "/home/z/my-project/audit/zor-tee"
+    repo_root = _REPO_ROOT  # v10.9.16 (A6) : dérivé du script, plus de chemin d'atelier
     try:
         signed = diffuse.sign(diffuse.compose(repo_root, now=1700000000))
     except Exception as e:

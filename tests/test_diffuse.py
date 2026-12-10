@@ -41,7 +41,25 @@ def test_compose_deterministe_et_pii_free(tmp_path):
 def test_sign_verify_roundtrip(tmp_path):
     s = diffuse.sign(_payload(tmp_path))
     ok, why = diffuse.verify(s, now=_NOW + 3600)
-    assert ok and why == "ok"
+    # v10.9.16 (F-06) : sans auth_sig, la raison explicite le statut
+    # integrity-only — l'origine reste invérifiable (clé dérivable publique).
+    assert ok and why == "ok (integrity-only, origin unverified)"
+
+
+def test_verify_origin_authenticated(tmp_path, monkeypatch):
+    """v10.9.16 (F-06 durcissement) : annonce avec auth_sig vérifiée → raison
+    'ok (origin authenticated)' ; sans auth_sig + require_auth → rejet."""
+    monkeypatch.setenv("ZOR_DIFFUSE_SECRET", "s" * 48)
+    s = diffuse.sign(_payload(tmp_path))
+    assert "auth_sig" in s
+    ok, why = diffuse.verify(s, now=_NOW + 3600)
+    assert ok and why == "ok (origin authenticated)"
+    # forgery integrity-only sans auth_sig : rejetée dès qu'un secret opérateur
+    # est configuré (v10.9.13) — un faux « origin broadcast » ne traverse plus.
+    forged = dict(s)
+    forged.pop("auth_sig")
+    ok2, why2 = diffuse.verify(forged, now=_NOW + 3600)
+    assert not ok2
 
 
 def test_verify_fail_closed(tmp_path):
@@ -104,7 +122,7 @@ def test_relay_roundtrip_chain_hops(tmp_path):
     assert r is not None and "relay 1/6" in why
     sa = diffuse.sign(r)
     ok, why2 = diffuse.verify(sa, now=_NOW + 3600)
-    assert ok and why2 == "ok"
+    assert ok and why2 == "ok (integrity-only, origin unverified)"
     assert r.payload["relay"]["chain"] == ["voisin-A"]
     assert r.payload["relay"]["hops"] == 1
 

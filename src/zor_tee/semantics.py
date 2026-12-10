@@ -209,7 +209,6 @@ def _nli_gate(clause_norm: str, rule: str, blocked: bool) -> bool:
         if os.environ.get("ZOR_SEM_NLI_LIFT", "0") == "1":
             return False
         return blocked
-        return False
     return blocked
 
 

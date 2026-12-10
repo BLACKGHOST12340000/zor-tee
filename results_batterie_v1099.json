@@ -1,12 +1,12 @@
 {
  "version": "10.9.9",
- "base": "=== BATTERIE v10.9.8 : 340/341 au vert ===",
+ "base": "=== BATTERIE v10.9.8 : 342/342 au vert ===",
  "diffuse_checks": [
   {
    "id": "D1-compose-verify",
    "categorie": "diffuse",
    "attendu": "compose→sign→verify round-trip",
-   "obtenu": "verify=True ok",
+   "obtenu": "verify=True ok (integrity-only, origin unverified)",
    "ok": true
   },
   {
@@ -41,7 +41,7 @@
    "id": "D6-activate",
    "categorie": "diffuse",
    "attendu": "activation post-clone : outbox écrite",
-   "obtenu": "emitted=True path=outbox/broadcast-41597d6da44e.json",
+   "obtenu": "emitted=True path=outbox/broadcast-2d1eae6e5678.json",
    "ok": true
   },
   {

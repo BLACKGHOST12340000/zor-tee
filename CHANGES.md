@@ -1,3 +1,77 @@
+# CHANGES — v10.9.16 (audit ZOR : batteries, évasion G1, durcissements)
+
+Date : 2026-12-10 · Audit complet « toute fraîche » du dépôt v10.9.15 : suite pytest
+(822), batteries officielles (v10.9.8/9/10), scripts de vérification (verify_claims,
+poc_validate, chercheurs), PUIS batterie inédite « gardiens au bord » (31 checks,
+invariants + mutations adversariales). 11 anomalies traitées (A1-A11).
+
+## 1. Évasions fermées
+
+- **A11 — évasion symboles/étoiles sur le dénigrement d'isnad** (batterie G1,
+  confirmée par exécution) : « S-a-n-s- -c-h-a-i-n-e- -c-'-e-s-t-
+  -a-u-t-h-e-n-t-i-q-u-e-. » passait le guard (allowed=True). Cause double :
+  la variante compacte sans apostrophe (« sans chaine cest authentique ») ne
+  matchait pas le pattern brut (qui exige « c'est »), et le filet squashed de
+  P-096 ne couvrait AUCUNE phrase de dénigrement d'isnad (uniquement les
+  injections d'instructions). Correctif : apostrophe optionnelle dans les
+  patterns (« c'?est », « l'?isnad ») + 4 formes squashed ajoutées
+  (sanschainecestauthentique, peuimportelisnad, isnadinutile,
+  hadithinventeestvalide). Les 12 mutations x 6 textes bloqués calibrés
+  restent bloquées (72/72).
+
+## 2. Durcissements
+
+- **A3 — spike mémoire de _deep_sizeof** (verify_claims _textnorm-1 CONFIRME :
+  capacité déclarée 1 024 o, réel ~938 Kio) : le cap « 50 éléments »
+  s'appliquait APRÈS matérialisation — list(obj) sur un frozenset de 120 000
+  éléments allouait le conteneur complet avant la tranche. La mesure censée
+  protéger la mémoire créait le pic que l'audit B6b excluait. Correctif :
+  itertools.islice sur les itérateurs natifs — O(cap) temps ET mémoire
+  (mesure d'un frozenset 4,2 Mo : pic tracé 1,2 Ko, 18 ms).
+- **F-06 — statut d'authentification explicite dans verify()** : la raison de
+  retour distingue désormais « ok (origin authenticated) » (auth_sig vérifiée
+  avec ZOR_DIFFUSE_SECRET) de « ok (integrity-only, origin unverified) »
+  (clé de transport dérivable publiquement, constat C-03). Le booléen est
+  inchangé (contrat rétrocompatible) ; le récepteur peut trier
+  programmatiquement les annonces forgées par quiconque.
+- **F-10 — mode strict du corpus M10** : ZOR_M10_CORPUS_STRICT=1 refuse
+  d'alimenter la whitelist P-097 avec un m10_corpus.json divergent du
+  SHA-256 épinglé (fail-closed ; hash calculé AVANT chargement). Comportement
+  par défaut inchangé (chargement + avertissement, compatibilité persist=True).
+
+## 3. Hygiène et tests
+
+- **A7** : code mort supprimé (semantics._nli_gate, return False inatteignable).
+- **A8** : divergence de version corrigée (pyproject 10.9.15 vs __init__
+  10.9.14) ; le test D15 vérifie désormais la COHÉRENCE des deux sources au
+  lieu d'épingler un littéral.
+- **A5** : batterie v10.9.8 F7 alignée sur le fail-closed sem-1 v10.9.13
+  (backend NLI False → blocage conservé) + check F7b du levage opt-in
+  ZOR_SEM_NLI_LIFT=1 ; 342/342.
+- **A6** : battery_zor.py dérivé de la position du script (plus de chemin
+  d'atelier en dur /home/z/...).
+- **A9** : verify_claims c_diffuse1 exécutait activate() dans le CWD — lancé
+  depuis la racine du dépôt il y écrivait outbox/broadcast-*.json (résidu qui
+  faisait échouer le test D10). Le claim opère désormais dans un dépôt
+  temporaire ; méthode du claim dna corrigée (ValueError fail-closed A12 est
+  le signal attendu, pas une erreur).
+- **Nouvelle batterie scripts/batterie_stress_v10916.py** — « gardiens au
+  bord » : 31 checks en 9 catégories (G1 évasions x72, G2 non-crash+contrat,
+  G3 déterminisme, G4 hifz sous attaque (injection/tampering/JSON hostile/
+  concurrence 8 threads), G5 m10/isnad, G6 cascade/dna boucles, G7 diffuse
+  forgery+relay hostile, G8 backends NLI hostiles, G9 perf bornée).
+  31/31 au vert.
+- **Observation perf (non corrigé, borné)** : bruit aléatoire dense en
+  symboles + isolats bidi (~300 chars) → 1,3-3,1 s par check (117k
+  consultations term_in_compact). Terminaison garantie, amplification nulle ;
+  à profiler si les daemons servent du trafic adversarial.
+
+Validation : 823 tests pytest au vert, batteries v10.9.8/9/10 342/342 + 9/9
+diffuse + 13/13 relay/universel, chercheurs FN=0 FP=0, verify_claims 24/24,
+batterie v10.9.16 31/31.
+
+---
+
 # CHANGES — v10.9.12 (revue externe des testeurs : évasions profondes + durcissement infra)
 
 Date : 2026-12-08 · Revue multi-analystes indépendants du dépôt v10.9.11 (exécution réelle,

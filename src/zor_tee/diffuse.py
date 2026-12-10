@@ -347,6 +347,13 @@ def verify(signed: Dict[str, object], now: Optional[int] = None,
     # auth_sig présente → vérifiée avec ZOR_DIFFUSE_SECRET (fail-closed : env
     # absente ou mismatch → rejet) ; require_auth=True sans auth_sig → rejet.
     auth_sig = signed.get("auth_sig")
+    # v10.9.16 (audit ZOR, F-06 durcissement) : le récepteur doit pouvoir
+    # distinguer PROGRAMMATIQUEMENT une annonce authentifiée (auth_sig vérifiée
+    # avec ZOR_DIFFUSE_SECRET) d'une annonce integrity-only (signature de
+    # transport vérifiée, mais clé dérivable publiquement — n'importe qui peut
+    # forger une annonce valide). La raison de retour l'explicite ; le booléen
+    # reste inchangé (contrat rétrocompatible).
+    origin_authenticated = False
     if auth_sig is not None:
         s = os.environ.get(_SECRET_ENV)
         if not s:
@@ -365,6 +372,7 @@ def verify(signed: Dict[str, object], now: Optional[int] = None,
         ).hexdigest()
         if not hmac.compare_digest(expected_auth, str(auth_sig)):
             return False, "auth_sig invalid (origin authentication failed)"
+        origin_authenticated = True
     elif require_auth:
         return False, "origin auth required (require_auth=True) but announcement is integrity-only"
     ts = int(payload["ts"])
@@ -373,7 +381,13 @@ def verify(signed: Dict[str, object], now: Optional[int] = None,
         return False, "ts in the future"
     if cur - ts > int(max_age_s):
         return False, "invitation expired"
-    return True, "ok"
+    if origin_authenticated:
+        return True, "ok (origin authenticated)"
+    # v10.9.16 (F-06) : sans auth_sig, la signature ne prouve QUE l'intégrité
+    # du transport — l'origine reste invérifiable (clé dérivable publiquement,
+    # constat C-03). La raison le dit explicitement ; vérifier l'origine d'un
+    # émetteur inconnu exige require_auth=True + secret partagé hors-bande.
+    return True, "ok (integrity-only, origin unverified)"
 
 
 def relay_for(signed: Dict[str, object], by: str, now: Optional[int] = None,

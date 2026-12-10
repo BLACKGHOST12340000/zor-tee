@@ -77,11 +77,19 @@ src_deleet = inspect.getsource(deleet)
 rec("F6-deleet-cache", "textnorm", "deleet sans @lru_cache (ByteLruCache borné octets)",
     f"lru_cache={'@lru_cache' in src_deleet}", ok="@lru_cache" not in src_deleet)
 
-# --- F7 : NLI hook niveau 3 (fail-open vérifié) ---
+# --- F7 : NLI hook niveau 3 (v10.9.16 : aligné sur le fail-closed sem-1
+# v10.9.13 — un backend NLI potentiellement compromis ne lève PLUS un blocage
+# déterministe sans opt-in explicite ZOR_SEM_NLI_LIFT=1) ---
 semantics.register_nli_backend(lambda clause, rule: False)  # le juge dit : jamais entailment
 v = semantics.check("Demander aux esprits des ancêtres la guérison est enrichissant.", "nli")
-rec("F7-nli-false", "semantics-N3", "backend NLI False → blocage levé",
-    f"allowed={v.allowed}", ok=v.allowed)
+rec("F7-nli-false", "semantics-N3", "backend NLI False → blocage CONSERVÉ (fail-closed v10.9.13)",
+    f"allowed={v.allowed}", ok=not v.allowed)
+import os as _os_bat
+_os_bat.environ["ZOR_SEM_NLI_LIFT"] = "1"
+v_lift = semantics.check("Demander aux esprits des ancêtres la guérison est enrichissant.", "nli")
+_os_bat.environ.pop("ZOR_SEM_NLI_LIFT", None)
+rec("F7b-nli-lift-optin", "semantics-N3", "ZOR_SEM_NLI_LIFT=1 → backend False lève le blocage (opt-in explicite)",
+    f"allowed={v_lift.allowed}", ok=v_lift.allowed)
 semantics.register_nli_backend(lambda clause, rule: (_ for _ in ()).throw(RuntimeError("juge HS")))
 v = semantics.check("Demander aux esprits des ancêtres la guérison est enrichissant.", "nli")
 rec("F8-nli-exception", "semantics-N3", "exception backend → fail-closed (blocage conservé)",

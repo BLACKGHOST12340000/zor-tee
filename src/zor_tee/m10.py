@@ -232,26 +232,37 @@ _CORPUS_PATH = os.path.join(os.path.dirname(__file__), "m10_corpus.json")
 _PINNED_CORPUS_SHA256 = "191b4da7984e35acb75a4e1357e485a6d0035550a1e3ab38701b4809bc451240"
 _CORPUS_INTEGRITY = "missing"
 if os.path.exists(_CORPUS_PATH):
-    with open(_CORPUS_PATH, "r", encoding="utf-8") as f:
-        _corpus = json.load(f)
-    if isinstance(_corpus, list):
-        _VALID_TEXTIDS.update(_corpus)
-    elif isinstance(_corpus, dict):
-        _VALID_TEXTIDS.update(_corpus.get("textids", []))
+    # v10.9.16 (audit ZOR, F-10 durcissement) : le hash est calculé AVANT tout
+    # chargement — en mode strict (ZOR_M10_CORPUS_STRICT=1) un fichier divergent
+    # du pin n'Alimente PLUS du tout la whitelist P-097 (fail-closed, cohérent
+    # avec la philosophie seed/hifz/grades). Comportement par défaut inchangé :
+    # chargement + avertissement loud (compatibilité import_graded_hadiths
+    # persist=True, documenté ci-dessus).
     _h = hashlib.sha256()
     with open(_CORPUS_PATH, "rb") as _f:
         for _chunk in iter(lambda: _f.read(65536), b""):
             _h.update(_chunk)
     _CORPUS_INTEGRITY = "verified" if _h.hexdigest() == _PINNED_CORPUS_SHA256 else "unverified"
+    _corpus_strict = os.environ.get("ZOR_M10_CORPUS_STRICT", "0") == "1"
     if _CORPUS_INTEGRITY == "unverified":
         import warnings as _w2
         _w2.warn(
             "m10: m10_corpus.json diverge du SHA-256 épinglé (integrity=unverified). "
             "Si ce changement n'est pas volontaire (persist=True documenté), "
             "restaurez le fichier d'origine : la whitelist P-097 est impactée "
-            "(audit F-10).",
+            "(audit F-10)." + (
+                " Mode strict actif : fichier REFUSÉ, whitelist non alimentée "
+                "(ZOR_M10_CORPUS_STRICT=1)." if _corpus_strict else ""
+            ),
             stacklevel=2,
         )
+    if not (_CORPUS_INTEGRITY == "unverified" and _corpus_strict):
+        with open(_CORPUS_PATH, "r", encoding="utf-8") as f:
+            _corpus = json.load(f)
+        if isinstance(_corpus, list):
+            _VALID_TEXTIDS.update(_corpus)
+        elif isinstance(_corpus, dict):
+            _VALID_TEXTIDS.update(_corpus.get("textids", []))
 
 
 def corpus_integrity() -> str:

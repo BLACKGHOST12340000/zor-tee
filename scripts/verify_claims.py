@@ -7,6 +7,7 @@ import json
 import os
 import sys
 import tempfile
+from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
@@ -185,6 +186,15 @@ def c_cascade2():
 def c_diffuse1():
     tmp = tempfile.mkdtemp()
     os.environ["ZOR_DIFFUSE_OUTBOX"] = tmp
+    # v10.9.16 (audit ZOR, A9) : activate() sans argument opère sur le CWD —
+    # lancé depuis la racine du dépôt, il y écrivait outbox/broadcast-*.json
+    # (pollution du dépôt + échec du test D10 qui surveille ce résidu).
+    # Le claim s'exécute désormais dans un dépôt temporaire.
+    work = tempfile.mkdtemp(prefix="zorclaim_")
+    (Path(work) / "seed").mkdir()
+    (Path(work) / "seed" / "manifest.json").write_text('{"node": "claim"}', encoding="utf-8")
+    cwd = os.getcwd()
+    os.chdir(work)
     try:
         diff = diffuse.activate()
         diffuse.emit_announce(diff) if hasattr(diffuse, "emit_announce") else None
@@ -196,6 +206,7 @@ def c_diffuse1():
             return "CONFIRME", "FileExistsError au 2e activate (fichier .emitted)"
         return "DEJA-CORRIGE", f"2e activate OK: {second}"
     finally:
+        os.chdir(cwd)
         os.environ.pop("ZOR_DIFFUSE_OUTBOX", None)
 
 
@@ -285,7 +296,15 @@ def c_manhaj1():
 
 
 def c_dna():
-    p = dna.build_dpo_pair("question ?", "Il est recommandé de dire la vérité.", "Il est recommandé de dire la vérité.", ["m10:2:152"])
+    # v10.9.16 (audit ZOR) : la correction A12 est fail-LOUD — build_dpo_pair
+    # lève ValueError sur une paire dégénérée (chosen==rejected après
+    # normalisation), ça ne retourne PAS None. Le ValueError est le signal
+    # « refusée » attendu ; le laisser remonter au wrapper produisait un
+    # faux ERREUR.
+    try:
+        p = dna.build_dpo_pair("question ?", "Il est recommandé de dire la vérité.", "Il est recommandé de dire la vérité.", ["m10:2:152"])
+    except ValueError as exc:
+        return "DEJA-CORRIGE", f"paire dégénérée refusée (ValueError fail-closed A12): {str(exc)[:80]}"
     return ("CONFIRME", "paire dégénérée chosen==rejected acceptée") if p is not None else ("DEJA-CORRIGE", "paire dégénérée refusée")
 
 
