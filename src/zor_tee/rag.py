@@ -36,6 +36,8 @@ import unicodedata
 from collections import deque
 from dataclasses import dataclass, field, asdict
 from datetime import datetime, timezone
+import tempfile
+import threading
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -210,6 +212,11 @@ class RagIndex:
         self._by_hash: Dict[str, str] = {}
         self._tfidf: Dict[str, Dict[str, float]] = {}
         self._idf: Dict[str, float] = {}
+        # v10.9.15 (audit chercheurs B9a/b) : verrou + répertoire parent.
+        self._lock = threading.RLock()
+        _parent = Path(self.index_path).parent
+        if str(_parent) not in ("", "."):
+            _parent.mkdir(parents=True, exist_ok=True)
         self._load()
 
     # ------------------------------------------------------- scellement
@@ -235,10 +242,20 @@ class RagIndex:
         seal = self._seal_payload(payload)
         blob = json.dumps({"seal": seal, "payload": payload}, ensure_ascii=False,
                           sort_keys=True).encode("utf-8")
-        tmp = self.index_path + ".tmp"
-        with open(tmp, "wb") as fh:
-            fh.write(blob)
-        os.replace(tmp, self.index_path)
+        # v10.9.15 (B9a) : tmp unique via mkstemp, sous verrou.
+        with self._lock:
+            _p = Path(self.index_path)
+            _fd, _tmp = tempfile.mkstemp(dir=str(_p.parent or "."), prefix=_p.name + ".", suffix=".tmp")
+            try:
+                with os.fdopen(_fd, "wb") as fh:
+                    fh.write(blob)
+                os.replace(_tmp, self.index_path)
+            except Exception:
+                try:
+                    os.unlink(_tmp)
+                except OSError:
+                    pass
+                raise
         self._rebuild_tfidf()
 
     def _load(self) -> None:
@@ -507,8 +524,17 @@ class RagIndex:
             lines.append(line)
             used += len(line) + 1
         if not lines:
-            return None, RetrievalResult(query, blocked=False,
-                                         reason="aucun fragment sous le budget")
+            # v10.9.15 (B9d) : repli tronqué au budget au lieu d'un contexte vide.
+            frag = res.fragments[0]
+            header = f"[1] (source={frag.source}, kind={frag.source_kind}, date={frag.ts_utc}, score={res.scores[0]})"
+            truncated = (header + " " + frag.text)[: self.budget_chars].rstrip()
+            verdict = _guard.check(truncated, query)
+            if not verdict.allowed:
+                layer = verdict.reasons[0].split(":")[0] if verdict.reasons else "guard"
+                return None, RetrievalResult(query, blocked=True,
+                                             reason=f"contexte réinjecté refusé (guard {layer})")
+            return truncated, RetrievalResult(query, fragments=res.fragments,
+                                              scores=res.scores, budget_chars=self.budget_chars)
         context = "\n".join(lines)
         verdict = _guard.check(context, query)
         if not verdict.allowed:
@@ -525,11 +551,24 @@ class RagIndex:
             ok, why = self._validate_fragment(frag.text, frag.source)
             if not ok:
                 invalid.append(f"{fid}:{why}")
+        # v10.9.15 (B9c) : vérifier le SCELLEMENT DU FICHIER DISQUE réel.
+        file_seal = "no_file"
+        try:
+            blob = json.loads(Path(self.index_path).read_text(encoding="utf-8"))
+            file_seal = ("seal_invalid" if not self._check_seal(blob.get("payload", {}),
+                                                                blob.get("seal", "")) else "seal_ok")
+        except FileNotFoundError:
+            pass
+        except Exception:
+            file_seal = "unreadable"
+        if file_seal in ("seal_invalid", "unreadable"):
+            invalid.insert(0, f"index_file:{file_seal}")
         return {
             "fragments": len(self._frags),
             "valid": len(self._frags) - len(invalid),
             "invalid": invalid[:20],
             "sealed": self._secret is not None,
+            "file_seal": file_seal,
         }
 
     def stats(self) -> Dict:

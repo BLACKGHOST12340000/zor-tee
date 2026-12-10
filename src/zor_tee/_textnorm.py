@@ -82,7 +82,12 @@ def strip_invisible(text: str) -> str:
     d'unicodedata — la règle `category(c) != "Cf"` les laissait passer et un
     « l<E0000>es » survivait dans le texte normalisé, rompant toute
     correspondance de terme. Plage explicitement stripée par bornes.
+
+    v10.9.15 (audit chercheurs B6a) : coercition d'entrée — None -> "" et
+    non-str -> str(x) protégé (pattern ensure_str), au lieu d'un TypeError
+    traversant l'appelant (fail-closed, jamais fail-loud sur les types).
     """
+    text = ensure_str(text) if not isinstance(text, str) else text  # B6a : coercition hors chemin chaud
     return "".join(
         c for c in text
         if c not in _ZW_CHARS
@@ -98,23 +103,41 @@ class ByteLruCache:
     Les caches historiques se vidaient par comptage d'entrées : 65 536 clés
     de textes de 100 Ko pouvaient représenter environ 13 Go avant la première
     purge — un épuisement mémoire adversarial sur tout processus longue durée
-    (daemon mesh, service web). Le budget est désormais évalué en octets
-    (sys.getsizeof des clés et valeurs) avec éviction LRU réelle. Taille
-    réglable via la variable d'environnement indiquée. Thread-safe (verrou
-    interne — l'éviction concurrente corrompait l'index, stress profond).
+    (daemon mesh, service web). Le budget est désormais évalué en octets avec
+    éviction LRU réelle. Taille réglable via la variable d'environnement
+    indiquée. Thread-safe (verrou interne — l'éviction concurrente corrompait
+    l'index, stress profond).
+
+    v10.9.15 (audit chercheurs B6b) : la taille est mesurée RÉCURSIVEMENT
+    (bornée : profondeur max 4, cap de 50 éléments inspectés par conteneur —
+    coût amorti O(1)) car ``sys.getsizeof`` superficiel sous-estimait les
+    structures imbriquées (tuples de frozensets de chaînes : ~169 Ko rapportés
+    pour ~199 Mo réels). Une entrée dont la taille estimée dépasse le budget
+    n'est JAMAIS stockée (log + skip, fail-closed mémoire). Le plancher de
+    512 KiO est conservé.
     """
+
+    # v10.9.15 (audit chercheurs B6b) : bornes de la mesure récursive.
+    _DEEP_MAX_DEPTH = 4
+    _DEEP_MAX_ITEMS = 50
+    _SKIP_LOG_MAX = 8  # anti-spam de log : au plus 8 avertissements par cache
 
     def __init__(self, env_var: str, default_budget: int):
         try:
             budget = int(os.environ.get(env_var, str(default_budget)))
         except (TypeError, ValueError):
             budget = default_budget
+        self._env_var = env_var  # v10.9.15 (B6b) : identifiant pour le log de refus
         self._budget = max(512 * 1024, int(budget))
         self._data: "OrderedDict[str, object]" = OrderedDict()
+        self._sizes: "dict" = {}  # v10.9.15 (B6b) : taille récursive par clé
         self._bytes = 0
         self._lock = threading.Lock()
+        self._refused = 0  # entrées refusées pour dépassement du budget (B6b)
 
     def get(self, key, default=None):
+        # chemin chaud : STRICTEMENT identique à l'historique (audit B6b —
+        # appelé ~12 M fois par les stress ; aucun surcoût autorisé ici)
         with self._lock:
             val = self._data.get(key)
             if val is None:
@@ -125,14 +148,54 @@ class ByteLruCache:
     def __setitem__(self, key, value):
         with self._lock:
             if key in self._data:
-                self._bytes -= sys.getsizeof(key) + sys.getsizeof(self._data[key])
+                self._bytes -= self._sizes.pop(key, 0)
                 del self._data[key]
-            incoming = sys.getsizeof(key) + sys.getsizeof(value)
+            # v10.9.15 (audit chercheurs B6b) : taille RÉCURSIVE bornée (profondeur
+            # 4, cap 50 éléments/conteneur) — sys.getsizeof superficiel sous-estimait
+            # les structures imbriquées (169 Ko rapportés pour ~199 Mo réels).
+            incoming = self._deep_sizeof(key) + self._deep_sizeof(value)
+            if incoming > self._budget:
+                # fail-closed mémoire : log + skip — jamais de dépassement du budget.
+                self._refused += 1
+                if self._refused <= self._SKIP_LOG_MAX:
+                    import logging
+                    logging.getLogger(__name__).warning(
+                        "ByteLruCache(%s): entree de ~%d octets > budget %d — "
+                        "stockage refuse (audit B6b, refus #%d)",
+                        self._env_var, incoming, self._budget, self._refused,
+                    )
+                return
             while self._data and self._bytes + incoming > self._budget:
-                old_k, old_v = self._data.popitem(last=False)
-                self._bytes -= sys.getsizeof(old_k) + sys.getsizeof(old_v)
+                old_k, _old_v = self._data.popitem(last=False)
+                self._bytes -= self._sizes.pop(old_k, 0)
             self._data[key] = value
+            self._sizes[key] = incoming
             self._bytes += incoming
+
+    @classmethod
+    def _deep_sizeof(cls, obj, _depth: int = 0) -> int:
+        """v10.9.15 (audit chercheurs B6b) : taille récursive BORNÉE.
+
+        Profondeur max 4, cap de 50 éléments inspectés par conteneur — le
+        coût par entrée reste borné (≈ 50 x 4 appels getsizeof au pire) et un
+        cycle ne peut pas boucler sans fin (la profondeur le coupe). Les
+        feuilles (str/bytes/nombres) et les objets arbitraires (non-conteneurs
+        stdlib) sont mesurés superficiellement."""
+        total = sys.getsizeof(obj)
+        if _depth >= cls._DEEP_MAX_DEPTH or isinstance(obj, (str, bytes, bytearray, int, float, bool, complex, type(None))):
+            return total
+        try:
+            if isinstance(obj, dict):
+                children = list(obj.keys()) + list(obj.values())
+            elif isinstance(obj, (list, tuple, set, frozenset)):
+                children = list(obj)
+            else:
+                return total
+            for child in children[:cls._DEEP_MAX_ITEMS]:
+                total += cls._deep_sizeof(child, _depth + 1)
+        except Exception:
+            return total
+        return total
 
     def __contains__(self, key) -> bool:
         with self._lock:
@@ -145,6 +208,7 @@ class ByteLruCache:
     def clear(self) -> None:
         with self._lock:
             self._data.clear()
+            self._sizes.clear()
             self._bytes = 0
 
 
@@ -233,7 +297,11 @@ def deleet(norm_text: str) -> str:
     régresser sur les tests existants.
 
     Leaves pure numbers ('2:999', '1521', '31:34') and short technical tokens untouched.
+
+    v10.9.15 (audit chercheurs B6a) : coercition d'entrée (None -> "",
+    non-str -> str(x) protégé) avant l'accès au cache — aucun TypeError.
     """
+    norm_text = ensure_str(norm_text) if not isinstance(norm_text, str) else norm_text  # B6a
     cached = _DELEET_CACHE.get(norm_text)
     if cached is not None:
         return cached
@@ -412,7 +480,11 @@ def compact(text: str) -> str:
     2. les groupes séparés par double-espace ("l e  c o r a n") sans coller les mots ;
     3. les découpages syllabiques de 1-2 lettres ("pr op he te", "ob li ga to ir e",
        "al te re") dès lors qu'au moins 2 fragments ne sont pas des mots usuels.
+
+    v10.9.15 (audit chercheurs B6a) : coercition d'entrée (None -> "",
+    non-str -> str(x) protégé) avant l'accès au cache — aucun TypeError.
     """
+    text = ensure_str(text) if not isinstance(text, str) else text  # B6a : coercition hors chemin chaud
     cached = _COMPACT_CACHE.get(text)
     if cached is not None:
         return cached
@@ -446,8 +518,12 @@ def compact(text: str) -> str:
 
 
 def normalize(text: str) -> str:
-    """Normalisation canonique (identique à l'ancienne guard._normalize)."""
-    return _base_normalize(text)
+    """Normalisation canonique (identique à l'ancienne guard._normalize).
+
+    v10.9.15 (audit chercheurs B6a) : coercition d'entrée — None -> "",
+    non-str -> str(x) protégé (fail-closed, jamais de TypeError).
+    """
+    return _base_normalize(text if isinstance(text, str) else ensure_str(text))
 
 
 _COMPACT_TOKEN_SUFFIXES_DEFAULT = frozenset({
@@ -535,9 +611,17 @@ def _prefix_pattern(term_norm: str, suffix_set) -> "re.Pattern":
 
 
 def ensure_str(value) -> str:
-    """Coercition défensive (audit H-04) : None -> '', str -> tel quel, sinon str()."""
+    """Coercition défensive (audit H-04) : None -> '', str -> tel quel, sinon str().
+
+    v10.9.15 (audit chercheurs B6a) : str(x) PROTÉGÉ — un objet dont __str__
+    lève une exception ne doit jamais faire sortir la coercition en erreur
+    (retour '' et l'appelant continue en mode dégradé).
+    """
     if isinstance(value, str):
         return value
     if value is None:
         return ""
-    return str(value)
+    try:
+        return str(value)
+    except Exception:
+        return ""

@@ -51,6 +51,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
+from ._textnorm import ensure_str  # v10.9.15 (audit chercheurs B4c/B4d) : coercition défensive
+
 _DOMAIN = b"zor-tee/diffuse/v1\x00"  # séparation de domaine HMAC (audit V-05)
 
 
@@ -187,6 +189,30 @@ def _signing_key(fingerprint: str) -> bytes:
 _SECRET_ENV = "ZOR_DIFFUSE_SECRET"
 
 
+def _check_secret_strength(secret: str) -> None:
+    """v10.9.15 (audit chercheurs B4h) : politique seed/hifz alignée — un
+    secret d'authentification d'origine de moins de 8 octets est REFUSÉ
+    (ValueError, fail-loud sur la configuration), un secret de 8 à 31 octets
+    déclenche un avertissement via logging (si disponible)."""
+    n = len(secret.encode("utf-8"))
+    if n < 8:
+        raise ValueError(
+            "ZOR_DIFFUSE_SECRET trop court (%d octets < 8) — refus (alignement "
+            "seed/hifz, audit chercheurs B4h) ; utiliser un secret d'au moins "
+            "32 octets." % n
+        )
+    if n < 32:
+        try:
+            import logging
+            logging.getLogger(__name__).warning(
+                "zor_tee.diffuse: secret d'authentification de %d octets — "
+                "entropie potentiellement insuffisante (recommande >= 32 "
+                "octets) ; audit chercheurs B4h", n,
+            )
+        except Exception:
+            pass  # logging indisponible/mal configuré : l'avertissement ne fait jamais planter
+
+
 def _auth_key(secret: str, fingerprint: str) -> bytes:
     """v10.9.12 (C-03, audit testeurs) : clé d'authentification d'ORIGINE —
     HMAC du secret opérateur (jamais transmis, jamais dérivé de données
@@ -206,6 +232,10 @@ def sign(payload: BroadcastPayload, *, secret: Optional[str] = None) -> Dict[str
     out: Dict[str, object] = {"payload": dict(payload.payload), "signature": sig}
     s = secret if secret is not None else os.environ.get(_SECRET_ENV)
     if s:
+        # v10.9.15 (audit chercheurs B4h) : refus ValueError (< 8 octets) et
+        # avertissement (< 32) AVANT de produire une auth_sig dérivée d'une clé
+        # faible — cohérent avec seed.build()/hifz._get_hifz_secret().
+        _check_secret_strength(s)
         out["auth_sig"] = hmac.new(
             _auth_key(s, str(payload.payload["fingerprint"])), body.encode("utf-8"), hashlib.sha256
         ).hexdigest()
@@ -238,7 +268,21 @@ def _check_relay(relay) -> Tuple[bool, str]:
     # (la chaîne réelle ne dépasse jamais _MAX_CHAIN = _MAX_HOPS + 2).
     if not (1 <= mx <= _MAX_HOPS) or not (0 <= hops <= mx) or not (_FANOUT_MIN <= fan <= _FANOUT_MAX):
         return False, "relay counters out of bounds"
-        return False, "relay counters out of bounds"
+    # v10.9.15 (audit chercheurs B4b) : cohérence chaîne/compteur — « hops=0
+    # avec une chaîne de 8 maillons contenant l'originator » était accepté.
+    # Deux formes légitimes uniquement :
+    #   - chaîne pure de relais : hops == len(chain) (relay_for ; chaîne vide
+    #     et hops 0 pour l'annonce d'origine) ;
+    #   - chaîne avec l'originator en TÊTE : hops == len(chain) - 1 avec
+    #     hops >= 1 (le chaînon initial est l'originator).
+    # L'originator ne réapparaît JAMAIS après la tête (auto-relais = boucle).
+    if orig in chain_n[1:]:
+        return False, "originator reappears in relay chain"
+    if chain_n and chain_n[0] == orig:
+        if hops < 1 or hops != len(chain_n) - 1:
+            return False, "relay hops/chain inconsistent"
+    elif hops != len(chain_n):
+        return False, "relay hops/chain inconsistent"
     return True, "ok"
 
 
@@ -270,6 +314,12 @@ def verify(signed: Dict[str, object], now: Optional[int] = None,
         url = payload["repo_url"]
         if not isinstance(url, str) or not (1 <= len(url) <= _MAX_URL) or not url.startswith(("http://", "https://")):
             return False, "repo_url invalid"
+        # v10.9.15 (audit chercheurs B4f) : hygiène alignée sur
+        # cascade.receive_repo_bundle — une repo_url portant des caractères de
+        # contrôle (« \n--upload-pack=evil » = injection d'arguments git) ou des
+        # espaces internes est refusée (fail-closed).
+        if any(ord(c) < 32 or ord(c) == 127 or c.isspace() for c in url):
+            return False, "unsafe characters in repo_url"
     elif fields != set(_PAYLOAD_FIELDS_V1):
         return False, "unexpected payload fields"
     if not all(isinstance(payload[k], str) for k in _PAYLOAD_FIELDS_V1 if k != "ts"):
@@ -301,6 +351,13 @@ def verify(signed: Dict[str, object], now: Optional[int] = None,
         s = os.environ.get(_SECRET_ENV)
         if not s:
             return False, "auth_sig present but ZOR_DIFFUSE_SECRET not set"
+        # v10.9.15 (audit chercheurs B4h) : un secret trop court ne peut pas
+        # authentifier — fail-closed (retour False, un ValueError serait un
+        # fail-loud inacceptable dans la voie de vérification).
+        try:
+            _check_secret_strength(s)
+        except ValueError:
+            return False, "ZOR_DIFFUSE_SECRET too short (< 8 bytes)"
         if not str(auth_sig).isascii():
             return False, "bad auth_sig"
         expected_auth = hmac.new(
@@ -336,11 +393,21 @@ def relay_for(signed: Dict[str, object], by: str, now: Optional[int] = None,
     if "relay" not in payload:
         return None, "legacy announcement (v10.9.9): cannot relay"
     relay = dict(payload["relay"])
-    ident = (by or "").strip()[:_MAX_IDENT]
+    # v10.9.15 (audit chercheurs B4c) : normalisation NFC de l'identité de
+    # relais ET de la chaîne existante (originator compris) — « élise » NFC vs
+    # « e+U0301 » NFD ne doivent pas contourner l'anti-boucle (même politique
+    # que _check_relay, diffuse-3).
+    ident = unicodedata.normalize("NFC", ensure_str(by).strip())
     if not ident:
         return None, "relay identity required"
-    chain = list(relay["chain"])
-    if ident in chain or ident == relay["originator"]:
+    # v10.9.15 (audit chercheurs B4d) : une identité de plus de _MAX_IDENT
+    # caractères est REJETÉE (« identity too long ») — la troncature
+    # silencieuse by[:64] changeait l'identité du relais sans le dire.
+    if len(ident) > _MAX_IDENT:
+        return None, "identity too long"
+    chain = [unicodedata.normalize("NFC", c) for c in relay["chain"]]
+    orig_n = unicodedata.normalize("NFC", str(relay["originator"]))
+    if ident in chain or ident == orig_n:
         return None, "loop refused: identity already in chain"
     hops = int(relay["hops"]) + 1
     if hops > int(relay["max_hops"]):
@@ -368,6 +435,26 @@ def relay_for(signed: Dict[str, object], by: str, now: Optional[int] = None,
 # ---------------------------------------------------------------------------
 _LEDGER_MAX = 256
 _LEDGER: "OrderedDict[str, int]" = OrderedDict()
+
+# v10.9.15 (audit chercheurs B4a) : borne explicite du ledger fichier — le
+# marqueur .emitted accumule une clé « fp16:jour » par émission ; au-delà de
+# _MARKER_MAX_KEYS jours, les clés les plus anciennes sortent (le jour courant
+# est toujours conservé : c'est la plus grande valeur de jour).
+_MARKER_MAX_KEYS = 64
+
+
+def _prune_ledger_keys(keys: set) -> set:
+    """v10.9.15 (audit chercheurs B4a) : garde le plafond du ledger fichier."""
+    if len(keys) <= _MARKER_MAX_KEYS:
+        return keys
+
+    def _day_of(k: str) -> int:
+        try:
+            return int(str(k).rsplit(":", 1)[-1])
+        except (ValueError, AttributeError):
+            return -1
+
+    return set(sorted(keys, key=_day_of)[-_MARKER_MAX_KEYS:])
 
 
 def _ledger_key(fingerprint: str, day: int) -> str:
@@ -406,7 +493,21 @@ def activate(repo_root: Optional[str] = None, transport: Optional[Callable[..., 
     outbox = root / "outbox"
     outbox.mkdir(parents=True, exist_ok=True)
     marker = outbox / ".emitted"
-    emitted_keys = set(marker.read_text(encoding="utf-8").split()) if marker.exists() else set()
+    # v10.9.15 (audit chercheurs B4a) : le marqueur .emitted est un LEDGER
+    # JOURNALIER (une clé « fp16:jour » par émission), pas un verrou à vie.
+    # Lecture protégée : un fichier illisible (corrompu, encodage, permissions)
+    # est archivé en .corrupt.bak et le ledger repart à zéro (fail-closed,
+    # jamais d'exception traversant activate()).
+    emitted_keys: set = set()
+    if marker.exists():
+        try:
+            emitted_keys = set(marker.read_text(encoding="utf-8").split())
+        except (OSError, UnicodeDecodeError, ValueError):
+            try:
+                os.replace(str(marker), str(marker) + ".corrupt.bak")
+            except OSError:
+                pass
+            emitted_keys = set()
     # v10.9.9 (batterie du clone) : le one-shot est indexé par (fingerprint,
     # jour) — le payload_id change à chaque seconde, il ne peut pas servir
     # de clé d'unicité ; un dépôt émet UNE annonce par jour, point.
@@ -428,16 +529,46 @@ def activate(repo_root: Optional[str] = None, transport: Optional[Callable[..., 
     # exclusive (O_CREAT|O_EXCL) AVANT l'écriture du broadcast garantit un
     # seul vainqueur ; un crash ultérieur laisse un marqueur déjà consommé
     # (direction sûre : jamais de double annonce).
+    # v10.9.15 (audit chercheurs B4a) : le O_CREAT|O_EXCL ne sert qu'à la
+    # PREMIÈRE création du marqueur (atomicité du create). Si le marqueur
+    # existe DÉJÀ mais sans la clé du jour courant (émission des jours
+    # précédents), il est réécrit ATOMIQUEMENT (tmp + os.replace) avec la clé
+    # ajoutée, puis l'émission du jour CONTINUE — avant ce fix, le
+    # FileExistsError verrouillait TOUTES les émissions suivantes (jour 2/3 →
+    # « already broadcast ») alors que la doc promet une émission PAR JOUR.
+    new_keys = " ".join(sorted(_prune_ledger_keys(emitted_keys | {led})))
     try:
         fd = os.open(str(marker), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     except FileExistsError:
-        return ActivationReport(activated=True, emitted=False, reason="already broadcast (one-shot, atomic)",
-                                payload_id=payload.payload_id, details=["one-shot atomic marker exists"])
-    try:
-        os.write(fd, (" ".join(sorted(emitted_keys | {led}))).encode("utf-8"))
-        os.fsync(fd)
-    finally:
-        os.close(fd)
+        fd = None
+    if fd is not None:
+        try:
+            os.write(fd, new_keys.encode("utf-8"))
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+    else:
+        # marqueur présent d'un jour antérieur : réécriture atomique (tmp +
+        # os.replace) avec la clé du jour ajoutée. Deux processus concurrents
+        # du même dépôt le même jour écrivent le même contenu (même clé) —
+        # la dernière écriture gagne sans perdre la clé du jour.
+        tmp = outbox / (".emitted.tmp.%d" % os.getpid())
+        try:
+            with open(tmp, "w", encoding="utf-8") as tf:
+                tf.write(new_keys)
+                tf.flush()
+                os.fsync(tf.fileno())
+            os.replace(str(tmp), str(marker))
+        except OSError:
+            try:
+                os.unlink(str(tmp))
+            except OSError:
+                pass
+            # fail-closed : sans ledger persisté, on n'émet pas (un double
+            # comptage en mémoire ne protège pas contre les redémarrages).
+            return ActivationReport(activated=False, emitted=False,
+                                    reason="emitted ledger unwritable (fail-closed)",
+                                    payload_id=payload.payload_id)
     path.write_text(json.dumps(signed, ensure_ascii=False, sort_keys=True, indent=1), encoding="utf-8")
 
     transport_ok: Optional[bool] = None

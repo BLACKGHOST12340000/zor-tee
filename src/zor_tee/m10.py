@@ -105,6 +105,46 @@ _GRADE_RANK: Dict[str, int] = {
     "mutawatir": 5,
 }
 
+
+def _validate_min_grade(min_grade: object) -> str:
+    """v10.9.15 (audit chercheurs A8a/A8b) : min_grade est EXPLICITE ou erreur.
+
+    Avant ce fix, ``coverage(min_grade=None|"")`` retombait silencieusement
+    sur hasan (``_GRADE_RANK.get(min_grade, 3)``) et
+    ``import_graded_hadiths(min_grade=<typo>, trusted_source=True)`` validait
+    le fail-open de la même façon. Un filtre de sécurité ne fail-open JAMAIS
+    sur une erreur de l'appelant : None/"" → ValueError (« min_grade explicit
+    required »), valeur inconnue → ValueError (unification F-05). La valeur
+    ``"all"`` (documentée dans le module) est supportée explicitement = rang 0.
+    """
+    if min_grade is None:
+        raise ValueError(
+            "min_grade explicit required (None refusé, fail-closed audit A8a) "
+            "— valeurs valides: %s, all" % ", ".join(sorted(_GRADE_RANK))
+        )
+    mg = str(min_grade).strip().lower()
+    if not mg:
+        raise ValueError(
+            "min_grade explicit required (chaîne vide refusée, fail-closed "
+            "audit A8a) — valeurs valides: %s, all" % ", ".join(sorted(_GRADE_RANK))
+        )
+    if mg != "all" and mg not in _GRADE_RANK:
+        raise ValueError(
+            "min_grade inconnu: %r — valeurs valides: %s, all (fail-closed, audit F-05/A8b)"
+            % (min_grade, ", ".join(sorted(_GRADE_RANK)))
+        )
+    return mg
+
+
+def _min_grade_rank(min_grade: object) -> int:
+    """v10.9.15 (audit A8a/A8b) : rang du min_grade DÉJÀ validé par les points
+    d'entrée publics (_validate_min_grade) — plus aucun fallback silencieux :
+    ``"all"`` (documenté) = rang 0, sinon _GRADE_RANK[g] strict."""
+    g = str(min_grade).strip().lower()
+    if g == "all":
+        return 0
+    return _GRADE_RANK[g]
+
 # Book-level metadata: (French/Arabic label, default_grade, is_100_percent_authentic_collection)
 _COLLECTION_CATALOG: Dict[str, Dict] = {
     "quran": {"name": "Le Noble Coran (114 sourates)", "grade": "mutawatir", "pure_authentic": True},
@@ -235,12 +275,38 @@ if os.path.exists(_GRADES_PATH):
         _grades_data = None
     if isinstance(_grades_data, dict):
         _sig = _grades_data.get("signature")
-        if _sig is not None:
+        _key = _m10_secret()
+        if _sig is None and _key:
+            # v10.9.15 (audit chercheurs A8c) : fail-closed — un secret HMAC
+            # est configuré (ZOR_HIFZ_SECRET puis ZOR_HMAC_SECRET) mais le
+            # fichier de grades n'a PAS de clé « signature » : avant ce fix il
+            # était chargé tel quel (« comportement historique conservé »),
+            # ce qui permettait d'injecter des grades non scellés en
+            # production alors que la table est un vecteur de déclassement
+            # (vecteur P-097). Refus explicite (logger.error + warning +
+            # table vide), exactement comme une signature invalide (V-07).
+            # SANS secret configuré, le comportement historique est conservé
+            # (compatibilité dev, RT-02).
+            import logging as _logging
+            _logging.getLogger(__name__).error(
+                "m10: fichier de grades SANS clé signature alors qu'un secret "
+                "HMAC est configuré — fichier REFUSÉ (fail-closed, audit A8c). "
+                "Réimportez les grades via import_graded_hadiths(persist=True) "
+                "pour les sceller."
+            )
+            import warnings as _w
+            _w.warn(
+                "m10: fichier de grades sans signature + secret configuré "
+                "— fichier REFUSÉ (tampering possible, audit A8c)",
+                stacklevel=2,
+            )
+            _grades_data = None
+        elif _sig is not None:
             # v10.8 (audit V-07) : un fichier de grades SIGNÉ est vérifié
             # strictement — secret absent, signature invérifiable ou invalide
-            # = refus complet (tampering détecté). Sans signature, comportement
-            # historique conservé (RT-02, source de confiance).
-            _key = _m10_secret()
+            # = refus complet (tampering détecté). Sans signature et sans
+            # secret, comportement historique conservé (RT-02, source de
+            # confiance) ; sans signature AVEC secret → refus A8c ci-dessus.
             _ok = False
             if _key:
                 try:
@@ -390,7 +456,11 @@ class M10Result:
 
     v10.9.3 : ``invalid_ref_lock`` — True quand des références coraniques
     invalides isolées ont verrouillé la couverture (aucune référence explicite
-    valide dans le texte ; les hits génériques par mot-clé ne comptent pas)."""
+    valide dans le texte ; les hits génériques par mot-clé ne comptent pas).
+    v10.9.15 (audit chercheurs A8d) : le verrou s'étend aux hadiths — un
+    identifiant hadith NUMÉRIQUE hors corpus (« bukhari:99999 ») isolé
+    verrouille aussi la couverture ; les refs fautives figurent dans
+    ``filtered_out``."""
     covered: bool
     textids: List[str] = field(default_factory=list)
     coverage_rate: float = 0.0
@@ -479,7 +549,9 @@ def _passes_filter(
     if authentic_only and grade in ("daif", "daif_jiddan", "mawdu"):
         return False
 
-    min_rank = _GRADE_RANK.get(min_grade, 3)
+    # v10.9.15 (audit A8a) : plus de fallback silencieux `.get(min_grade, 3)`
+    # — min_grade est validé en amont par _validate_min_grade ; "all" = rang 0.
+    min_rank = _min_grade_rank(min_grade)
     if _GRADE_RANK.get(grade, 0) < min_rank:
         return False
 
@@ -519,6 +591,11 @@ _SLASH_QURAN_REF_RE = re.compile(
 _DOT_QURAN_REF_RE = re.compile(
     r"\b(?:coran|quran)\s+(\d+)\.(\d+)\b"
 )
+# v10.9.15 (audit chercheurs A8d) : identifiants hadith NUMÉRIQUES explicites
+# (« bukhari:99999 ») — détectés pour étendre le verrou invalid_ref_lock aux
+# hadiths hors corpus (les citations génériques sans numéro ne matchent pas :
+# le séparateur « : » + digits est requis, FP « selon muslim » exclu).
+_HADITH_NUMERIC_REF_RE = re.compile(r"\b([a-z_]+):(\d+)\b")
 
 
 def _extract_canonical_quran_ids(norm_text: str) -> Tuple[List[str], List[str]]:
@@ -566,17 +643,14 @@ def coverage(
     books: Optional[List[str]] = None,
 ) -> M10Result:
     """Check if a query/response is covered by authentic M10 sources with optional filtering."""
-    # v10.9.11 (audit zor-tee externe, F-05) : min_grade inconnu = erreur
-    # explicite, PAS un fallback silencieux vers hasan (fail-closed). Avant
-    # ce fix, coverage(min_grade="sahihh") (typo) dégradait le filtre au
-    # rang 3 sans prévenir — un filtre de sécurité ne doit jamais fail-open
-    # sur une erreur de l'appelant.
-    mg = str(min_grade).strip().lower() if min_grade is not None else ""
-    if mg and mg not in _GRADE_RANK:
-        raise ValueError(
-            "min_grade inconnu: %r — valeurs valides: %s (fail-closed, audit F-05)"
-            % (min_grade, ", ".join(sorted(_GRADE_RANK)))
-        )
+    # v10.9.15 (audit chercheurs A8a) : min_grade=None ou "" retombait
+    # silencieusement sur hasan (_GRADE_RANK.get(min_grade, 3) dans
+    # _passes_filter) — un filtre de sécurité ne fail-open jamais sur un
+    # appelant négligent. min_grade est désormais EXPLICITE : None/"" →
+    # ValueError « min_grade explicit required », valeur inconnue → ValueError
+    # (unification avec l'audit F-05 déjà en place pour les typos non vides).
+    # « all » (documenté dans le module) est supporté explicitement = rang 0.
+    mg = _validate_min_grade(min_grade)
     # audit H-04: coercition défensive — aucun crash sur entrée non-chaîne
     text = _normalize(ensure_str(query) + " " + ensure_str(response))
     candidate_matches: Set[str] = set()
@@ -597,6 +671,25 @@ def coverage(
             candidate_matches.add(tid)
             explicit_valid_hits.add(tid)
 
+    # v10.9.15 (audit chercheurs A8d) : verrou de référence hadith NUMÉRIQUE
+    # hors corpus — une réponse ne citant QUE « bukhari:99999 » (inexistant)
+    # était couverte via le mot-clé générique « bukhari » (fail-open). Miroir
+    # du verrou coranique (v10.9.3) : le lock s'applique quand le texte cite
+    # un identifiant numérique d'un recueil connu ABSENT de _VALID_TEXTIDS et
+    # qu'AUCUNE référence explicite valide n'est présente. ATTENTION FP : les
+    # citations génériques sans numéro (« bukhari », « selon muslim ») et les
+    # préfixes hors catalogue (« notes:12 ») ne lockent PAS ; les coords
+    # coraniques restent gérées par _extract_canonical_quran_ids.
+    invalid_hadith_refs: Set[str] = set()
+    for _hm in _HADITH_NUMERIC_REF_RE.finditer(text):
+        _hprefix = _hm.group(1)
+        if _hprefix == "quran" or _hprefix not in _COLLECTION_CATALOG:
+            continue
+        _htid = _hm.group(0)
+        if _htid in _VALID_TEXTIDS or _htid in _EXCLUDED_WEAK_IDS:
+            continue
+        invalid_hadith_refs.add(_htid)
+
     # Canonical Qur'an Surah:Ayah detection & boundary validation
     q_valid, q_invalid = _extract_canonical_quran_ids(text)
     candidate_matches.update(q_valid)
@@ -609,7 +702,10 @@ def coverage(
     }
 
     accepted: List[str] = []
-    filtered_out: List[str] = list(q_invalid)
+    # v10.9.15 (audit A8d) : les refs hadith numériques invalides sont
+    # reportées dans filtered_out (traçabilité de la raison du lock), comme
+    # les refs coraniques invalides.
+    filtered_out: List[str] = list(q_invalid) + sorted(invalid_hadith_refs)
 
     for tid in sorted(recognized):
         if _passes_filter(
@@ -647,7 +743,12 @@ def coverage(
     # valide, les matches de mots-clés génériques (« quran » → quran:1:1,
     # quran:2:256) ne prouvent rien : la référence invalide EST la seule
     # mention documentaire. Couverture artificielle => verrouillée.
-    invalid_ref_lock = bool(q_invalid) and not explicit_valid_hits
+    # v10.9.15 (audit chercheurs A8d) : le verrou s'étend aux hadiths — un
+    # identifiant NUMÉRIQUE hors corpus (« bukhari:99999 ») isolé verrouille
+    # lui aussi la couverture (covered=False + invalid_ref_lock=True).
+    invalid_ref_lock = (
+        bool(q_invalid) or bool(invalid_hadith_refs)
+    ) and not explicit_valid_hits
     if invalid_ref_lock:
         covered = False
     return M10Result(
@@ -769,6 +870,12 @@ def import_graded_hadiths(
     - Mapping dict: {"abudawud:1": "Sahih", "abudawud:4868": "Daif"}
     - List of dicts: [{"textid": "abudawud:1", "grade": "Sahih"}, ...] or [{"book": "abudawud", "number": 1, "grades": [...]}]
     """
+    # v10.9.15 (audit chercheurs A8b) : min_grade n'était PAS validé ici —
+    # import_graded_hadiths(min_grade="sahih_typo", trusted_source=True)
+    # fail-open vers hasan via _GRADE_RANK.get(min_grade, 3) dans
+    # _passes_filter, sans prévenir. Validation explicite AVANT toute
+    # normalisation et toute mutation de la table de confiance (fail-closed).
+    _validate_min_grade(min_grade)
     normalized_items: List[Tuple[str, str]] = []
 
     if isinstance(entries, dict) and "hadiths" in entries and isinstance(entries["hadiths"], list):
@@ -931,6 +1038,10 @@ def import_graded_hadiths_file(
     de profondeur JSON (64) — la garde RecursionError seule dépend de la
     machine (le scanner C de json survit parfois à 1200 niveaux).
     """
+    # v10.9.15 (audit chercheurs A8b) : validation min_grade DÈS L'ENTRÉE,
+    # avant même la lecture du fichier ; la délégation vers
+    # import_graded_hadiths revalide (idempotent, fail-closed).
+    _validate_min_grade(min_grade)
     if os.path.getsize(json_path) > _M10_MAX_GRADES_BYTES:
         return {
             "total_processed": 0, "accepted": 0, "rejected": 0,

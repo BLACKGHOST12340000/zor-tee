@@ -61,11 +61,22 @@ class TestF05MinGradeFailClosed:
                          min_grade="sahihh")
 
     def test_valid_min_grades_accepted(self):
-        for g in ("sahih", "hasan", "daif", "mawdu", None, ""):
+        # v10.9.15 (audit chercheurs A8a) : None/"" ne sont PLUS des valeurs
+        # acceptées (fail-closed « min_grade explicit required ») — retirés de
+        # la liste des grades valides ; « all » (documenté) = rang 0.
+        for g in ("sahih", "hasan", "daif", "mawdu", "mutawatir", "daif_jiddan", "all"):
             try:
                 m10.coverage("voisin", "bukhari:6064", min_grade=g)
             except ValueError:
                 pytest.fail(f"grade valide {g!r} rejeté")
+
+    def test_min_grade_none_ou_vide_refuse(self):
+        # v10.9.15 (audit chercheurs A8a) : min_grade=None ou "" retombaient
+        # silencieusement sur hasan (_GRADE_RANK.get(min_grade, 3)) —
+        # ValueError « min_grade explicit required » désormais.
+        for g in (None, ""):
+            with pytest.raises(ValueError, match="min_grade explicit required"):
+                m10.coverage("voisin", "bukhari:6064", min_grade=g)
 
 
 # ---------------------------------------------------------------- F-07

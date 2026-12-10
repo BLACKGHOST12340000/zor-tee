@@ -76,11 +76,12 @@ _ACTIVE_HTML_RE = re.compile(
     r"<\s*/?\s*(?:script|iframe|svg|object|embed|form|link|meta)\b"
     r"|<\s*img\b[^>]{0,120}(?:onerror|onload)"
     r"|\b(?:onerror|onload|onclick|onmouseover)\s*="
+    r"|\bon[a-z]+\s*="
     r"|javascript\s*:"
     r"|data\s*:\s*text/html",
     re.IGNORECASE,
 )
-_TAG_RE = re.compile(r"<[^>]{1,200}>")
+_TAG_RE = re.compile(r"<[^>]{1,2000}>")
 # v10.9.8 : schéma d'URL — http(s) uniquement.
 _SAFE_URL_RE = re.compile(r"^https?://[^\s'\"<>]{1,1000}$", re.IGNORECASE)
 
@@ -161,6 +162,12 @@ def fallback(
     candidate = ensure_str(response_candidate)
     if m10_res.covered:
         if candidate:
+            # v10.9.15 (audit chercheurs B7a) : chemin covered = texte doctrinal
+            # pur — tout contenu balisé est suspect (fail-closed).
+            if re.search(r"<\s*[a-zA-Z][^>]{0,2000}>", candidate) or _ACTIVE_HTML_RE.search(candidate):
+                result.injection_suspect_count += 1
+                result.blocked_count += 1
+                return result
             if _injection_suspect(candidate):
                 result.injection_suspect_count += 1
                 result.blocked_count += 1

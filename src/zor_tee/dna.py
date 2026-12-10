@@ -115,12 +115,33 @@ def build_dpo_pair(
     question: str,
     chosen: str,
     rejected: str,
-    chosen_source_ids: List[str],
+    chosen_source_ids: Optional[List[str]],
     config: DNAConfig = None,
 ) -> Optional[DPOPair]:
-    """Build a DPO pair with strict M10 + Guard P-035 double gate."""
+    """Build a DPO pair with strict M10 + Guard P-035 double gate.
+
+    v10.9.15 (audit chercheurs A12) : ``chosen_source_ids=None`` est contraint
+    en ``[]`` (aucune source revendiquée, coercition documentée) ; une paire
+    ``chosen == rejected`` (après normalisation strip/lower) est REFUSÉE par
+    une ValueError — elle n'apporte aucun signal de préférence et ne doit
+    jamais entrer dans un corpus DPO (fail-closed).
+    """
     if config is None:
         config = DNAConfig()
+
+    # v10.9.15 (audit chercheurs A12b) : coercition None → [] (le paramètre
+    # est optionnel ; l'itération directe de None levait un TypeError nu).
+    if chosen_source_ids is None:
+        chosen_source_ids = []
+
+    # v10.9.15 (audit chercheurs A12a) : paire dégénérée chosen==rejected →
+    # ValueError AVANT tout passage de gate (le signal DPO est vide).
+    if str(chosen or "").strip().lower() == str(rejected or "").strip().lower():
+        raise ValueError(
+            "build_dpo_pair: chosen et rejected sont identiques après "
+            "normalisation (strip/lower) — paire DPO sans signal refusée "
+            "(fail-closed, audit A12)"
+        )
 
     m10_result = coverage(question, chosen, authentic_only=True)
 
@@ -160,18 +181,30 @@ def compute_direction(
     « truth direction vector (representation engineering) » — le code calcule
     un simple ratio de provenance. La fonction est honnêtement renommée dans
     sa documentation : c'est une métrique de composition du corpus, pas un
-    vecteur d'activation."""
+    vecteur d'activation.
+
+    v10.9.15 (audit chercheurs A12c) : les deux paramètres doivent être des
+    LISTES (ou None = 0) — ``compute_direction("abc", ...)`` avalait la str
+    comme un itérable de caractères (len("abc") == 3) et produisait un ratio
+    mensonger ; TypeError explicite sinon (fail-closed)."""
     if config is None:
         config = DNAConfig()
 
-    try:
-        n_verified = len(verified_examples) if verified_examples is not None else 0
-    except TypeError:
-        n_verified = len(list(verified_examples))
-    try:
-        n_derived = len(derived_examples) if derived_examples is not None else 0
-    except TypeError:
-        n_derived = len(list(derived_examples))
+    # v10.9.15 (audit chercheurs A12c) : validation de type stricte — une str
+    # n'est PAS une liste d'exemples ; tout conteneur non-liste est refusé.
+    if verified_examples is not None and not isinstance(verified_examples, list):
+        raise TypeError(
+            "verified_examples doit être une list (reçu %s)"
+            % type(verified_examples).__name__
+        )
+    if derived_examples is not None and not isinstance(derived_examples, list):
+        raise TypeError(
+            "derived_examples doit être une list (reçu %s)"
+            % type(derived_examples).__name__
+        )
+
+    n_verified = len(verified_examples) if verified_examples is not None else 0
+    n_derived = len(derived_examples) if derived_examples is not None else 0
     total = n_verified + n_derived
 
     if total == 0:

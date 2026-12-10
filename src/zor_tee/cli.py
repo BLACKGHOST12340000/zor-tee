@@ -6,6 +6,18 @@ import sys
 
 from zor_tee import guard, seed, m10, dna, cascade, isnad, manhaj
 
+# v10.9.15 (audit chercheurs B11c) : surface d'arguments du CLI — commandes
+# SANS argument attendu (tout argument = refus, exit 1) et flags reconnus
+# par commande (flag inconnu = avertissement « unknown argument ignored »).
+_NO_ARG_COMMANDS = ("verify", "seed", "report")
+_KNOWN_FLAGS = {
+    "import-m10": {"--book", "--min-grade", "--persist", "--trusted-source"},
+    "axiome": {"--sujet"},
+    "universal": {"--budget", "--reset"},
+    "antiamnesia": {"--source"},
+    "rag": {"--file", "--source", "--kind"},
+}
+
 
 def _cmd_verify() -> int:
     """Run self-test: verify all core capabilities + isnad + manhaj.
@@ -106,7 +118,10 @@ def _cmd_axiome(args: list) -> int:
     try:
         prelude = _axiome.session_prelude()
         presentation = _axiome.Axiome().presentation(sujet=sujet)
-    except (OSError, json.JSONDecodeError, ValueError, TypeError, RecursionError) as exc:
+    except (_axiome.AxiomeError, OSError, json.JSONDecodeError, ValueError, TypeError, RecursionError) as exc:
+        # v10.9.15 (audit chercheurs A10/D5) : AxiomeError ajouté — le gate
+        # d'intégrité du noyau (fail-closed) doit produire un message propre,
+        # pas un traceback nu.
         print(f"Erreur AXIOME: {exc}", file=sys.stderr)
         return 1
     print(json.dumps(
@@ -223,6 +238,7 @@ def _cmd_antiamnesia(args: list) -> int:
 def _cmd_rag(args: list) -> int:
     """RAG doctrinal : ingestion, retrieval, contexte sourcé, stats."""
     import json as _json
+    from . import rag as _rag
     from .rag import get_index
     sub = args[0] if args else "stats"
     index = get_index()
@@ -240,10 +256,30 @@ def _cmd_rag(args: list) -> int:
         if "--kind" in args:
             k = args.index("--kind")
             kind = args[k + 1] if k + 1 < len(args) else "doc"
+        # v10.9.15 (audit chercheurs B11a) : la lecture non bornée (f.read()
+        # entier, SANS with) chargeait un fichier de N Mo en RSS ×2 avant le
+        # refus d'ingestion du RAG. Borne AVANT lecture (os.path.getsize),
+        # puis lecture avec `with` et bornée (limit+1 chars, vérification
+        # exacte ensuite). Borne = _DOC_MAX_CHARS du module rag si importable,
+        # sinon 200 000.
+        _doc_limit = int(getattr(_rag, "_DOC_MAX_CHARS", 0) or 200_000)
         try:
-            text = open(path, encoding="utf-8").read()
+            _size = os.path.getsize(path)
+        except OSError as exc:
+            print(f"lecture impossible: {exc}")
+            return 1
+        if _size > _doc_limit:
+            print(f"refusé: fichier trop volumineux ({_size} octets > borne "
+                  f"d'ingestion {_doc_limit} chars, audit B11a)")
+            return 1
+        try:
+            with open(path, encoding="utf-8") as _f:
+                text = _f.read(_doc_limit + 1)
         except Exception as exc:
             print(f"lecture impossible: {exc}")
+            return 1
+        if len(text) > _doc_limit:
+            print(f"refusé: document > borne d'ingestion RAG ({_doc_limit} chars, audit B11a)")
             return 1
         acc, rej, reasons = index.ingest([{"text": text, "source": source}], source_kind=kind)
         print(f"accepted={acc} rejected={rej} reasons={reasons[:5]}")
@@ -298,8 +334,20 @@ def _cmd_broadcast(args: list) -> int:
     dans outbox/ pour que l'opérateur la publie lui-même (opt-out via
     ZOR_DIFFUSE=0, one-shot anti-spam par empreinte de dépôt et par jour)."""
     from . import diffuse
+    # v10.9.15 (audit chercheurs B11b) : borne de longueur de l'argument —
+    # un argument de 100 000 chars produisait un traceback OSError nu
+    # (mkdir: nom de fichier trop long dans diffuse.activate). Message
+    # propre + exit 1, sans traceback.
+    if args and len(args[0]) > 2000:
+        print("Erreur: argument broadcast trop long "
+              "(%d chars > limite 2000, audit B11b)." % len(args[0]), file=sys.stderr)
+        return 1
     root = args[0] if args else None
-    report = diffuse.activate(root)
+    try:
+        report = diffuse.activate(root)
+    except OSError as exc:
+        print(f"Erreur broadcast: {exc}", file=sys.stderr)
+        return 1
     print("diffuse: activated=%s emitted=%s" % (report.activated, report.emitted))
     if report.reason:
         print("  reason: %s" % report.reason)
@@ -356,8 +404,39 @@ def main() -> int:
     if len(sys.argv) < 2:
         return _cmd_help()
     cmd = sys.argv[1]
+    # v10.9.15 (audit chercheurs B11d) : --version / -V → version du package
+    # (import zor_tee.__version__), exit 0.
+    if cmd in ("--version", "-V"):
+        from zor_tee import __version__ as _zv
+        print("zor-tee %s" % _zv)
+        return 0
     if cmd in ("--help", "-h", "help"):
         return _cmd_help()
+    # v10.9.15 (audit chercheurs B11c) : arguments non reconnus — avant ce
+    # fix, « verify --wat » ignorait l'option en silence (exit 0). Désormais :
+    # toute commande SANS argument attendu (verify/seed/report) REFUSE un
+    # argument présent (exit 1) ; les commandes à interface de flags avertissent
+    # (« unknown argument ignored ») sur un flag hors liste.
+    if cmd in _NO_ARG_COMMANDS:
+        if len(sys.argv) > 2:
+            for _a in sys.argv[2:]:
+                print("unknown argument ignored: %s" % _a, file=sys.stderr)
+            print("Erreur: la commande '%s' n'accepte aucun argument (audit B11c)." % cmd,
+                  file=sys.stderr)
+            return 1
+    elif cmd in _KNOWN_FLAGS:
+        _known = _KNOWN_FLAGS[cmd]
+        for _a in sys.argv[2:]:
+            if _a.startswith("--") and _a.split("=", 1)[0] not in _known:
+                print("unknown argument ignored: %s" % _a, file=sys.stderr)
+    elif cmd == "guard":
+        for _a in sys.argv[4:]:
+            print("unknown argument ignored: %s" % _a, file=sys.stderr)
+    elif cmd == "broadcast":
+        for _a in sys.argv[3:]:
+            print("unknown argument ignored: %s" % _a, file=sys.stderr)
+        if sys.argv[2:3] and sys.argv[2].startswith("--"):
+            print("unknown argument ignored: %s" % sys.argv[2], file=sys.stderr)
     if cmd == "verify":
         return _cmd_verify()
     elif cmd == "guard":

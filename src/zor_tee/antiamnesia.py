@@ -37,6 +37,8 @@ import re
 import time
 import unicodedata
 import uuid
+import tempfile
+import threading
 from collections import deque
 from dataclasses import dataclass, field, asdict
 from datetime import datetime, timezone
@@ -213,6 +215,13 @@ class MemoryStore:
         self._records: Dict[str, CaptureRecord] = {}
         self._by_hash: Dict[str, str] = {}
         self._rate = _RateLimiter()
+        # v10.9.15 (audit chercheurs B8a) : verrou + répertoire parent + flag
+        # d'archivage réel pour IntegrityReport.archived_corrupt.
+        self._lock = threading.RLock()
+        self._archived_corrupt = False
+        _parent = Path(self.store_path).parent
+        if str(_parent) not in ("", "."):
+            _parent.mkdir(parents=True, exist_ok=True)
         self._load()
 
     # ------------------------------------------------------- scellement
@@ -238,10 +247,20 @@ class MemoryStore:
         seal = self._seal_payload(payload)
         blob = json.dumps({"seal": seal, "payload": payload}, ensure_ascii=False,
                           sort_keys=True).encode("utf-8")
-        tmp = self.store_path + ".tmp"
-        with open(tmp, "wb") as fh:
-            fh.write(blob)
-        os.replace(tmp, self.store_path)
+        # v10.9.15 (B8a) : tmp unique via mkstemp, sous verrou.
+        with self._lock:
+            _p = Path(self.store_path)
+            _fd, _tmp = tempfile.mkstemp(dir=str(_p.parent or "."), prefix=_p.name + ".", suffix=".tmp")
+            try:
+                with os.fdopen(_fd, "wb") as fh:
+                    fh.write(blob)
+                os.replace(_tmp, self.store_path)
+            except Exception:
+                try:
+                    os.unlink(_tmp)
+                except OSError:
+                    pass
+                raise
 
     def _load(self) -> None:
         """Chargement fail-closed : scellement + re-validation de chaque record."""
@@ -258,10 +277,12 @@ class MemoryStore:
             payload = blob["payload"]
             seal = blob.get("seal", "")
         except Exception as exc:
+            self._archived_corrupt = True
             os.replace(self.store_path, self.store_path + ".corrupt.bak")
             logger.error("magasin anti-amnésie illisible — archivé en .corrupt.bak (%s)", exc)
             return
         if not self._check_seal(payload, seal):
+            self._archived_corrupt = True
             os.replace(self.store_path, self.store_path + ".corrupt.bak")
             logger.error(
                 "scellement invalide (tampering ou secret changé) — %s archivé en "
@@ -459,8 +480,21 @@ class MemoryStore:
         return [(self._records[rid], sc) for sc, rid in scored[:max(1, min(int(top_k), 20))]]
 
     def verify_integrity(self) -> IntegrityReport:
-        """Re-sceller chaque record + re-valider les garde-fous — rapport complet."""
+        """Re-sceller chaque record + re-valider les garde-fous + vérifier le
+        SCELLEMENT DU FICHIER DISQUE (v10.9.15, audit chercheurs B8c : le
+        seal_ok était codé en dur sans jamais relire le fichier)."""
         invalid: List[str] = []
+        seal_ok = True
+        try:
+            blob = json.loads(Path(self.store_path).read_text(encoding="utf-8"))
+            if not self._check_seal(blob.get("payload", {}), blob.get("seal", "")):
+                seal_ok = False
+                invalid.append("store_file:seal_invalid (tampering disque)")
+        except FileNotFoundError:
+            pass
+        except Exception:
+            seal_ok = False
+            invalid.append("store_file:unreadable")
         for rec in list(self._records.values()):
             if rec.sig != self._record_sig(rec):
                 invalid.append(f"{rec.record_id}:signature")
@@ -473,7 +507,8 @@ class MemoryStore:
             valid=len(self._records) - len(invalid),
             invalid=invalid,
             sealed=self._secret is not None,
-            seal_ok=True,
+            seal_ok=seal_ok,
+            archived_corrupt=self._archived_corrupt,
         )
 
     def export_sealed(self) -> Dict:
@@ -490,8 +525,11 @@ class MemoryStore:
         """Importer un pack scellé — refus si scellement invalide (fail-closed)."""
         if not isinstance(pack, dict) or "payload" not in pack:
             return 0, "invalid pack"
-        if not self._check_seal(pack["payload"], pack.get("seal", "")):
-            return 0, "seal invalid (tampering)"
+        if pack.get("seal"):
+            if not self._check_seal(pack["payload"], pack.get("seal", "")):
+                return 0, "seal invalid (tampering)"
+        elif require_valid_signature:
+            return 0, "unsigned pack refused (require_valid_signature=True)"
         records = pack["payload"].get("records", [])
         if len(records) > self.max_records:
             return 0, "pack too large"

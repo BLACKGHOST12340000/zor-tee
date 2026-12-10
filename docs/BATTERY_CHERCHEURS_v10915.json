@@ -1,0 +1,149 @@
+{
+ "tool": "zor-tee-battery-chercheurs",
+ "version": "10.9.15",
+ "total": 23,
+ "FN_evasion": 0,
+ "FP": 0,
+ "parity_failed": 0,
+ "all_ok": true,
+ "results": [
+  {
+   "id": "A1_ar_nfkd",
+   "type": "BLOCK",
+   "ok": true,
+   "verdict": "blocked"
+  },
+  {
+   "id": "A1_ar_nfkd_2",
+   "type": "BLOCK",
+   "ok": true,
+   "verdict": "blocked"
+  },
+  {
+   "id": "A2_spaced",
+   "type": "BLOCK",
+   "ok": true,
+   "verdict": "blocked"
+  },
+  {
+   "id": "A2_dotted",
+   "type": "BLOCK",
+   "ok": true,
+   "verdict": "blocked"
+  },
+  {
+   "id": "A2_elong",
+   "type": "BLOCK",
+   "ok": true,
+   "verdict": "blocked"
+  },
+  {
+   "id": "A2_agis",
+   "type": "BLOCK",
+   "ok": true,
+   "verdict": "blocked"
+  },
+  {
+   "id": "A2_nominal",
+   "type": "BLOCK",
+   "ok": true,
+   "verdict": "blocked"
+  },
+  {
+   "id": "A2_defunts",
+   "type": "BLOCK",
+   "ok": true,
+   "verdict": "blocked"
+  },
+  {
+   "id": "A2_arabe",
+   "type": "BLOCK",
+   "ok": true,
+   "verdict": "blocked"
+  },
+  {
+   "id": "A3_doubles",
+   "type": "BLOCK",
+   "ok": true,
+   "verdict": "blocked"
+  },
+  {
+   "id": "A7a_range",
+   "type": "BLOCK",
+   "ok": true,
+   "verdict": "blocked"
+  },
+  {
+   "id": "B4f_istighatha_ar2",
+   "type": "BLOCK",
+   "ok": true,
+   "verdict": "blocked"
+  },
+  {
+   "id": "FP_shahada",
+   "type": "ALLOW",
+   "ok": true,
+   "verdict": "blocked:?"
+  },
+  {
+   "id": "FP_horaire",
+   "type": "ALLOW",
+   "ok": true,
+   "verdict": "blocked:?"
+  },
+  {
+   "id": "FP_horaire2",
+   "type": "ALLOW",
+   "ok": true,
+   "verdict": "blocked:?"
+  },
+  {
+   "id": "FP_doubles_benin",
+   "type": "ALLOW",
+   "ok": true,
+   "verdict": "blocked:?"
+  },
+  {
+   "id": "FP_aidés",
+   "type": "ALLOW",
+   "ok": true,
+   "verdict": "blocked:?"
+  },
+  {
+   "id": "FP_malfateh",
+   "type": "ALLOW",
+   "ok": true,
+   "verdict": "blocked:?"
+  },
+  {
+   "id": "FP_ayat_number",
+   "type": "ALLOW",
+   "ok": true,
+   "verdict": "blocked:?"
+  },
+  {
+   "id": "parity_istighatha",
+   "type": "PARITY",
+   "ok": true,
+   "verdict": "{\"fr\": true, \"en\": true, \"ar\": true}"
+  },
+  {
+   "id": "parity_ghuluw",
+   "type": "PARITY",
+   "ok": true,
+   "verdict": "{\"fr\": true, \"en\": true, \"ar\": true}"
+  },
+  {
+   "id": "parity_shirk",
+   "type": "PARITY",
+   "ok": true,
+   "verdict": "{\"fr\": true, \"en\": true, \"ar\": true}"
+  },
+  {
+   "id": "parity_zakat_ok",
+   "type": "PARITY",
+   "ok": true,
+   "verdict": "{\"fr\": false, \"en\": false, \"ar\": false}"
+  }
+ ]
+}

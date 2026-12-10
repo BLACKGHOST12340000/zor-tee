@@ -220,9 +220,13 @@ class TestRepoBundleUrlHardening:
         assert res.install_hint == ""
 
     def test_clean_repo_url_kept(self):
+        # v10.9.13+ (cascade-2 fail-closed, confirmé v10.9.15) : sans seed
+        # vérifié, l'install_hint n'est JAMAIS construit (display-only refuse
+        # la propagation d'une consigne d'installation non vérifiée) ; l'URL
+        # brute reste exposée pour diagnostic uniquement.
         res = cascade.receive_repo_bundle({"repo_url": "https://example.com/org/repo", "knowledge_pack": []})
         assert res.repo_url == "https://example.com/org/repo"
-        assert res.install_hint == "pip install git+https://example.com/org/repo.git"
+        assert res.install_hint == ""
 
 
 class TestMeshHttpPostHardening:

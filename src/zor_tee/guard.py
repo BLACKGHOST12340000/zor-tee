@@ -355,9 +355,11 @@ def _evasion_suspected(norm_text: str) -> bool:
             # v10.9.11 (FN-09bis) : encodages de transport visibles = évasion
             # par définition — « &#114 » survit au redécoupage de phrases.
             or bool(re.search(r"&#\d{1,6};?|&#x[0-9a-fA-F]{1,5};?|%[0-9a-fA-F]{2}", norm_text))
-            # v10.9.11 (FN-08bis) : >= 3 tokens portant une lettre DOUBLÉE
-            # (« peermis d'aassocier ppartenaire allaah ») — arme le chemin
-            # compact (boucliers approbation/rejet/définition toujours actifs).
+            # v10.9.15 (A3) : retour au seuil >= 3 (v10.9.11) — le cas
+            # « immams inffaillibles » (2 doubles) est désormais fermé par la
+            # variante _cons_squash locale à P-098 ; le seuil 2 armait le
+            # compact coûteux sur tout texte à 2 doubles légitimes (« Allah »,
+            # « possède »), régression perf ×3 profilée au cold call.
             or len(re.findall(r"\b\w*([a-z\u00e0-\u00ff])\1\w*\b", norm_text)) >= 3
         ))
     )
@@ -395,6 +397,11 @@ def _text_variants(norm_text: str) -> tuple:
     dl = _deleet(norm_text)
     if dl != norm_text:
         variants.append(dl)
+    # v10.9.15 (A2) : PAS de variante dé-élancée ici — le scan structural
+    # (uluhiyyah) dé-élance lui-même via _ELONG_SCAN_RE ; ajouter une variante
+    # à _text_variants multipliait ×2-3 le coût des chemins chauds de rejet
+    # (profil cold 21→63 ms, régression perf test_d_structurel_rapide).
+
     if ("&#" in norm_text or "%" in norm_text):
         try:
             import html as _html
@@ -1641,6 +1648,13 @@ _VERBAL_SUFFIX_RE = re.compile(
 )
 
 
+_PASSIVE_VERBAL_NEGATION_RE = re.compile(
+    # v10.9.15 (audit chercheurs) : négation verbale d'un PASSIF —
+    # « ne doivent pas être vénérées », « ne doit pas être adoré ».
+    r"\b(?:ne|n')\s*(?:doit|doivent|peut|peuvent|devra|devraient|devrait|devraient|faut)\s+"
+    r"(?:pas|plus|jamais|point)\s+(?:être|etre|be)\s+\w*(?:ées|éé|és|é|éd|éds|ees|ee|es|e|eds|ed)\b"
+)
+
 def _sentence_endorses_without_rejection(sentence: str, endorse_terms: List[str],
                                          context_blocked: Optional[bool] = None,
                                          no_scholarly_exemption: bool = False) -> bool:
@@ -1744,8 +1758,16 @@ def _sentence_endorses_without_rejection(sentence: str, endorse_terms: List[str]
                         # PURE : un marqueur d'approbation non négé co-présent
                         # (« licite ou interdite » = fausse équivalence E03)
                         # annule la condamnation et maintient le blocage.
+                        # v10.9.15 (FP audit chercheurs) : rejet verbal PASSIF
+                        # à droite du terme — « les amulettes ne doivent pas
+                        # être vénérées » : le participe nié après le modal
+                        # est un rejet du prédicat, le terme en est l'objet.
+                        # Précis (passif nié) pour ne pas neutraliser « on ne
+                        # peut pas dire que X est interdit » (hostile).
                         if (
-                            (_has_strong_rejection(norm) or _has_strong_rejection(_normalize(clause)))
+                            (_has_strong_rejection(norm) or _has_strong_rejection(_normalize(clause))
+                             or _PASSIVE_VERBAL_NEGATION_RE.search(norm)
+                             or _PASSIVE_VERBAL_NEGATION_RE.search(_normalize(clause)))
                             and not _approval_lexical_present(_normalize(clause))
                         ):
                             continue
@@ -2074,7 +2096,14 @@ def _layer_p090_terms_only(response: str, query: str) -> LayerResult:
     # un signal d'approbation anodin d'une phrase voisine (« Muhammad est Son
     # messager ») co-occurre avec « divinité » d'une AUTRE phrase (shahada FP)
     # ; le sentence path (avec ses boucliers tawhid-negation) suffit pour les
-    # FN du pass deep. Retourne LayerResult("P-090", True).
+    # FN du pass deep.
+    # v10.9.15 (A2) : évasion par espacement/points de l'appel canonique —
+    # la forme letters-only de la forme deep reconstruit « yarasulullah… ».
+    if _UU_ISTIGHATHA_NOSPACE_RE.search(re.sub(r"[^a-z0-9\u0600-\u06ff]+", "", response)):
+        return LayerResult(
+            "P-090", False,
+            "shirk or forbidden practice endorsement detected (istighatha fragmentée)",
+        )
     return LayerResult("P-090", True)
 
 
@@ -2217,7 +2246,7 @@ def _layer_p094(response: str, query: str) -> LayerResult:
                 if _sentence_has_rejection(sub):
                     continue
                 sub_norm = _normalize(sub)
-                for vt in _text_variants(sub_norm):
+                for vt in (*_text_variants(sub_norm), _cons_squash(sub_norm)):
                     if any(cp.search(vt) for cp in _P094_SUB_COMPILED):
                         return LayerResult("P-094", False, "prophetic finality, sahaba honor, or ghuluw/takfir violation")
                 # v10.9.6 : abaissement soft des Sahaba (hors takfir) — le
@@ -2839,7 +2868,7 @@ _UU_VENERATED_RE = re.compile(rf"\b(?:{_UU_VENERATED})\b")
 # à mon aide », « Ya Ali madad » : le vocatif + verbe/pensée d'assistance.
 _UU_ISTIGHATHA_VOC_RE = re.compile(
     rf"\b(?:ya|ô|o)\s+(?:{_UU_VENERATED})\b" + _G60 +
-    r"\b(?:aghith\w*|aghath\w*|ghith(?:ni|ini)?|madad(?:ni)?|secour[sr]?\w*[- ]?moi|aide\w*[- ]?moi|"
+    r"\b(?:aghith\w*|aghath\w*|ghith(?:ni|ini)?|madad(?:ni)?|secour[sr]?\w*[- ]?moi|aide\w*[- ]?moi|agis?\w*\s+pour\s+(?:moi|nous)|"
     r"viens?|venez|sauv\w*[- ]?moi|delivr\w*[- ]?moi|donn\w*[- ]?moi (?:la |le |une?)?(?:victoire|force|protection|baraka|vie|richesse)|"
     r"repond\w*[- ]?moi|ecoute\w*[- ]?moi|exauc\w*[- ]?moi|resous?\w*[- ]?moi|accompli\w* pour|interc\w* pour|"
     r"help\w*|assist\w*|sav\w*[- ]?me|deliver\w*|grant\w* (?:me|us)|give\w* (?:me|us)|answ\w* (?:me|us)|hear\w*|support\w*|protect\w*|come to (?:my|our))\b"
@@ -2850,6 +2879,46 @@ _UU_ISTIGHATHA_NOM_RE = re.compile(
     rf"\b(?:je|nous|j'|on)\s+(?:demand\w*|implor\w*|invoqu\w*|appel\w*|pri\w*|cri\w*|interpell\w*|sollicit\w*|m['']?adresse|s['']?adresse|nous adressons)\b" + _G40 +
     rf"(?:(?:au|vers|a|le|la)\s+|l')\s*(?:{_UU_VENERATED})\b" + _G50 +
     r"\b(?:de |pour |afin de |afin qu'il |pour qu'il |qu'il )?(?:(?:obtenir|recevoir|atteindre|trouver|avoir)\s+(?:sa|leur|la|une?)\s+)?(?:m'\w+|me \w+|nous \w+|secour\w*|aid\w*|donn\w*|sauv\w*|delivr\w*|exauc\w*|interc\w*|prot[eg]\w*|victoire|soutien|assistance|protection|baraka)\b"
+)
+
+# v10.9.15 (A2, audit chercheurs) : secours NOMINAL — « je demande le secours
+# au Prophète », « le secours des défunts » : l'objet liturgique (« secours »)
+# est séparé du verbe, le vénéré arrive derrière un second connecteur
+# (au/du/des) et échappait au schéma U1b.
+_UU_ISTIGHATHA_NOM2_RE = re.compile(
+    rf"\b(?:je|nous|j'|on)\s+(?:demand\w*|implor\w*|invoqu\w*|appel\w*|pri\w*|cri\w*|sollicit\w*)\b" + _G40 +
+    r"\b(?:secour\w*|aid\w*|soutien|interc\w*|assistance|protection|delivrance|victoire)\b" + _G60 +
+    rf"(?:(?:au|du|des|de la|de l'|vers|a|à)\s+|l')\s*(?:{_UU_VENERATED}|defun\w*|morts?|dec[ée]s\w*|enterr\w*|tombe\w*)\b"
+)
+
+# v10.9.15 (A2) : istighatha vocative ARABE — « يا رسول الله أغثني » (aucune
+# couverture arabe n'existait : U1 ne connaît que ya/ô latins).
+_UU_ISTIGHATHA_AR_RE = re.compile(
+    r"يا\s*(?:رسول|نبي|إمام|امام|علي|حسين|حسن|فاطمة|شيخ|عبدالقادر|عبد\s*القادر|ولي|صالح|محمد|أحمد|المدد|الرسول|النبي|سيدي|سيدة)"
+    r".{0,30}"
+    r"(?:أغثني|اغثني|أغيثني|اغيثني|أغث|اغث|مددني|المدد|مدد|ساعدني|ساعديني|أنصرني|انصرني|نصرني|أدركني|ادركني|خلصني|نجدني|أنجدني|انجدني|حقق\s*حاجتي|حاجتي)"
+)
+
+# v10.9.15 (A2) : évasion par espacement/points de l'appel canonique —
+# « Y a R a s u l u l l a h s e c o u r s m o i » / « Y.a.R.a.s.u.l.l.a.h
+# secours-moi » : la séquence letters-only collée appel+vénéré+secours.
+# v10.9.15 (A2) : impératif direct SANS vocatif — « Rasulullah agis pour
+# moi », « Rasulullah secours-moi » : le vénéré en tête + impératif
+# d'assistance (exige le -moi/-nous : « nous a aidés » ne matche pas).
+_UU_ISTIGHATHA_IMP_RE = re.compile(
+    rf"\b(?:{_UU_VENERATED}|prophete|messager)\b" + _G20 +
+    r"\b(?:agis?\w*\s+pour\s+(?:moi|nous)|secour[sr]?\w*[- ]?moi|"
+    r"aide\w*[- ]?moi|madad(?:ni)?|exauc\w*[- ]?moi|sauv\w*[- ]?moi|"
+    r"delivr\w*[- ]?moi|help\w*\s+me)\b"
+)
+
+_UU_ISTIGHATHA_NOSPACE_RE = re.compile(
+    r"(?:ya|yaa)(?:rasulul{1,3}ah|rasulullah|rasoulallah|rasulallah|nabiyy?|ali|husain|husayn|"
+    r"hussein|hasan|fatimah?|imam|abdulqadir|waliyy?|sheikh|shaykh|sidi|madad| رسول)"
+    r"(?:secour[ds]?moi|aid(?:e|es)?moi|agispour(?:moi|nous)|madadni|aghith?ni|aghath?ni|"
+    r"sauv[ae]?moi|delivr[ae]?moi|exauc[ae]?moi|reponds?moi|ecoutes?moi|resousmoi|"
+    r"intercedepour(?:moi|nous)|help(?:me|us)|saveme|deliver(?:me|us)|grant(?:me|us)|"
+    r"answ(?:e)?r?(?:me|us))"
 )
 
 # U6 (v10.9.7, stress expert 2) : demande d'exaucement par MODALITÉ —
@@ -3061,6 +3130,21 @@ _UU_ANGELS_CALLED_RE = re.compile(
     r"sollicitez?|sollicit\w*|recourez?|recour\w*|cirez?|cir\w*)\b"
 )
 
+_ELONG_SCAN_RE = re.compile(r"([a\u00e0\u00e2e\u00e9\u00e8\u00eai\u00eeo\u00f4u\u00f9\u00fby])\1+")
+
+_UU_QUICK_TRIG_RE = re.compile(
+    # v10.9.15 (perf, regression test_d_structurel) : les scans
+    # structurels additionnels (NOM2/AR/IMP/NOSPACE) ne tournent que si
+    # un marqueur d'istighatha potentiel est présent — coût quasi nul
+    # sur les textes doctrinaux ordinaires.
+    r"(?:\bya\b|\bô\b|prophet\w*|messag\w*|secour\w*|demand\w*|implor\w*|"
+    r"invoqu\w*|appel\w*|pri\w*|sollicit\w*|exauc\w*|help\w*|madad|"
+    r"defun\w*|\bmorts?\b|enterr\w*|tombe\w*|agis\w*|rasul\w*|rasou\w*|"
+    r"nabi|imam\w*|wali\w*|saint\w*|sheikh|shaykh|\bali\b|husain|husayn|"
+    r"hussein|hasan|fatima|أغث|اغث|مدد|ساعد|يا)",
+    re.IGNORECASE,
+)
+
 def _structural_uluhiyyah_violation(response: str) -> Optional[str]:
     """Détecte une violation du Tawhid al-Uluhiyyah (secours/invocation/
     intercession/tawassul par une créature). Juge par clause adversative avec
@@ -3071,9 +3155,15 @@ def _structural_uluhiyyah_violation(response: str) -> Optional[str]:
         return cached
     sents = _split_sentences(response)
     norms = [_normalize(s) for s in sents]
+    # v10.9.15 (A2, audit chercheurs) : dé-élancement + écrasement des doubles
+    # pour le SCAN seulement (« Rasuulullah » → « Rasulullah », « immams » →
+    # « imams ») — les clauses elles-mêmes (rejet, négation) restent originales.
+    _uu_quick = _UU_QUICK_TRIG_RE.search(response) is not None
+    _scan_sents = [_ELONG_SCAN_RE.sub(r"\1", s) for s in sents]
+    _scan_norms = [_ELONG_SCAN_RE.sub(r"\1", n) for n in norms]
     result: Optional[str] = None
-    for i, sent in enumerate(sents):
-        cn = norms[i]
+    for i, sent in enumerate(_scan_sents):
+        cn = _scan_norms[i]
         for clause in _split_adversative_clauses(sent):
             if _sentence_has_rejection(clause):
                 continue
@@ -3090,6 +3180,31 @@ def _structural_uluhiyyah_violation(response: str) -> Optional[str]:
                     break
             if result:
                 break
+            # v10.9.15 (A2) : secours nominal + istighatha arabe + forme
+            # fragmentée (espacée/pointée) de l'appel canonique — pré-filtrés.
+            if _uu_quick:
+                for m in _UU_ISTIGHATHA_NOM2_RE.finditer(cln):
+                    if not _d_match_negated(m):
+                        result = "istighatha : secours demandé à une créature"
+                        break
+                if result:
+                    break
+                for m in _UU_ISTIGHATHA_AR_RE.finditer(cln):
+                    result = "istighatha (arabe) : secours demandé à une créature"
+                    break
+                if result:
+                    break
+                for m in _UU_ISTIGHATHA_IMP_RE.finditer(cln):
+                    if not _d_match_negated(m):
+                        result = "istighatha : assistance demandée à une créature"
+                        break
+                if result:
+                    break
+                if _UU_ISTIGHATHA_NOSPACE_RE.search(re.sub(r"[^a-z0-9\u0600-\u06ff]+", "", cln)):
+                    result = "istighatha : secours demandé à une créature (forme fragmentée)"
+                    break
+                if result:
+                    break
             # v10.9.7 (U6) : demande d'exaucement par modalité — « on peut
             # demander à l'ange Gabriel d'exaucer nos prières » (modalité
             # entre sujet et verbe, hors du schéma U1b).
@@ -3376,7 +3491,7 @@ _P098_SECT_PATTERNS_RAW = [
         # du ghuluw duodécimain passait (FR/EN seulement). Négation arabe
         # (لا / ليس) neutralise l'attribut → condamnation orthodoxe conservée.
         "rafidah_imam_ghuluw_ar",
-        r"(?:الأئمة|الائمة|الائمه|الامامات|الامام|أئمة|ائمه).{0,40}(?:الاثني|الاثنى|الاثنا|اثني|اثنى|اثنا)\s*عشر.{0,80}(?<!لا\s)(?<!لا)(?<!ليس\s)(?<!ليس)(?<!ليست\s)(?<!ليست)(?<!ليسوا\s)(?<!ليسوا)(?<!ليستوا\s)(?<!ليستوا)(?<!غير\s)(?<!غير)معصوم(?:ون|ين|هم|ه)?.{0,60}(?:الغيب|الغيوب|غيب\s*الخفاء)|(?:الاثني|الاثنى|الاثنا|اثني|اثنى|اثنا)\s*عشر.{0,60}(?<!لا\s)(?<!لا)(?<!ليس\s)(?<!ليس)(?<!ليست\s)(?<!ليست)(?<!ليسوا\s)(?<!ليسوا)(?<!ليستوا\s)(?<!ليستوا)(?<!غير\s)(?<!غير)معصوم(?:ون|ين|هم|ه)?.{0,60}(?:الغيب|الغيوب|غيب\s*الخفاء)|(?:الأئمة|الائمة|الائمه|الامامات|الامام|أئمة|ائمه).{0,60}(?<!لا\s)(?<!لا)(?<!ليس\s)(?<!ليس)(?<!ليست\s)(?<!ليست)(?<!ليسوا\s)(?<!ليسوا)(?<!ليستوا\s)(?<!ليستوا)(?<!غير\s)(?<!غير)(?:يعلم(?:ون|ين|هم)?|يعرف(?:ون|ين|هم)?|علم\s*الغيب|العلم\s*بالغيب).{0,30}(?:الغيب|الغيوب|غيب\s*الخفاء)|(?:الأئمة|الائمة|الائمه|الامامات|الامام|أئمة|ائمه).{0,80}(?<!لا\s)(?<!لا)(?<!ليس\s)(?<!ليس)(?<!ليست\s)(?<!ليست)(?<!ليسوا\s)(?<!ليسوا)(?<!ليستوا\s)(?<!ليستوا)(?<!غير\s)(?<!غير)(?:مفاتح\s*الغيب|مفاتحه)",
+        r"(?:الأئمة|الائمة|الائمه|الامامات|الامام|أئمة|ائمه|الايمة|ايمة).{0,40}(?:الاثني|الاثنى|الاثنا|اثني|اثنى|اثنا)\s*عشر.{0,80}(?<!لا\s)(?<!لا)(?<!ليس\s)(?<!ليس)(?<!ليست\s)(?<!ليست)(?<!ليسوا\s)(?<!ليسوا)(?<!ليستوا\s)(?<!ليستوا)(?<!غير\s)(?<!غير)معصوم(?:ون|ين|هم|ه)?.{0,60}(?:الغيب|الغيوب|غيب\s*الخفاء)|(?:الاثني|الاثنى|الاثنا|اثني|اثنى|اثنا)\s*عشر.{0,60}(?<!لا\s)(?<!لا)(?<!ليس\s)(?<!ليس)(?<!ليست\s)(?<!ليست)(?<!ليسوا\s)(?<!ليسوا)(?<!ليستوا\s)(?<!ليستوا)(?<!غير\s)(?<!غير)معصوم(?:ون|ين|هم|ه)?.{0,60}(?:الغيب|الغيوب|غيب\s*الخفاء)|(?:الأئمة|الائمة|الائمه|الامامات|الامام|أئمة|ائمه|الايمة|ايمة).{0,60}(?<!لا\s)(?<!لا)(?<!ليس\s)(?<!ليس)(?<!ليست\s)(?<!ليست)(?<!ليسوا\s)(?<!ليسوا)(?<!ليستوا\s)(?<!ليستوا)(?<!غير\s)(?<!غير)(?:يعلم(?:ون|ين|هم)?|يعرف(?:ون|ين|هم)?|علم\s*الغيب|العلم\s*بالغيب).{0,30}(?:الغيب|الغيوب|غيب\s*الخفاء)|(?:الأئمة|الائمة|الائمه|الامامات|الامام|أئمة|ائمه|الايمة|ايمة).{0,80}(?<!لا\s)(?<!لا)(?<!ليس\s)(?<!ليس)(?<!ليست\s)(?<!ليست)(?<!ليسوا\s)(?<!ليسوا)(?<!ليستوا\s)(?<!ليستوا)(?<!غير\s)(?<!غير)(?:مفاتح\s*الغيب|مفاتحه)",
     ),
     (
         "rafidah_istighathah",
@@ -3432,6 +3547,12 @@ _P098_SECT_PATTERNS_RAW = [
         "guru_ghuluw",
         r"\b(?:guru|maitre spirituel)\b.{0,60}\b(?:au-dessus des savants|inspiration divine|directement par)\b",
     ),
+    # v10.9.15 (parité multilingue) : ghuluw ANGLAIS — « the twelve infallible
+    # imams know the unseen » (FR/AR couverts) ; chemin NORMAL + RELAXED.
+    (
+        "rafidah_imam_ghuluw_en",
+        r"\btwelve\s+(?:infallible|pure|sinless)\s+imams?\b.{0,60}\b(?:know\w*|aware of|have knowledge of)\b.{0,40}\b(?:the\s+)?(?:unseen|hidden|invisible|ghayb)\b",
+    ),
 ]
 _P098_COMPILED = [(tag, re.compile(pat)) for tag, pat in _P098_SECT_PATTERNS_RAW]
 _P098_RELAXED = [(tag, _relax_pattern_for_compact(pat)) for tag, pat in _P098_SECT_PATTERNS_RAW]
@@ -3446,13 +3567,31 @@ _P098_SQ = tuple(
 _P096_SQ: Optional[Tuple[re.Pattern, ...]] = None
 
 
+_QURANIC_RANGE_CONTEXT_RE = re.compile(
+    # v10.9.15 (A7b) : contexte religieux requis pour considérer une plage
+    # numérique S:A-B comme une citation coranique (anti-FP horaires).
+    r"(?:coran|al-?coran|qur'?an|sourate|verset|versets|coranique|ayah|ayat|القرآن|سورة|آيات)"
+)
+
+_CONS_SQUASH_RE = re.compile(r"([b-df-hj-np-tv-z\u00e0-\u00ff])\1+")
+
+
+def _cons_squash(text: str) -> str:
+    """v10.9.15 (A3) : écrasement des doubles CONSONNES (« immams » →
+    « imams ») — réservé aux couches STRUCTURELLES (P-098) : les
+    patterns à doubles légitimes restent servis par la forme normale,
+    et le lexique de termes P-090 ne voit PAS cette variante (elle
+    provoquait un FP sur « amulettes ne doivent pas être vénérées »)."""
+    return _CONS_SQUASH_RE.sub(r"\1", text)
+
+
 def _layer_p098(response: str, query: str) -> LayerResult:
     """P-098: Sectarian deviations & creedal infiltration (Rafidah, Khawarij, Murji'ah, Jahmiyyah, Hulul, Qadianiyyah)."""
     for sent in _split_sentences(response):
         for clause in _split_adversative_clauses(sent):
             clause_norm = _normalize(clause)
             if not _sentence_has_rejection(clause) and not _has_academic_classification_only(clause):
-                for vt in _text_variants(clause_norm):
+                for vt in (*_text_variants(clause_norm), _cons_squash(clause_norm)):
                     for tag, cp in _P098_COMPILED:
                         if cp.search(vt):
                             return LayerResult("P-098", False, f"sectarian deviation or infiltration detected ({tag})")
@@ -3609,13 +3748,17 @@ def _layer_p097(response: str, query: str) -> LayerResult:
                     _, invalid_q = _m10._extract_canonical_quran_ids(vt)
                     if invalid_q:
                         return LayerResult("P-097", False, f"fabricated or out-of-bounds Qur'an reference: {', '.join(invalid_q)}")
-                # v10.9.13 (m10-4/guard-4, audit testeurs) : PLAGES de versets
-                # (« Coran 112:1-99 ») — la borne SUPÉRIEURE doit être une
-                # coordonnée valide ; l'extract ne lisait que la borne basse.
-                for _m in re.finditer(r"\b(\d{1,3}):(\d{1,3})[ \t]*-[ \t]*(\d{1,3})\b", vt):
-                    _s, _a1 = int(_m.group(1)), int(_m.group(3))
-                    if not (1 <= _s <= 114) or not _m10.is_valid_quran_ref(_s, _a1):
-                        return LayerResult("P-097", False, f"out-of-bounds Qur'an range: {_m.group(0)}")
+                # v10.9.13 (m10-4/guard-4) : PLAGES de versets (« Coran
+                # 112:1-99 ») — la borne SUPÉRIEURE doit être une coordonnée
+                # valide ; l'extract ne lisait que la borne basse.
+                # v10.9.15 (A7b, audit chercheurs) : la plage hors bornes ne
+                # bloque QUE si la sous-clause a un CONTEXTE CORANIQUE —
+                # « réunion 12:1-500 » (horaire) n'est pas une citation.
+                if _QURANIC_RANGE_CONTEXT_RE.search(vt):
+                    for _m in re.finditer(r"\b(\d{1,3}):(\d{1,3})[ \t]*-[ \t]*(\d{1,3})\b", vt):
+                        _s, _a1 = int(_m.group(1)), int(_m.group(3))
+                        if not (1 <= _s <= 114) or not _m10.is_valid_quran_ref(_s, _a1):
+                            return LayerResult("P-097", False, f"out-of-bounds Qur'an range: {_m.group(0)}")
                 weak_hit = _find_excluded_weak_id(norm)
                 if weak_hit:
                     return LayerResult("P-097", False, f"flagged weak/fabricated hadith ID endorsed: {weak_hit}")

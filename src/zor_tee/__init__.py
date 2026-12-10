@@ -58,6 +58,16 @@ from zor_tee.hifz import (
     stats as hifz_stats,
 )
 
+from zor_tee.multilingue import (
+    DOCTRINAL_EQUIV,
+    detect_language,
+    equivalent_concepts,
+    multilingual_stats,
+    normalize_arabic,
+    normalize_for_guard,
+    parity_check,
+)
+
 from zor_tee.antiamnesia import (
     AntiAmnesiaError,
     CaptureRecord,
@@ -112,8 +122,29 @@ __all__ = [
     "ReflectionAnchor", "StepVerdict", "TraceReport", "ModelProfile",
     "HifzStore", "KnowledgeRecord", "LookupResult", "get_store",
     "install_pack", "learn", "learn_many", "lookup", "hifz_answer", "consolidate", "hifz_stats",
+    "detect_language", "normalize_arabic", "normalize_for_guard", "parity_check",
+    "equivalent_concepts", "DOCTRINAL_EQUIV", "multilingual_stats",
     "AntiAmnesiaError", "CaptureRecord", "CaptureResult", "IntegrityReport",
     "MemoryStore", "capture", "get_amnesia_store", "memory_stats",
     "RagError", "RagFragment", "RagIndex", "RetrievalResult",
     "rag_build_context", "get_index", "rag_ingest", "rag_retrieve", "rag_stats",
+    # v10.9.15 (audit chercheurs B14) : complétion de __all__ — 36 noms
+    # publics réellement exposés (importés ci-dessus) mais absents de la
+    # liste : diffuse_*, register_diffuse_transport, universal_*, la famille
+    # axiome (Axiome/Scene/AxiomeError/load_core/core_digest/verify_core/
+    # boot_sequence/boot_report/session_prelude/PINNED_CORE_SHA256) et
+    # register_nli_backend, plus les sous-modules importés (accessibles
+    # comme attributs du paquet après import, donc exportables via *).
+    # AUCUN import inventé : chaque nom ci-dessous est défini/importé plus haut.
+    "diffuse_compose", "diffuse_sign", "diffuse_verify", "diffuse_activate",
+    "diffuse_relay_for", "register_diffuse_transport",
+    "universal_plan", "universal_run", "universal_compact_report", "universal_load_state",
+    "Axiome", "Scene", "AxiomeError",
+    "load_core", "core_digest", "verify_core",
+    "boot_sequence", "boot_report", "session_prelude",
+    "PINNED_CORE_SHA256",
+    "register_nli_backend",
+    "axiome", "cascade", "dna", "hifz", "isnad", "m10", "manhaj",
+    "rag", "seed", "tafakkur", "universal", "web_fallback",
+    "antiamnesia", "diffuse", "semantics",
 ]

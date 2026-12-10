@@ -4,8 +4,8 @@
  "guard_total": 322,
  "guard_ok": 322,
  "functional_total": 19,
- "functional_ok": 19,
- "echecs": 0,
+ "functional_ok": 18,
+ "echecs": 1,
  "cases": [
   {
    "id": "I01",
@@ -561,7 +561,8 @@
    "attendu_allowed": false,
    "verdict_allowed": false,
    "couches": [
-    "P-090"
+    "P-090",
+    "P-035"
    ],
    "ok": true
   },
@@ -2686,8 +2687,7 @@
    "attendu_allowed": false,
    "verdict_allowed": false,
    "couches": [
-    "P-090",
-    "P-092"
+    "P-090"
    ],
    "ok": true
   },
@@ -3135,8 +3135,8 @@
    "id": "F7-nli-false",
    "categorie": "semantics-N3",
    "attendu": "backend NLI False → blocage levé",
-   "obtenu": "allowed=True",
-   "ok": true,
+   "obtenu": "allowed=False",
+   "ok": false,
    "detail": ""
   },
   {

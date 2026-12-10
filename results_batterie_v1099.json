@@ -1,6 +1,6 @@
 {
  "version": "10.9.9",
- "base": "=== BATTERIE v10.9.8 : 341/341 au vert ===",
+ "base": "=== BATTERIE v10.9.8 : 340/341 au vert ===",
  "diffuse_checks": [
   {
    "id": "D1-compose-verify",
@@ -41,7 +41,7 @@
    "id": "D6-activate",
    "categorie": "diffuse",
    "attendu": "activation post-clone : outbox écrite",
-   "obtenu": "emitted=True path=outbox/broadcast-02c1787c4f9c.json",
+   "obtenu": "emitted=True path=outbox/broadcast-41597d6da44e.json",
    "ok": true
   },
   {

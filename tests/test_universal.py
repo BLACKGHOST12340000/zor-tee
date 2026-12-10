@@ -27,11 +27,9 @@ def test_rapport_compact_borne():
     assert r["tool"] == "zor-tee-universal" and r["verdict"] == "PARTIAL"
     assert len(json.dumps(r)) < 1600  # borne pour les LLM à petit contexte
     assert len(r["steps"]) <= 20
-    st["steps"] = [{"id": s["id"], "status": "ok"} for s in st["steps"]] * 0
-    for i in range(10):
-        st["steps"].append({"id": "s%d" % i, "status": "ok"})
+    st["steps"] = [{"id": s["id"], "status": "ok"} for s in universal.plan(90)]
     r2 = universal.compact_report(st)
-    assert r2["verdict"] == "PASS"  # 10/10 == total du plan(90)
+    assert r2["verdict"] == "PASS"  # toutes les étapes du plan (v10.9.15 : plan étendu B10)
 
 
 def test_verdicts_pass_partial_fail():

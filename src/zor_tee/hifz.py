@@ -32,6 +32,7 @@ import os
 import re as _re
 import socket
 import ssl
+import stat
 import tempfile
 import threading
 import time
@@ -81,7 +82,14 @@ _PACK_DOMAIN = b"zor-tee/hifz-pack/v1\x00"
 
 # External audit V-08a: stdlib is_private() does not flag CGNAT 100.64/10 —
 # blocked explicitly so the SSRF policy does not depend on stdlib version drift.
-_EXTRA_PRIVATE_V4 = [ipaddress.ip_network("100.64.0.0/10")]
+# v10.9.15 (audit chercheurs B12b) : 198.18.0.0/15 (RFC 2544, benchmarking) est
+# ajouté à la liste explicite — certaines stdlib le classent is_global, et la
+# politique SSRF ne doit pas dépendre de ce flottement (défense en profondeur,
+# indépendante de is_private).
+_EXTRA_PRIVATE_V4 = [
+    ipaddress.ip_network("100.64.0.0/10"),
+    ipaddress.ip_network("198.18.0.0/15"),
+]
 
 _DRIFT_VERDICTS = ("infiltration_dissimulee", "deviation_sectaire_explicite", "alerte_guard")
 
@@ -657,6 +665,42 @@ class HifzStore:
         for tok in tokens:
             self._inv.setdefault(tok, set()).add(rec.content_hash)
 
+    def _unregister(self, content_hash: str) -> None:
+        """v10.9.15 (audit chercheurs B12a) : retrait EXACT d'un record en RAM
+        (liste, index par hash, index de tokens inversé) — miroir de
+        _register, utilisé par le rollback de learn() quand _save() échoue."""
+        rec = self._by_hash.pop(content_hash, None)
+        if rec is not None:
+            # retrait par identité (les records égaux sont interchangeables,
+            # mais l'objet enregistré est le seul à retirer proprement)
+            for i in range(len(self._records) - 1, -1, -1):
+                if self._records[i] is rec:
+                    del self._records[i]
+                    break
+        tokens = self._index.pop(content_hash, frozenset())
+        for tok in tokens:
+            bucket = self._inv.get(tok)
+            if bucket is not None:
+                bucket.discard(content_hash)
+                if not bucket:
+                    self._inv.pop(tok, None)
+
+    def _rollback_learn(self, out: Dict, prev_updated: Optional[float]) -> None:
+        """v10.9.15 (audit chercheurs B12a) : si _save() échoue, le record
+        ajouté en RAM est RETIRÉ (et updated_at restauré pour un doublon)
+        AVANT de propager l'exception — sinon l'erreur annoncée à l'appelant
+        ment sur l'état réel : le record resterait servable alors qu'il n'est
+        pas persisté (et disparaîtrait au redémarrage)."""
+        chash = out.get("content_hash")
+        if not chash:
+            return
+        if out.get("stored"):
+            self._unregister(str(chash))
+        elif out.get("duplicate") and prev_updated is not None:
+            rec = self._by_hash.get(str(chash))
+            if rec is not None:
+                rec.updated_at = prev_updated
+
     # ------------------------------------------------------------ validation
     def _validate(self, question: str, answer: str) -> List[str]:
         """Guard + manhaj validation. Returns rejection reasons (empty = valid)."""
@@ -694,8 +738,12 @@ class HifzStore:
         if chash in self._by_hash:
             rec = self._by_hash[chash]
             rec.hits = max(rec.hits, 0)
+            # v10.9.15 (audit chercheurs B12a) : l'ancien updated_at est
+            # conservé pour un rollback exact si la persistance échoue ensuite.
+            prev_updated = rec.updated_at
             rec.updated_at = now
-            return {"stored": False, "duplicate": True, "content_hash": chash}
+            return {"stored": False, "duplicate": True, "content_hash": chash,
+                    "_prev_updated_at": prev_updated}
         res = m10_coverage(question)
         sources = [{"textid": s.textid, "book_name": s.book_name,
                     "grade": get_source_grade(s.textid)} for s in res.sources[:_MAX_SOURCES]]
@@ -715,7 +763,15 @@ class HifzStore:
         with self._lock:
             out = self._learn_one(ensure_str(question), ensure_str(answer), origin, tags)
             if out.get("stored") or out.get("duplicate"):
-                self._save()
+                prev_updated = out.pop("_prev_updated_at", None)  # clé interne, jamais exposée
+                try:
+                    self._save()
+                except Exception:
+                    # v10.9.15 (audit chercheurs B12a) : rollback de l'état RAM
+                    # avant de propager — le record d'un _save() en échec ne
+                    # doit pas rester servable en mémoire.
+                    self._rollback_learn(out, prev_updated)
+                    raise
             return out
 
     def learn_many(self, items: List[tuple], origin: str = "learned",
@@ -881,9 +937,19 @@ class HifzStore:
                 return {"installed": 0, "rejected": 0, "error": "pack illisible (JSON invalide)"}
         else:
             try:
+                # v10.9.15 (audit chercheurs B12c) : un FIFO (mkfifo), un device
+                # ou un répertoire bloque SANS FIN sur open() — os.stat AVANT
+                # toute ouverture : seuls les fichiers RÉGULIERS sont admis
+                # (les liens symboliques vers un fichier régulier restent
+                # autorisés, os.stat suit les liens).
+                st = os.stat(source)
+                if not stat.S_ISREG(st.st_mode):
+                    return {"installed": 0, "rejected": 0,
+                            "error": "pack local refuse: pas un fichier regulier "
+                                     "(FIFO/device/repertoire — audit chercheurs B12c)"}
                 # Même plafond pour les packs locaux et distants : ne jamais
                 # parser un fichier local arbitrairement volumineux en mémoire.
-                if os.path.getsize(source) > _PACK_MAX_BYTES:
+                if st.st_size > _PACK_MAX_BYTES:
                     return {"installed": 0, "rejected": 0,
                             "error": "pack trop volumineux (> 50 Mo)"}
                 with open(source, "rb") as f:
@@ -981,6 +1047,16 @@ class HifzStore:
     def _consolidate_locked(self, prune_zero_hits_after_days: float = 0.0) -> Dict:
         before = len(self._records)
         now = time.time()
+        # v10.9.15 (audit chercheurs B12a) : snapshot de l'état RAM avant
+        # reconstruction — si _save() échoue, cet état antérieur est restauré
+        # (fail-closed : l'appelant voit une exception, l'état servable reste
+        # celui déjà persisté). Best effort : les compteurs hits fusionnés sur
+        # des records partagés pendant la déduplication ne sont pas restaurés
+        # (métadonnées bornées _MAX_HITS, sans effet sur le contenu servi).
+        _snap_records, _snap_by_hash, _snap_index, _snap_inv = (
+            self._records[:], dict(self._by_hash), dict(self._index),
+            {t: set(b) for t, b in self._inv.items()},
+        )
         # 1. dedupe by content hash (keep the most-hit record)
         seen: Dict[str, KnowledgeRecord] = {}
         for rec in self._records:
@@ -1012,7 +1088,17 @@ class HifzStore:
         self._records, self._by_hash, self._index, self._inv = [], {}, {}, {}
         for rec in kept:
             self._register(rec)
-        self._save()
+        try:
+            self._save()
+        except Exception:
+            # v10.9.15 (audit chercheurs B12a) : restauration de l'état RAM
+            # antérieur — la consolidation n'est « réelle » qu'une fois
+            # persistée ; sinon l'appelant reçoit une exception ET un état
+            # reconsolidé jamais écrit sur disque.
+            self._records, self._by_hash, self._index, self._inv = (
+                _snap_records, _snap_by_hash, _snap_index, _snap_inv,
+            )
+            raise
         return {"before": before, "after": len(self._records),
                 "removed_duplicates": before - len(kept) + pruned, "pruned": pruned}
 

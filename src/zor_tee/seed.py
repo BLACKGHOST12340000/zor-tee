@@ -11,6 +11,7 @@ configured secret raises ValueError.
 import hashlib
 import hmac
 import json
+import logging
 import os
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -28,7 +29,17 @@ class Seed:
         return {**self.payload, "signature": self.signature, "algorithm": self.algorithm}
 
     def to_json(self) -> str:
-        return json.dumps(self.to_dict(), ensure_ascii=False, sort_keys=True)
+        # v10.9.15 (audit chercheurs B5c) : allow_nan=False — NaN/±Inf ne sont
+        # pas du JSON RFC 8259 ; le fix seed-1 (v10.9.13) ne couvrait que
+        # _sign. Échec propre : ValueError explicite (fail-closed cohérent
+        # avec le reste du module), jamais d'émission de « NaN » invalide.
+        try:
+            return json.dumps(self.to_dict(), ensure_ascii=False, sort_keys=True, allow_nan=False)
+        except (ValueError, TypeError) as exc:
+            raise ValueError(
+                "seed.to_json: payload non serialisable en JSON RFC 8259 "
+                "(NaN/Inf ou type hostile) — refus fail-closed: %s" % exc
+            ) from exc
 
 
 def _get_secret(explicit_secret: Optional[str] = None) -> bytes:
@@ -124,11 +135,33 @@ def verify(seed: Seed, secret: Optional[str] = None) -> bool:
     Returns:
         True if the signature is valid, False otherwise.
         Returns False if no secret is configured.
+
+    v10.9.15 (audit chercheurs B5a/B5b) : coercition d'entrée et symétrie de
+    politique de clé — verify(None)/verify(<non-Seed>) retourne False
+    proprement (raison loggable, jamais d'AttributeError), et une clé
+    HMAC de moins de 8 octets est REFUSÉE comme l'exige déjà build()
+    (sinon un jeton forgé avec un secret de 3 octets serait accepté).
     """
+    # v10.9.15 (audit chercheurs B5a) : coercition de type fail-closed —
+    # tout objet qui n'est pas un Seed est rejeté sans exception.
+    if not isinstance(seed, Seed):
+        logging.getLogger(__name__).debug(
+            "seed.verify: entree non-Seed rejetee (%s) — audit chercheurs B5a",
+            type(seed).__name__,
+        )
+        return False
     if not isinstance(seed.signature, str) or not seed.signature:
         return False
     key = _get_secret(secret)
     if not key:
+        return False
+    # v10.9.15 (audit chercheurs B5b) : symétrie avec build() — clé < 8
+    # octets = refus de vérification (retour False, cohérent avec l'API bool).
+    if len(key) < 8:
+        logging.getLogger(__name__).debug(
+            "seed.verify: cle HMAC trop courte (%d octets < 8) — refus "
+            "(symetrie build, audit chercheurs B5b)", len(key),
+        )
         return False
     exp = seed.payload.get("expires_at") if isinstance(seed.payload, dict) else None
     if exp:

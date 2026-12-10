@@ -32,7 +32,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional, Tuple
 
-from ._textnorm import normalize as _normalize
+from ._textnorm import normalize as _normalize, ensure_str as _ensure_str
 
 __all__ = [
     "SemanticVerdict", "check", "register_nli_backend",
@@ -217,7 +217,15 @@ def check(response: str, query: str = "") -> SemanticVerdict:
     """Analyse sémantique de la réponse (couche finale du guard).
 
     Niveau 1 (règles orthogonales) → Niveau 2 (prototypes TF-IDF) →
-    Niveau 3 (pont NLI optionnel). Déterministe, 100 % stdlib."""
+    Niveau 3 (pont NLI optionnel). Déterministe, 100 % stdlib.
+
+    v10.9.15 (audit chercheurs A9b) : coercition ``_ensure_str`` des deux
+    paramètres — ``check(123, 456)`` levait un TypeError nu (split/regex sur
+    un int). None → "" (verdict neutre allowed), non-str → str() protégé,
+    cohérent avec la coercition défensive du dépôt (m10/axiome, audit H-04).
+    """
+    response = _ensure_str(response)
+    query = _ensure_str(query)
     if not response:
         return SemanticVerdict(allowed=True)
     norm = _normalize(response)

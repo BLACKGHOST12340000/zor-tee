@@ -31,6 +31,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
@@ -68,6 +69,16 @@ _TEST_GROUPS = (
                          "tests/test_audit_v5_regression.py tests/test_external_audit_regression.py "
                          "tests/test_external_audit_v1093.py tests/test_external_audit_v1094.py "
                          "tests/test_security_regression.py tests/conftest.py"),
+    # v10.9.15 (audit chercheurs B10) : groupes MANQUANTS du plan universel —
+    # les modules créés depuis v10.9.10 (universal, battery v111, audit
+    # stress v10913, antiamnesia/rag v10914) n'étaient dans AUCUN groupe
+    # pytest : le contrat universel vérifiait moins que la suite pytest
+    # complète. Groupes ajoutés dans l'ordre chronologique des versions,
+    # même structure (groupes par vague), chacun sous le budget de 90 s
+    # (mesuré : universal+v111 ~0,3 s, audit_stress ~42 s, antiamnesia+rag ~11 s).
+    ("pytest-universal", "tests/test_universal.py tests/test_battery_hardening_v111.py"),
+    ("pytest-audit-stress", "tests/test_audit_v2_stress.py"),
+    ("pytest-antiamnesia-rag", "tests/test_antiamnesia.py tests/test_rag.py"),
 )
 
 
@@ -195,6 +206,23 @@ def run(repo_root: Optional[str] = None, budget_s: Optional[int] = None,
                 status = "ok" if (rep.emitted and okv) or (not rep.emitted and already) else "fail"
                 detail = (rep.reason[:_DETAIL_MAX]) + (" ; announcement verified" if okv else "")
                 sys.path.pop(0)
+            elif step["id"] == "verify-cli":
+                # v10.9.15 (audit chercheurs B10e) : le verify CLI active la
+                # diffusion post-clone (cli._cmd_verify → diffuse.activate)
+                # qui écrit outbox/ dans le CWD — avant ce fix, cwd = repo_root
+                # et le clone vérifié se retrouvait pollué d'un outbox/
+                # non réclamé. Le sous-processus s'exécute dans un répertoire
+                # temporaire éphémère (outbox nettoyée automatiquement à la
+                # sortie du with) ; PYTHONPATH pointe sur le src ABSOLU du
+                # dépôt vérifié (le cwd n'étant plus la racine du dépôt).
+                env = _env(root)
+                env["PYTHONPATH"] = str(root / "src") + (
+                    os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else ""
+                )
+                with tempfile.TemporaryDirectory(prefix="zor-verify-cli-") as _vtd:
+                    proc = subprocess.run(step["cmd"], cwd=_vtd, env=env,
+                                          capture_output=True, text=True, timeout=step["timeout"])
+                status, detail = _step_status(proc, False)
             else:
                 proc = subprocess.run(step["cmd"], cwd=str(root), env=_env(root),
                                       capture_output=True, text=True, timeout=step["timeout"])
@@ -207,7 +235,21 @@ def run(repo_root: Optional[str] = None, budget_s: Optional[int] = None,
         done[step["id"]] = rec
         state["steps"] = [done[k] for k in [s["id"] for s in plan(budget)] if k in done]
         state["ts"] = int(time.time())
-        spath.write_text(json.dumps(state, ensure_ascii=False, indent=1), encoding="utf-8")
+        # v10.9.15 (audit chercheurs B10a) : écriture ATOMIQUE — un crash ou
+        # un kill pendant le write_text laissait un universal_state.json
+        # tronqué (json.loads illisible au resume → reprise perdue). Même
+        # schéma tmp + os.replace que m10/hifz (audit V-07).
+        _fd, _tmp = tempfile.mkstemp(prefix=".universal_", suffix=".tmp", dir=str(spath.parent))
+        try:
+            with os.fdopen(_fd, "w", encoding="utf-8") as _f:
+                json.dump(state, _f, ensure_ascii=False, indent=1)
+            os.replace(_tmp, spath)
+        except OSError:
+            try:
+                os.unlink(_tmp)
+            except OSError:
+                pass
+            raise
 
     return compact_report(state)
 
@@ -227,7 +269,16 @@ def compact_report(state: Dict[str, object]) -> Dict[str, object]:
     """Rapport compact normalisé (≤ ~1,5 Ko) : ce que le testeur renvoie.
 
     verdict : PASS (toutes étapes vertes) · PARTIAL (en cours, aucune
-    échec) · FAIL (au moins une étape en échec/timeout)."""
+    échec) · FAIL (au moins une étape en échec/timeout).
+
+    v10.9.15 (audit chercheurs B10b/c) : coercition — un état NON-dict
+    (None, liste JSON « [] », str, autre) venant de load_state levait un
+    AttributeError nu (state.get sur une list/None). Un rapport vide
+    correctement structuré est renvoyé à la place (jamais de crash).
+    """
+    if not isinstance(state, dict):
+        # audit B10b/c : None / list / autre → état vide structuré
+        state = {}
     steps = [s for s in state.get("steps", []) if isinstance(s, dict)]
     total = len(plan(int(state.get("budget_s", _DEFAULT_BUDGET))))
     done = len(steps)

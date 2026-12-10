@@ -53,10 +53,26 @@ class Scene:
     textid: str = ""
 
 
-def load_core() -> Dict:
-    """Charge le noyau fixe depuis le fichier de données embarqué."""
+def _load_core_raw() -> Dict:
+    """v10.9.15 (audit chercheurs A10) : chargement BRUT du noyau, sans gate.
+
+    Réservé aux capteurs d'intégrité (``core_digest``, ``verify_core``,
+    ``boot_report``) : leur rôle est de DÉTECTER et REPORTER une altération
+    (core_verified=False) — ils ne doivent donc jamais passer par le gate,
+    sinon ``verify_core()`` ne pourrait plus jamais renvoyer False."""
     with open(_CORE_PATH, "r", encoding="utf-8") as f:
         return json.load(f)
+
+
+def load_core() -> Dict:
+    """Charge le noyau fixe depuis le fichier de données embarqué.
+
+    v10.9.15 (audit chercheurs A10) : la fonction publique servait le
+    CONTENU du noyau sans vérifier l'empreinte scellée — le gate
+    ``_require_core_integrity`` est désormais appliqué AVANT tout accès au
+    contenu (fail-closed AxiomeError sur noyau altéré)."""
+    _require_core_integrity()
+    return _load_core_raw()
 
 
 def _ensure_str(value: Any) -> str:
@@ -64,9 +80,13 @@ def _ensure_str(value: Any) -> str:
 
 
 def core_digest(core: Optional[Dict] = None) -> str:
-    """Empreinte SHA-256 du noyau (canonicalisation identique à seed._sign)."""
+    """Empreinte SHA-256 du noyau (canonicalisation identique à seed._sign).
+
+    Capteur d'intégrité : utilise le chargement BRUT (``_load_core_raw``) —
+    il doit rester capable de calculer l'empreinte d'un noyau altéré pour que
+    ``verify_core()`` puisse renvoyer False (audit A10)."""
     if core is None:
-        core = load_core()
+        core = _load_core_raw()
     canonical = json.dumps(core, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
@@ -74,6 +94,24 @@ def core_digest(core: Optional[Dict] = None) -> str:
 def verify_core() -> bool:
     """Vérifie que le noyau embarqué correspond exactement au noyau scellé."""
     return core_digest() == PINNED_CORE_SHA256
+
+
+def _require_core_integrity() -> None:
+    """v10.9.15 (audit chercheurs A10) : gate d'intégrité au niveau MODULE.
+
+    A10 : ``Axiome().core()``, ``load_core()`` et ``session_prelude()``
+    servaient le CONTENU du noyau sans vérifier l'empreinte (seules
+    scenes()/presentation() passaient par le gate de la classe). Toute voie
+    de service du contenu passe désormais par ce gate : noyau altéré =>
+    AxiomeError (fail-closed). Les capteurs (core_digest/verify_core/
+    boot_report) restent sur le chargement brut pour rester capables de
+    REPORTER core_verified=False (audit F-12, axiome.py _require_core_integrity)."""
+    if not verify_core():
+        raise AxiomeError(
+            "axiome: noyau coranique altéré — digest %s != pin %s. "
+            "Contenu refusé (fail-closed, audit F-12/A10); restaurez "
+            "axiome_core.json d'origine." % (core_digest()[:16], PINNED_CORE_SHA256[:16])
+        )
 
 
 def boot_sequence(modules: Optional[List[str]] = None) -> List[str]:
@@ -92,8 +130,11 @@ def boot_sequence(modules: Optional[List[str]] = None) -> List[str]:
 
 
 def boot_report(modules: Optional[List[str]] = None) -> Dict:
-    """Rapport d'amorçage : contrat « premier démarrage » + intégrité du noyau."""
-    core = load_core()
+    """Rapport d'amorçage : contrat « premier démarrage » + intégrité du noyau.
+
+    Capteur d'intégrité : chargement BRUT — boot_report doit rester capable
+    de REPORTER core_verified=False sur un noyau altéré (audit A10)."""
+    core = _load_core_raw()
     return {
         "module": "axiome",
         "boot_priority": AXIOME_BOOT_PRIORITY,
@@ -137,7 +178,10 @@ class Axiome:
 
     # ------------------------------------------------------------- noyau
     def core(self) -> Dict:
-        return load_core()
+        """v10.9.15 (audit chercheurs A10) : gate d'intégrité AVANT tout
+        service du contenu du noyau (fail-closed AxiomeError si altéré)."""
+        self._require_core_integrity()
+        return _load_core_raw()
 
     def integrity(self) -> Dict:
         return {"digest": core_digest(), "pinned": PINNED_CORE_SHA256, "verified": verify_core()}
@@ -151,13 +195,12 @@ class Axiome:
         exposé via boot_report mais le contenu altéré restait diffusé). Le
         noyau coranique étant la base axiomatique du moteur (vérifiée au boot),
         tout contenu servi depuis un fichier altéré est refusé explicitement.
+
+        v10.9.15 (audit chercheurs A10) : délègue au gate de MODULE honnête
+        (verify_core() sur le fichier embarqué réel) — Axiome().core(),
+        load_core() et session_prelude() appliquent la même vérification.
         """
-        if not verify_core():
-            raise AxiomeError(
-                "axiome: noyau coranique altéré — digest %s != pin %s. "
-                "Contenu refusé (fail-closed, audit F-12); restaurez "
-                "axiome_core.json d'origine." % (core_digest()[:16], PINNED_CORE_SHA256[:16])
-            )
+        _require_core_integrity()
 
     def scenes(self, sujet: Any = None) -> List[Scene]:
         """Scènes du noyau ; si un sujet (str) est fourni, filtre par mots-clés
@@ -349,7 +392,11 @@ def session_prelude(modules: Optional[List[str]] = None) -> Dict:
     """
     from zor_tee import guard as _guard
 
-    core = load_core()
+    # v10.9.15 (audit chercheurs A10) : le prélude servait le contenu du noyau
+    # (scène d'ouverture Al-Fatiha) sans vérifier l'empreinte scellée — gate
+    # fail-closed AVANT tout usage du moteur (AxiomeError si noyau altéré).
+    _require_core_integrity()
+    core = _load_core_raw()
     first_block = core["noyau_creation"]["versets"][0]
     scene = _scene_from_block(first_block)
     verdict = _guard.check(scene.traduction, query="prélude axiome")

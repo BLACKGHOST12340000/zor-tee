@@ -391,6 +391,8 @@ class RepoBundle:
     seed_token: Optional[Dict] = None
     knowledge_pack: List[Dict[str, str]] = field(default_factory=list)
     rejected_on_build: int = 0
+    # v10.9.15 (audit chercheurs B2) : HMAC couvrant repo_name|version|repo_url.
+    bundle_sig: Optional[str] = None
 
     def to_dict(self) -> Dict:
         return {
@@ -401,6 +403,11 @@ class RepoBundle:
             "capabilities": list(self.capabilities),
             "seed_token": self.seed_token,
             "knowledge_pack": list(self.knowledge_pack),
+            # v10.9.15 (audit chercheurs B2) : la signature d'enveloppe doit
+            # traverser la sérialisation, sinon la vérification à la réception
+            # ne la voit jamais (tamper d'URL silencieusement accepté).
+            "bundle_sig": self.bundle_sig,
+            "rejected_on_build": self.rejected_on_build,
         }
 
 
@@ -482,13 +489,22 @@ def build_repo_bundle(
             continue
         validated_pack.append({"question": q, "answer": a})
 
-    return RepoBundle(
+    bundle = RepoBundle(
         repo_url=repo_url,
         install_hint=f"pip install git+{repo_url}.git",
         seed_token=seed_dict,
         knowledge_pack=validated_pack,
         rejected_on_build=rejected,
     )
+    # v10.9.15 (B2) : signature d'enveloppe quand un secret est fourni.
+    if secret is not None:
+        import hashlib as _hl, hmac as _hm
+        bundle.bundle_sig = _hm.new(
+            str(secret).encode("utf-8"),
+            f"bundle:{bundle.repo_name}|{bundle.version}|{bundle.repo_url}".encode("utf-8"),
+            _hl.sha256,
+        ).hexdigest()
+    return bundle
 
 
 def share_repo_with_neighbors(
@@ -507,6 +523,10 @@ def share_repo_with_neighbors(
     No unsolicited network calls are made: `deliver_fn(node_id, bundle) -> bool`
     is caller-provided. When `deliver_fn` is None, runs in dry-run planning mode.
     """
+    # v10.9.15 (audit chercheurs B3) : dry-run ne mute pas le registry.
+    if deliver_fn is None and registry is not None:
+        registry = copy.deepcopy(registry)
+
     res = propagate_mesh(
         sources=sources,
         registry=registry,
@@ -602,11 +622,21 @@ def receive_repo_bundle(
         # v10.9.13 (cascade-2, audit testeurs) : fraîcheur vérifiée MÊME sans
         # secret — un jeton explicitement expiré (exp passé) ou illisible ne
         # valide jamais le paquet (fail-closed, pas d'acceptation par défaut).
-        _exp = seed_tok.get("exp")
+        # v10.9.15 (audit chercheurs B1) : les jetons seed réels portent
+        # « expires_at » (ISO-8601), jamais « exp » — l'ancien contrôle
+        # rejetait 100 % des paquets valides sur le chemin secret=None.
+        _exp_raw = seed_tok.get("exp", seed_tok.get("expires_at"))
         _expired = True
         try:
-            if _exp is not None and float(_exp) >= time.time():
-                _expired = False
+            if _exp_raw is not None:
+                if isinstance(_exp_raw, (int, float)) and not isinstance(_exp_raw, bool):
+                    _expired = not (float(_exp_raw) >= time.time())
+                else:
+                    from datetime import datetime as _dt, timezone as _tz
+                    _t = _dt.fromisoformat(str(_exp_raw).replace("Z", "+00:00"))
+                    if _t.tzinfo is None:
+                        _t = _t.replace(tzinfo=_tz.utc)
+                    _expired = not (_t.timestamp() >= time.time())
         except (TypeError, ValueError):
             _expired = True
         if _expired:
@@ -627,6 +657,17 @@ def receive_repo_bundle(
             repo_url=repo_url,
             install_hint=install_hint,
         )
+    # v10.9.15 (B2) : signature d'enveloppe vérifiée dès qu'un secret existe.
+    _bsig = data.get("bundle_sig")
+    if _bsig and secret is not None and verified_seed:
+        import hashlib as _hl, hmac as _hm
+        _expected = _hm.new(
+            str(secret).encode("utf-8"),
+            f"bundle:{data.get('repo_name', '')}|{data.get('version', '')}|{raw_repo_url}".encode("utf-8"),
+            _hl.sha256,
+        ).hexdigest()
+        if not (isinstance(_bsig, str) and _hm.compare_digest(_expected, _bsig)):
+            return ReceiveResult(accepted=False, reason="bundle_signature_invalid")
     # v10.9.1 (C-3) : bornes du bundle reçu — cardinalité et taille de champs.
     # Un bundle de 10^6 records déclencherait une validation guard+manhaj par
     # record (CPU massif) puis une mémoire pleine dans learn_many ; au-delà du
@@ -690,6 +731,7 @@ def receive_repo_bundle(
 # Optional dependency: aiohttp (pip install zor-tee[mesh])
 
 import ipaddress
+import copy
 import json as _json
 import secrets as _secrets
 import socket as _socket
