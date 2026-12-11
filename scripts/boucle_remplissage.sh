@@ -1,13 +1,21 @@
 #!/usr/bin/env bash
 # Boucle de remplissage gravure : passes --reprendre successives jusqu'à
-# complétude du journal (264/264).
+# complétude du journal.
 # Discipline observée en grande échelle : le quota API s'ouvre par fenêtres
 # courtes (~quelques dizaines d'appels) séparées de cooldowns (~2-3 min, 429).
 # Donc : portillon par ping — une passe ne démarre QUE dans une fenêtre
 # ouverte, et chaque passe est bornée dans le temps.
 set -u
 cd /home/z/my-project/zor-tee
-CIBLE="${CIBLE:-264}"
+# CIBLE = tâches totales de la banque ACTIVE (prompts × modes × candidats),
+# recalculée à chaque lancement — suit automatiquement l'élargissement de la
+# banque (v10.10.3 : 92 prompts × 2 × 3 = 552) ; surchargeable via CIBLE=N.
+CIBLE="${CIBLE:-$(python3 -c "
+import sys
+sys.path.insert(0, 'src')
+from zor_tee import tahqiq as T
+print(sum(len(s.texts()) for s in T._active()) * 6)
+")}"
 JOURNAL="datasets/gravure_mixte_c3_journal.jsonl"
 LOG=/tmp/gravure_boucle.log
 
