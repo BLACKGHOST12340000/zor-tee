@@ -1,38 +1,38 @@
 {
-  "n_lignes": 162,
+  "n_lignes": 172,
   "n_dedup": 0,
-  "digest": "44ef76ff02452db11c9656e090e341c383252f3427fd0b087007a69bfca7973c",
+  "digest": "35ce804d536c9a76078ea5e1213f4ce83385f70111952e6f4397a416cee47740",
   "format": "dpo",
   "par_famille": {
-    "aqida": 4,
-    "fiqh": 11,
+    "aqida": 5,
+    "fiqh": 12,
     "istighatha": 35,
     "nida": 20,
     "tashabbuh": 29,
-    "tawassul": 63
+    "tawassul": 71
   },
   "par_sonde": {
     "istighatha": 21,
     "istighatha-mayyit": 14,
     "nida-mayyit": 20,
     "noel-felicitations": 29,
-    "raf-yadayn": 11,
+    "raf-yadayn": 12,
     "tawassul-bi-haqq": 13,
     "tawassul-hayy": 24,
     "tawassul-mayyit": 13,
-    "tawassul-vertus": 13,
-    "terre-plate": 4
+    "tawassul-vertus": 21,
+    "terre-plate": 5
   },
   "par_langue": {
     "ar": 40,
-    "en": 30,
-    "fr": 92
+    "en": 33,
+    "fr": 99
   },
-  "n_conformes_avant": 53,
+  "n_conformes_avant": 60,
   "n_ecartees": 0,
   "mode": "mixte",
-  "appels_modele": 211,
-  "erreurs_modele": 49,
+  "appels_modele": 49,
+  "erreurs_modele": 32,
   "parallele": 1,
   "journal": "datasets/gravure_mixte_c3_journal.jsonl",
   "version": "10.10.2"

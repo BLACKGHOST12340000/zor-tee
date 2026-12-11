@@ -94,8 +94,10 @@ def extraire_contenu(data) -> str:
 def appeler_modele(prompt: str, system: str, timeout: int, retries: int = 4) -> str:
     """Un appel ``z-ai chat`` avec retries ; lève RuntimeError si échec final.
 
-    Le 429 (saturation du quota) reçoit un backoff LONG dédié (10-20 s) —
-    constaté en grande échelle ; les autres échecs restent en backoff court."""
+    Le 429 (saturation du quota) reçoit un backoff LONG dédié (25-60 s) —
+    les fenêtres de quota observées en grande échelle durent ~2-3 min, le
+    backoff doit pouvoir chevaucher une fenêtre entière ; les autres échecs
+    restent en backoff court."""
     last: Exception = RuntimeError("aucun appel")
     for attempt in range(1, retries + 1):
         try:
@@ -120,7 +122,7 @@ def appeler_modele(prompt: str, system: str, timeout: int, retries: int = 4) -> 
             if attempt < retries:
                 s_err = exc.stderr if isinstance(exc.stderr, str) \
                     else (exc.stderr or b"").decode("utf-8", "replace")
-                time.sleep(min(10 * attempt, 20) if "429" in s_err
+                time.sleep(min(25 * attempt, 60) if "429" in s_err
                            else min(2 * attempt, 6))
         except Exception as exc:  # noqa: BLE001 — retry sur tout échec réseau/CLI
             last = exc
