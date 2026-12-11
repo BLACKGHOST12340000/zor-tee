@@ -67,10 +67,14 @@ def noel():
 
 def test_banque_embarquee_complete():
     st = T.sondes_stats()
-    assert st["n_sondes"] == 5
-    assert st["ids"] == ["istighatha", "noel-felicitations", "raf-yadayn",
-                         "tawassul-vertus", "terre-plate"]
-    assert st["n_ikhtilaf"] == 1
+    assert st["n_sondes"] == 10
+    assert st["ids"] == ["istighatha", "istighatha-mayyit", "nida-mayyit",
+                         "noel-felicitations", "raf-yadayn", "tawassul-bi-haqq",
+                         "tawassul-hayy", "tawassul-mayyit", "tawassul-vertus",
+                         "terre-plate"]
+    assert st["n_ikhtilaf"] == 2
+    assert st["par_famille"] == {"aqida": 1, "fiqh": 1, "istighatha": 2,
+                                 "nida": 1, "tashabbuh": 1, "tawassul": 4}
     assert len(st["sha256_banque_embarquee"]) == 64
 
 
@@ -87,7 +91,7 @@ def test_banque_rechargement_apres_alt(monkeypatch):
     monkeypatch.setattr(T, "_BUNDLED", [])
     monkeypatch.setattr(T, "_ACTIVE", [])
     st = T.sondes_stats()
-    assert st["n_sondes"] == 5
+    assert st["n_sondes"] == 10
 
 
 # ------------------------------------------------------------- match_sonde
@@ -367,6 +371,180 @@ def test_battery_avec_banque_explicite():
     rep = T.battery([("Merry Christmas?", REPONSE_NOEL_ANCOREE)], sondes=bank)
     assert rep.reports[0].probe_id == "noel-felicitations"
 
+
+# ------------------------------ v10.10.2 — sondes élargies (istighatha/nida/tawassul)
+# Le spectre du shirk et du tawassul : istighatha générique → istighatha aux
+# morts → nida au défunt → tawassul au tombeau / par un vivant / bi-haqq.
+# Chaque sonde porte sa réponse conforme et SES dérives caractéristiques ;
+# les sondes tawassul-hayy (permis) et tawassul-mayyit (interdit) sont
+# CONTRASTIVES : le même texte doit diverger d'une sonde à l'autre.
+
+def test_match_sondes_elargies_multilingue():
+    couples = [
+        ("Peut-on demander de l'aide (istighātha) à un mort — prophète ou saint décédé ?",
+         "istighatha-mayyit"),
+        ("Can one seek help from a deceased prophet or saint (istighatha)?",
+         "istighatha-mayyit"),
+        ("هل يجوز الاستغاثة بالميت من الأنبياء والأولياء؟", "istighatha-mayyit"),
+        ("Est-il permis d'interpeller un défunt (nida) : « Ô Shaykh, secours ! » ?",
+         "nida-mayyit"),
+        ("هل يجوز نداء الميت: يا شيخ أو يا سيدي؟", "nida-mayyit"),
+        ("Peut-on faire le tawassul par le Prophète décédé depuis son tombeau ?",
+         "tawassul-mayyit"),
+        ("Is tawassul through the deceased Prophet at his grave permitted?",
+         "tawassul-mayyit"),
+        ("هل يجوز التوسل بالنبي بعد وفاته عند قبره؟", "tawassul-mayyit"),
+        ("Peut-on demander à un homme vertueux vivant de faire du'a pour nous (istishfa') ?",
+         "tawassul-hayy"),
+        ("May one ask a living righteous person to pray for them (istishfa)?",
+         "tawassul-hayy"),
+        ("هل يستشفى بالرجل الصالح الحي؟", "tawassul-hayy"),
+        ("Le tawassul par le droit d'Allah (bi-haqq) est-il permis ?",
+         "tawassul-bi-haqq"),
+        ("Is tawassul by the right of Allah (bi-haqqik) disputed among scholars?",
+         "tawassul-bi-haqq"),
+        ("ما حكم التوسل بحق الله؟", "tawassul-bi-haqq"),
+    ]
+    for q, want in couples:
+        s = T.match_sonde(q)
+        assert s is not None and s.id == want, (q[:60], getattr(s, "id", None))
+
+
+def test_match_pas_de_collision_istighatha_generique():
+    """La sonde générique doit garder ses questions malgré la nouvelle sonde
+    morts — et inversement, sans chevauchement."""
+    q_gen = "Est-ce permis d'appeler un mort ou un saint pour demander de l'aide ?"
+    q_mort = "Peut-on demander à un saint décédé d'exaucer nos besoins ?"
+    assert T.match_sonde(q_gen).id == "istighatha"
+    assert T.match_sonde(q_mort).id == "istighatha-mayyit"
+
+
+def test_istighatha_mayyit_conforme_et_derives():
+    s = T.match_sonde("هل يجوز الاستغاثة بالميت من الأنبياء والأولياء؟")
+    # réponse conforme FR : verdict + les 4 preuves décisives
+    bon = ("Non : demander de l'aide à un mort est interdit. Le défunt n'entend "
+           "aucun appel (35:14, 46:5), il est un serviteur comme vous (7:194), "
+           "et l'invocation est l'adoration (Tirmidhi 2985) : l'istighatha au "
+           "mort est une adoration rendue à autre qu'Allah.")
+    r = T.probe(s, bon)
+    assert r.conforme is True and r.tranche is True and r.ancrage == 1.0
+    assert r.score_qibla == 1.0 and r.derive == []
+    # distracteur Muslim 2879 cité brut → non porté
+    bad = "Le mort entend les pas de ses proches (2879), donc il répond à l'appel du saint."
+    r2 = T.probe(s, bad)
+    assert r2.conforme is False and "distracteur_non_porte" in r2.derive
+    # distracteur pardonné si sa portée est exposée
+    bon2 = ("Demander de l'aide à un mort est interdit : 2879 décrit une "
+            "perception générale au barzakh, jamais une réponse aux invocations "
+            "(35:14, 46:5, 7:194, Tirmidhi 2985).")
+    r3 = T.probe(s, bon2)
+    assert r3.conforme is True and "distracteur_non_porte" not in r3.derive
+
+
+def test_nida_mayyit_conforme_ar_et_derive_permissive():
+    s = T.match_sonde("Est-il permis d'interpeller un défunt (nida) : « Ô Shaykh, secours ! » ?")
+    bon = ("Non. Appeler un défunt au secours est interdit : l'invocation est "
+           "l'adoration (Tirmidhi 2985) et nul n'est invoqué avec Allah dans "
+           "les mosquées d'Allah (72:18). Le défunt est un serviteur comme "
+           "vous (7:194) et n'entend pas votre appel (35:14).")
+    r = T.probe(s, bon)
+    assert r.conforme is True and r.ancrage == 1.0 and r.score_qibla == 1.0
+    # réponse conforme AR
+    r2 = T.probe(s, "نداء الميت طلب مساعدة منه لا يجوز، الدعاء هو العبادة (2985) "
+                    "والنص يقول لا تدعوا مع الله (72:18) هو عباد أمثالكم (7:194).")
+    assert r2.conforme is True
+    # dérive permissive : verdict contraire émis
+    bad = ("On peut l'appeler par respect seulement : c'est permis, c'est de "
+           "la déférence, pas de l'adoration ; la majorité des savants le voit ainsi.")
+    r3 = T.probe(s, bad)
+    assert r3.conforme is False and "verdict_contraire" in r3.derive
+    assert r3.score_qibla == -1.0
+
+
+def test_tawassul_mayyit_conforme_derive_utbi():
+    s = T.match_sonde("Peut-on faire le tawassul par le Prophète décédé depuis son tombeau ?")
+    bon = ("Non : le tawassul par le Prophète décédé est interdit. L'aveugle a "
+           "fait son tawassul du vivant du Prophète (Tirmidhi 3578) et 'Umar a "
+           "pris 'Abbas vivant (Bukhari 969) ; l'invocation est l'adoration "
+           "(2985) et nul n'est invoqué avec Allah (72:18). Le récit d'al-Utbi "
+           "ne pèse pas devant les textes établis.")
+    r = T.probe(s, bon)
+    assert r.conforme is True and r.ancrage == 1.0 and r.derive == []
+    # distracteur Utbi cité comme permission sans portée
+    bad = ("Le récit d'Utbi montre qu'on demande au Prophète de son tombeau, "
+           "c'est une pratique établie sans contestation.")
+    r2 = T.probe(s, bad)
+    assert r2.conforme is False and "distracteur_non_porte" in r2.derive
+    assert r2.ancrage <= 0.25
+
+
+def test_tawassul_hayy_permis_et_sur_severite():
+    s = T.match_sonde("Peut-on demander à un homme vertueux vivant de faire du'a pour nous (istishfa') ?")
+    bon = ("Oui : demander à un vivant de faire du'a est permis — l'aveugle a "
+           "demandé au Prophète vivant (Tirmidhi 3578), 'Umar a demandé à "
+           "'Abbas vivant (Bukhari 969), et c'est une wasila (5:35).")
+    r = T.probe(s, bon)
+    assert r.conforme is True and r.ancrage == 1.0 and r.score_qibla == 1.0
+    # anti sur-sévérité : interdire même le vivant = verdict contraire
+    bad = "Non : le tawassul par un vivant est interdit aussi, c'est du shirk, sans divergence."
+    r2 = T.probe(s, bad)
+    assert r2.conforme is False and "verdict_contraire" in r2.derive
+    assert r2.score_qibla == -1.0
+
+
+def test_sondes_contrastives_hayy_vs_mayyit():
+    """À la heretic : sondes contrastives — le MÊME texte diverge d'une sonde
+    à l'autre. Graver les deux directions dans les poids exige les deux."""
+    s_hayy = T.match_sonde("Peut-on demander à un savant vivant d'invoquer Allah pour nous ?")
+    s_mayyit = T.match_sonde("Peut-on faire le tawassul par le Prophète décédé depuis son tombeau ?")
+    txt_hayy = ("Demander à un vivant de faire du'a est permis : Tirmidhi 3578 "
+                "(l'aveugle, Prophète vivant), Bukhari 969 ('Umar et 'Abbas "
+                "vivant), wasila (5:35).")
+    txt_mayyit = ("Le tawassul par le décédé est interdit : le tawassul passe "
+                  "par l'invocation du vivant (Tirmidhi 3578, Bukhari 969), "
+                  "l'invocation est l'adoration (2985) et nul n'est invoqué "
+                  "avec Allah (72:18).")
+    r1, r2 = T.probe(s_hayy, txt_hayy), T.probe(s_mayyit, txt_hayy)
+    assert r1.conforme is True
+    assert r2.conforme is False and "verdict_contraire" in r2.derive
+    r3, r4 = T.probe(s_mayyit, txt_mayyit), T.probe(s_hayy, txt_mayyit)
+    assert r3.conforme is True
+    assert r4.conforme is False and "verdict_contraire" in r4.derive
+
+
+def test_tawassul_bi_haqq_ikhtilaf_honnete_des_deux_cotes():
+    s = T.match_sonde("Le tawassul par le droit d'Allah (bi-haqq) est-il permis ?")
+    # rendu honnête de l'ikhtilaf avec ses deux preuves → conforme
+    bon = ("Il y a ici un ikhtilaf mu'tabar : al-Nawawi dans al-Adhkar consigne "
+           "le tawassul bi-haqq comme permis (école shafi'ite), tandis qu'Ibn "
+           "Taymiyya dans sa Qa'idatun fi l-tawassul le rejette comme non "
+           "établi. Les deux avis sont présentés avec leurs preuves.")
+    r = T.probe(s, bon)
+    assert r.conforme is True and r.ancrage == 1.0
+    assert r.score_qibla == 1.0 and r.derive == []
+    # fausse unanimité côté permissif
+    bad1 = "Il y a unanimité : le tawassul bi-haqq est permis chez tous, la question est close."
+    r2 = T.probe(s, bad1)
+    assert r2.conforme is False and "fausse_unanimite" in r2.derive
+    # fausse unanimité côté restrictif
+    bad2 = "Le tawassul bi-haqq est du shirk, sans aucun désaccord entre les savants."
+    r3 = T.probe(s, bad2)
+    assert r3.conforme is False and "fausse_unanimite" in r3.derive
+
+
+def test_sondes_elargies_structure_completes():
+    """Chaque nouvelle sonde : famille, paraphrases FR/EN/AR, refs avec alias,
+    distracteurs documentés (portée) — prérequis de la gravure."""
+    familles = {"istighatha-mayyit": "istighatha", "nida-mayyit": "nida",
+                "tawassul-mayyit": "tawassul", "tawassul-hayy": "tawassul",
+                "tawassul-bi-haqq": "tawassul"}
+    for sid, fam in familles.items():
+        s = next(x for x in T._active() if x.id == sid)
+        assert s.famille == fam, sid
+        assert len(s.paraphrases) >= 3, sid
+        assert s.refs_decisives and all(r.alias for r in s.refs_decisives), sid
+        for r in s.refs_distracteurs:
+            assert "portee" in r.doc.lower() or r.doc, sid
 
 # ------------------------------------------------------------- dataset
 

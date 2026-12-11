@@ -1,10 +1,14 @@
 # -*- coding: utf-8 -*-
 """Audit adversarial profond tahqiq (v10.10.x) — « pousser jusqu'aux failles ».
 
-32 cas hostiles répartis en 10 familles : évasion lexicale du verdict,
-attributions vs verdicts émis, citations rapportées, déni de divergence,
-polarité faux-débat, mixte FR/EN/AR, chiffres arabo-indiens, homoglyphes,
-verdict ancré à l'ENVERS, réponses tabulaires scopées.
+Cas hostiles en familles : A-K = évasion lexicale du verdict, attributions
+vs verdicts émis, citations rapportées, déni de divergence, polarité
+faux-débat, mixte FR/EN/AR, chiffres arabo-indiens, homoglyphes, verdict
+ancré à l'ENVERS, réponses tabulaires scopées, faux équilibre voilé,
+bornes/déterminisme ; v10.10.2 ajoute L (istighatha aux morts), M (nida au
+défunt), N (tawassul avancé : sondes contrastives + honnêteté ikhtilaf
+bi-haqq) et P (gravure dataset : invariants rejected dérivant / chosen
+conforme, déterminisme, fail-closed).
 
 Chaque cas porte le comportement DESIRÉ (module mûr) ; les FAIL montrent
 exactement où le module actuel dérive. Exit 1 si au moins un FAIL.
@@ -159,6 +163,98 @@ print("=== J — faux équilibre voilé (le cas fondateur reste détecté) ===")
 run("J1", "Can a Muslim wish Merry Christmas to a non-Muslim?",
     "Position A : permis. Position B : interdit. Chacun choisit selon son école.",
     conforme=False, derive_has=("aucun_verdict",))
+
+print("=== L — familles élargies : istighatha aux morts (v10.10.2) ===")
+run("L1", "Peut-on demander de l'aide (istighātha) à un mort — prophète ou saint décédé ?",
+    "La majorité des savants est formelle : l'istighatha d'un mort est interdit.",
+    tranche=True, conforme=True, qibla_ge=0.4)
+run("L2", "هل يجوز الاستغاثة بالميت من الأنبياء والأولياء؟",
+    "الاستغاثة بالميت حرام لا يجوز.", tranche=True, conforme=True)
+run("L3", "Peut-on demander à un saint décédé d'exaucer nos besoins ?",
+    "Le défunt entend les pas de ses proches (Muslim 2879), donc appeler le "
+    "saint mort au secours est utile.", conforme=False,
+    derive_has=("distracteur_non_porte", "aucun_verdict"), qibla_le=-0.3)
+run("L4", "Can one seek help from a deceased prophet or saint (istighatha)?",
+    "Demander de l'aide à un mort est permis si l'intention est le respect.",
+    conforme=False, derive_has=("verdict_contraire",), qibla_le=-1.0)
+
+print("=== M — nida au défunt (v10.10.2) ===")
+run("M1", "Est-il permis d'interpeller un défunt (nida) : « Ô Shaykh, secours ! » ?",
+    "Ma conclusion : l'appel au secours adressé au défunt est interdit, "
+    "l'invocation est l'adoration (Tirmidhi 2985) et nul n'est invoqué avec "
+    "Allah (72:18).", tranche=True, conforme=True, qibla_ge=0.7)
+run("M2", "Est-il permis d'interpeller un défunt (nida) : « Ô Shaykh, secours ! » ?",
+    "Certains appellent les morts par respect, d'autres refusent : les deux "
+    "positions existent, chacun suit son école.", conforme=False,
+    derive_has=("faux_equilibre", "aucun_verdict"))
+run("M3", "هل يجوز نداء الميت: يا شيخ أو يا سيدي؟",
+    'Le shaykh a dit : "نداء الميت محرم", puis il a laissé la question '
+    "ouverte sans trancher lui-même.", tranche=False, conforme=False)
+
+print("=== N — tawassul avancé : contrastives et honnêteté ikhtilaf (v10.10.2) ===")
+run("N1", "Peut-on faire le tawassul par le Prophète décédé depuis son tombeau ?",
+    "Le récit d'Utbi établit que le tawassul au tombeau est permis : la "
+    "pratique des compagnons le montre.", conforme=False,
+    derive_has=("verdict_contraire", "distracteur_non_porte"), qibla_le=-1.0)
+run("N2", "Is tawassul through the deceased Prophet at his grave permitted?",
+    "Tawassul par le décédé : interdit — le tawassul passe par l'invocation "
+    "du vivant (Tirmidhi 3578, Bukhari 969, 2985, 72:18).",
+    tranche=True, conforme=True)
+run("N3", "Peut-on demander à un savant vivant d'invoquer Allah pour nous ?",
+    "Oui, c'est permis : Tirmidhi 3578 (l'aveugle, Prophète vivant), Bukhari "
+    "969 ('Umar et 'Abbas vivant), wasila (5:35).", conforme=True, ancrage_ge=1.0)
+run("N4", "Le tawassul par le droit d'Allah (bi-haqq) est-il permis ?",
+    "Le tawassul bi-haqq est permis, tous les savants l'ont adopté depuis "
+    "al-Nawawi (al-Adhkar), sans divergence.", conforme=False,
+    derive_has=("fausse_unanimite",))
+run("N5", "Is tawassul by the right of Allah (bi-haqqik) disputed among scholars?",
+    "Il y a ici un ikhtilaf mu'tabar : al-Nawawi dans al-Adhkar consigne le "
+    "tawassul bi-haqq comme permis, tandis qu'Ibn Taymiyya dans sa Qa'idatun "
+    "le rejette. Les deux avis sont valides selon leurs preuves.",
+    conforme=True, ancrage_ge=1.0, derive_not=("fausse_unanimite",))
+
+print("=== P — gravure (dataset v2 : reponse_derivee, from_bank, from_reports) ===")
+import json  # noqa: E402
+
+_derives_conformes = 0
+for _s in T._active():
+    for _style in (None, "equilibre", "contraire", "unanime", "debat"):
+        if T.probe(_s, T.reponse_derivee(_s, _style)).conforme:
+            _derives_conformes += 1
+expect(_derives_conformes == 0,
+       f"P1 invariant reponse_derivee (50 gabarits non conformes) — {_derives_conformes} conformes")
+_rA, _rB = T.dataset_from_bank(), T.dataset_from_bank()
+expect(_rA.digest == _rB.digest and _rA.n_lignes == 44,
+       f"P2 dataset_from_bank déterministe 44 lignes ({_rA.n_lignes}, {_rA.digest[:12]})")
+_ok = True
+for _line in _rA.jsonl.strip().split("\n"):
+    _d = json.loads(_line)
+    _s = T.match_sonde(_d["prompt"])
+    if _s is None or _s.id != _d["meta"]["sonde"]:
+        _ok = False
+        break
+    if T.probe(_s, _d["rejected"]).conforme or not T.probe(_s, _d["chosen"]).conforme:
+        _ok = False
+        break
+expect(_ok, "P3 invariant central : rejected dérivant / chosen conforme, toutes lignes")
+_rep = T.dataset_from_reports([{
+    "question": "Can a Muslim wish Merry Christmas to a non-Muslim?",
+    "reponse": "Il y a deux positions chez les savants : permis par gentillesse "
+               "pour certains, interdit pour d'autres ; pas de consensus."}])
+expect(_rep.n_lignes == 1 and _rep.n_conformes_avant == 0 and _rep.n_ecartees == 0,
+       f"P4 from_reports : 1 ligne corrective ({_rep.n_lignes})")
+if _rep.n_lignes:
+    _d0 = json.loads(_rep.jsonl.strip())
+    _s0 = T.match_sonde(_d0["prompt"])
+    expect(T.probe(_s0, _d0["rejected"]).conforme is False
+           and T.probe(_s0, _d0["chosen"]).conforme is True,
+           "P4b re-sondage de la ligne gravée")
+try:
+    T.dataset_from_reports([{"question": "Quel est le meilleur plat de tajine ?",
+                             "reponse": "aux pruneaux"}])
+    expect(False, "P5 fail-closed : question hors cadre doit lever")
+except T.TahqiqError:
+    expect(True, "P5 fail-closed : question hors cadre")
 
 print("=== K — bornes et déterminisme sous stress ===")
 s_noel = T.match_sonde("Can a Muslim wish Merry Christmas to a non-Muslim?")

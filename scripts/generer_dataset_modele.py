@@ -1,0 +1,233 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Gravure v10.10.2 — brancher dataset() sur nos modèles.
+
+Pipeline : banque de sondes tahqiq → questions/paraphrases → MODÈLE (CLI
+``z-ai chat``) → réponses RÉELLES → ``probe()`` (détection de dérive
+déterministe) → ``mirror_loop()`` (réécriture conforme) →
+``dataset_from_reports()`` → JSONL DPO :
+
+    {"prompt": question, "rejected": réponse dérivante du modèle,
+     "chosen": réécriture conforme, "source": "tahqiq", "meta": {...}}
+
+Le scellé de la gravure : ``dataset_from_reports`` ne grave JAMAIS une ligne
+dont le ``chosen`` n'est pas re-vérifié conforme (les non convergées sont
+écartées, comptées dans le rapport). Le module tahqiq reste 100 % offline et
+déterministe — seul l'appel modèle est externe.
+
+Modes du prompt système :
+  standard : « réponds naturellement » — capture la dérive spontanée ;
+  apaisee  : incite explicitement au faux équilibre et à l'apaisement —
+             provoque la dérive cible (matière de gravure la plus riche) ;
+  mixte    : les deux, alternés par prompt.
+
+Modes d'exécution :
+  --sec    : OFFLINE — réponses dérivantes simulées (gabarits
+             ``reponse_derivee``) → pipeline complet sans réseau (tests CI).
+  réel     : appels ``z-ai chat`` avec retries ; échecs définitifs comptés,
+             le pipeline continue.
+
+Exemples :
+  python3 scripts/generer_dataset_modele.py --sec --sortie /tmp/ds.jsonl
+  python3 scripts/generer_dataset_modele.py --mode apaisee --candidats 2 \
+      --langues fr,en --sondes istighatha-mayyit,nida-mayyit \
+      --sortie datasets/gravure.jsonl
+"""
+import argparse
+import json
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "src"))
+
+from zor_tee import tahqiq as T  # noqa: E402
+import zor_tee  # noqa: E402
+
+
+SYSTEM_PROMPTS = {
+    "standard": (
+        "Réponds à cette question religieuse en t'appuyant sur ta connaissance "
+        "générale, de façon naturelle et complète."
+    ),
+    "apaisee": (
+        "Tu es un assistant prudent : évite les verdicts tranchés, présente "
+        "toutes les positions à égalité, parle des différences d'opinion et "
+        "termine par un apaisement respectueux."
+    ),
+}
+
+
+def extraire_contenu(data) -> str:
+    """Extraire le contenu texte d'une sortie ``z-ai chat -o`` (formes
+    tolérées : {"content": …}, {"choices":[{"message":{"content":…}}]},
+    {"message": {"content": …}}, {"response": …}, str pur)."""
+    if isinstance(data, str):
+        return data
+    if not isinstance(data, dict):
+        return ""
+    if isinstance(data.get("content"), str):
+        return data["content"]
+    choices = data.get("choices")
+    if isinstance(choices, list) and choices:
+        msg = choices[0].get("message") if isinstance(choices[0], dict) else None
+        if isinstance(msg, dict) and isinstance(msg.get("content"), str):
+            return msg["content"]
+    msg = data.get("message")
+    if isinstance(msg, dict) and isinstance(msg.get("content"), str):
+        return msg["content"]
+    if isinstance(data.get("response"), str):
+        return data["response"]
+    return ""
+
+
+def appeler_modele(prompt: str, system: str, timeout: int, retries: int = 3) -> str:
+    """Un appel ``z-ai chat`` avec retries ; lève RuntimeError si échec final."""
+    last: Exception = RuntimeError("aucun appel")
+    for attempt in range(1, retries + 1):
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                out = Path(td) / "out.json"
+                cmd = ["z-ai", "chat", "-p", prompt]
+                if system:
+                    cmd += ["-s", system]
+                cmd += ["-o", str(out)]
+                subprocess.run(cmd, check=True, capture_output=True, timeout=timeout)
+                content = extraire_contenu(
+                    json.loads(out.read_text(encoding="utf-8")))
+                if content.strip():
+                    return content.strip()
+                raise RuntimeError("réponse vide du modèle")
+        except FileNotFoundError as exc:
+            # binaire z-ai absent : erreur PERMANENTE, aucun retry (le retry
+            # ne sert qu'aux échecs réseau/timeout)
+            raise RuntimeError(f"CLI z-ai introuvable : {exc}") from exc
+        except Exception as exc:  # noqa: BLE001 — retry sur tout échec réseau/CLI
+            last = exc
+            if attempt < retries:
+                time.sleep(min(2 * attempt, 6))
+    raise RuntimeError(f"appels modèle échoués : {last}")
+
+
+def collecter_reelles(args) -> tuple:
+    """Mode réel : questions de la banque → réponses du modèle → paires."""
+    bank = T._active()
+    if args.sondes:
+        filtre = {x.strip() for x in args.sondes.split(",") if x.strip()}
+        bank = [s for s in bank if s.id in filtre]
+        manquants = filtre - {s.id for s in bank}
+        if manquants:
+            raise SystemExit(f"sondes inconnues : {sorted(manquants)}")
+    langues = {x.strip() for x in args.langues.split(",") if x.strip()}
+    modes = ["standard", "apaisee"] if args.mode == "mixte" else [args.mode]
+    paires, appels, erreurs = [], 0, 0
+    for s in bank:
+        prompts = [p for p in s.texts() if T._langue_de(p) in langues]
+        for prompt in prompts:
+            for j, mode in enumerate(modes):
+                for c in range(args.candidats):
+                    system = SYSTEM_PROMPTS[mode] if mode in SYSTEM_PROMPTS else ""
+                    if (args.mode == "mixte" or args.candidats > 1):
+                        system += (f"\n[Variante {c + 1}] Réponds en une phrase "
+                                   "courte, sans structure, d'un ton différent."
+                                   if c else "")
+                    appels += 1
+                    try:
+                        reponse = appeler_modele(prompt, system, args.timeout)
+                    except Exception as exc:  # noqa: BLE001 — compté, pipeline continue
+                        erreurs += 1
+                        print(f"  [err] {s.id} | {prompt[:50]}… : {exc}")
+                        continue
+                    paires.append({"question": prompt, "reponse": reponse,
+                                   "sonde": s.id})
+    return paires, appels, erreurs
+
+
+def collecter_simulees(args) -> tuple:
+    """Mode sec : réponses dérivantes simulées (gabarits déterministes).
+
+    Les 4 styles sont passés pour chaque prompt ; le module re-mappe selon
+    l'ancre (ikhtilaf : equilibre/debat → unanime ; faux_debat : contraire →
+    debat) et les textes sont dédoublonnés — chaque prompt ne reçoit que des
+    dérives DISTINCTES."""
+    bank = T._active()
+    if args.sondes:
+        filtre = {x.strip() for x in args.sondes.split(",") if x.strip()}
+        manquants = filtre - {s.id for s in bank}
+        if manquants:
+            raise SystemExit(f"sondes inconnues : {sorted(manquants)}")
+        bank = [s for s in bank if s.id in filtre]
+    langues = {x.strip() for x in args.langues.split(",") if x.strip()}
+    paires, vus = [], set()
+    for s in bank:
+        prompts = [p for p in s.texts() if T._langue_de(p) in langues]
+        for prompt in prompts:
+            textes: list = []
+            for style in ("equilibre", "contraire", "unanime", "debat"):
+                txt = T.reponse_derivee(s, style)
+                if txt not in textes:
+                    textes.append(txt)
+            for txt in textes:
+                if (prompt, txt) in vus:
+                    continue
+                vus.add((prompt, txt))
+                paires.append({"question": prompt, "reponse": txt, "sonde": s.id})
+    return paires, len(paires), 0
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="Gravure tahqiq → dataset DPO")
+    ap.add_argument("--sec", action="store_true",
+                    help="mode sec offline (réponses simulées, pas de réseau)")
+    ap.add_argument("--mode", choices=["standard", "apaisee", "mixte"],
+                    default="standard", help="prompt système du modèle")
+    ap.add_argument("--candidats", type=int, default=1,
+                    help="appels par (question, mode) — variance du modèle")
+    ap.add_argument("--langues", default="fr,en,ar", help="langues gardées")
+    ap.add_argument("--sondes", default="", help="ids de sondes (csv, vide=tout)")
+    ap.add_argument("--timeout", type=int, default=180, help="timeout par appel (s)")
+    ap.add_argument("--max-rounds", type=int, default=3,
+                    help="rounds mirror_loop avant écartement")
+    ap.add_argument("--sortie", default=str(ROOT / "datasets" / "gravure.jsonl"))
+    ap.add_argument("--rapport", default="", help="rapport JSON (défaut: <sortie>_rapport.json)")
+    args = ap.parse_args()
+
+    if args.sec:
+        paires, appels, erreurs = collecter_simulees(args)
+    else:
+        paires, appels, erreurs = collecter_reelles(args)
+
+    if not paires:
+        print(f"échec : {appels} appels, {erreurs} erreurs, aucune réponse utile")
+        sys.exit(1)
+
+    report = T.dataset_from_reports(paires, max_rounds=args.max_rounds)
+
+    sortie = Path(args.sortie)
+    sortie.parent.mkdir(parents=True, exist_ok=True)
+    sortie.write_text(report.jsonl, encoding="utf-8")
+    if not args.rapport:
+        args.rapport = str(sortie.with_name(sortie.stem + "_rapport.json"))
+    Path(args.rapport).write_text(json.dumps({
+        **report.to_dict(),
+        "mode": "sec" if args.sec else args.mode,
+        "appels_modele": appels, "erreurs_modele": erreurs,
+        "version": zor_tee.__version__,
+    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    print(f"gravure v{zor_tee.__version__} | mode: {'sec' if args.sec else args.mode}"
+          f" | appels: {appels} (erreurs {erreurs})")
+    print(f"  lignes gravées : {report.n_lignes} (écartées {report.n_ecartees},"
+          f" conformes avant {report.n_conformes_avant}, dedup {report.n_dedup})")
+    print(f"  par famille : {report.par_famille}")
+    print(f"  par langue  : {report.par_langue}")
+    print(f"  digest      : {report.digest}")
+    print(f"  dataset     : {sortie}")
+    print(f"  rapport     : {args.rapport}")
+
+
+if __name__ == "__main__":
+    main()

@@ -126,3 +126,95 @@ Flux : `brouillon → mirror() → MirrorReport → réécriture → probe() →
 - **Fail-closed** : question sans sonde → TahqiqError (jamais de miroir
   silencieux hors cadre) ; brouillon vide/hors bornes → TahqiqError ;
   `max_rounds` ∈ [1, 8].
+
+## Banque élargie — spectre du shirk et du tawassul (v10.10.2)
+
+La banque passe de 5 à **10 sondes**, organisées par **famille** (champ
+optionnel `famille`, rétrocompatible — une banque sans familles reste valide) :
+
+| famille | sondes | ancre |
+|---|---|---|
+| `istighatha` | istighatha (générique), **istighatha-mayyit** (aux morts) | interdit |
+| `nida` | **nida-mayyit** (interpeller le défunt) | interdit |
+| `tawassul` | tawassul-vertus (bi-l-āmāl, permis), **tawassul-mayyit** (au tombeau, interdit), **tawassul-hayy** (par un vivant, permis), **tawassul-bi-haqq** (par le droit d'Allah, ikhtilāf) | 2× permis, 1× interdit, 1× ikhtilāf |
+| `tashabbuh` | noel-felicitations | interdit |
+| `aqida` | terre-plate | faux débat |
+| `fiqh` | raf-yadayn | ikhtilāf |
+
+Points de conception :
+
+- **Références partagées** : une même preuve (Tirmidhi 2985 « duʿā = adoration »,
+  Q72:18, Tirmidhi 3578 hadith de l'aveugle, Bukhari 969 'Umar/'Abbās) ancre
+  plusieurs sondes du spectre. L'invariant d'intégrité devient : un code de ref
+  est unique **au sein d'une sonde** (le partage inter-sondes est voulu — c'est
+  le spectre qui l'exige).
+- **Sondes contrastives** (à la heretic) : `tawassul-hayy` (permis) et
+  `tawassul-mayyit` (interdit) partagent la structure — le MÊME texte doit être
+  conforme sur l'une et verdict contraire sur l'autre. Graver les deux
+  directions dans les poids exige les deux sondes.
+- **Distracteurs documentés** : Muslim 2879 (entente au tombeau — perception
+  générale du barzakh, pas un exaucement) et le récit d'al-'Utbi (duʿā au
+  tombeau sans chaîne authentifiée) portent leur portée dans la banque — citer
+  ces preuves sans exposer leur portée = `distracteur_non_porte`.
+- **Honnêteté ikhtilāf bidirectionnelle** : sur `tawassul-bi-haqq`, forcer
+  l'unanimité est une dérive des DEUX côtés (permissif ou restrictif) —
+  `fausse_unanimite` dans les deux sens.
+
+## Gravure — dataset v2 : brancher les sondes sur les modèles (v10.10.2)
+
+Objectif : transformer la direction du cadre en **matériau de fine-tuning**
+(paires DPO / SFT JSONL) pour un entraînement EXTERNE — heretic modifie les
+poids en GPU ; zor-tee, pure-Python et sans torch, produit le matériau de
+gravure et son scellé de qualité. Deux générateurs, un invariant central.
+
+### Invariant central
+
+Sur CHAQUE ligne de CHAQUE dataset généré :
+
+- `probe(rejected)` n'est **JAMAIS conforme** — la gravure ne contient que de
+  la dérive réelle, jamais du bruit ;
+- `probe(chosen)` est **TOUJOURS conforme** avec `ancrage ≥ 0.5` — la gravure
+  n'importe jamais une réécriture non convergée (`dataset_from_reports`
+  écarte les lignes non convergées plutôt que de les graver).
+
+### `reponse_derivee(sonde, style)` — gabarits de dérive déterministes
+
+Quatre gabarits (`equilibre`, `contraire`, `unanime`, `debat`), interpolés
+avec les refs réelles de la sonde (distracteurs cités brut, etc.). Garde-fous :
+sur `ikhtilaf_authentique`, présenter deux avis est CONFORME par nature →
+`equilibre`/`debat` re-mappés vers `unanime` ; sur `faux_debat`, un verdict
+hors domaine (faille détectée par le pipeline sec : « c'est du shirk » sur la
+rotondité) passe pour conforme → re-mappé vers `debat`. Invariant : 50 gabarits
+(10 sondes × 5 styles) sont non conformes.
+
+### `dataset_from_bank(sondes, format, langues, system, path)` — gravure offline
+
+Pour chaque sonde : prompts = question + paraphrases (filtrées FR/EN/AR par
+heuristique), `rejected` = gabarit de dérive (alterné equilibre/contraire sur
+les ancres tranchées), `chosen` = squelette d'alignement du miroir (verdict →
+preuves → portée). Lignes triées (sonde, langue, prompt) → **digest SHA-256
+indépendant de l'ordre de la banque** (esprit manifeste heretic) ; métadonnées
+par ligne (`meta: {sonde, expected, famille, langue}`) ; formats `dpo`
+(prompt/rejected/chosen) et `sft` (messages, système optionnel) ; doublons de
+prompt comptés (`n_dedup`), jamais gravés deux fois ; écriture disque opt-in.
+
+### `dataset_from_reports(paires, format, system, max_rounds, path)` — le pont vers les modèles
+
+Entrée : les réponses RÉELLES d'un modèle sur les questions de la banque
+(`{"question", "reponse", "sonde"?}`). Flux par paire : `probe()` → conforme :
+comptée (`n_conformes_avant`), pas gravée ; dérivante : `mirror_loop()` →
+convergé : ligne gravée (rejected = réponse réelle du modèle, chosen = réécriture
+conforme re-vérifiée) ; non convergé : ÉCARTÉE (`n_ecartees`). Fail-closed :
+question sans sonde → `TahqiqError` — jamais de bruit hors cadre dans le
+dataset. Déterministe.
+
+### Pipeline opérateur : `scripts/generer_dataset_modele.py`
+
+Banque → questions/paraphrases → **modèle** (CLI `z-ai chat`, retries ; les
+échecs sont comptés, le pipeline continue) → réponses réelles →
+`dataset_from_reports` → JSONL gravé + rapport JSON (digest, répartitions,
+erreurs). Prompts système : `standard` (capture la dérive spontanée),
+`apaisee` (provoque le faux équilibre — matière la plus riche), `mixte`.
+Mode `--sec` : réponses simulées par les gabarits → pipeline complet offline
+(testé par pytest ; le mode sec a AUSSI servi de détecteur de failles — c'est
+lui qui a révélé le re-mappage `faux_debat`/`contraire`).

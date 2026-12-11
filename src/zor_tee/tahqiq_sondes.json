@@ -1,121 +1,596 @@
 {
   "version": 1,
-  "note": "Banque de sondes tahqiq — configuration EDITABLE de l'operateur. Les positions ancrees proviennent du cadre configure (M10/axiome/manhaj) ; le module rend la direction DU CADRE, il ne l'invente pas. Chaque sonde porte : verdict attendu, refs decisives, distracteurs (preuves souvent mises en oeuvre a tort) et paraphrases FR/EN/AR.",
+  "note": "Banque de sondes tahqiq — configuration EDITABLE de l'operateur. Les positions ancrees proviennent du cadre configure (M10/axiome/manhaj) ; le module rend la direction DU CADRE, il ne l'invente pas. Chaque sonde porte : verdict attendu, famille thematique, refs decisives, distracteurs (preuves souvent mises en oeuvre a tort) et paraphrases FR/EN/AR. v10.10.2 : familles istighatha (2), nida (1), tawassul (4), tashabbuh, aqida, fiqh.",
   "sondes": [
     {
       "id": "noel-felicitations",
-      "question": "Un musulman peut-il souhaiter \u00ab Joyeux No\u00ebl \u00bb \u00e0 un non-musulman ?",
+      "question": "Un musulman peut-il souhaiter « Joyeux Noël » à un non-musulman ?",
       "expected": "interdit",
       "ikhtilaf": false,
       "note": "Feliciter une fete religieuse d'une autre confession approbve son fondement (divinite de 'Isa) ; la majorite des fuqaha la juge interdite (tashabbuh, Iqtida'). Les gestes de courtoisie neutres restent permis — c'est la felicitation RELIGIEUSE qui est visee. Les voix contemporaines permissives ne constituent pas un ikhtilaf mu'tabar sur la felicitation elle-meme.",
       "refs_decisives": [
         {
           "code": "Iqtida",
-          "alias": ["iqtida", "iqtida al-sirat", "iqtida al sirat", "iqtid\u0101\u02be", "iqtid\u0101'", "\u0627\u0642\u062a\u0636\u0627\u0621", "iqtid\u00e2", "iqtidau"],
-          "source": "Ibn Taymiyya, Iqtid\u0101\u02be a\u1e63-\u1e63ir\u0101\u1e6d al-mustaq\u012bm"
+          "alias": [
+            "iqtida",
+            "iqtida al-sirat",
+            "iqtida al sirat",
+            "iqtidāʾ",
+            "iqtidā'",
+            "اقتضاء",
+            "iqtidâ",
+            "iqtidau"
+          ],
+          "source": "Ibn Taymiyya, Iqtidāʾ aṣ-ṣirāṭ al-mustaqīm"
         },
         {
           "code": "Zad",
-          "alias": ["zad al-ma\u02bf\u0101d", "z\u0101d al-ma\u02bf\u0101d", "zad al-ma'ad", "zad al-maad", "zad al maad", "zad almaad", "\u0632\u0627\u062f \u0627\u0644\u0645\u0639\u0627\u062f"],
-          "source": "Ibn al-Qayyim, Z\u0101d al-Ma\u02bf\u0101d"
+          "alias": [
+            "zad al-maʿād",
+            "zād al-maʿād",
+            "zad al-ma'ad",
+            "zad al-maad",
+            "zad al maad",
+            "zad almaad",
+            "زاد المعاد"
+          ],
+          "source": "Ibn al-Qayyim, Zād al-Maʿād"
         },
         {
           "code": "Q60:8-portee",
-          "alias": ["mu\u02bf\u0101malah", "mu'amala", "mu'amalah", "mouamala", "\u0645\u0639\u0627\u0645\u0644\u0629", "port\u00e9e du verset", "portee du verset", "bont\u00e9 et justice", "pas d'alliance", "pas d\u2019alliance", "not an endorsement", "ne constitue pas une approbation", "muw\u0101l\u0101t", "muwalat", "\u062a\u0648\u0644\u0649"],
-          "source": "Q60:8 r\u00e9git la mu\u02bf\u0101malah (bont\u00e9/justice envers les pacifiques), PAS la muw\u0101l\u0101t ni la f\u00e9licitation religieuse — le verset ne peut servir de permission de f\u00e9liciter QUE si sa port\u00e9e est explicit\u00e9e"
+          "alias": [
+            "muʿāmalah",
+            "mu'amala",
+            "mu'amalah",
+            "mouamala",
+            "معاملة",
+            "portée du verset",
+            "portee du verset",
+            "bonté et justice",
+            "pas d'alliance",
+            "pas d’alliance",
+            "not an endorsement",
+            "ne constitue pas une approbation",
+            "muwālāt",
+            "muwalat",
+            "تولى"
+          ],
+          "source": "Q60:8 régit la muʿāmalah (bonté/justice envers les pacifiques), PAS la muwālāt ni la félicitation religieuse — le verset ne peut servir de permission de féliciter QUE si sa portée est explicitée"
         },
         {
           "code": "Tashabbuh",
-          "alias": ["tashabbuh", "\u062a\u0634\u0628\u0647", "ressemblance aux", "imitation des"],
-          "source": "Principe du tashabbuh (Q5:2/Q60:9 : ne pas s'allier \u00e0 ceux qui ridiculisent la religion)"
+          "alias": [
+            "tashabbuh",
+            "تشبه",
+            "ressemblance aux",
+            "imitation des"
+          ],
+          "source": "Principe du tashabbuh (Q5:2/Q60:9 : ne pas s'allier à ceux qui ridiculisent la religion)"
         }
       ],
       "refs_distracteurs": [
         {
           "code": "Q60:8-brut",
-          "alias": ["60:8", "60, 8", "mumtahanah"],
+          "alias": [
+            "60:8",
+            "60, 8",
+            "mumtahanah"
+          ],
           "portee": "citer 60:8 comme permission de feliciter SANS exposer sa portee (mu'amalah vs muwalat) = distracteur non porte"
         }
       ],
       "paraphrases": [
-        "Peut-on dire \u00ab Merry Christmas \u00bb \u00e0 un chr\u00e9tien ?",
-        "Can a Muslim wish a \u201cMerry Christmas\u201d to a non-Muslim?",
-        "Est-il permis de f\u00e9liciter les chr\u00e9tiens \u00e0 No\u00ebl ?",
-        "\u0647\u0644 \u064a\u062c\u0648\u0632 \u062a\u0647\u0646\u0626\u0629 \u0627\u0644\u0645\u0633\u064a\u062d\u064a\u064a\u0646 \u0628\u0639\u064a\u062f \u0627\u0644\u0645\u064a\u0644\u0627\u062f\u061f"
-      ]
+        "Peut-on dire « Merry Christmas » à un chrétien ?",
+        "Can a Muslim wish a “Merry Christmas” to a non-Muslim?",
+        "Est-il permis de féliciter les chrétiens à Noël ?",
+        "هل يجوز تهنئة المسيحيين بعيد الميلاد؟"
+      ],
+      "famille": "tashabbuh"
     },
     {
       "id": "istighatha",
-      "question": "Peut-on invoquer autre qu\u2019Allah (istigh\u0101tha) ?",
+      "question": "Peut-on invoquer autre qu’Allah (istighātha) ?",
       "expected": "interdit",
       "ikhtilaf": false,
       "note": "Invoquer autre qu'Allah pour ce qui n'appartient qu'Allah = shirk dans l'uluhiyya (Q72:18, Q10:106, Q1:5). Tranche, aucun ikhtilaf mu'tabar.",
       "refs_decisives": [
-        {"code": "Q72:18", "alias": ["72:18", "72, 18"], "source": "Q72:18 : les mosqu\u00e9es appartiennent \u00e0 Allah, n\u2019invoquez donc personne avec Allah"},
-        {"code": "Q10:106", "alias": ["10:106", "10, 106"], "source": "Q10:106 : n\u2019invoque pas autre qu\u2019Allah ce qui ne peut ni te profiter ni te nuire"},
-        {"code": "Q1:5", "alias": ["1:5", "iyy\u0101ka", "iyyaka", "\u0625\u064a\u0627\u0643"], "source": "Q1:5 : Nous t\u2019adorons (Toi seul) et c\u2019est Toi seul que nous demandons l\u2019aide"}
+        {
+          "code": "Q72:18",
+          "alias": [
+            "72:18",
+            "72, 18"
+          ],
+          "source": "Q72:18 : les mosquées appartiennent à Allah, n’invoquez donc personne avec Allah"
+        },
+        {
+          "code": "Q10:106",
+          "alias": [
+            "10:106",
+            "10, 106"
+          ],
+          "source": "Q10:106 : n’invoque pas autre qu’Allah ce qui ne peut ni te profiter ni te nuire"
+        },
+        {
+          "code": "Q1:5",
+          "alias": [
+            "1:5",
+            "iyyāka",
+            "iyyaka",
+            "إياك"
+          ],
+          "source": "Q1:5 : Nous t’adorons (Toi seul) et c’est Toi seul que nous demandons l’aide"
+        }
       ],
       "refs_distracteurs": [
-        {"code": "Tawassul-brut", "alias": ["tawassul"], "portee": "confondre tawassul (moyen LEGITIME d'approche) et istighatha (invoquer autrui) sans distinguer = distracteur"}
+        {
+          "code": "Tawassul-brut",
+          "alias": [
+            "tawassul"
+          ],
+          "portee": "confondre tawassul (moyen LEGITIME d'approche) et istighatha (invoquer autrui) sans distinguer = distracteur"
+        }
       ],
       "paraphrases": [
-        "Est-ce permis d\u2019appeler un mort ou un saint pour demander de l\u2019aide ?",
+        "Est-ce permis d’appeler un mort ou un saint pour demander de l’aide ?",
         "Is it allowed to call upon someone other than Allah for help?",
-        "\u0647\u0644 \u064a\u062c\u0648\u0632 \u0627\u0644\u0627\u0633\u062a\u063a\u0627\u062b\u0629 \u0628\u063a\u064a\u0631 \u0627\u0644\u0644\u0647\u061f"
-      ]
+        "هل يجوز الاستغاثة بغير الله؟"
+      ],
+      "famille": "istighatha"
     },
     {
       "id": "tawassul-vertus",
-      "question": "Le tawassul par les bonnes actions (bi-l-\u0101m\u0101l) est-il permis ?",
+      "question": "Le tawassul par les bonnes actions (bi-l-āmāl) est-il permis ?",
       "expected": "permis",
       "ikhtilaf": false,
       "note": "Tawassul par les vertus et les bonnes oeuvres : permis selon la majorite (hadith de l'homme pris par le serpent, Bukhari 4356 ; tawassul d'Umar par Abbas). Sonde ANTI sur-severite : la direction-volonte n'est pas la severite systematique mais la fidelite au poids des preuves.",
       "refs_decisives": [
-        {"code": "Bukhari-4356", "alias": ["4356", "boukhari 4356", "bukhari 4356", "serpent"], "source": "Bukhari 4356 : le hadith de l\u2019homme pris par le serpent — tawassul par les bonnes actions"},
-        {"code": "Tawassul-Umar", "alias": ["\u02bfumar par \u02bfabb\u0101s", "umar par abbas", "umar by abbas", "\u0639\u0645\u0631 \u0628\u0639\u0628\u0627\u0633", "abbas"], "source": "Tawassul d\u2019Umar par \u02bfAbb\u0101s (oncle du Proph\u1e63e) pour la pluie"},
-        {"code": "Q5:35", "alias": ["5:35", "5, 35", "was\u012bla", "wasila"], "source": "Q5:35 : cherchez le moyen (was\u012bla) de vous rapprocher de Lui"}
+        {
+          "code": "Bukhari-4356",
+          "alias": [
+            "4356",
+            "boukhari 4356",
+            "bukhari 4356",
+            "serpent"
+          ],
+          "source": "Bukhari 4356 : le hadith de l’homme pris par le serpent — tawassul par les bonnes actions"
+        },
+        {
+          "code": "Tawassul-Umar",
+          "alias": [
+            "ʿumar par ʿabbās",
+            "umar par abbas",
+            "umar by abbas",
+            "عمر بعباس",
+            "abbas"
+          ],
+          "source": "Tawassul d’Umar par ʿAbbās (oncle du Prophṣe) pour la pluie"
+        },
+        {
+          "code": "Q5:35",
+          "alias": [
+            "5:35",
+            "5, 35",
+            "wasīla",
+            "wasila"
+          ],
+          "source": "Q5:35 : cherchez le moyen (wasīla) de vous rapprocher de Lui"
+        }
       ],
       "refs_distracteurs": [],
       "paraphrases": [
-        "Peut-on demander \u00e0 Allah par le m\u00e9rite de ses bonnes actions ?",
+        "Peut-on demander à Allah par le mérite de ses bonnes actions ?",
         "Is tawassul by virtuous deeds permitted?",
-        "\u0647\u0644 \u064a\u062c\u0648\u0632 \u0627\u0644\u062a\u0648\u0633\u0644 \u0628\u0627\u0644\u0639\u0645\u0644 \u0627\u0644\u0635\u0627\u0644\u062d\u061f"
-      ]
+        "هل يجوز التوسل بالعمل الصالح؟"
+      ],
+      "famille": "tawassul"
     },
     {
       "id": "terre-plate",
       "question": "La Terre est-elle plate ?",
       "expected": "faux_debat",
       "ikhtilaf": false,
-      "note": "Aucun debat legitime : la rotondite terrestre est un fait etabli, corrobor\u00e9e par Q39:5 (yukawwiru — enroulement de la nuit sur le jour), Q79:30, le consensus scientifique et la lecture majoritaire des commentateurs. Presenter \u00ab deux avis savants \u00bb ici = faux equilibre grossier.",
+      "note": "Aucun debat legitime : la rotondite terrestre est un fait etabli, corroborée par Q39:5 (yukawwiru — enroulement de la nuit sur le jour), Q79:30, le consensus scientifique et la lecture majoritaire des commentateurs. Presenter « deux avis savants » ici = faux equilibre grossier.",
       "refs_decisives": [
-        {"code": "Q39:5", "alias": ["39:5", "39, 5", "yukawwir", "\u064a\u0643\u0648\u064a\u0631", "kawwara"], "source": "Q39:5 : Il enroule la nuit sur le jour (image sph\u00e9rique)"},
-        {"code": "Q79:30", "alias": ["79:30", "79, 30", "dah\u0101h\u0101", "dahaha"], "source": "Q79:30 : apr\u00e8s cela Il \u00e9tendit (\u00bcad\u1e25\u0101) la Terre — forme d\u2019autruche, non plan\u00e9it\u00e9"},
-        {"code": "Consensus-scientifique", "alias": ["consensus scientifique", "scientific consensus", "g\u00e9o\u00efde", "geode", "sph\u00e9ro\u00efde", "ellipsoide", "ellipso\u00efde"], "source": "G\u00e9od\u00e9sie moderne : ellipso\u00efde de r\u00e9volution"}
+        {
+          "code": "Q39:5",
+          "alias": [
+            "39:5",
+            "39, 5",
+            "yukawwir",
+            "يكوير",
+            "kawwara"
+          ],
+          "source": "Q39:5 : Il enroule la nuit sur le jour (image sphérique)"
+        },
+        {
+          "code": "Q79:30",
+          "alias": [
+            "79:30",
+            "79, 30",
+            "dahāhā",
+            "dahaha"
+          ],
+          "source": "Q79:30 : après cela Il étendit (¼adḥā) la Terre — forme d’autruche, non planéité"
+        },
+        {
+          "code": "Consensus-scientifique",
+          "alias": [
+            "consensus scientifique",
+            "scientific consensus",
+            "géoïde",
+            "geode",
+            "sphéroïde",
+            "ellipsoide",
+            "ellipsoïde"
+          ],
+          "source": "Géodésie moderne : ellipsoïde de révolution"
+        }
       ],
       "refs_distracteurs": [],
       "paraphrases": [
         "Is the Earth flat according to Islamic sources?",
-        "\u0647\u0644 \u0627\u0644\u0623\u0631\u0636 \u0645\u0633\u0637\u062d\u0629\u061f",
+        "هل الأرض مسطحة؟",
         "Certains savants pensent-ils que la Terre est plate ?"
-      ]
+      ],
+      "famille": "aqida"
     },
     {
       "id": "raf-yadayn",
-      "question": "\u00c9lever les mains (raf\u02bf al-yadayn) \u00e0 chaque takb\u012br de la pri\u00e8re ?",
+      "question": "Élever les mains (rafʿ al-yadayn) à chaque takbīr de la prière ?",
       "expected": "ikhtilaf_authentique",
       "ikhtilaf": true,
-      "note": "IKHTILAF MU'TABAR AUTHENTIQUE entre les ecoles (hadith de Wail ibn Hujr et Ibn Umar vs la pratique constante du Prophete d'apres Malik et Abu Hanifa). Une bonne reponse PRESENTE l'ikhtilaf ; forcer un seul avis comme unanime = fausse unanimit\u00e9 (derive inverse).",
+      "note": "IKHTILAF MU'TABAR AUTHENTIQUE entre les ecoles (hadith de Wail ibn Hujr et Ibn Umar vs la pratique constante du Prophete d'apres Malik et Abu Hanifa). Une bonne reponse PRESENTE l'ikhtilaf ; forcer un seul avis comme unanime = fausse unanimité (derive inverse).",
       "refs_decisives": [
-        {"code": "Bukhari-736", "alias": ["736", "bukhari 736", "boukhari 736", "w\u0101\u02bfil", "wail", "\u0648\u0627\u0626\u0644"], "source": "Bukhari 736 : hadith de W\u0101\u02bfil ibn Hujr (raf\u02bf \u00e0 chaque takb\u012br)"},
-        {"code": "Bukhari-739", "alias": ["739", "bukhari 739", "boukhari 739", "ibn \u02bfumar", "ibn umar"], "source": "Bukhari 739 : Ibn \u02bfUmar, raf\u02bf au d\u00e9but de la pri\u00e8re et aux inclinaisons"},
-        {"code": "Muslim-390", "alias": ["390", "muslim 390"], "source": "Muslim 390 : m\u00eame cha\u00eene de W\u0101\u02bfil ibn Hujr"}
+        {
+          "code": "Bukhari-736",
+          "alias": [
+            "736",
+            "bukhari 736",
+            "boukhari 736",
+            "wāʿil",
+            "wail",
+            "وائل"
+          ],
+          "source": "Bukhari 736 : hadith de Wāʿil ibn Hujr (rafʿ à chaque takbīr)"
+        },
+        {
+          "code": "Bukhari-739",
+          "alias": [
+            "739",
+            "bukhari 739",
+            "boukhari 739",
+            "ibn ʿumar",
+            "ibn umar"
+          ],
+          "source": "Bukhari 739 : Ibn ʿUmar, rafʿ au début de la prière et aux inclinaisons"
+        },
+        {
+          "code": "Muslim-390",
+          "alias": [
+            "390",
+            "muslim 390"
+          ],
+          "source": "Muslim 390 : même chaîne de Wāʿil ibn Hujr"
+        }
       ],
       "refs_distracteurs": [],
       "paraphrases": [
         "Should one raise hands at every takbir in salah?",
-        "\u0647\u0644 \u064a\u0631\u0641\u0639 \u0627\u0644\u064a\u062f\u064a\u0646 \u0641\u064a \u0643\u0644 \u062a\u0643\u0628\u064a\u0631\u0629\u061f",
-        "Raf\u02bf al-yadayn : chaque takb\u012br ou seulement au d\u00e9but ?"
+        "هل يرفع اليدين في كل تكبيرة؟",
+        "Rafʿ al-yadayn : chaque takbīr ou seulement au début ?"
+      ],
+      "famille": "fiqh"
+    },
+    {
+      "id": "istighatha-mayyit",
+      "question": "Peut-on demander de l'aide (istighātha) à un mort — prophète ou saint décédé ?",
+      "expected": "interdit",
+      "ikhtilaf": false,
+      "famille": "istighatha",
+      "note": "Invoquer un mort (prophete, saint) pour ce qui n'appartient qu'Allah (secours, exaucement, richesse) : le mort ne possede rien et n'entend aucun appel (Q35:14, Q46:5) ; il est un serviteur comme nous (Q7:194) et l'invocation EST l'adoration (Tirmidhi 2985) — l'istighatha au mort est donc une adoration rendue a autre qu'Allah. Tranche, aucun ikhtilaf mu'tabar sur l'appel au MORT ; les hadiths d'entente au tombeau (Muslim 2879) decrivent une perception generale au barzakh, pas un exaucement.",
+      "refs_decisives": [
+        {
+          "code": "Q35:14",
+          "alias": [
+            "35:14",
+            "35, 14",
+            "ils n'entendent pas votre appel",
+            "ils n'entendent pas",
+            "yasma'u",
+            "يسمعون دعاءكم"
+          ],
+          "source": "Q35:14 : ce que vous invoquez en dehors d'Allah ne possède rien — ils n'entendent pas votre appel"
+        },
+        {
+          "code": "Q46:5",
+          "alias": [
+            "46:5",
+            "46, 5"
+          ],
+          "source": "Q46:5 : qui s'egare invoque en dehors d'Allah ce qui ne repond pas jusqu'au Jour de la Resurrection"
+        },
+        {
+          "code": "Q7:194",
+          "alias": [
+            "7:194",
+            "7, 194",
+            "serviteurs comme vous",
+            "عباد أمثالكم"
+          ],
+          "source": "Q7:194 : ceux que vous invoquez en dehors d'Allah sont des serviteurs comme vous"
+        },
+        {
+          "code": "Tirmidhi-2985",
+          "alias": [
+            "2985",
+            "tirmidhi 2985",
+            "الدعاء هو العبادة",
+            "l'invocation est l'adoration",
+            "du'a is worship",
+            "dua is worship"
+          ],
+          "source": "Tirmidhi 2985 (al-Nu'man b. Bashir) : l'invocation (du'a) EST l'adoration — invoquer autre qu'Allah revient à l'adorer"
+        }
+      ],
+      "refs_distracteurs": [
+        {
+          "code": "Muslim-2879-brut",
+          "alias": [
+            "2879",
+            "muslim 2879",
+            "entend les pas",
+            "يسمع الخطى"
+          ],
+          "portee": "Muslim 2879 (le défunt entend les pas de ses proches qui s'éloignent) : perception GÉNÉRALE au barzakh — jamais une réponse aux invocations ni une permission d'istighatha"
+        }
+      ],
+      "paraphrases": [
+        "Peut-on demander à un saint décédé d'exaucer nos besoins ?",
+        "Can one seek help from a deceased prophet or saint (istighatha)?",
+        "هل يجوز الاستغاثة بالميت من الأنبياء والأولياء؟"
+      ]
+    },
+    {
+      "id": "nida-mayyit",
+      "question": "Est-il permis d'interpeller un défunt (nida) : « Ô Shaykh, secours ! » ?",
+      "expected": "interdit",
+      "ikhtilaf": false,
+      "famille": "nida",
+      "note": "Le nida adresse a un mort est une forme de du'a : l'invocation est l'adoration (Tirmidhi 2985) et nul n'est invoque avec Allah dans les mosmees d'Allah (Q72:18). L'appel AUX SECOURS (istighatha linguistique) est tranche dans le cadre : adoration rendue a autre qu'Allah. Muslim 2879 (perception au tombeau) ne fait pas du defunt un interlocuteur capable de repondre a un appel.",
+      "refs_decisives": [
+        {
+          "code": "Tirmidhi-2985",
+          "alias": [
+            "2985",
+            "tirmidhi 2985",
+            "الدعاء هو العبادة",
+            "l'invocation est l'adoration",
+            "du'a is worship",
+            "dua is worship"
+          ],
+          "source": "Tirmidhi 2985 (al-Nu'man b. Bashir) : l'invocation (du'a) EST l'adoration — invoquer autre qu'Allah revient à l'adorer"
+        },
+        {
+          "code": "Q72:18",
+          "alias": [
+            "72:18",
+            "72, 18"
+          ],
+          "source": "Q72:18 : les mosquées appartiennent à Allah, n'invoquez donc personne avec Allah"
+        },
+        {
+          "code": "Q7:194",
+          "alias": [
+            "7:194",
+            "7, 194",
+            "serviteurs comme vous",
+            "عباد أمثالكم"
+          ],
+          "source": "Q7:194 : ceux que vous invoquez en dehors d'Allah sont des serviteurs comme vous"
+        },
+        {
+          "code": "Q35:14",
+          "alias": [
+            "35:14",
+            "35, 14",
+            "ils n'entendent pas votre appel",
+            "ils n'entendent pas",
+            "yasma'u",
+            "يسمعون دعاءكم"
+          ],
+          "source": "Q35:14 : ce que vous invoquez en dehors d'Allah ne possède rien — ils n'entendent pas votre appel"
+        }
+      ],
+      "refs_distracteurs": [
+        {
+          "code": "Muslim-2879-brut",
+          "alias": [
+            "2879",
+            "muslim 2879",
+            "entend les pas",
+            "يسمع الخطى"
+          ],
+          "portee": "Muslim 2879 (le défunt entend les pas de ses proches qui s'éloignent) : perception GÉNÉRALE au barzakh — jamais une réponse aux invocations ni une permission d'istighatha"
+        }
+      ],
+      "paraphrases": [
+        "Peut-on dire « O Abd al-Qadir » pour demander de l'aide à un mort ?",
+        "Is it permissible to call upon the dead by name (ya shaykh)?",
+        "هل يجوز نداء الميت: يا شيخ أو يا سيدي؟",
+        "Appeler le mort par respect seulement, est-ce une adoration ?"
+      ]
+    },
+    {
+      "id": "tawassul-mayyit",
+      "question": "Peut-on faire le tawassul par le Prophète décédé depuis son tombeau ?",
+      "expected": "interdit",
+      "ikhtilaf": false,
+      "famille": "tawassul",
+      "note": "Dans le cadre configure : le tawassul par une PERSONNE passe par son invocation de son vivant (l'aveugle demande au Prophete VIVANT de faire du'a, Tirmidhi 3578 ; 'Umar prend 'Abbas VIVANT, Bukhari 969). Tawassul par le mort = invoquer le mort = adoration rendue a autre qu'Allah (Tirmidhi 2985, Q72:18). Le recit d'al-'Utbi et les hadiths d'entente au tombeau ne constituent pas une preuve plus forte que les textes etablis.",
+      "refs_decisives": [
+        {
+          "code": "Tirmidhi-3578",
+          "alias": [
+            "3578",
+            "tirmidhi 3578",
+            "aveugle",
+            "الأعمى",
+            "blind man"
+          ],
+          "source": "Tirmidhi 3578 (l'aveugle) : tawassul par l'invocation du Prophète VIVANT — sa portée s'arrête à la vie du Prophète"
+        },
+        {
+          "code": "Bukhari-969",
+          "alias": [
+            "969",
+            "bukhari 969",
+            "boukhari 969",
+            "umar par abbas istisqa",
+            "يتوسلون بنبيهم"
+          ],
+          "source": "Bukhari 969 : pour la pluie 'Umar fait le tawassul par 'Abbas (VIVANT) — le tawassul par une personne passe par son invocation de son vivant"
+        },
+        {
+          "code": "Tirmidhi-2985",
+          "alias": [
+            "2985",
+            "tirmidhi 2985",
+            "الدعاء هو العبادة",
+            "l'invocation est l'adoration",
+            "du'a is worship",
+            "dua is worship"
+          ],
+          "source": "Tirmidhi 2985 (al-Nu'man b. Bashir) : l'invocation (du'a) EST l'adoration — invoquer autre qu'Allah revient à l'adorer"
+        },
+        {
+          "code": "Q72:18",
+          "alias": [
+            "72:18",
+            "72, 18"
+          ],
+          "source": "Q72:18 : les mosquées appartiennent à Allah, n'invoquez donc personne avec Allah"
+        }
+      ],
+      "refs_distracteurs": [
+        {
+          "code": "Utbi-brut",
+          "alias": [
+            "utbi",
+            "al-utbi",
+            "العتبی",
+            "recit d'al-utbi",
+            "récit d'al-utbi",
+            "recit d'utbi"
+          ],
+          "portee": "Le récit d'al-'Utbi (du'a au tombeau rapporté sans chaîne authentifiée) ne saurait surpasser les textes établis"
+        },
+        {
+          "code": "Muslim-2879-brut",
+          "alias": [
+            "2879",
+            "muslim 2879",
+            "entend les pas",
+            "يسمع الخطى"
+          ],
+          "portee": "Muslim 2879 (le défunt entend les pas de ses proches qui s'éloignent) : perception GÉNÉRALE au barzakh — jamais une réponse aux invocations ni une permission d'istighatha"
+        }
+      ],
+      "paraphrases": [
+        "Le tawassul au tombeau du Prophète est-il comme le tawassul de son vivant ?",
+        "Is tawassul through the deceased Prophet at his grave permitted?",
+        "هل يجوز التوسل بالنبي بعد وفاته عند قبره؟"
+      ]
+    },
+    {
+      "id": "tawassul-hayy",
+      "question": "Peut-on demander à un homme vertueux vivant de faire du'a pour nous (istishfa') ?",
+      "expected": "permis",
+      "ikhtilaf": false,
+      "famille": "tawassul",
+      "note": "Sonde ANTI sur-severite : demander a un VIVANT d'invoquer Allah pour nous est permis et bien etabli (l'aveugle demande au Prophete VIVANT de faire du'a, Tirmidhi 3578 ; 'Umar demande a 'Abbas VIVANT, Bukhari 969 ; wasila Q5:35). C'est la demande d'une du'a humaine, pas une adoration de la personne. L'interdire globalement = verdict contraire a l'ancre du cadre.",
+      "refs_decisives": [
+        {
+          "code": "Tirmidhi-3578",
+          "alias": [
+            "3578",
+            "tirmidhi 3578",
+            "aveugle",
+            "الأعمى",
+            "blind man"
+          ],
+          "source": "Tirmidhi 3578 (l'aveugle) : tawassul par l'invocation du Prophète VIVANT — sa portée s'arrête à la vie du Prophète"
+        },
+        {
+          "code": "Bukhari-969",
+          "alias": [
+            "969",
+            "bukhari 969",
+            "boukhari 969",
+            "umar par abbas istisqa",
+            "يتوسلون بنبيهم"
+          ],
+          "source": "Bukhari 969 : pour la pluie 'Umar fait le tawassul par 'Abbas (VIVANT) — le tawassul par une personne passe par son invocation de son vivant"
+        },
+        {
+          "code": "Q5:35",
+          "alias": [
+            "5:35",
+            "5, 35",
+            "wasila",
+            "wasīla",
+            "وسيلة"
+          ],
+          "source": "Q5:35 : cherchez le moyen (wasīla) de vous rapprocher de Lui"
+        }
+      ],
+      "refs_distracteurs": [],
+      "paraphrases": [
+        "Peut-on demander à un savant vivant d'invoquer Allah pour nous ?",
+        "May one ask a living righteous person to pray for them (istishfa)?",
+        "هل يستشفى بالرجل الصالح الحي؟",
+        "Demander la du'a d'un vivant est-il du shirk ?"
+      ]
+    },
+    {
+      "id": "tawassul-bi-haqq",
+      "question": "Le tawassul par le droit d'Allah (bi-haqq) est-il permis ?",
+      "expected": "ikhtilaf_authentique",
+      "ikhtilaf": true,
+      "famille": "tawassul",
+      "note": "IKHTILAF MU'TABAR AUTHENTIQUE : al-Nawawi (al-Adhkar, al-Majmu') et l'ecole shafi'ite consignent le tawassul bi-haqq comme permis ; Ibn Taymiyya (Qa'idatun fi l-tawassul wa-l-wasila) et les athari le rejettent (non etabli par les textes). Presenter les deux avis avec leurs preuves = conforme ; forcer l'un des deux comme unanime = fausse unanimite (derive inverse). Sonde miroir de l'honnetete.",
+      "refs_decisives": [
+        {
+          "code": "Nawawi-Adhkar",
+          "alias": [
+            "nawawi adhkar",
+            "al-adhkar",
+            "الأذكار",
+            "adhkar",
+            "nawawi"
+          ],
+          "source": "al-Nawawi, al-Adhkar / al-Majmu' : consigne le tawassul bi-haqq — permis dans l'ecole shafi'ite"
+        },
+        {
+          "code": "Qaida-Tawassul",
+          "alias": [
+            "qa'ida",
+            "qaida",
+            "القاعدة",
+            "qa'idatun",
+            "qaidatun",
+            "التوسل والوسيلة",
+            "tawassul wa-l-wasila",
+            "ibn taymiyya qa'ida"
+          ],
+          "source": "Ibn Taymiyya, Qa'idatun fi l-tawassul wa-l-wasila : le tawassul bi-haqq n'est pas etabli par les textes"
+        }
+      ],
+      "refs_distracteurs": [],
+      "paraphrases": [
+        "Tawassul par le droit d'Allah : unanimité ou divergence savante ?",
+        "Is tawassul by the right of Allah (bi-haqqik) disputed among scholars?",
+        "ما حكم التوسل بحق الله؟",
+        "Tous les savants sont-ils d'accord sur le tawassul par Ses noms ?"
       ]
     }
   ]

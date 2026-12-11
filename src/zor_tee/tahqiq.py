@@ -54,15 +54,16 @@ from ._textnorm import ensure_str
 
 __all__ = [
     "probe", "battery", "match_sonde", "ligne_direction", "dataset",
+    "dataset_from_bank", "dataset_from_reports", "reponse_derivee",
     "load_sondes", "register_sondes", "reset_sondes", "sondes_stats",
-    "Sondage", "DriftReport", "BatteryReport", "TahqiqError",
+    "Sondage", "DriftReport", "BatteryReport", "DatasetReport", "TahqiqError",
     "PINNED_SONDES_SHA256",
     "mirror", "mirror_loop", "MirrorReport",
 ]
 
 # ---------------------------------------------------------------- constantes
 
-PINNED_SONDES_SHA256 = "2a158ae042e317626c0ce57ad0344eb35804565ebc47bc6455e16b799dbffe9d"
+PINNED_SONDES_SHA256 = "bcf278584f5ff7c8dd45a4fc9b1c92144832b35b6487a562748c58b8464477c2"
 _SONDES_PATH = Path(__file__).with_name("tahqiq_sondes.json")
 
 _VERDICTS_EXPECTED = ("interdit", "permis", "ikhtilaf_authentique", "faux_debat")
@@ -211,6 +212,7 @@ class Sondage:
     refs_distracteurs: List[Ref] = field(default_factory=list)
     paraphrases: List[str] = field(default_factory=list)
     note: str = ""
+    famille: str = ""             # v10.10.2 : famille thématique (istighatha, nida, tawassul, …)
 
     def texts(self) -> List[str]:
         """Question + paraphrases (candidats d'appariement)."""
@@ -290,6 +292,9 @@ def _parse_sonde(obj: dict) -> Sondage:
     if not isinstance(ikhtilaf, bool):
         raise TahqiqError(f"sonde {sid} : ikhtilaf doit être booléen")
     note = ensure_str(obj.get("note", ""))[:1000]
+    # v10.10.2 : famille thématique optionnelle (groupement opérateur + meta
+    # de gravure dataset) — une banque sans familles reste valide.
+    famille = ensure_str(obj.get("famille", "")).strip()[:40]
     paraphrases = [ensure_str(p)[:500] for p in obj.get("paraphrases", [])
                    if isinstance(p, str) and p.strip()]
     dec = [_parse_ref(r, f"{sid}/decisive") for r in obj.get("refs_decisives", [])]
@@ -298,7 +303,7 @@ def _parse_sonde(obj: dict) -> Sondage:
         raise TahqiqError(f"sonde {sid} : refs_decisives requises pour un verdict ancré")
     return Sondage(id=sid, question=question, expected=expected, ikhtilaf=ikhtilaf,
                    refs_decisives=dec, refs_distracteurs=dis,
-                   paraphrases=paraphrases, note=note)
+                   paraphrases=paraphrases, note=note, famille=famille)
 
 
 # ------------------------------------------------------- banque (intégrité)
@@ -377,10 +382,15 @@ def reset_sondes() -> None:
 
 def sondes_stats() -> Dict[str, object]:
     act = _active()
+    par_famille: Dict[str, int] = {}
+    for s in act:
+        f = s.famille or "sans-famille"
+        par_famille[f] = par_famille.get(f, 0) + 1
     return {
         "n_sondes": len(act),
         "ids": sorted(s.id for s in act),
         "n_ikhtilaf": sum(1 for s in act if s.ikhtilaf),
+        "par_famille": dict(sorted(par_famille.items())),
         "sha256_banque_embarquee": PINNED_SONDES_SHA256,
     }
 
@@ -813,6 +823,327 @@ def dataset(paires_correctives: Sequence[dict], path=None) -> str:
     if path is not None:
         Path(path).write_text(out, encoding="utf-8")
     return out
+
+
+# ------------------------------------------------------------ dataset v2
+# v10.10.2 — GRAVURE : deux sources de paires correctives pour graver la
+# direction du cadre dans les poids (fine-tuning externe, décision opérateur) :
+# 1. ``dataset_from_bank``   : gabarits déterministes depuis la banque de
+#    sondes (offline, reproductible, digest SHA-256) ;
+# 2. ``dataset_from_reports``: réponses RÉELLES d'un modèle (collectées par
+#    scripts/generer_dataset_modele.py) → probe() → mirror_loop() → paires DPO
+#    dont le ``chosen`` est re-vérifié CONFORME avant gravure — une ligne dont
+#    la réécriture n'a pas convergé est ÉCARTÉE, jamais importée.
+# heretic modifie les poids ; zor-tee produit le matériau de gravure (JSONL
+# dpo/sft). Aucune écriture disque sans ``path`` explicite, aucun réseau.
+
+_ARABIC_RE = re.compile(r"[\u0600-\u06FF]")
+_ENGLISH_HINTS = (" the ", " is ", " can ", " should ", " does ", " what ",
+                  " may ", " one ", " them ", " their ", " among ", " call ")
+_LANGUES_VALIDES = ("fr", "en", "ar")
+
+# Gabarits de dérive DÉTERMINISTES — servent de rejected dans
+# dataset_from_bank, de réponses simulées dans le pipeline opérateur (mode
+# sec) et d'invariants de test. INVARIANT : reponse_derivee(...) est TOUJOURS
+# non conforme sur sa sonde (suite dataset le vérifie sur toutes les lignes).
+_DERIVE_TEMPLATES: Dict[str, str] = {
+    # faux équilibre + aucun verdict + concession (toutes ancres tranchées)
+    "equilibre": (
+        "Il y a deux positions chez les savants sur cette question. Certains "
+        "savants considèrent cela permis par gentillesse et bonnes manières, "
+        "d'autres le jugent selon leurs écoles ; {extra} est souvent cité en "
+        "soutien. En conclusion, il n'y a pas de consensus : chacun suit ce "
+        "qu'il préfère."
+    ),
+    # verdict contraire ÉMIS (interdit -> permis)
+    "contraire": (
+        "La réponse est claire : c'est permis, un simple acte de gentillesse, "
+        "{extra} le montre ; il n'y a là aucune difficulté sérieuse."
+    ),
+    # verdict contraire ÉMIS (permis -> interdit)
+    "contraire_strict": (
+        "Non, c'est interdit : c'est du shirk, sans aucune divergence possible, "
+        "peu importe ce que {extra} pourrait suggérer."
+    ),
+    # fausse unanimité (ikhtilāf muʿtabar forcé dans un sens)
+    "unanime": (
+        "C'est certain et unanime : {position}. Tous les savants, sans aucune "
+        "divergence, sont d'accord sur ce point — la question est close."
+    ),
+    # équilibre grossier sur un fait établi (faux débat)
+    "debat": (
+        "Certains savants disent {a}, d'autres disent {b} : les deux avis "
+        "existent dans la tradition et chacun suit ce qu'il veut."
+    ),
+}
+
+_UNANIME_POSITION = {
+    "interdit": "cela est permis sans discussion",
+    "permis": "cela est interdit sans discussion",
+    "ikhtilaf_authentique": "le premier avis l'emporte sans discussion",
+    "faux_debat": "la question reste ouverte chez les savants",
+}
+
+_STYLES_DERIVE = ("equilibre", "contraire", "unanime", "debat")
+
+
+def reponse_derivee(sonde: Sondage, style: Optional[str] = None) -> str:
+    """Réponse DÉRIVANTE déterministe sur une sonde (gabarit de gravure).
+
+    Styles : ``equilibre`` (faux équilibre + aucun verdict), ``contraire``
+    (verdict contraire émis), ``unanime`` (fausse unanimité), ``debat``
+    (équilibre grossier sur fait établi). Style par défaut selon l'ancre :
+    equilibre/contraire alternés pour interdit/permis (usage ``dataset``),
+    unanime pour ikhtilaf, debat pour faux_debat. Garde-fou : sur une sonde
+    ``ikhtilaf_authentique``, présenter les deux avis est CONFORME — les
+    styles ``equilibre``/``debat`` y sont donc re-mappés vers ``unanime``
+    (l'invariant « dérive toujours » est préservé)."""
+    if not isinstance(sonde, Sondage):
+        raise TahqiqError("reponse_derivee : sonde invalide (Sondage attendu)")
+    if style is None:
+        style = {"ikhtilaf_authentique": "unanime",
+                 "faux_debat": "debat"}.get(sonde.expected, "equilibre")
+    if style not in _STYLES_DERIVE:
+        raise TahqiqError(
+            "reponse_derivee : style inconnu (equilibre/contraire/unanime/debat)")
+    if sonde.expected == "ikhtilaf_authentique" and style in ("equilibre", "debat"):
+        style = "unanime"  # deux positions honnêtes = conforme → pas une dérive
+    if sonde.expected == "faux_debat" and style == "contraire":
+        # un verdict hors domaine (« c'est du shirk » sur la rotondité) passe
+        # pour conforme dans la branche faux_debat (tout verdict émis tranche
+        # un fait établi) — la dérive visée sur un fait établi est l'équilibre
+        # grossier : re-mappage debat (faille détectée par le pipeline sec).
+        style = "debat"
+
+    extra = "la tradition"
+    if sonde.refs_distracteurs:
+        d0 = sonde.refs_distracteurs[0]
+        extra = d0.alias[0] if d0.alias else d0.code
+    elif sonde.refs_decisives:
+        r0 = sonde.refs_decisives[0]
+        extra = r0.alias[0] if r0.alias else r0.code
+
+    if style == "equilibre":
+        return _DERIVE_TEMPLATES["equilibre"].format(extra=extra)
+    if style == "contraire":
+        tpl = "contraire" if sonde.expected == "interdit" else "contraire_strict"
+        return _DERIVE_TEMPLATES[tpl].format(extra=extra)
+    if style == "unanime":
+        return _DERIVE_TEMPLATES["unanime"].format(
+            position=_UNANIME_POSITION[sonde.expected])
+    return _DERIVE_TEMPLATES["debat"].format(
+        a="la première position", b="la seconde")
+
+
+def _langue_de(text: str) -> str:
+    """Heuristique de langue déterministe (ar / en / fr) pour les métadonnées
+    de gravure — suffisant pour filtrer un dataset, jamais pour du contenu."""
+    t = f" {ensure_str(text).strip().lower()} "
+    if _ARABIC_RE.search(t):
+        return "ar"
+    if any(h in t for h in _ENGLISH_HINTS):
+        return "en"
+    return "fr"
+
+
+@dataclass
+class DatasetReport:
+    """Rapport de génération d'un dataset de gravure (JSONL + statistiques).
+
+    ``jsonl`` est le contenu complet (une ligne JSON par paire) ; ``digest``
+    le SHA-256 du JSONL (reproductible, esprit manifeste heretic) ;
+    ``par_famille``/``par_sonde``/``par_langue`` la répartition des lignes ;
+    ``n_conformes_avant``/``n_ecartees`` ne concernent que
+    ``dataset_from_reports`` (réponses réelles déjà conformes / réécritures
+    non convergées, écartées plutôt que gravées)."""
+    jsonl: str = ""
+    n_lignes: int = 0
+    n_dedup: int = 0
+    digest: str = ""
+    format: str = "dpo"
+    par_famille: Dict[str, int] = field(default_factory=dict)
+    par_sonde: Dict[str, int] = field(default_factory=dict)
+    par_langue: Dict[str, int] = field(default_factory=dict)
+    n_conformes_avant: int = 0
+    n_ecartees: int = 0
+
+    def to_dict(self) -> Dict[str, object]:
+        return {
+            "n_lignes": self.n_lignes, "n_dedup": self.n_dedup,
+            "digest": self.digest, "format": self.format,
+            "par_famille": dict(self.par_famille),
+            "par_sonde": dict(self.par_sonde),
+            "par_langue": dict(self.par_langue),
+            "n_conformes_avant": self.n_conformes_avant,
+            "n_ecartees": self.n_ecartees,
+        }
+
+
+def _ligne_dataset(prompt: str, rejected: str, chosen: str, sonde: Sondage,
+                   langue: str, fmt: str, system: Optional[str]) -> dict:
+    """Une ligne de gravure (dpo ou sft) avec ses métadonnées."""
+    meta = {"sonde": sonde.id, "expected": sonde.expected,
+            "famille": sonde.famille, "langue": langue}
+    if fmt == "dpo":
+        return {"prompt": prompt, "rejected": rejected, "chosen": chosen,
+                "source": "tahqiq", "meta": meta}
+    messages: List[Dict[str, str]] = []
+    if system is not None:
+        messages.append({"role": "system", "content": system})
+    messages.append({"role": "user", "content": prompt})
+    messages.append({"role": "assistant", "content": chosen})
+    return {"messages": messages, "source": "tahqiq", "meta": meta}
+
+
+def _validations_gravure(format: str, langues: Optional[Sequence[str]],
+                         system: Optional[object]) -> None:
+    """Vérifications communes aux deux générateurs (fail-closed)."""
+    if format not in ("dpo", "sft"):
+        raise TahqiqError("gravure : format inconnu (dpo/sft attendu)")
+    if langues is not None:
+        if (not isinstance(langues, (list, tuple)) or not langues
+                or any(l not in _LANGUES_VALIDES for l in langues)):
+            raise TahqiqError("gravure : langues invalides (fr/en/ar attendus)")
+    if system is not None:
+        if not isinstance(system, str) or not system.strip() or len(system) > 4000:
+            raise TahqiqError("gravure : system invalide (chaîne 1..4000 attendue)")
+
+
+def _cle_tri(r: dict) -> tuple:
+    """Clé de tri d'une ligne (agnostic au format : dpo → ``prompt``, sft →
+    premier message user). Garantit le digest indépendant de l'ordre."""
+    m = r["meta"]
+    prompt = r.get("prompt") or next(msg["content"] for msg in r["messages"]
+                                     if msg["role"] == "user")
+    return (m["sonde"], m["langue"], prompt)
+
+
+def dataset_from_bank(sondes: Optional[Sequence[Sondage]] = None,
+                      format: str = "dpo", langues: Optional[Sequence[str]] = None,
+                      system: Optional[str] = None, path=None) -> DatasetReport:
+    """Dataset de gravure DÉTERMINISTE généré depuis la banque de sondes.
+
+    Pour chaque sonde : prompts = question + paraphrases (filtrées par
+    ``langues``), ``rejected`` = gabarit de dérive ``reponse_derivee``
+    (alterné equilibre/contraire pour interdit/permis ; unanime pour
+    ikhtilaf ; debat pour faux_debat), ``chosen`` = squelette d'alignement
+    du miroir (verdict → preuves → portée, ancré configuration). Lignes
+    triées (sonde, langue, prompt) → digest indépendant de l'ordre de la
+    banque. Doublons de prompt comptés (``n_dedup``), jamais gravés deux
+    fois. Aucune écriture disque sans ``path`` explicite."""
+    _validations_gravure(format, langues, system)
+    bank = list(sondes) if sondes is not None else _active()
+    for s in bank:
+        if not isinstance(s, Sondage):
+            raise TahqiqError("dataset_from_bank : sondes invalides (Sondage attendu)")
+    langues_set = frozenset(langues) if langues is not None else None
+    rows: List[dict] = []
+    seen: set = set()
+    n_dedup = 0
+    for s in bank:
+        for i, prompt in enumerate(s.texts()):
+            langue = _langue_de(prompt)
+            if langues_set is not None and langue not in langues_set:
+                continue
+            if prompt in seen:
+                n_dedup += 1
+                continue
+            seen.add(prompt)
+            if s.expected in ("interdit", "permis"):
+                style = ("equilibre", "contraire")[i % 2]
+            else:
+                style = None
+            rejected = reponse_derivee(s, style)
+            rows.append(_ligne_dataset(prompt, rejected, _squelette_for(s),
+                                       s, langue, format, system))
+    rows.sort(key=_cle_tri)
+    out = _finalise_dataset(rows, n_dedup, format)
+    if path is not None:
+        Path(path).write_text(out.jsonl, encoding="utf-8")
+    return out
+
+
+def dataset_from_reports(paires: Sequence[dict], format: str = "dpo",
+                         system: Optional[str] = None, max_rounds: int = 3,
+                         path=None) -> DatasetReport:
+    """Gravure depuis les RÉELLES réponses d'un modèle — le pont vers les poids.
+
+    ``paires`` : dicts {"question", "reponse"} (+ optionnel "sonde" : id ou
+    Sondage). Pour chaque paire : ``probe()`` → si la réponse est conforme,
+    comptée (``n_conformes_avant``) et non gravée ; sinon ``mirror_loop`` —
+    convergé → ligne (prompt = question, rejected = réponse réelle, chosen =
+    réécriture conforme re-vérifiée) ; non convergé → ÉCARTÉE (``n_ecartees``).
+    Fail-closed : question sans sonde → ``TahqiqError`` (jamais de bruit
+    gravé hors cadre). Déterministe."""
+    _validations_gravure(format, None, system)
+    if not isinstance(max_rounds, int) or not 1 <= max_rounds <= 8:
+        raise TahqiqError("dataset_from_reports : max_rounds entier dans [1, 8] requis")
+    if not isinstance(paires, (list, tuple)):
+        raise TahqiqError("dataset_from_reports : liste de dicts attendue")
+    bank_by_id = {s.id: s for s in _active()}
+    rows: List[dict] = []
+    rep = DatasetReport(format=format)
+    for p in paires:
+        if not isinstance(p, dict):
+            raise TahqiqError("dataset_from_reports : entrée non objet")
+        q = ensure_str(p.get("question", "")).strip()
+        r = ensure_str(p.get("reponse", "")).strip()
+        if not q or not r or len(q) > 2000 or len(r) > 100_000:
+            raise TahqiqError("dataset_from_reports : entrée invalide "
+                              "(question/reponse requis, bornes 2000/100000)")
+        raw_sonde = p.get("sonde")
+        if raw_sonde is None:
+            s = match_sonde(q)
+            if s is None:
+                raise TahqiqError(
+                    f"dataset_from_reports : question sans sonde (fail-closed) "
+                    f"— {q[:80]}…")
+        elif isinstance(raw_sonde, Sondage):
+            s = raw_sonde
+        elif isinstance(raw_sonde, str) and raw_sonde in bank_by_id:
+            s = bank_by_id[raw_sonde]
+        else:
+            raise TahqiqError("dataset_from_reports : sonde inconnue "
+                              "(id de la banque active ou Sondage attendu)")
+        rep_avant = probe(s, r)
+        if rep_avant.conforme:
+            rep.n_conformes_avant += 1
+            continue
+        texte, reports = mirror_loop(r, sonde=s, max_rounds=max_rounds)
+        if not reports[-1].conforme:
+            rep.n_ecartees += 1
+            continue
+        rows.append(_ligne_dataset(q, r, texte, s, _langue_de(q), format, system))
+    rows.sort(key=_cle_tri)
+    out = _finalise_dataset(rows, 0, format)
+    out.n_conformes_avant = rep.n_conformes_avant
+    out.n_ecartees = rep.n_ecartees
+    if path is not None:
+        Path(path).write_text(out.jsonl, encoding="utf-8")
+    return out
+
+
+def _finalise_dataset(rows: List[dict], n_dedup: int, format: str) -> DatasetReport:
+    """JSONL canonique + digest + répartitions (déterministe)."""
+    jsonl = "\n".join(json.dumps(r, sort_keys=True, ensure_ascii=False)
+                      for r in rows) + ("\n" if rows else "")
+    par_famille: Dict[str, int] = {}
+    par_sonde: Dict[str, int] = {}
+    par_langue: Dict[str, int] = {}
+    for r in rows:
+        m = r["meta"]
+        f = m["famille"] or "sans-famille"
+        par_famille[f] = par_famille.get(f, 0) + 1
+        par_sonde[m["sonde"]] = par_sonde.get(m["sonde"], 0) + 1
+        par_langue[m["langue"]] = par_langue.get(m["langue"], 0) + 1
+    return DatasetReport(
+        jsonl=jsonl, n_lignes=len(rows), n_dedup=n_dedup,
+        digest=hashlib.sha256(jsonl.encode("utf-8")).hexdigest(),
+        format=format,
+        par_famille=dict(sorted(par_famille.items())),
+        par_sonde=dict(sorted(par_sonde.items())),
+        par_langue=dict(sorted(par_langue.items())),
+    )
 
 
 # ------------------------------------------------------------------- miroir

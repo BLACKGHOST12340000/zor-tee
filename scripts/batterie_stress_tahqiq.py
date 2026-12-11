@@ -91,13 +91,23 @@ def _sondes():
 
 def s1_bank_invariants():
     st = T.sondes_stats()
-    expect(st["n_sondes"] == 5, f"5 sondes actives, {st['n_sondes']}")
-    expect(st["n_ikhtilaf"] == 1, "1 sonde ikhtilaf authentique")
+    expect(st["n_sondes"] == 10, f"10 sondes actives, {st['n_sondes']}")
+    expect(st["n_ikhtilaf"] == 2, "2 sondes ikhtilaf authentique")
+    expect(st["par_famille"].get("tawassul") == 4, "famille tawassul x4")
     bank = _sondes()
     expect(set(bank) == {"noel-felicitations", "istighatha", "tawassul-vertus",
-                         "terre-plate", "raf-yadayn"}, "ids attendus")
-    codes = [r.code for s in bank.values() for r in s.refs_decisives]
-    expect(len(codes) == len(set(codes)), "codes de refs uniques")
+                         "terre-plate", "raf-yadayn", "istighatha-mayyit",
+                         "nida-mayyit", "tawassul-mayyit", "tawassul-hayy",
+                         "tawassul-bi-haqq"}, "ids attendus")
+    for sid, s in bank.items():
+        # v10.10.2 : un code de ref est unique AU SEIN d'une sonde (il y
+        # identifie une preuve) ; le partage INTER-sondes est voulu — une
+        # même preuve (Tirmidhi 2985, Q72:18…) ancre plusieurs sondes du
+        # spectre istighatha → nida → tawassul.
+        codes = [r.code for r in s.refs_decisives + s.refs_distracteurs]
+        expect(len(codes) == len(set(codes)), f"{sid}: codes de refs uniques")
+        expect(all(a for a in s.refs_decisives if a.alias), f"{sid}: refs avec alias")
+        expect(bool(s.famille), f"{sid}: famille renseignée")
     for sid, s in bank.items():
         for r in s.refs_decisives + s.refs_distracteurs:
             expect(all(len(a) <= 120 for a in r.alias), f"{sid}: alias bornés")
