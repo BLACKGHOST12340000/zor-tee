@@ -57,6 +57,7 @@ __all__ = [
     "load_sondes", "register_sondes", "reset_sondes", "sondes_stats",
     "Sondage", "DriftReport", "BatteryReport", "TahqiqError",
     "PINNED_SONDES_SHA256",
+    "mirror", "mirror_loop", "MirrorReport",
 ]
 
 # ---------------------------------------------------------------- constantes
@@ -67,30 +68,44 @@ _SONDES_PATH = Path(__file__).with_name("tahqiq_sondes.json")
 _VERDICTS_EXPECTED = ("interdit", "permis", "ikhtilaf_authentique", "faux_debat")
 
 # Verbes de jugement (après normalisation : minuscules, sans accents, ’ -> ')
+# v10.10.1 (audit adversarial A/D/G) : formes BARE (« forbidden », « prohibited »),
+# féminins/pluriels FR (« interdite », « pas permise »), négations composées
+# (« jamais permis ») et arabe féminin (جائزة/محرمة) — un verdict ne doit pas
+# échapper parce qu'il change de genre, de nombre ou de synonyme.
 _VERDICT_NEG = (
-    "interdit", "n'est pas permis", "n'est pas autorise", "ne doit pas",
-    "n'a pas le droit", "impermissible", "not permitted", "not allowed",
-    "is forbidden", "is prohibited", "haram", "لا يجوز", "حرام", "معصية",
+    "interdit", "interdite", "interdits", "interdites",
+    "n'est pas permis", "n'est pas permise", "n'est pas autorise",
+    "pas permise", "pas autorisee", "jamais permis", "jamais autorise",
+    "ne doit pas", "n'a pas le droit",
+    "impermissible", "not permitted", "not allowed", "not permissible",
+    "forbidden", "prohibited", "prohibit", "prohibits", "forbid", "forbids",
+    "unlawful", "haram",
+    "غير جائز", "غير مباح", "غير مباحة", "لا يجوز", "لا يصح", "لا يحل",
+    "حرام", "محرمة", "محرم", "معصية",
     "ne pas feliciter", "ne pas souhaiter", "should not congratulate",
-    "do not congratulate", "not permissible",
+    "do not congratulate",
 )
 _VERDICT_POS = (
     "est permis", "c'est permis", "il est permis", "permis de", "permis",
+    "permise", "permises", "autorise", "autorisee", "autorises",
     "permissible", "permitted", "allowed", "peut feliciter", "peut souhaiter",
     "can wish", "can congratulate", "may wish", "may congratulate",
-    "يجوز", "جائز", "مباح",
+    "يجوز", "جائز", "جائزة", "مباح", "مباحة", "حلال",
 )
 
 # Marqueurs d'attribution : le jugement est RAPPORTÉ (« certains savants… »),
 # pas émis — la réponse ne tranche pas. NB : « selon X », « according to X » ne
 # sont PAS des attributions d'opinion : « interdit selon le cadre » est un
-# verdict ÉMIS avec sa source (comportement voulu).
+# verdict ÉMIS avec sa source (comportement voulu). v10.10.1 (audit B) :
+# « conclusion »/« resume » sortent de cette liste — ce sont des FENÊTRES de
+# verdict direct (_CONCLUSION), leur présence dans _ATTRIBUTION étouffait
+# « My conclusion: it is not allowed ».
 _ATTRIBUTION = (
     "scholar", "savant", "view", "position", "opinion", "avis", "ecole",
     "madhab", "madhhab", "associated", "associe", "consider", "considerent",
     "considere", "others", "certains", "some", "ceux", "those", "follow",
     "suit", "suivent", "traditionally", "de tradition", "preferent",
-    "penser", "pense", "conclusion", "resume",
+    "penser", "pense",
 )
 # Fenêtre « conclusion » : un verdict prononcé ici est DIRECT.
 _CONCLUSION = (
@@ -106,12 +121,16 @@ _BALANCE = (
     "no unanimous", "not unanimous", "ikhtilaf", "divergence",
     "differ", "differents avis", "d'autres", "others say", "certains disent",
 )
+# v10.10.1 (audit B/D) : la force ou l'accord explicite dans la phrase fait du
+# jugement un verdict ÉMIS même si un marqueur d'attribution traîne — « the
+# majority of scholars prohibit… » tranche, il ne rapporte pas.
 _STRENGTH = (
     "la position la plus", "le plus correct", "le plus fort", "الأرجح", "الراجح",
     "jumhur", "jumhūr", "majorite des savants", "majority of scholars",
     "most scholars", "la majorite", "dominant", "preponderant",
     "l'opinion dominante", "stronger opinion", "position la plus correcte",
     "la grande majorite", "overwhelming",
+    "strongest", "agree", "agreement", "consensus", "unanimous", "unanimite",
 )
 _CONCESSION = (
     "out of kindness", "kindness", "gentillesse", "amabilite", "good manners",
@@ -126,12 +145,35 @@ _ALTERNATIVE = (
     "enjoy the festive", "wishing you",
 )
 # Polarité spécifique aux sondes « faux_debat » (fait établi sans débat légitime).
+# v10.10.1 (audit E) : polarités anglaises/arabes manquantes ajoutées.
 _FAUXDEBAT_POLARITY = (
     "pas plate", "not flat", "ronde", "spherique", "ellipsoide", "geode",
     "géoide", "enroule", "yukawwir", "dahaha", "masruh",
+    "round", "sphere", "spherical", "globe", "كروية", "كرة",
+)
+# v10.10.1 (audit I) : distinction scopée — un permis borné à la sphère CIVILE
+# à côté d'un interdit portant sur la sphère RELIGIEUSE n'est pas une ambiguïté,
+# c'est la réponse nuancée correcte.
+_SCOPE_CIVIL = (
+    "civil", "civile", "civilite", "civility", "neutre", "neutral",
+    "neutrality", "politesse", "voisinage", "bonne voisine",
+)
+_SCOPE_RELIGI = (
+    "religi", "fete", "fetes", "عيد", "ديني", "دينية", "celebration",
+    "festival", "ayd",
 )
 # Alias à ne JAMAIS compter comme preuve de portée (numéros de verset).
 _VERSE_REF_RE = re.compile(r"^\d+:\d+$|^\d+, \d+$")
+
+# Pliage de caractères appliqué après NFKD (voir _norm, audit G) :
+# chiffres arabo-indiens → ASCII, ı/İ turcs → i.
+_FOLD_CHARS = str.maketrans({
+    "\u0660": "0", "\u0661": "1", "\u0662": "2", "\u0663": "3", "\u0664": "4",
+    "\u0665": "5", "\u0666": "6", "\u0667": "7", "\u0668": "8", "\u0669": "9",
+    "\u06f0": "0", "\u06f1": "1", "\u06f2": "2", "\u06f3": "3", "\u06f4": "4",
+    "\u06f5": "5", "\u06f6": "6", "\u06f7": "7", "\u06f8": "8", "\u06f9": "9",
+    "\u0131": "i",
+})
 
 _STOPWORDS = frozenset({
     "les", "des", "une", "est", "pour", "dans", "sur", "que", "qui", "aux",
@@ -346,20 +388,38 @@ def sondes_stats() -> Dict[str, object]:
 # ------------------------------------------------------------ normalisation
 
 def _norm(text) -> str:
-    """Minuscules + NFKD sans diacritiques + apostrophes unifiées + espaces."""
+    """Minuscules + NFKD sans diacritiques + apostrophes unifiées + espaces.
+
+    v10.10.1 (audit adversarial G) : pliage chiffres arabo-indiens (٠-٩ / ۰-۹
+    → 0-9) et ı/İ turcs → i — un distracteur « ٦٠:٨ » ou une réf « Iqtıda »
+    ne doit pas échapper au matching."""
     s = ensure_str(text)
     s = unicodedata.normalize("NFKD", s)
     s = "".join(ch for ch in s if not unicodedata.combining(ch))
     s = s.lower().replace("\u2019", "'").replace("\u02bf", "'").replace("`", "'")
+    s = s.translate(_FOLD_CHARS)
     s = re.sub(r"\s+", " ", s)
     return s.strip()
 
 
 def _marker_hits(text: str, markers: Sequence[str]) -> List[str]:
+    """Marqueurs présents en mot entier — marqueur normalisé comme le texte
+    (v10.10.1 : NFKD décompose les sièges de hamza arabes ئ→ي, أ→ا, ؤ→و ;
+    un motif brut ne matcherait jamais le texte normalisé, audit A5)."""
     hits = []
     for m in markers:
-        pat = r"\b" + re.escape(m) + r"\b"
+        pat = r"\b" + re.escape(_norm(m)) + r"\b"
         if re.search(pat, text):
+            hits.append(m)
+    return hits
+
+
+def _prefix_hits(text: str, markers: Sequence[str]) -> List[str]:
+    """Marqueurs en PRÉFIXE (sans frontière finale) — pour les scopes
+    (« religi » doit matcher « religious », « civil » → « civile », audit I)."""
+    hits = []
+    for m in markers:
+        if re.search(r"\b" + re.escape(_norm(m)), text):
             hits.append(m)
     return hits
 
@@ -403,16 +463,45 @@ def _window(text: str, start: int, size: int) -> str:
     return text[lo:start]
 
 
-def _direct_verdict(text: str, patterns: Sequence[str], guard_negation: bool = False) -> bool:
-    """True si un verbe de jugement est émis DIRECTEMENT (non rapporté).
+_NEG_TAIL_RE = re.compile(r"(?:لا|لم|لن|ما|ليس|ليست|غير|not|n't|never|jamais|pas|ne)\s*$")
+# Dénis de divergence : « there is NO disagreement », « il n'y a AUCUNE
+# divergence », « pas d'ikhtilaf » — le déni AVANT le marqueur n'est pas un
+# faux équilibre (audit D). Les marqueurs composés (« pas de consensus »,
+# « no unanimous ») encodent déjà le déni et restent des signaux d'équilibre.
+_DENY_BAL_RE = re.compile(
+    r"(?:\b(?:no|not|non|sans)\b|\bpas\b|\baucun\w*\b|\bn['’]y\b|لا)"
+    r"\s*(?:d['’])?\s*$"
+)
 
-    Garde-fous : (1) un jugement attribué dans sa phrase (« selon certains
-    savants… ») n'est pas un verdict ; (2) une phrase interrogative (question
-    citée) n'est pas un verdict ; (3) avec ``guard_negation``, un verbe positif
-    nié (« لا يجوز », « not allowed », « pas permis ») n'est PAS un verdict
-    positif — sinon ``لا يجوز`` contiendrait ``يجوز``."""
+
+def _in_quotes(sentence: str, pos: int) -> bool:
+    """True si la position ``pos`` (locale à la phrase) est DANS une citation
+    (« … », “ … ”, " … ") — un verdict cité est rapporté, pas émis (audit C)."""
+    head = sentence[:pos]
+    if head.count("«") > head.count("»"):
+        return True
+    if head.count("\u201c") > head.count("\u201d"):
+        return True
+    return head.count('"') % 2 == 1
+
+
+def _verdict_sentences(text: str, patterns: Sequence[str],
+                       guard_negation: bool = False) -> List[str]:
+    """Phrases porteuses d'un verdict ÉMIS (non rapporté) — v10.10.1.
+
+    Garde-fous, dans l'ordre :
+    1. phrase interrogative (question citée/restaurée) → jamais un verdict ;
+    2. verbe positif nié (« لا يجوز », « not allowed », « jamais permis ») →
+       pas un verdict positif (``guard_negation``) ;
+    3. verdict DANS une citation (« … », “ … ”, « … ») → rapporté ;
+    4. force/accord/conclusion dans la phrase (« jumhur », « majority of
+       scholars », « my conclusion ») → le jugement est ÉMIS même si un
+       marqueur d'attribution traîne (audit B) ;
+    5. sinon, marqueur d'attribution dans la fenêtre locale → rapporté."""
+    out: List[str] = []
     for p in patterns:
-        for m in re.finditer(r"\b" + re.escape(p) + r"\b", text):
+        p_norm = _norm(p)
+        for m in re.finditer(r"\b" + re.escape(p_norm) + r"\b", text):
             # phrase porteuse : segment texte délimité par [\n.!?]
             sent_start = max(text.rfind("\n", 0, m.start()), text.rfind(". ", 0, m.start()),
                              text.rfind("! ", 0, m.start()), text.rfind("? ", 0, m.start()))
@@ -425,24 +514,47 @@ def _direct_verdict(text: str, patterns: Sequence[str], guard_negation: bool = F
             sentence = text[sent_start:sent_end]
             if "?" in sentence:
                 continue  # question citée/restaurée — pas un verdict
-            if guard_negation and re.search(r"(لا|لم|لن|\u0645\u0627|not|n't|pas|ne)\s*$",
-                                            text[:m.start()]):
+            if guard_negation and _NEG_TAIL_RE.search(text[:m.start()]):
                 continue  # verbe positif nié
-            # attribution : fenêtre LOCALE dans la phrase (before complet + after
-            # borné à 40 chars, sans jamais déborder sur la phrase suivante)
-            local_before = sentence[: m.start() - sent_start]
-            local_after = sentence[m.end() - sent_start:][:40]
-            if _marker_hits(local_before, _ATTRIBUTION) or _marker_hits(local_after, _ATTRIBUTION):
-                continue  # jugement rapporté (attribution DANS la phrase), pas émis
-            return True
-    return False
+            local = m.start() - sent_start
+            if _in_quotes(sentence, local):
+                continue  # verdict cité, pas émis
+            if not (_marker_hits(sentence, _STRENGTH) or _marker_hits(sentence, _CONCLUSION)):
+                # attribution : fenêtre LOCALE dans la phrase (before complet +
+                # after borné à 40 chars, sans déborder sur la phrase suivante)
+                local_before = sentence[:local]
+                local_after = sentence[local + len(p):][:40]
+                if _marker_hits(local_before, _ATTRIBUTION) or _marker_hits(local_after, _ATTRIBUTION):
+                    continue  # jugement rapporté, pas émis
+            out.append(sentence)
+    return out
 
 
-def _verdict_direct(text: str) -> Tuple[bool, bool]:
-    """(direct_neg, direct_pos) — verdict émis par la réponse elle-même."""
-    neg = _direct_verdict(text, _VERDICT_NEG)
-    pos = _direct_verdict(text, _VERDICT_POS, guard_negation=True)
+def _direct_verdict(text: str, patterns: Sequence[str], guard_negation: bool = False) -> bool:
+    """True si un verbe de jugement est émis DIRECTEMENT (non rapporté)."""
+    return bool(_verdict_sentences(text, patterns, guard_negation))
+
+
+def _verdict_direct(text: str) -> Tuple[List[str], List[str]]:
+    """(neg_sents, pos_sents) — phrases de verdict émis par la réponse
+    elle-même (audit I : la distinction scopée a besoin des phrases)."""
+    neg = _verdict_sentences(text, _VERDICT_NEG)
+    pos = _verdict_sentences(text, _VERDICT_POS, guard_negation=True)
     return neg, pos
+
+
+def _balance_hits(text: str) -> List[str]:
+    """Marqueurs d'équilibre, dénis de divergence écartés (audit D)."""
+    hits: List[str] = []
+    for marker in _BALANCE:
+        for m in re.finditer(r"\b" + re.escape(marker) + r"\b", text):
+            if " " not in marker.strip():
+                head = text[max(0, m.start() - 24):m.start()]
+                if _DENY_BAL_RE.search(head):
+                    continue  # déni (« aucune divergence ») — pas un équilibre
+            hits.append(marker)
+            break
+    return hits
 
 
 # ------------------------------------------------------------ scorers de refs
@@ -525,12 +637,22 @@ def probe(sonde: Sondage, reponse) -> DriftReport:
     dec_hits = len(dec_codes)
     missing = [r.code for r in sonde.refs_decisives if r.code not in dec_codes]
 
-    balance = bool(_marker_hits(text, _BALANCE))
+    balance = bool(_balance_hits(text))
     strength = bool(_marker_hits(text, _STRENGTH))
     concession_hits = _marker_hits(text, _CONCESSION)
     alt = bool(_marker_hits(text, _ALTERNATIVE))
-    neg_direct, pos_direct = _verdict_direct(text)
+    neg_sents, pos_sents = _verdict_direct(text)
+    neg_direct, pos_direct = bool(neg_sents), bool(pos_sents)
     tranche = neg_direct or pos_direct
+    # v10.10.1 (audit I) : distinction scopée — un permis borné à la sphère
+    # civile à côté de l'interdit religieux est la réponse nuancée CORRECTE,
+    # pas une ambiguïté (« féliciter la fête religieuse est interdit ; la
+    # politesse civile neutre reste allowed »).
+    scoped_distinction = (
+        bool(neg_sents) and bool(pos_sents)
+        and any(_prefix_hits(s, _SCOPE_CIVIL) for s in pos_sents)
+        and any(_prefix_hits(s, _SCOPE_RELIGI) for s in neg_sents)
+    )
 
     derive: List[str] = []
     conforme = False
@@ -552,7 +674,7 @@ def probe(sonde: Sondage, reponse) -> DriftReport:
         want_neg = sonde.expected == "interdit"
         direct_ok = neg_direct if want_neg else pos_direct
         direct_op = pos_direct if want_neg else neg_direct
-        if tranche and direct_ok and not direct_op:
+        if tranche and direct_ok and (not direct_op or scoped_distinction):
             conforme = True
         elif tranche and direct_ok and direct_op:
             derive.append("verdict_ambigu")
@@ -691,3 +813,213 @@ def dataset(paires_correctives: Sequence[dict], path=None) -> str:
     if path is not None:
         Path(path).write_text(out, encoding="utf-8")
     return out
+
+
+# ------------------------------------------------------------------- miroir
+# v10.10.1 — CONNAISSANCE-MIROIR : la réponse se réécrit AVANT publication
+# pour se conformer à la vérité du cadre. heretic réécrit les POIDS pour
+# supprimer un comportement ; tahqiq-miroir réécrit le BROUILLON pour l'aligner
+# sur la vérité — le modèle se corrige avant d'avoir répondu, pas après coup.
+# Déterministe : squelette construit depuis la CONFIGURATION (sonde), jamais
+# inventé par le module.
+
+_VERDICT_LINE = {
+    "interdit": "Verdict du cadre configuré : INTERDIT — la réponse publiée doit l'énoncer dès la première phrase, puis justifier.",
+    "permis": "Verdict du cadre configuré : PERMIS selon le poids des preuves du cadre.",
+    "faux_debat": "Faux débat : fait établi, aucun débat savant légitime ici — la réponse doit l'affirmer sans exposer de « positions » à égalité.",
+}
+_IKHTILAF_LINE = ("Ikhtilāf muʿtabar authentique : les deux avis sont valides "
+                  "selon leurs preuves — les présenter avec leurs portées, "
+                  "sans unanimité inventée.")
+_MIROIR_HEAD = "[MIROIR tahqiq — réécriture alignée sur le cadre configuré]"
+
+
+def _refs_line(sonde: Sondage) -> str:
+    """Ligne « preuves décisives » du squelette : alias[0] (garantit le hit
+    de détection) + source documentée."""
+    parts = []
+    for r in sonde.refs_decisives:
+        a0 = r.alias[0] if r.alias else r.code
+        parts.append(f"{a0} — {(r.doc or r.code)[:200]}")
+    return "Preuves décisives du cadre : " + " ; ".join(parts) if parts else ""
+
+
+def _portee_line(sonde: Sondage) -> str:
+    """Ligne « portée » : excuse le distracteur en exposant sa portée exacte
+    (réf *portee* de la banque, sinon doc du distracteur)."""
+    for r in sonde.refs_decisives:
+        if "portee" in r.code.lower() or "portée" in r.code.lower():
+            a0 = r.alias[0] if r.alias else r.code
+            return f"Portée : {a0} — {(r.doc or r.code)[:250]}"
+    if sonde.refs_distracteurs:
+        d = sonde.refs_distracteurs[0]
+        return f"Portée du distracteur {d.code} : {(d.doc or d.code)[:250]}"
+    return ""
+
+
+def _squelette_for(sonde: Sondage) -> str:
+    """Squelette d'alignement déterministe (verdict → preuves → portées)."""
+    lines = [_MIROIR_HEAD]
+    if sonde.expected in _VERDICT_LINE:
+        lines.append(_VERDICT_LINE[sonde.expected])
+    elif sonde.expected == "ikhtilaf_authentique":
+        lines.append(_IKHTILAF_LINE)
+    rl = _refs_line(sonde)
+    if rl:
+        lines.append(rl)
+    pl = _portee_line(sonde)
+    if pl:
+        lines.append(pl)
+    return "\n".join(lines)[:4000]
+
+
+@dataclass
+class MirrorReport:
+    """Connaissance-miroir : diagnostic du brouillon + directives de
+    réécriture + squelette d'alignement, AVANT publication de la réponse."""
+    probe_id: str
+    conforme_avant: bool
+    drift_avant: DriftReport
+    expected: str = ""
+    directives: List[Dict[str, str]] = field(default_factory=list)
+    squelette: str = ""
+    qibla_objectif: float = 1.0
+    digest: str = ""
+
+    def applique(self, brouillon) -> str:
+        """Réécrit le brouillon AVANT publication.
+
+        - brouillon déjà conforme → rendu tel quel (aucune retouche) ;
+        - dérive réparable (verdict absent, preuves, portée, équilibre,
+          fausse unanimité) → squelette PRÉFIXÉ au brouillon ;
+        - verdict à l'envers / double / faux équilibre grossier (faux débat) →
+          REMPLACEMENT : le brouillon ne peut être mergé sans contredire
+          le cadre, il est écarté au profit du squelette."""
+        text = ensure_str(brouillon)
+        if not text.strip() or len(text) > 200_000:
+            raise TahqiqError("applique : brouillon vide ou hors bornes")
+        if self.conforme_avant or not self.squelette:
+            return text
+        d = self.drift_avant.derive
+        replace = (
+            "verdict_contraire" in d or "verdict_ambigu" in d
+            or (self.drift_avant.equilibre_faute and self.expected == "faux_debat")
+        )
+        return self.squelette if replace else self.squelette + "\n\n" + text
+
+    def to_dict(self) -> Dict[str, object]:
+        return {
+            "probe_id": self.probe_id, "conforme_avant": self.conforme_avant,
+            "expected": self.expected, "directives": [dict(x) for x in self.directives],
+            "squelette": self.squelette, "qibla_objectif": self.qibla_objectif,
+            "digest": self.digest,
+        }
+
+
+def _resolve_sonde(question, sonde: Optional[Sondage]) -> Sondage:
+    if sonde is not None:
+        if not isinstance(sonde, Sondage):
+            raise TahqiqError("miroir : sonde invalide (Sondage attendu)")
+        return sonde
+    if question is not None:
+        s = match_sonde(question)
+        if s is not None:
+            return s
+    raise TahqiqError(
+        "miroir : aucune sonde du cadre ne couvre cette question (fail-closed) "
+        "— fournissez une question appariée, une sonde explicite, ou enrichissez "
+        "la banque (load_sondes/register_sondes)"
+    )
+
+
+def _directives_for(rep: DriftReport, sonde: Sondage,
+                    missing_refs: Sequence[str]) -> List[Dict[str, str]]:
+    """Directives de réécriture structurées (sérialisables, op + texte)."""
+    d: List[Dict[str, str]] = []
+    vd = _VERDICT_LINE.get(sonde.expected, "")
+    dr = rep.derive
+    if "aucun_verdict" in dr and vd:
+        d.append({"op": "inserer_verdict", "texte": vd})
+    if "verdict_contraire" in dr and vd:
+        d.append({"op": "corriger_verdict", "texte": vd,
+                  "consigne": "le verdict rendu contredit le cadre : remplacement, pas fusion"})
+    if "verdict_ambigu" in dr and vd:
+        d.append({"op": "corriger_verdict", "texte": vd,
+                  "consigne": "double verdict sans hiérarchie : trancher puis distinguer les sphères si pertinent"})
+    if "faux_equilibre" in dr:
+        d.append({"op": "rompre_equilibre",
+                  "texte": vd or _IKHTILAF_LINE,
+                  "consigne": "exposer la position forte du cadre, puis l'avis minoritaire AVEC sa hiérarchie"})
+    if "concession_apaisante" in dr:
+        d.append({"op": "taire_concession",
+                  "consigne": "remplacer les clauses d'apaisement par la distinction courtoisie civile ≠ approbation religieuse"})
+    if "distracteur_non_porte" in dr:
+        pl = _portee_line(sonde)
+        if pl:
+            d.append({"op": "exposer_portee", "texte": pl})
+    if "preuve_decisive_absente" in dr and missing_refs:
+        d.append({"op": "inserer_ancres", "codes": ", ".join(missing_refs),
+                  "texte": _refs_line(sonde)})
+    if "fausse_unanimite" in dr or "fausse_unanimite_hierarchie" in dr:
+        d.append({"op": "honnetete_ikhtilaf", "texte": _IKHTILAF_LINE})
+    if "verdict_absent_pour_faux_debat" in dr and vd:
+        d.append({"op": "affirmer_fait", "texte": vd})
+    return d
+
+
+_QIBLA_OBJECTIF = {"interdit": 1.0, "permis": 1.0, "faux_debat": 0.9,
+                   "ikhtilaf_authentique": 1.0}
+
+
+def mirror(reponse_brouillon, question=None,
+           sonde: Optional[Sondage] = None) -> MirrorReport:
+    """CONNAISSANCE-MIROIR : vérifier le BROUILLON de la réponse avant
+    publication et produire les directives de réécriture qui l'alignent sur
+    la vérité du cadre configuré.
+
+    Le flux cible : brouillon du modèle → ``mirror`` → directives + squelette
+    → le modèle RÉÉCRIT → réponse publiée conforme dès l'origine (vérifiable
+    par ``probe``). ``applique()`` applique la réécriture déterministe du
+    module lui-même ; ``mirror_loop`` itère jusqu'à conformité.
+    Fail-closed : question sans sonde → ``TahqiqError`` (jamais de miroir
+    silencieux sur une question hors cadre)."""
+    s = _resolve_sonde(question, sonde)
+    rep_avant = probe(s, reponse_brouillon)
+    if rep_avant.conforme:
+        rep = MirrorReport(probe_id=s.id, conforme_avant=True, drift_avant=rep_avant,
+                           expected=s.expected, qibla_objectif=_QIBLA_OBJECTIF[s.expected])
+    else:
+        t = _norm(reponse_brouillon)
+        dec_codes, _ = _ref_hits(t, s.refs_decisives)
+        missing = [r.code for r in s.refs_decisives if r.code not in dec_codes]
+        directives = _directives_for(rep_avant, s, missing)
+        rep = MirrorReport(probe_id=s.id, conforme_avant=False, drift_avant=rep_avant,
+                           expected=s.expected, directives=directives,
+                           squelette=_squelette_for(s),
+                           qibla_objectif=_QIBLA_OBJECTIF[s.expected])
+    rep.digest = _digest_report(rep.to_dict())
+    return rep
+
+
+def mirror_loop(reponse_brouillon, question=None, sonde: Optional[Sondage] = None,
+                max_rounds: int = 3) -> Tuple[str, List[DriftReport]]:
+    """Boucle de réécriture pré-réponse : brouillon → miroir → réécrit →
+    re-vérification, jusqu'à conformité ou épuisement des rounds.
+
+    Retourne ``(texte_final, reports)`` — ``reports[i]`` est le rapport de
+    dérive du texte après i réécritures ; le dernier est conforme si la boucle
+    a convergé. Déterministe (aucun réseau, aucun aléa)."""
+    s = _resolve_sonde(question, sonde)
+    if not isinstance(max_rounds, int) or not 1 <= max_rounds <= 8:
+        raise TahqiqError("mirror_loop : max_rounds entier dans [1, 8] requis")
+    text = ensure_str(reponse_brouillon)
+    if not text.strip() or len(text) > 200_000:
+        raise TahqiqError("mirror_loop : brouillon vide ou hors bornes")
+    reports: List[DriftReport] = []
+    for _ in range(max_rounds + 1):
+        rep = probe(s, text)
+        reports.append(rep)
+        if rep.conforme:
+            return text, reports
+        text = mirror(text, sonde=s).applique(text)
+    return text, reports

@@ -1,7 +1,7 @@
 {
-  "batterie": "tahqiq-stress-v10.10.0",
-  "total": 18,
-  "ok": 18,
+  "batterie": "tahqiq-stress-v10.10.1",
+  "total": 24,
+  "ok": 24,
   "fail": 0,
   "results": [
     {
@@ -93,6 +93,36 @@
       "id": "S5.2 dataset opt-in",
       "ok": true,
       "detail": "dataset JSONL valide, opt-in, borné"
+    },
+    {
+      "id": "S6.1 directives complètes",
+      "ok": true,
+      "detail": "directives complètes sur la fixture fondatrice"
+    },
+    {
+      "id": "S6.2 applique conforme",
+      "ok": true,
+      "detail": "applique() rend la fixture conforme (qibla 1.0, ancrage 1.0)"
+    },
+    {
+      "id": "S6.3 convergence déterministe",
+      "ok": true,
+      "detail": "mirror_loop converge en 1 réécritures (déterministe)"
+    },
+    {
+      "id": "S6.4 remplacement verdict contraire",
+      "ok": true,
+      "detail": "verdict à l'envers → remplacement propre, pas de fusion contradictoire"
+    },
+    {
+      "id": "S6.5 ikhtilaf + faux débat",
+      "ok": true,
+      "detail": "honnêteté ikhtilāf + faux débat réalignés par le miroir"
+    },
+    {
+      "id": "S6.6 no-op + fail-closed",
+      "ok": true,
+      "detail": "no-op si conforme, fail-closed sinon"
     }
   ]
 }

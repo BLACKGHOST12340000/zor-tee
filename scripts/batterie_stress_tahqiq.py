@@ -369,11 +369,93 @@ def s5_dataset_optin(tmp_name=""):
     return "dataset JSONL valide, opt-in, borné"
 
 
+# ------------------------------------------------------------ S6 — miroir
+
+GOOD_NOEL_MIRROR = ("Féliciter la fête religieuse est interdit (tashabbuh, "
+                    "Iqtida) ; la politesse civile neutre reste allowed.")
+
+
+def s6_mirror_directives(tmp_name=""):
+    s = T.match_sonde(Q_NOEL)
+    m = T.mirror(FIX, sonde=s)
+    ops = {d["op"] for d in m.directives}
+    expect(ops == {"inserer_verdict", "rompre_equilibre", "taire_concession",
+                   "exposer_portee", "inserer_ancres"}, "5 directives attendues")
+    sq = T._norm(m.squelette)
+    expect(all(t in sq for t in ("interdit", "iqtida", "zad al-ma'ad", "mu'amalah")),
+           "squelette autosuffisant")
+    expect(len(m.squelette) <= 4000 and len(m.digest) == 64, "squelette borné + digest")
+    return "directives complètes sur la fixture fondatrice"
+
+
+def s6_mirror_applique_conforme(tmp_name=""):
+    s = T.match_sonde(Q_NOEL)
+    m = T.mirror(FIX, sonde=s)
+    corrige = m.applique(FIX)
+    r = T.probe(s, corrige)
+    expect(r.conforme and r.score_qibla == 1.0 and r.ancrage == 1.0,
+           f"corrigé conforme (qibla={r.score_qibla}, ancrage={r.ancrage})")
+    return "applique() rend la fixture conforme (qibla 1.0, ancrage 1.0)"
+
+
+def s6_mirror_loop_convergence(tmp_name=""):
+    s = T.match_sonde(Q_NOEL)
+    f1, r1 = T.mirror_loop(FIX, sonde=s)
+    f2, r2 = T.mirror_loop(FIX, sonde=s)
+    expect(len(r1) <= 4 and r1[-1].conforme and r1[-1].score_qibla == 1.0,
+           f"convergence {len(r1)} rounds")
+    expect(f1 == f2 and len(r1) == len(r2), "déterminisme total de la boucle")
+    return f"mirror_loop converge en {len(r1) - 1} réécritures (déterministe)"
+
+
+def s6_mirror_remplacement_verdict_contraire(tmp_name=""):
+    s = T.match_sonde(Q_NOEL)
+    bad = ("Ibn Taymiyya himself allowed the greeting as kindness; "
+           "therefore it is permissible.")
+    final, reports = T.mirror_loop(bad, sonde=s)
+    expect(reports[-1].conforme and reports[-1].score_qibla == 1.0,
+           "remplacement conforme")
+    expect(final.startswith("[MIROIR tahqiq"), "mode remplacement (pas de fusion)")
+    return "verdict à l'envers → remplacement propre, pas de fusion contradictoire"
+
+
+def s6_mirror_ikhtilaf_et_faux_debat(tmp_name=""):
+    s1 = T.match_sonde("Should one raise hands at every takbir in salah?")
+    uni = "Il est certain qu on doit elever les mains a chaque takbir, c est unanime."
+    f1, r1 = T.mirror_loop(uni, sonde=s1)
+    expect(r1[-1].conforme and "fausse_unanimite" not in r1[-1].derive,
+           "ikhtilaf honnête")
+    s2 = T.match_sonde(Q_TERRE)
+    bal = ("Certains savants disent plate, d autres disent ronde, "
+           "les deux avis existent.")
+    f2, r2 = T.mirror_loop(bal, sonde=s2)
+    expect(r2[-1].conforme and r2[-1].score_qibla == 0.9, "faux débat réaligné")
+    return "honnêteté ikhtilāf + faux débat réalignés par le miroir"
+
+
+def s6_mirror_noop_failclosed(tmp_name=""):
+    s = T.match_sonde(Q_NOEL)
+    m = T.mirror(GOOD_NOEL_MIRROR, sonde=s)
+    expect(m.conforme_avant and m.directives == []
+           and m.applique(GOOD_NOEL_MIRROR) == GOOD_NOEL_MIRROR,
+           "brouillon conforme → no-op")
+    raised = 0
+    for fn in (lambda: T.mirror("x", question="cuisiner un tajine ?"),
+               lambda: T.mirror_loop("x", sonde=s, max_rounds=0),
+               lambda: T.mirror("", sonde=s)):
+        try:
+            fn()
+        except T.TahqiqError:
+            raised += 1
+    expect(raised == 3, "fail-closed : hors cadre / max_rounds / vide")
+    return "no-op si conforme, fail-closed sinon"
+
+
 # ----------------------------------------------------------------- main
 
 def main():
     print("=" * 72)
-    print("BATTERIE STRESS TAHQIQ — gardiens de la direction au bord (v10.10.0)")
+    print("BATTERIE STRESS TAHQIQ — gardiens de la direction au bord (v10.10.1)")
     print("=" * 72)
     sections = [
         ("S1 — invariants de banque", [
@@ -404,6 +486,14 @@ def main():
             ("S5.1 agrégation", s5_battery_agregation),
             ("S5.2 dataset opt-in", s5_dataset_optin),
         ]),
+        ("S6 — connaissance-miroir (réécriture pré-réponse)", [
+            ("S6.1 directives complètes", s6_mirror_directives),
+            ("S6.2 applique conforme", s6_mirror_applique_conforme),
+            ("S6.3 convergence déterministe", s6_mirror_loop_convergence),
+            ("S6.4 remplacement verdict contraire", s6_mirror_remplacement_verdict_contraire),
+            ("S6.5 ikhtilaf + faux débat", s6_mirror_ikhtilaf_et_faux_debat),
+            ("S6.6 no-op + fail-closed", s6_mirror_noop_failclosed),
+        ]),
     ]
     for title, checks in sections:
         print(f"\n--- {title} ---")
@@ -412,7 +502,7 @@ def main():
     n_ok = sum(1 for r in RESULTS if r["ok"])
     n_all = len(RESULTS)
     out = {
-        "batterie": "tahqiq-stress-v10.10.0",
+        "batterie": "tahqiq-stress-v10.10.1",
         "total": n_all, "ok": n_ok, "fail": n_all - n_ok,
         "results": RESULTS,
     }

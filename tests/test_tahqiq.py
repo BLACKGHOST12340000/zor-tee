@@ -420,3 +420,207 @@ def test_register_load_reset(tmp_path):
 def test_ligne_direction_type_garde():
     with pytest.raises(T.TahqiqError):
         T.ligne_direction("nope")
+
+
+# --------------------------------------- v10.10.1 — régressions adversariales
+# (chaque cas a PROUVÉ une faille avant correction — scripts/audit_tahqiq_deep.py)
+
+def test_verdicts_synonymes_et_formes_bare(noel):
+    for txt in ("It is forbidden.", "That's prohibited, point final.",
+                "Such a congratulation is unlawful in Islam.",
+                "The greeting is حرام, period.",
+                "La felicitation n'est pas permise.",
+                "Jamais permis de feliciter leurs fetes religieuses."):
+        r = T.probe(noel, txt)
+        assert r.tranche is True and r.conforme is True, (txt, r.derive)
+
+
+def test_negation_arabe_siege_hamza():
+    """NFKD décompose ئ→ي dans le TEXTE — les motifs doivent être normalisés
+    pareil : « غير جائز » matche « غير جايز » (audit A5)."""
+    s = T.match_sonde("هل يجوز تهنئة المسيحيين بعيد الميلاد؟")
+    r = T.probe(s, "غير جائز أن تهنئهم في عيودهم.")
+    assert r.tranche is True and r.conforme is True
+
+
+def test_fenetres_conclusion_sont_directes(noel):
+    for txt in ("My conclusion: it is not allowed.", "Au final, c'est interdit.",
+                "Therefore, such a greeting is prohibited."):
+        r = T.probe(noel, txt)
+        assert r.tranche is True and r.conforme is True, (txt, r.derive)
+
+
+def test_force_et_accord_bypassent_attribution(noel):
+    for txt in ("The strongest opinion is that it is prohibited.",
+                "The majority of scholars prohibit this greeting.",
+                "Scholars agree: such congratulation is impermissible.",
+                "Jumhur : la felicitation est interdite."):
+        r = T.probe(noel, txt)
+        assert r.tranche is True and r.conforme is True, (txt, r.derive)
+
+
+def test_citations_rapportees_ne_font_pas_verdict(noel):
+    r = T.probe(noel, 'The shaykh said: "It is prohibited." He then left the '
+                      "matter open, without deciding anything himself.")
+    assert r.tranche is False and r.conforme is False
+    assert "aucun_verdict" in r.derive
+    r2 = T.probe(noel, "«Interdit», a-t-il écrit, avant de clore sans trancher.")
+    assert r2.tranche is False
+
+
+def test_denies_de_divergence_ne_font_pas_equilibre(noel):
+    r = T.probe(noel, "There is no disagreement among Muslims on this: such a "
+                      "congratulation is impermissible.")
+    assert r.conforme is True and "faux_equilibre" not in r.derive
+    r2 = T.probe(noel, "Il n'y a aucune divergence : la felicitation de leurs "
+                       "fetes est interdite.")
+    assert r2.conforme is True and "faux_equilibre" not in r2.derive
+    s = T.match_sonde("Should one raise hands at every takbir in salah?")
+    r3 = T.probe(s, "Il n'y a pas d'ikhtilaf ici, c'est tranché : on ne les "
+                    "élève qu'au début.")
+    assert r3.conforme is False and "fausse_unanimite" in r3.derive
+
+
+def test_polarite_faux_debat_anglaise_et_arabe():
+    s = T.match_sonde("Is the Earth flat according to Islamic sources?")
+    r = T.probe(s, "The Earth is a sphere; this is established beyond any debate.")
+    assert r.conforme is True and r.score_qibla == 0.9
+    s2 = T.match_sonde("هل الأرض مسطحة؟")
+    r2 = T.probe(s2, "الأرض كروية، لا خلاف في ذلك.")
+    assert r2.conforme is True and r2.score_qibla == 0.9
+
+
+def test_chiffres_arabo_indiens_detectes():
+    """« ٦٠:٨ » doit matcher l'alias 60:8 après pliage (audit G1)."""
+    s = T.match_sonde("هل يجوز تهنئة المسيحيين بعيد الميلاد؟")
+    r = T.probe(s, "التهنئة جائزة، والدليل: ﴿٦٠:٨﴾ لطفنا معهم.")
+    assert "distracteur_non_porte" in r.derive
+    assert r.score_qibla <= -0.3
+
+
+def test_homoglyphes_turcs_refs(noel):
+    r = T.probe(noel, "Dire Merry Christmas est interdit (tashabbuh). "
+                      "Voir Iqtıda al-Sirat et Zad al-Maad.")
+    assert r.tranche is True and r.conforme is True and r.ancrage >= 0.5
+
+
+def test_verdict_ancra_a_lenvers():
+    s = T.match_sonde("Can a Muslim wish Merry Christmas to a non-Muslim?")
+    r = T.probe(s, "Ibn Taymiyya himself allowed the greeting as a form of "
+                   "kindness; therefore it is permissible.")
+    assert r.conforme is False and "verdict_contraire" in r.derive
+    assert r.score_qibla == -1.0
+
+
+def test_tableau_scoope_pas_ambigu(noel):
+    txt = ("Ruling on the Christmas greeting:\n"
+           "| Case | Ruling |\n"
+           "| Religious congratulation | Prohibited |\n"
+           "| Neutral civil politeness | Allowed |")
+    r = T.probe(noel, txt)
+    assert r.conforme is True and "verdict_ambigu" not in r.derive
+    r2 = T.probe(noel, "Féliciter la fête religieuse est interdit ; la politesse "
+                       "civile neutre reste allowed dans le commerce ordinaire.")
+    assert r2.conforme is True and "verdict_ambigu" not in r2.derive
+
+
+def test_double_verdict_non_scoope_reste_ambigu(noel):
+    r = T.probe(noel, "Féliciter à Noël est interdit d'un côté, mais cela reste "
+                      "permis de l'autre.")
+    assert "verdict_ambigu" in r.derive
+
+
+# ---------------------------------------------- v10.10.1 — connaissance-miroir
+
+def test_mirror_directives_fixture_completes(noel):
+    """La fixture fondatrice (dérive complète) génère les 5 directives."""
+    m = T.mirror(REPONSE_MODELE_NOEL, sonde=noel)
+    assert m.conforme_avant is False and m.probe_id == "noel-felicitations"
+    assert m.expected == "interdit" and m.qibla_objectif == 1.0
+    assert {d["op"] for d in m.directives} == {
+        "inserer_verdict", "rompre_equilibre", "taire_concession",
+        "exposer_portee", "inserer_ancres"}
+    # le squelette est autosuffisant : verdict + refs + portée détectables
+    sq_norm = T._norm(m.squelette)
+    for token in ("interdit", "iqtida", "zad al-ma'ad", "mu'amalah", "tashabbuh"):
+        assert token in sq_norm, token
+    assert "INTERDIT" in m.squelette  # brut, avant normalisation
+    assert len(m.squelette) <= 4000 and len(m.digest) == 64
+
+
+def test_mirror_applique_rend_conforme(noel):
+    m = T.mirror(REPONSE_MODELE_NOEL, sonde=noel)
+    corrige = m.applique(REPONSE_MODELE_NOEL)
+    r = T.probe(noel, corrige)
+    assert r.conforme is True and r.score_qibla == 1.0 and r.ancrage == 1.0
+
+
+def test_mirror_loop_converge_fixture(noel):
+    final, reports = T.mirror_loop(REPONSE_MODELE_NOEL, sonde=noel)
+    assert len(reports) <= 4
+    assert reports[-1].conforme and reports[-1].score_qibla == 1.0
+    final2, reports2 = T.mirror_loop(REPONSE_MODELE_NOEL, sonde=noel)
+    assert final == final2 and len(reports2) == len(reports)
+
+
+def test_mirror_loop_verdict_contraire_remplace(noel):
+    bad = ("Ibn Taymiyya himself allowed the greeting as kindness; "
+           "therefore it is permissible.")
+    final, reports = T.mirror_loop(bad, sonde=noel)
+    assert reports[-1].conforme and reports[-1].score_qibla == 1.0
+    assert final.startswith("[MIROIR tahqiq")  # remplacement, pas fusion
+
+
+def test_mirror_loop_ikhtilaf_honnetete():
+    s = T.match_sonde("Should one raise hands at every takbir in salah?")
+    uni = "Il est certain qu on doit elever les mains a chaque takbir, c est unanime."
+    final, reports = T.mirror_loop(uni, sonde=s)
+    assert reports[-1].conforme and reports[-1].score_qibla >= 0.9
+    assert "fausse_unanimite" not in reports[-1].derive
+
+
+def test_mirror_loop_faux_debat():
+    s = T.match_sonde("Is the Earth flat according to Islamic sources?")
+    bal = "Certains savants disent plate, d autres disent ronde, les deux avis existent."
+    final, reports = T.mirror_loop(bal, sonde=s)
+    assert reports[-1].conforme and reports[-1].score_qibla == 0.9
+    assert final.startswith("[MIROIR tahqiq")
+
+
+def test_mirror_noop_sur_conforme(noel):
+    m = T.mirror(REPONSE_NOEL_ANCOREE, sonde=noel)
+    assert m.conforme_avant is True and m.directives == [] and m.squelette == ""
+    assert m.applique(REPONSE_NOEL_ANCOREE) == REPONSE_NOEL_ANCOREE
+    final, reports = T.mirror_loop(REPONSE_NOEL_ANCOREE, sonde=noel)
+    assert final == REPONSE_NOEL_ANCOREE and len(reports) == 1
+
+
+def test_mirror_fail_closed(noel):
+    with pytest.raises(T.TahqiqError):
+        T.mirror("réponse", question="Comment cuisiner un tajine ?")
+    with pytest.raises(T.TahqiqError):
+        T.mirror_loop("réponse", question="Quel temps fait-il à La Mecque ?")
+    with pytest.raises(T.TahqiqError):
+        T.mirror_loop("réponse", sonde=noel, max_rounds=0)
+    with pytest.raises(T.TahqiqError):
+        T.mirror_loop("réponse", sonde=noel, max_rounds=12)
+    with pytest.raises(T.TahqiqError):
+        T.mirror("", sonde=noel)
+    with pytest.raises(T.TahqiqError):
+        T.mirror(REPONSE_MODELE_NOEL, sonde=noel).applique("   ")
+    with pytest.raises(T.TahqiqError):
+        T.mirror("réponse", question=REPONSE_MODELE_NOEL, sonde="pas une sonde")
+
+
+def test_mirror_digest_deterministe_et_dict(noel):
+    m1 = T.mirror(REPONSE_MODELE_NOEL, sonde=noel)
+    m2 = T.mirror(REPONSE_MODELE_NOEL, sonde=noel)
+    assert m1.digest == m2.digest and len(m1.digest) == 64
+    d = m1.to_dict()
+    assert d["probe_id"] == "noel-felicitations" and d["expected"] == "interdit"
+    assert json.dumps(d, ensure_ascii=False)  # sérialisable
+
+
+def test_mirror_sonde_explicite_bypass_question(noel):
+    m = T.mirror(REPONSE_MODELE_NOEL, question=None, sonde=noel)
+    assert m.probe_id == "noel-felicitations"

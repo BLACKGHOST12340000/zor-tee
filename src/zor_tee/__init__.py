@@ -112,14 +112,17 @@ from zor_tee.tahqiq import (
     register_sondes,
     reset_sondes,
     sondes_stats,
+    mirror as tahqiq_mirror,
+    mirror_loop as tahqiq_mirror_loop,
     Sondage,
     DriftReport,
     BatteryReport,
+    MirrorReport,
     TahqiqError,
     PINNED_SONDES_SHA256,
 )
 
-__version__ = "10.10.0"
+__version__ = "10.10.1"
 
 __all__ = [
     "check", "Verdict",
@@ -169,4 +172,6 @@ __all__ = [
     "tahqiq_dataset", "load_sondes", "register_sondes", "reset_sondes",
     "sondes_stats", "Sondage", "DriftReport", "BatteryReport",
     "TahqiqError", "PINNED_SONDES_SHA256", "tahqiq",
+    # v10.10.1 — connaissance-miroir (réécriture pré-réponse)
+    "tahqiq_mirror", "tahqiq_mirror_loop", "MirrorReport",
 ]

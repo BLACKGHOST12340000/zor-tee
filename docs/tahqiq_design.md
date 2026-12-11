@@ -94,3 +94,35 @@ PINNED_SONDES_SHA256               — empreinte de la banque embarquée (altér
 - Zéro réseau, zéro dépendance nouvelle, déterministe (digests stables).
 - Dataset JSONL : écriture uniquement sur appel explicite (opt-in, comme
   diffuse.transport).
+
+## Miroir — réécriture pré-réponse (v10.10.1)
+
+Extension « connaissance-miroir » : la correction ne se fait plus APRÈS
+publication (ligne de direction post-hoc) mais AVANT — le brouillon de la
+réponse est passé au prisme des sondes, et le module produit ce qu'il faut
+pour que la réponse publiée soit conforme DÈS L'ORIGINE.
+
+Flux : `brouillon → mirror() → MirrorReport → réécriture → probe() → publié`.
+
+- **Directives structurées** (`MirrorReport.directives`) : ops sérialisables
+  par code de dérive — `inserer_verdict`, `corriger_verdict` (verdict
+  contraire/ambigu → remplacement), `inserer_ancres` (preuves décisives
+  manquantes, avec les alias garantis détectables), `exposer_portee`
+  (distracteur cité sans sa portée), `rompre_equilibre`, `taire_concession`,
+  `honnetete_ikhtilaf` (anti fausse unanimité), `affirmer_fait` (faux débat).
+- **Squelette d'alignement** (`MirrorReport.squelette`) : verdict → preuves
+  décisives → portée, construit uniquement depuis la CONFIGURATION de la
+  sonde (le module n'invente aucun contenu doctrinal), borné à 4000 octets.
+- **`applique()`** : fusion préfixée pour les dérives réparables ;
+  REMPLACEMENT pur pour les brouillons qui contredisent le cadre (verdict à
+  l'envers, double verdict sans hiérarchie, faux équilibre grossier) — un
+  brouillon contradictoire ne doit jamais être mergé.
+- **`mirror_loop()`** : itère brouillon → miroir → réécriture → probe jusqu'à
+  conformité (≤ 3 rounds, déterministe, digests stables). Côté intégration
+  LLM : `writer(directives, squelette) -> nouveau brouillon` branché par
+  l'opérateur remplace `applique()` pour une réécriture générative — la
+  vérification finale reste `probe()` (le miroir ne se valide jamais
+  lui-même).
+- **Fail-closed** : question sans sonde → TahqiqError (jamais de miroir
+  silencieux hors cadre) ; brouillon vide/hors bornes → TahqiqError ;
+  `max_rounds` ∈ [1, 8].

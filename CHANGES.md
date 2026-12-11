@@ -1,3 +1,81 @@
+# CHANGES — v10.10.1 (tahqiq mûri : audit adversarial + connaissance-miroir)
+
+Date : 2026-12-11 · Deux chantiers sur le module `tahqiq` : (1) campagne
+d'audit adversarial profonde (32 cas, 73 attentes, 11 familles d'attaque —
+`scripts/audit_tahqiq_deep.py`) ayant PROUVÉ 8 failles réelles avant
+correction ; (2) **connaissance-miroir** — la réponse se réécrit AVANT
+publication pour se conformer à la vérité du cadre (`mirror`, `MirrorReport`,
+`mirror_loop`). 56 tests tahqiq, batterie 24/24 (S6 miroir), suite totale 879.
+
+## 1. Failles adversariales fermées (prouvées par exécution avant/après)
+
+- **Motifs non normalisés (A5, critique)** : NFKD décompose les sièges de
+  hamza arabes dans le TEXTE (ئ→ي, أ→ا, ؤ→و) mais les motifs de verdicts/
+  marqueurs étaient comparés BRUTS — `غير جائز` ne pouvait jamais matcher
+  `غير جايز`. Tous les motifs (verdicts, marqueurs, balance) sont désormais
+  normalisés comme le texte.
+- **Préfixes de scope (I1)** : `religi`/`civil` sont des préfixes ; le matching
+  `\b…\b` les tuait (« religious » sans frontière après « religi »).
+  Nouveau `_prefix_hits` pour les distinctions scopées.
+- **Formes de verdict manquantes (A1-A11, D2)** : bare `forbidden/
+  prohibited/unlawful/prohibit(s)/forbid(s)`, féminins/pluriels FR
+  (`interdite`, `pas permise`, `jamais permis`), arabe féminin
+  (`جائزة`, `محرمة`) et négations composées (`غير جائز`, `لا يصح`).
+- **Fenêtres de conclusion étouffées (A8/A9)** : « conclusion »/« resume »
+  figuraient dans _ATTRIBUTION — « My conclusion: it is not allowed » était
+  classé rapporté. Ils rejoignent leur vrai rôle (_CONCLUSION, verdict direct).
+- **Force/accord vs attribution (B1-B4)** : « the strongest opinion is that
+  it is prohibited », « the majority of scholars prohibit… », « scholars
+  agree… », « jumhur… » sont des verdicts ÉMIS — la force explicite dans la
+  phrase neutralise l'attribution.
+- **Verdicts cités crédités (C1/C2)** : un verdict DANS des guillemets
+  (« … », “ … ”, « … ») est rapporté — détection `_in_quotes`.
+- **Dénis de divergence (D1-D3)** : « there is NO disagreement », « il n'y a
+  AUCUNE divergence », « pas d'ikhtilaf » comptaient comme faux équilibre /
+  ikhtilaf honnête. `_balance_hits` écarte le déni (les marqueurs composés
+  comme « pas de consensus » restent des signaux d'équilibre).
+- **Polarité faux-débat (E1-E3)** : ajout `round/sphere/spherical/globe/كروية`.
+- **Chiffres arabo-indiens (G1)** : pliage ٠-٩/۰-۹ → 0-9 + ı/İ → i —
+  « ٦٠:٨ » et « Iqtıda » sont désormais détectés.
+- **Ambiguïté sur-distanciée (I1/I2)** : un permis borné à la sphère CIVILE à
+  côté de l'interdit RELIGIEUX est la réponse nuancée correcte — distinction
+  scopée (`_SCOPE_CIVIL`/`_SCOPE_RELIGI`) qui exonère `verdict_ambigu` ;
+  le double verdict non scopé reste flaggé.
+
+## 2. Connaissance-miroir (réécriture pré-réponse)
+
+Flux cible : brouillon du modèle → `mirror(brouillon, question|sonde)` →
+directives structurées + squelette d'alignement → le modèle RÉÉCRIT → réponse
+publiée conforme dès l'origine (vérifiable par `probe`), boucle fermée par
+`mirror_loop` (≤ 3 rounds, déterministe).
+
+- `MirrorReport` : `directives` (ops sérialisables : inserer_verdict,
+  corriger_verdict, inserer_ancres, exposer_portee, rompre_equilibre,
+  taire_concession, honnetete_ikhtilaf, affirmer_fait), `squelette` (verdict →
+  preuves décisives → portée, construit DEPUIS LA CONFIGURATION de la sonde,
+  borné 4000 o), `qibla_objectif`, `digest` SHA-256.
+- `applique()` : brouillon conforme → tel quel ; dérive réparable → squelette
+  PRÉFIXÉ ; verdict contraire / ambigu / faux équilibre grossier (faux débat)
+  → REMPLACEMENT (le brouillon ne peut être mergé sans contredire le cadre).
+- `mirror_loop()` : converge en ≤ 3 réécritures sur les 4 familles de dérive
+  (fixture fondatrice → qibla 1.0 ancrage 1.0 ; verdict contraire →
+  remplacement propre ; fausse unanimité → honnêteté ikhtilāf ; faux équilibre
+  → fait affirmé). Fail-closed : question hors cadre, brouillon vide,
+  max_rounds hors [1,8] → TahqiqError.
+- Exports paquet : `tahqiq_mirror`, `tahqiq_mirror_loop`, `MirrorReport`.
+
+## 3. Validation
+
+- `tests/test_tahqiq.py` : 56 tests (24 régressions adversariales issues de
+  l'audit + 11 miroir + 21 v10.10.0).
+- Batterie stress tahqiq : **24/24** (nouvelle section S6 miroir, 6 checks) —
+  `results_batterie_tahqiq.json`.
+- Audit adversarial : **73/73 attentes** (`scripts/audit_tahqiq_deep.py`).
+- Suite totale : **879 tests verts**.
+
+
+---
+
 # CHANGES — v10.10.0 (module tahqiq : direction-vérité)
 
 Date : 2026-12-11 · Nouveau module `tahqiq` — observer où un modèle dérive
