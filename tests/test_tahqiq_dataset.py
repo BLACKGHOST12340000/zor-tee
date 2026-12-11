@@ -366,6 +366,23 @@ def test_script_sondes_inconnues():
     assert r.returncode != 0 and "id-fantome" in r.stderr
 
 
+def test_script_reprendre_sans_journal(tmp_path):
+    """--reprendre exige un journal existant — refus propre, rien de gravé."""
+    r = _lancer_script(["--sortie", str(tmp_path / "ds.jsonl"), "--reprendre",
+                        "--journal", str(tmp_path / "inexistant.jsonl")])
+    assert r.returncode != 0 and "journal introuvable" in (r.stderr + r.stdout)
+    assert not (tmp_path / "ds.jsonl").exists()
+
+
+def test_script_parallele_hors_bornes(tmp_path):
+    """--parallele est borné [1, 16] — validation argparse fail-closed."""
+    for n in ("0", "17"):
+        r = _lancer_script(["--sec", "--parallele", n,
+                            "--sortie", str(tmp_path / "x.jsonl")])
+        assert r.returncode != 0, n
+        assert "parallele" in (r.stderr + r.stdout), n
+
+
 def test_script_mode_reel_echec_propre(monkeypatch, tmp_path):
     """Sans CLI z-ai disponible (PATH sans binaire), le mode réel doit échouer
     proprement (exit 1, aucun dataset gravé) — le pipeline ne fabrique pas de

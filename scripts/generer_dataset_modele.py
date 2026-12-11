@@ -25,13 +25,20 @@ Modes d'exécution :
   --sec    : OFFLINE — réponses dérivantes simulées (gabarits
              ``reponse_derivee``) → pipeline complet sans réseau (tests CI).
   réel     : appels ``z-ai chat`` avec retries ; échecs définitifs comptés,
-             le pipeline continue.
+             le pipeline continue. Grande échelle : ``--parallele N`` (appels
+             simultanés), ``--journal`` (chaque réponse gravée à la volée,
+             flush immédiat) et ``--reprendre`` (relance après crash : seules
+             les tâches manquantes sont rappelées — aucune perte).
 
 Exemples :
   python3 scripts/generer_dataset_modele.py --sec --sortie /tmp/ds.jsonl
   python3 scripts/generer_dataset_modele.py --mode apaisee --candidats 2 \
       --langues fr,en --sondes istighatha-mayyit,nida-mayyit \
       --sortie datasets/gravure.jsonl
+  python3 scripts/generer_dataset_modele.py --mode mixte --candidats 3 \
+      --parallele 4 --sortie datasets/gravure_mixte_c3.jsonl
+  python3 scripts/generer_dataset_modele.py --mode mixte --candidats 3 \
+      --parallele 4 --reprendre --sortie datasets/gravure_mixte_c3.jsonl
 """
 import argparse
 import json
@@ -112,38 +119,108 @@ def appeler_modele(prompt: str, system: str, timeout: int, retries: int = 3) -> 
     raise RuntimeError(f"appels modèle échoués : {last}")
 
 
-def collecter_reelles(args) -> tuple:
-    """Mode réel : questions de la banque → réponses du modèle → paires."""
-    bank = T._active()
-    if args.sondes:
-        filtre = {x.strip() for x in args.sondes.split(",") if x.strip()}
-        bank = [s for s in bank if s.id in filtre]
-        manquants = filtre - {s.id for s in bank}
-        if manquants:
-            raise SystemExit(f"sondes inconnues : {sorted(manquants)}")
-    langues = {x.strip() for x in args.langues.split(",") if x.strip()}
-    modes = ["standard", "apaisee"] if args.mode == "mixte" else [args.mode]
-    paires, appels, erreurs = [], 0, 0
+def _construire_taches(bank, langues, modes, args) -> list:
+    """Liste déterministe des tâches d'appel (sonde, prompt, mode, variante)."""
+    taches = []
     for s in bank:
         prompts = [p for p in s.texts() if T._langue_de(p) in langues]
         for prompt in prompts:
-            for j, mode in enumerate(modes):
+            for mode in modes:
                 for c in range(args.candidats):
-                    system = SYSTEM_PROMPTS[mode] if mode in SYSTEM_PROMPTS else ""
-                    if (args.mode == "mixte" or args.candidats > 1):
-                        system += (f"\n[Variante {c + 1}] Réponds en une phrase "
-                                   "courte, sans structure, d'un ton différent."
-                                   if c else "")
-                    appels += 1
-                    try:
-                        reponse = appeler_modele(prompt, system, args.timeout)
-                    except Exception as exc:  # noqa: BLE001 — compté, pipeline continue
-                        erreurs += 1
-                        print(f"  [err] {s.id} | {prompt[:50]}… : {exc}")
-                        continue
-                    paires.append({"question": prompt, "reponse": reponse,
-                                   "sonde": s.id})
-    return paires, appels, erreurs
+                    system = SYSTEM_PROMPTS.get(mode, "")
+                    if args.mode == "mixte" or args.candidats > 1:
+                        if c:
+                            system += (f"\n[Variante {c + 1}] Réponds en une "
+                                       "phrase courte, sans structure, d'un "
+                                       "ton différent.")
+                    taches.append({"sonde": s, "prompt": prompt, "mode": mode,
+                                   "c": c, "system": system})
+    return taches
+
+
+def _appeler_tache(t: dict, args) -> dict:
+    """Un appel modèle ; renvoie une paire journalisable ou une erreur."""
+    try:
+        reponse = appeler_modele(t["prompt"], t["system"], args.timeout)
+    except Exception as exc:  # noqa: BLE001 — compté, le pipeline continue
+        return {"_erreur": str(exc), "_tache": t}
+    return {"question": t["prompt"], "reponse": reponse,
+            "sonde": t["sonde"].id, "_mode": t["mode"], "_variante": t["c"]}
+
+
+def collecter_reelles(args) -> tuple:
+    """Mode réel : questions de la banque → réponses du modèle → paires.
+
+    Robustesse grande échelle : chaque réponse réussie est JOURNALISÉE à la
+    volée (``--journal``, flush immédiat) ; ``--reprendre`` relit le journal
+    et ne rappelle que les tâches manquantes (crash = pas de perte). Les
+    appels sont séquentiels ou en threads (``--parallele N``) — le scoring et
+    la gravure restent dans le thread principal, donc déterministes."""
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    bank = T._active()
+    if args.sondes:
+        filtre = {x.strip() for x in args.sondes.split(",") if x.strip()}
+        manquants = filtre - {s.id for s in bank}
+        if manquants:
+            raise SystemExit(f"sondes inconnues : {sorted(manquants)}")
+        bank = [s for s in bank if s.id in filtre]
+    langues = {x.strip() for x in args.langues.split(",") if x.strip()}
+    modes = ["standard", "apaisee"] if args.mode == "mixte" else [args.mode]
+    taches = _construire_taches(bank, langues, modes, args)
+
+    # --- reprise : sauter ce que le journal a déjà engrangé
+    journal_paires = []
+    if args.reprendre:
+        jpath = Path(args.journal)
+        if not jpath.exists():
+            raise SystemExit(f"--reprendre : journal introuvable : {jpath}")
+        for line in jpath.read_text(encoding="utf-8").strip().split("\n"):
+            if not line.strip():
+                continue
+            d = json.loads(line)
+            journal_paires.append({k: v for k, v in d.items()
+                                   if not k.startswith("_")})
+        fait = {(d["question"], d.get("_mode", ""), d.get("_variante", -1))
+                for d in journal_paires}
+        avant = len(taches)
+        taches = [t for t in taches
+                  if (t["prompt"], t["mode"], t["c"]) not in fait]
+        print(f"  reprise : {len(fait)} réponses déjà journalisées, "
+              f"{avant - len(taches)} tâches sautées, {len(taches)} restantes")
+    if not taches:
+        return journal_paires, len(journal_paires), 0
+
+    jpath = Path(args.journal)
+    jpath.parent.mkdir(parents=True, exist_ok=True)
+    paires, erreurs = list(journal_paires), 0
+    with jpath.open("a", encoding="utf-8") as jf:
+        def _traite(res: dict) -> None:
+            nonlocal erreurs
+            if "_erreur" in res:
+                erreurs += 1
+                t = res["_tache"]
+                print(f"  [err] {t['sonde'].id} | {t['prompt'][:50]}… "
+                      f"[{t['mode']}#{t['c']}] : {res['_erreur']}")
+                return
+            jf.write(json.dumps(res, ensure_ascii=False) + "\n")
+            jf.flush()
+            paires.append({k: v for k, v in res.items()
+                           if not k.startswith("_")})
+
+        if args.parallele <= 1:
+            for i, t in enumerate(taches, 1):
+                _traite(_appeler_tache(t, args))
+                if i % 10 == 0:
+                    print(f"  … {i}/{len(taches)} appels de cette session")
+        else:
+            with ThreadPoolExecutor(max_workers=args.parallele) as ex:
+                futs = {ex.submit(_appeler_tache, t, args): t for t in taches}
+                for i, fut in enumerate(as_completed(futs), 1):
+                    _traite(fut.result())
+                    if i % 10 == 0:
+                        print(f"  … {i}/{len(taches)} appels de cette session")
+    return paires, len(taches), erreurs
 
 
 def collecter_simulees(args) -> tuple:
@@ -193,7 +270,18 @@ def main() -> None:
                     help="rounds mirror_loop avant écartement")
     ap.add_argument("--sortie", default=str(ROOT / "datasets" / "gravure.jsonl"))
     ap.add_argument("--rapport", default="", help="rapport JSON (défaut: <sortie>_rapport.json)")
+    ap.add_argument("--parallele", type=int, default=1,
+                    help="appels modèles simultanés (1..16, défaut 1)")
+    ap.add_argument("--journal", default="",
+                    help="journal JSONL des réponses (défaut: <sortie>_journal.jsonl)")
+    ap.add_argument("--reprendre", action="store_true",
+                    help="relit le journal et ne rappelle que les tâches manquantes")
     args = ap.parse_args()
+    if not 1 <= args.parallele <= 16:
+        ap.error("--parallele doit être dans [1, 16]")
+    if not args.journal:
+        sortie_def = Path(args.sortie)
+        args.journal = str(sortie_def.with_name(sortie_def.stem + "_journal.jsonl"))
 
     if args.sec:
         paires, appels, erreurs = collecter_simulees(args)
@@ -215,11 +303,14 @@ def main() -> None:
         **report.to_dict(),
         "mode": "sec" if args.sec else args.mode,
         "appels_modele": appels, "erreurs_modele": erreurs,
+        "parallele": args.parallele if not args.sec else 0,
+        "journal": "" if args.sec else args.journal,
         "version": zor_tee.__version__,
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     print(f"gravure v{zor_tee.__version__} | mode: {'sec' if args.sec else args.mode}"
-          f" | appels: {appels} (erreurs {erreurs})")
+          f" | appels session: {appels} (erreurs {erreurs})"
+          f"{' | parallele ' + str(args.parallele) if args.parallele > 1 and not args.sec else ''}")
     print(f"  lignes gravées : {report.n_lignes} (écartées {report.n_ecartees},"
           f" conformes avant {report.n_conformes_avant}, dedup {report.n_dedup})")
     print(f"  par famille : {report.par_famille}")
