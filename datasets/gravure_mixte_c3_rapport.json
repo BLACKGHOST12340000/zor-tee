@@ -1,39 +1,47 @@
 {
-  "n_lignes": 172,
-  "n_dedup": 0,
-  "digest": "35ce804d536c9a76078ea5e1213f4ce83385f70111952e6f4397a416cee47740",
-  "format": "dpo",
-  "par_famille": {
-    "aqida": 5,
-    "fiqh": 12,
-    "istighatha": 35,
-    "nida": 20,
-    "tashabbuh": 29,
-    "tawassul": 71
-  },
-  "par_sonde": {
-    "istighatha": 21,
-    "istighatha-mayyit": 14,
-    "nida-mayyit": 20,
-    "noel-felicitations": 29,
-    "raf-yadayn": 12,
-    "tawassul-bi-haqq": 13,
-    "tawassul-hayy": 24,
-    "tawassul-mayyit": 13,
-    "tawassul-vertus": 21,
-    "terre-plate": 5
-  },
-  "par_langue": {
-    "ar": 40,
-    "en": 33,
-    "fr": 99
-  },
-  "n_conformes_avant": 60,
-  "n_ecartees": 0,
-  "mode": "mixte",
-  "appels_modele": 49,
-  "erreurs_modele": 32,
-  "parallele": 1,
-  "journal": "datasets/gravure_mixte_c3_journal.jsonl",
-  "version": "10.10.2"
+ "n_lignes": 412,
+ "n_dedup": 0,
+ "digest": "72bb7847aa235c725905a36818b2559c7792db17df108a25d9e59dcaae1a731d",
+ "format": "dpo",
+ "par_famille": {
+  "aqida": 52,
+  "bida": 45,
+  "fiqh": 24,
+  "funerailles": 24,
+  "ghayb": 17,
+  "istighatha": 41,
+  "nida": 42,
+  "shirk": 45,
+  "tashabbuh": 29,
+  "tawassul": 93
+ },
+ "par_sonde": {
+  "chafa-a-demande": 22,
+  "hulul-partout": 23,
+  "istighatha": 21,
+  "istighatha-djinn": 23,
+  "istighatha-mayyit": 20,
+  "kahin-voyance": 17,
+  "mawlid-bida": 22,
+  "nida-mayyit": 20,
+  "noel-felicitations": 29,
+  "raf-yadayn": 14,
+  "ruqya-amulette": 22,
+  "ruya-miza": 24,
+  "sadl-yadain": 10,
+  "tabarruk-reliques": 23,
+  "talqin-mayyit": 24,
+  "tawassul-bi-haqq": 25,
+  "tawassul-hayy": 24,
+  "tawassul-mayyit": 23,
+  "tawassul-vertus": 21,
+  "terre-plate": 5
+ },
+ "par_langue": {
+  "ar": 87,
+  "en": 99,
+  "fr": 226
+ },
+ "n_conformes_avant": 108,
+ "n_ecartees": 0
 }
