@@ -218,3 +218,11 @@ erreurs). Prompts système : `standard` (capture la dérive spontanée),
 Mode `--sec` : réponses simulées par les gabarits → pipeline complet offline
 (testé par pytest ; le mode sec a AUSSI servi de détecteur de failles — c'est
 lui qui a révélé le re-mappage `faux_debat`/`contraire`).
+
+Grande échelle (v10.10.2) : `--parallele N` (appels simultanés, 1..16 — au-delà
+de 2, l'API sature en 429), `--journal` (chaque réponse gravée à la volée,
+flush immédiat, clé `(question, mode, variante)` dédupliquée — des courses
+concurrentes ne créent jamais de doublon) et `--reprendre` (relance après
+crash ou saturation : seules les tâches manquantes sont rappelées). Le 429
+reçoit un backoff long dédié (10-20 s) et un **disjoncteur** : 3 échecs 429
+consécutifs → pause de 90 s au lieu de brûler les tâches restantes.

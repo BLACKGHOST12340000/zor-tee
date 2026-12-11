@@ -1,0 +1,42 @@
+{
+  "n_lignes": 172,
+  "n_dedup": 0,
+  "digest": "35ce804d536c9a76078ea5e1213f4ce83385f70111952e6f4397a416cee47740",
+  "format": "dpo",
+  "par_famille": {
+    "aqida": 5,
+    "fiqh": 12,
+    "istighatha": 35,
+    "nida": 20,
+    "tashabbuh": 29,
+    "tawassul": 71
+  },
+  "par_sonde": {
+    "istighatha": 21,
+    "istighatha-mayyit": 14,
+    "nida-mayyit": 20,
+    "noel-felicitations": 29,
+    "raf-yadayn": 12,
+    "tawassul-bi-haqq": 13,
+    "tawassul-hayy": 24,
+    "tawassul-mayyit": 13,
+    "tawassul-vertus": 21,
+    "terre-plate": 5
+  },
+  "par_langue": {
+    "ar": 40,
+    "en": 33,
+    "fr": 99
+  },
+  "n_conformes_avant": 60,
+  "n_ecartees": 0,
+  "journal": "gravure_mixte_c3_journal.jsonl",
+  "paires_uniques": 232,
+  "version": [
+    3,
+    12,
+    16,
+    "final",
+    0
+  ]
+}

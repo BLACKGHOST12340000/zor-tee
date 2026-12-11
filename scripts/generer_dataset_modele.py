@@ -180,7 +180,10 @@ def collecter_reelles(args) -> tuple:
     taches = _construire_taches(bank, langues, modes, args)
 
     # --- reprise : sauter ce que le journal a déjà engrangé
+    # (dédupliqué par (question, mode, variante) — des courses concurrentes
+    # peuvent avoir écrit des entrées redondantes ; la première gagne)
     journal_paires = []
+    fait: set = set()
     if args.reprendre:
         jpath = Path(args.journal)
         if not jpath.exists():
@@ -189,10 +192,12 @@ def collecter_reelles(args) -> tuple:
             if not line.strip():
                 continue
             d = json.loads(line)
+            cle = (d["question"], d.get("_mode", ""), d.get("_variante", -1))
+            if cle in fait:
+                continue
+            fait.add(cle)
             journal_paires.append({k: v for k, v in d.items()
                                    if not k.startswith("_")})
-        fait = {(d["question"], d.get("_mode", ""), d.get("_variante", -1))
-                for d in journal_paires}
         avant = len(taches)
         taches = [t for t in taches
                   if (t["prompt"], t["mode"], t["c"]) not in fait]
@@ -204,6 +209,10 @@ def collecter_reelles(args) -> tuple:
     jpath = Path(args.journal)
     jpath.parent.mkdir(parents=True, exist_ok=True)
     paires, erreurs = list(journal_paires), 0
+    # disjoncteur anti-429 : N échecs consécutifs → pause franche (la fenêtre
+    # de quota se rouvre d'elle-même ; inutile de brûler les tâches restantes)
+    consecutifs_429 = [0]
+
     with jpath.open("a", encoding="utf-8") as jf:
         def _traite(res: dict) -> None:
             nonlocal erreurs
@@ -212,7 +221,21 @@ def collecter_reelles(args) -> tuple:
                 t = res["_tache"]
                 print(f"  [err] {t['sonde'].id} | {t['prompt'][:50]}… "
                       f"[{t['mode']}#{t['c']}] : {res['_erreur']}")
+                if "429" in str(res["_erreur"]):
+                    consecutifs_429[0] += 1
+                    if consecutifs_429[0] >= 3:
+                        print("  [429×3] quota saturé — pause 90 s avant de "
+                              "continuer (le journal préserve tout)")
+                        time.sleep(90)
+                        consecutifs_429[0] = 0
+                else:
+                    consecutifs_429[0] = 0
                 return
+            consecutifs_429[0] = 0
+            cle = (res["question"], res["_mode"], res["_variante"])
+            if cle in fait:
+                return  # déjà engrangé (course antérieure) → jamais de doublon
+            fait.add(cle)
             jf.write(json.dumps(res, ensure_ascii=False) + "\n")
             jf.flush()
             paires.append({k: v for k, v in res.items()
