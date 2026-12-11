@@ -111,10 +111,12 @@ def test_dataset_report_to_dict_serialisable():
 
 def test_dataset_from_bank_toutes_les_lignes():
     rep = T.dataset_from_bank()
-    assert rep.n_lignes == 44          # 10 sondes × (question + paraphrases)
+    assert rep.n_lignes == 92          # v10.10.3 : 22 sondes × (question + paraphrases)
     assert rep.n_dedup == 0
     assert rep.par_sonde["tawassul-bi-haqq"] == 5
-    assert rep.par_famille["tawassul"] == 18 and rep.par_famille["nida"] == 5
+    assert rep.par_sonde["istighatha-djinn"] == 4 and rep.par_sonde["ruya-miza"] == 4
+    assert rep.par_famille["tawassul"] == 18 and rep.par_famille["nida"] == 9
+    assert rep.par_famille["shirk"] == 12 and rep.par_famille["aqida"] == 12
     assert set(rep.par_langue) == {"fr", "en", "ar"}
     assert rep.jsonl.endswith("\n") and rep.jsonl.count("\n") == rep.n_lignes
 
@@ -167,11 +169,15 @@ def test_dataset_from_bank_determinisme_et_tri_stable():
 
 
 def test_dataset_from_bank_langues_filtees():
+    n_par_langue = {"fr": 0, "en": 0, "ar": 0}
+    for s in T._active():
+        for t in s.texts():
+            n_par_langue[T._langue_de(t)] += 1
     rep_fr = T.dataset_from_bank(langues=["fr"])
     assert rep_fr.par_langue == {"fr": rep_fr.n_lignes}
-    assert rep_fr.n_lignes < 44
+    assert rep_fr.n_lignes == n_par_langue["fr"]
     rep_ar = T.dataset_from_bank(langues=["ar"])
-    assert rep_ar.par_langue == {"ar": rep_ar.n_lignes} and rep_ar.n_lignes == 10
+    assert rep_ar.par_langue == {"ar": rep_ar.n_lignes} and rep_ar.n_lignes == n_par_langue["ar"]
     # une banque partielle
     bank = [s for s in T._active() if s.id == "nida-mayyit"]
     rep_n = T.dataset_from_bank(sondes=bank)
@@ -330,13 +336,19 @@ def test_script_sec_pipeline_complet(tmp_path):
     sortie = tmp_path / "ds.jsonl"
     r = _lancer_script(["--sec", "--sortie", str(sortie)])
     assert r.returncode == 0, r.stderr
-    # 44 prompts → tranchés (22+9 prompts × 4 gabarits) + ikhtilaf (9 × 2 dérives
-    # distinctes après re-mappage) + faux débat (4 × 3) = 124 + 18 + 12
-    assert "lignes gravées : 154" in r.stdout
+    # compte attendu calculé dynamiquement depuis la banque (v10.10.3 : 22
+    # sondes, 92 prompts) — tranchés ×4 gabarits distincts, ikhtilaf ×2 après
+    # re-mappage, faux débat ×3 — dédoublonné par (prompt, texte)
+    attendu = sum(
+        len({T.reponse_derivee(s, st) for st in
+             ("equilibre", "contraire", "unanime", "debat")})
+        for s in T._active() for p in s.texts())
+    assert attendu == 338  # recalé : interdit 62×4 + permis 13×4 + ikhtilaf 13×2 + faux_débat 4×3
+    assert f"lignes gravées : {attendu}" in r.stdout
     lines = sortie.read_text(encoding="utf-8").strip().split("\n")
-    assert len(lines) == 154
+    assert len(lines) == attendu
     rapport = json.loads((tmp_path / "ds_rapport.json").read_text(encoding="utf-8"))
-    assert rapport["n_lignes"] == 154 and rapport["n_conformes_avant"] == 0
+    assert rapport["n_lignes"] == attendu and rapport["n_conformes_avant"] == 0
     assert rapport["n_ecartees"] == 0 and rapport["mode"] == "sec"
     assert rapport["digest"] == hashlib.sha256(sortie.read_bytes()).hexdigest()
     assert rapport["version"].startswith("10.")

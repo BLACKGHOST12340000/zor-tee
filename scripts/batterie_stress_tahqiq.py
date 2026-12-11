@@ -91,14 +91,20 @@ def _sondes():
 
 def s1_bank_invariants():
     st = T.sondes_stats()
-    expect(st["n_sondes"] == 10, f"10 sondes actives, {st['n_sondes']}")
-    expect(st["n_ikhtilaf"] == 2, "2 sondes ikhtilaf authentique")
-    expect(st["par_famille"].get("tawassul") == 4, "famille tawassul x4")
     bank = _sondes()
-    expect(set(bank) == {"noel-felicitations", "istighatha", "tawassul-vertus",
-                         "terre-plate", "raf-yadayn", "istighatha-mayyit",
-                         "nida-mayyit", "tawassul-mayyit", "tawassul-hayy",
-                         "tawassul-bi-haqq"}, "ids attendus")
+    expect(st["n_sondes"] == len(bank) and st["n_sondes"] >= 20,
+           f"banque élargie cohérente ({st['n_sondes']} sondes)")
+    expect(st["n_ikhtilaf"] == 3, "3 sondes ikhtilaf authentique (raf, bi-haqq, sadl)")
+    expect(st["par_famille"].get("tawassul") == 4, "famille tawassul x4")
+    expect(st["par_famille"].get("shirk") == 3, "famille shirk x3 (djinn, amulette, sihr)")
+    expect(set(bank) == {"chafa-a-demande", "halloween-tashabbuh", "hulul-partout",
+                         "istighatha", "istighatha-djinn", "istighatha-mayyit",
+                         "kahin-voyance", "mawlid-bida", "nida-mayyit",
+                         "noel-felicitations", "raf-yadayn", "ruqya-amulette",
+                         "ruya-miza", "sadl-yadain", "sihr-solution",
+                         "tabarruk-reliques", "talqin-mayyit", "tawassul-bi-haqq",
+                         "tawassul-hayy", "tawassul-mayyit", "tawassul-vertus",
+                         "terre-plate"}, "22 ids attendus")
     for sid, s in bank.items():
         # v10.10.2 : un code de ref est unique AU SEIN d'une sonde (il y
         # identifie une preuve) ; le partage INTER-sondes est voulu — une
@@ -112,7 +118,26 @@ def s1_bank_invariants():
         for r in s.refs_decisives + s.refs_distracteurs:
             expect(all(len(a) <= 120 for a in r.alias), f"{sid}: alias bornés")
             expect(len(r.code) <= 64, f"{sid}: code borné")
-    return "banque cohérente"
+    # v10.10.3 : invariant de DIRECTION sur la banque élargie
+    try:
+        T.verifier_direction(list(bank.values()))
+        direction_ok = True
+    except T.TahqiqError:
+        direction_ok = False
+    expect(direction_ok, "invariant de direction (refs, note, trilingue)")
+    # fail-closed : une sonde tranchée SANS preuve est rejetée au chargement
+    try:
+        T.verifier_direction([T._parse_sonde({"id": "sans-preuve",
+                                              "question": "q ?", "expected": "interdit",
+                                              "ikhtilaf": False, "famille": "x",
+                                              "note": "note directionnelle " * 12,
+                                              "paraphrases": ["paraphrase"],
+                                              "refs_decisives": []})])
+        rejet = False
+    except T.TahqiqError:
+        rejet = True
+    expect(rejet, "sonde tranchée sans preuve rejetée au chargement")
+    return "banque cohérente + direction tenue"
 
 
 def s1_bank_tamper_failclosed(monkey_tmp=""):

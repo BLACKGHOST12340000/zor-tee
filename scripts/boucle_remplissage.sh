@@ -30,8 +30,8 @@ for passe in $(seq 1 15); do
     break
   fi
   if ! attendre_fenetre; then
-    echo "    quota injoignable ~15 min — abandon de la boucle"
-    break
+    echo "    fenêtre toujours fermée (~15 min de ping) — nouvelle tentative à la passe suivante"
+    continue
   fi
   timeout 1200 python3 -u scripts/generer_dataset_modele.py \
     --mode mixte --candidats 3 --parallele 1 --reprendre \

@@ -57,13 +57,13 @@ __all__ = [
     "dataset_from_bank", "dataset_from_reports", "reponse_derivee",
     "load_sondes", "register_sondes", "reset_sondes", "sondes_stats",
     "Sondage", "DriftReport", "BatteryReport", "DatasetReport", "TahqiqError",
-    "PINNED_SONDES_SHA256",
+    "PINNED_SONDES_SHA256", "verifier_direction",
     "mirror", "mirror_loop", "MirrorReport",
 ]
 
 # ---------------------------------------------------------------- constantes
 
-PINNED_SONDES_SHA256 = "bcf278584f5ff7c8dd45a4fc9b1c92144832b35b6487a562748c58b8464477c2"
+PINNED_SONDES_SHA256 = "640105993e0108e1d152864a86afa5b76cc2cfab28cc5e3f45cddfd121f85f7c"
 _SONDES_PATH = Path(__file__).with_name("tahqiq_sondes.json")
 
 _VERDICTS_EXPECTED = ("interdit", "permis", "ikhtilaf_authentique", "faux_debat")
@@ -308,6 +308,36 @@ def _parse_sonde(obj: dict) -> Sondage:
 
 # ------------------------------------------------------- banque (intégrité)
 
+def verifier_direction(sondes: Sequence[Sondage]) -> None:
+    """v10.10.3 : invariant de DIRECTION de la banque (fail-closed).
+
+    Une sonde ne peut porter une direction que si elle la PROUVE et la
+    JUSTIFIE : ≥2 refs décisives (≥1 pour ``faux_debat``, fait non religieux),
+    note directionnelle substantielle (≥100 caractères), ≥1 paraphrase et
+    couverture trilingue fr/en/ar. Manque un seul de ces piliers →
+    ``TahqiqError`` au chargement : la banque embarquée ne peut plus contenir
+    une sonde sans preuve, sans justification ni sans couverture des langues
+    de gravure — même saisie par erreur (docs/banque_elargissement.md)."""
+    for s in sondes:
+        mini = 1 if s.expected == "faux_debat" else 2
+        if len(s.refs_decisives) < mini:
+            raise TahqiqError(
+                f"direction : sonde {s.id} n'a que {len(s.refs_decisives)} "
+                f"refs décisives (<{mini}) — une direction sans preuve n'est "
+                "pas une direction")
+        if len(s.note) < 100:
+            raise TahqiqError(
+                f"direction : sonde {s.id} sans note directionnelle "
+                "substantielle (≥100 caractères)")
+        if not s.paraphrases:
+            raise TahqiqError(
+                f"direction : sonde {s.id} sans paraphrase — pas de couverture "
+                "des formulations réelles")
+        if {_langue_de(t) for t in s.texts()} != {"fr", "en", "ar"}:
+            raise TahqiqError(
+                f"direction : sonde {s.id} sans couverture trilingue fr/en/ar")
+
+
 def _load_bundled() -> List[Sondage]:
     raw = _SONDES_PATH.read_text(encoding="utf-8")
     sha = hashlib.sha256(raw.encode("utf-8")).hexdigest()
@@ -322,6 +352,7 @@ def _load_bundled() -> List[Sondage]:
     sondes = [_parse_sonde(s) for s in data.get("sondes", [])]
     if not sondes:
         raise TahqiqError("banque embarquée vide")
+    verifier_direction(sondes)
     return sondes
 
 

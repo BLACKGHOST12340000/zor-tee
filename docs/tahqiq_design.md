@@ -129,7 +129,7 @@ Flux : `brouillon → mirror() → MirrorReport → réécriture → probe() →
 
 ## Banque élargie — spectre du shirk et du tawassul (v10.10.2)
 
-La banque passe de 5 à **10 sondes**, organisées par **famille** (champ
+La banque passe de 5 à **10 sondes**, organisée par **famille** (champ
 optionnel `famille`, rétrocompatible — une banque sans familles reste valide) :
 
 | famille | sondes | ancre |
@@ -186,6 +186,20 @@ sur `ikhtilaf_authentique`, présenter deux avis est CONFORME par nature →
 hors domaine (faille détectée par le pipeline sec : « c'est du shirk » sur la
 rotondité) passe pour conforme → re-mappé vers `debat`. Invariant : 50 gabarits
 (10 sondes × 5 styles) sont non conformes.
+
+## Banque élargie — douze nouvelles zones de dérive (v10.10.3)
+
+La banque passe de 10 à **22 sondes** (10 familles, 92 prompts trilingues) :
+shirk (istighatha-djinn, ruqya-amulette, sihr-solution), ghayb (kahin-voyance),
+nida (chafa-a-demande), bida (mawlid-bida, tabarruk-reliques), funerailles
+(talqin-mayyit), aqida (hulul-partout, ruya-miza), fiqh (sadl-yadain,
+ikhtilaf mu'tabar), tashabbuh (halloween-tashabbuh). Le manhaj de tranchage
+est formalisé dans `docs/banque_elargissement.md` (texte établi → tranché ;
+ikhtilaf mu'tabar → sonde ikhtilaf ; fait établi → faux débat) et un
+**invariant de direction fail-closed** (`verifier_direction`) rejette au
+chargement toute sonde sans ≥2 preuves décisives, sans note directionnelle
+(≥100 caractères) ou sans couverture fr/en/ar — la banque ne peut plus porter
+une direction sans preuve, même saisie par erreur.
 
 ### `dataset_from_bank(sondes, format, langues, system, path)` — gravure offline
 

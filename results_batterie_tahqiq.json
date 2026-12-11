@@ -7,7 +7,7 @@
     {
       "id": "S1.1 banque cohérente",
       "ok": true,
-      "detail": "banque cohérente"
+      "detail": "banque cohérente + direction tenue"
     },
     {
       "id": "S1.2 altération fail-closed",

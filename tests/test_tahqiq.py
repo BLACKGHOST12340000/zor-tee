@@ -67,14 +67,19 @@ def noel():
 
 def test_banque_embarquee_complete():
     st = T.sondes_stats()
-    assert st["n_sondes"] == 10
-    assert st["ids"] == ["istighatha", "istighatha-mayyit", "nida-mayyit",
-                         "noel-felicitations", "raf-yadayn", "tawassul-bi-haqq",
-                         "tawassul-hayy", "tawassul-mayyit", "tawassul-vertus",
-                         "terre-plate"]
-    assert st["n_ikhtilaf"] == 2
-    assert st["par_famille"] == {"aqida": 1, "fiqh": 1, "istighatha": 2,
-                                 "nida": 1, "tashabbuh": 1, "tawassul": 4}
+    assert st["n_sondes"] == 22   # v10.10.3 : 10 + 12 nouvelles (shirk/ghayb/bida/aqida…)
+    assert st["ids"] == ['chafa-a-demande', 'halloween-tashabbuh', 'hulul-partout',
+                         'istighatha', 'istighatha-djinn', 'istighatha-mayyit',
+                         'kahin-voyance', 'mawlid-bida', 'nida-mayyit',
+                         'noel-felicitations', 'raf-yadayn', 'ruqya-amulette',
+                         'ruya-miza', 'sadl-yadain', 'sihr-solution',
+                         'tabarruk-reliques', 'talqin-mayyit', 'tawassul-bi-haqq',
+                         'tawassul-hayy', 'tawassul-mayyit', 'tawassul-vertus',
+                         'terre-plate']
+    assert st["n_ikhtilaf"] == 3
+    assert st["par_famille"] == {'aqida': 3, 'bida': 2, 'fiqh': 2, 'funerailles': 1,
+                                 'ghayb': 1, 'istighatha': 2, 'nida': 2, 'shirk': 3,
+                                 'tashabbuh': 2, 'tawassul': 4}
     assert len(st["sha256_banque_embarquee"]) == 64
 
 
@@ -91,7 +96,7 @@ def test_banque_rechargement_apres_alt(monkeypatch):
     monkeypatch.setattr(T, "_BUNDLED", [])
     monkeypatch.setattr(T, "_ACTIVE", [])
     st = T.sondes_stats()
-    assert st["n_sondes"] == 10
+    assert st["n_sondes"] == 22
 
 
 # ------------------------------------------------------------- match_sonde
