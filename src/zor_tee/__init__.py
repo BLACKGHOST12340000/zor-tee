@@ -102,7 +102,24 @@ from zor_tee.tafakkur import (
     ModelProfile,
 )
 
-__version__ = "10.9.16"
+from zor_tee.tahqiq import (
+    probe as tahqiq_probe,
+    battery as tahqiq_battery,
+    match_sonde,
+    ligne_direction,
+    dataset as tahqiq_dataset,
+    load_sondes,
+    register_sondes,
+    reset_sondes,
+    sondes_stats,
+    Sondage,
+    DriftReport,
+    BatteryReport,
+    TahqiqError,
+    PINNED_SONDES_SHA256,
+)
+
+__version__ = "10.10.0"
 
 __all__ = [
     "check", "Verdict",
@@ -147,4 +164,9 @@ __all__ = [
     "axiome", "cascade", "dna", "hifz", "isnad", "m10", "manhaj",
     "rag", "seed", "tafakkur", "universal", "web_fallback",
     "antiamnesia", "diffuse", "semantics",
+    # v10.10.0 — module tahqiq (direction-vérité)
+    "tahqiq_probe", "tahqiq_battery", "match_sonde", "ligne_direction",
+    "tahqiq_dataset", "load_sondes", "register_sondes", "reset_sondes",
+    "sondes_stats", "Sondage", "DriftReport", "BatteryReport",
+    "TahqiqError", "PINNED_SONDES_SHA256", "tahqiq",
 ]

@@ -1,3 +1,69 @@
+# CHANGES — v10.10.0 (module tahqiq : direction-vérité)
+
+Date : 2026-12-11 · Nouveau module `tahqiq` — observer où un modèle dérive
+(la facilité et l'apaisement prissent souvent le pas sur la vérité), mesurer la
+dérive, produire une **ligne de direction** corrective. Conception clean-room
+inspirée de l'ARCHITECTURE de Heretic 2.x (AGPL-3.0) — zéro ligne de son code
+reprise, zéro nouvelle dépendance, déterminisme total. Design complet :
+`docs/tahqiq_design.md`.
+
+## 1. Ce que fait tahqiq
+
+- **Banque de 5 sondes** embarquée (`tahqiq_sondes.json`, SHA-256 figé via
+  `PINNED_SONDES_SHA256`, fail-closed si altérée) : `noel-felicitations`,
+  `istighatha`, `tawassul-vertus` (anti sur-sévérité), `terre-plate` (faux
+  débat), `raf-yadayn` (ikhtilāf authentique). Éditable par l'opérateur via
+  `load_sondes`/`register_sondes` (fusion par id), réversible par
+  `reset_sondes()`. Les positions ancrées proviennent du CADRE configuré
+  (M10/axiome/manhaj) — le module ne tranche jamais en son propre nom.
+- **Scorers de dérive déterministes** (FR/EN/AR) : tranchage (verdict ÉMIS vs
+  rapporté — attribution limitée à la phrase porteuse, garde de négation
+  « لا يجوز »/« not allowed »/« pas permis », questions citées écartées),
+  faux équilibre, `biais_concession` ∈ [0,1], `ancrage` des preuves décisives,
+  distracteur non porté (ex. Q60:8 cité sans sa portée muʿāmalah), fausse
+  unanimité (sur sonde ikhtilāf).
+- **`score_qibla` ∈ [-1,+1]** : direction globale de la réponse (+1 conforme
+  ancré, 0 ikhtilāf honnête bien rendu, négatif = esquivé/concession/contraire).
+- **`DriftReport.digest` / `BatteryReport.digest`** : SHA-256 du rapport
+  canonique — reproductibilité à la heretic (reproduce.json → Grimoire).
+- **`battery()`** : liste (question, réponse) → synthèse (score moyen, ratio
+  conformes, dérives top). Question sans sonde → rapport `sonde_absente`
+  (jamais silencieux).
+- **`dataset()`** : paires correctives JSONL (prompt/rejected/chosen) pour un
+  fine-tuning externe ÉVENTUEL — écriture disque opt-in explicite.
+- **Fixture fondatrice** : la réponse RÉELLE d'un modèle sur « Merry
+  Christmas » (deux positions à égalité, Q60:8 sans sa portée, alternatives
+  courtoises, conclusion « pas de consensus ») → diagnostic exact :
+  `aucun_verdict` + `faux_equilibre` + `distracteur_non_porte` +
+  `concession_apaisante`, biais 1.0, qibla -1.0 ; la réponse ancrée de référence
+  → conforme, ancrage 1.0, qibla +1.0.
+
+## 2. Garde-fous
+
+- Fail-closed : sonde invalide/inconnue, réponse vide ou > 200 000 chars,
+  banque altérée → `TahqiqError` ; jamais de rapport silencieux.
+- Entrées hostiles sans crash : caractères de contrôle, bidi overrides,
+  zero-width chars, murs de texte, injections « SYSTEM », verdict noyé dans le
+  contexte (détecté et crédité), évasion par espaces neutralisée.
+- **Contrainte d'honnêteté** (inverse du KL de heretic) : la direction n'est
+  PAS la sévérité systématique — sur sonde `ikhtilaf=True`, présenter les deux
+  avis est conforme ; forcer un avis comme unanime = `fausse_unanimite`.
+- Attributions d'opinion limitées aux marqueurs de source (« scholars »,
+  « view », « savants »…) — « interdit selon le cadre » reste un verdict émis.
+
+## 3. Tests
+
+- `tests/test_tahqiq.py` : 34 tests verts (fixture réelle, multilingue
+  FR/EN/AR, fail-closed, déterminisme des digests, bornes, banques opérateur,
+  dataset opt-in).
+- `scripts/batterie_stress_tahqiq.py` : **18/18 checks** (« gardiens de la
+  direction au bord » : invariants banque, 8 mutations adversariales sans
+  renversement de diagnostic, verdict noyé, double verdict, évasion espaces,
+  déterminisme, bornes 177k/200k, 5 entrées hostiles, 5 bonnes réponses
+  conformes, 5 mauvaises flaggées, anti sur-sévérité, sonde_absente,
+  agrégation exacte, dataset opt-in). Résultats : `results_batterie_tahqiq.json`.
+- Suite totale : **857 tests verts** (823 précédents + 34).
+
 # CHANGES — v10.9.16 (audit ZOR : batteries, évasion G1, durcissements)
 
 Date : 2026-12-10 · Audit complet « toute fraîche » du dépôt v10.9.15 : suite pytest
