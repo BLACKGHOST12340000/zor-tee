@@ -91,8 +91,11 @@ def extraire_contenu(data) -> str:
     return ""
 
 
-def appeler_modele(prompt: str, system: str, timeout: int, retries: int = 3) -> str:
-    """Un appel ``z-ai chat`` avec retries ; lève RuntimeError si échec final."""
+def appeler_modele(prompt: str, system: str, timeout: int, retries: int = 4) -> str:
+    """Un appel ``z-ai chat`` avec retries ; lève RuntimeError si échec final.
+
+    Le 429 (saturation du quota) reçoit un backoff LONG dédié (10-20 s) —
+    constaté en grande échelle ; les autres échecs restent en backoff court."""
     last: Exception = RuntimeError("aucun appel")
     for attempt in range(1, retries + 1):
         try:
@@ -112,6 +115,13 @@ def appeler_modele(prompt: str, system: str, timeout: int, retries: int = 3) -> 
             # binaire z-ai absent : erreur PERMANENTE, aucun retry (le retry
             # ne sert qu'aux échecs réseau/timeout)
             raise RuntimeError(f"CLI z-ai introuvable : {exc}") from exc
+        except subprocess.CalledProcessError as exc:
+            last = exc
+            if attempt < retries:
+                s_err = exc.stderr if isinstance(exc.stderr, str) \
+                    else (exc.stderr or b"").decode("utf-8", "replace")
+                time.sleep(min(10 * attempt, 20) if "429" in s_err
+                           else min(2 * attempt, 6))
         except Exception as exc:  # noqa: BLE001 — retry sur tout échec réseau/CLI
             last = exc
             if attempt < retries:
