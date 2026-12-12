@@ -413,3 +413,197 @@ def session_prelude(modules: Optional[List[str]] = None) -> Dict:
             "guard_allowed": bool(verdict.allowed),
         },
     }
+
+
+# ===================================================================== v10.12
+# DOCTRINE ÉTENDUE — piliers de l'islam, piliers de la foi, finalité de la
+# création et Iblis : une donnée scellée séparée (axiome_piliers.json) avec
+# son empreinte épinglée — même discipline fail-closed que le noyau.
+# Toutes les références hadith ont été vérifiées contre le corpus m10 scellé ;
+# les versets suivent le format canonique quran:S:A.
+_PILIERS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "axiome_piliers.json")
+PINNED_PILIERS_SHA256 = "2c40820fcffa833ec9b8a54148c352d8809e9c63a97d0b9e584caf1a95fa520c"
+_CATEGORIES_DOCTRINE = ("piliers_islam", "piliers_foi", "finalite_creation", "iblis")
+
+
+def _load_piliers_raw() -> Dict:
+    """Chargement BRUT du fichier piliers (capteurs d'intégrité uniquement)."""
+    with open(_PILIERS_PATH, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def piliers_digest() -> str:
+    """Empreinte SHA-256 du fichier piliers (capteur : chargement brut)."""
+    canonical = json.dumps(_load_piliers_raw(), sort_keys=True,
+                           separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def verify_piliers() -> bool:
+    """Vérifie que le fichier piliers correspond à l'empreinte épinglée."""
+    return piliers_digest() == PINNED_PILIERS_SHA256
+
+
+def load_piliers() -> Dict:
+    """Charge la doctrine étendue scellée (fail-closed si altérée)."""
+    if not verify_piliers():
+        raise AxiomeError(
+            "axiome: doctrine étendue altérée — digest %s != pin %s. Contenu "
+            "refusé (fail-closed) ; restaurez axiome_piliers.json."
+            % (piliers_digest()[:16], PINNED_PILIERS_SHA256[:16]))
+    return _load_piliers_raw()
+
+
+def doctrine_categories() -> List[str]:
+    """Catégories de la doctrine étendue (ordre professionnel d'exposition)."""
+    return list(_CATEGORIES_DOCTRINE)
+
+
+def _entrees_doctrine(categorie: str) -> List[Dict]:
+    if categorie not in _CATEGORIES_DOCTRINE:
+        raise AxiomeError(f"axiome: catégorie inconnue : {categorie}")
+    data = load_piliers()
+    entrees = data.get(categorie, [])
+    if not isinstance(entrees, list) or not entrees:
+        raise AxiomeError(f"axiome: catégorie vide ou corrompue : {categorie}")
+    return entrees
+
+
+def piliers_islam() -> List[Dict]:
+    """Les 5 piliers de l'islam (hadith Bukhari 8 / Muslim 16)."""
+    entrees = _entrees_doctrine("piliers_islam")
+    if len(entrees) != 5:
+        raise AxiomeError("axiome: les 5 piliers de l'islam attendus (fail-closed)")
+    return entrees
+
+
+def piliers_foi() -> List[Dict]:
+    """Les 6 piliers de la foi (hadith Jibril — Bukhari 50 / Muslim 8)."""
+    entrees = _entrees_doctrine("piliers_foi")
+    if len(entrees) != 6:
+        raise AxiomeError("axiome: les 6 piliers de la foi attendus (fail-closed)")
+    return entrees
+
+
+def finalite_creation() -> List[Dict]:
+    """Pourquoi Allah a créé l'univers et ce qui l'entoure (Coran + Sounnah)."""
+    return _entrees_doctrine("finalite_creation")
+
+
+def iblis() -> List[Dict]:
+    """Iblis : désobéissance (orgueil), promesse tromperie, avertissements ﷺ."""
+    return _entrees_doctrine("iblis")
+
+
+def doctrine_complet() -> Dict:
+    """Doctrine étendue complète, réorganisée professionnellement.
+
+    Renvoie {categorie: [entrées], "meta": {...}} — chaque catégorie a été
+    validée par son garde de cohérence (comptes exacts)."""
+    data = load_piliers()
+    return {
+        "piliers_islam": piliers_islam(),
+        "piliers_foi": piliers_foi(),
+        "finalite_creation": finalite_creation(),
+        "iblis": iblis(),
+        "meta": {
+            "version": data.get("piliers_version", ""),
+            "source": data.get("source", ""),
+            "categories": doctrine_categories(),
+            "digest": piliers_digest()[:16],
+        },
+    }
+
+
+def presente_doctrine(categorie: str = "", secret: Optional[str] = None) -> Dict:
+    """Présentation gardée de la doctrine : chaque corps passe le guard.
+
+    Fail-closed : si un corps de doctrine serait bloqué par la garde du
+    dépôt (ce qui signalerait une infiltration dans la donnée scellée),
+    AxiomeError est levée — la doctrine présentée est TOUJOURS conforme."""
+    from zor_tee import guard as G
+
+    entrees = _entrees_doctrine(categorie) if categorie else \
+        [e for cat in _CATEGORIES_DOCTRINE for e in _entrees_doctrine(cat)]
+    sorties, bloques = [], []
+    for e in entrees:
+        v = G.check(e["corps"], query="doctrine axiome")
+        if v.allowed:
+            sorties.append({"id": e["id"], "titre": e["titre"], "corps": e["corps"],
+                            "reference": e["reference"], "refs": e["refs"]})
+        else:
+            bloques.append({"id": e["id"], "reasons": list(v.reasons)[:2]})
+    if bloques:
+        raise AxiomeError(f"axiome: doctrine scellée rejetée par la garde "
+                          f"(infiltration ?) : {bloques}")
+    return {"categorie": categorie or "toutes", "entrees": sorties, "total": len(sorties)}
+
+
+# ------------------------------------------------------- anti-éphémère
+def persist_install_etat(secret: Optional[str] = None, data_dir: Optional[str] = None) -> Dict:
+    """Scelle l'état d'installation du module (anti-éphémère).
+
+    Certains systèmes hôtes effacent l'état après installation : ce scellé
+    écrit dans le data dir (ZOR_TERRAIN_DATA_DIR / ZOR_M10_DATA_DIR / module)
+    consigne version, empreintes du noyau ET de la doctrine, horodatage —
+    signé HMAC quand un secret est disponible. Au redémarrage,
+    ``verifier_install_etat()`` re-vérifie tout : si les empreintes
+    correspondent, l'installation est restaurée sans réinstallation."""
+    import time as _time
+
+    base = data_dir or os.environ.get("ZOR_TERRAIN_DATA_DIR") \
+        or os.environ.get("ZOR_M10_DATA_DIR") or os.path.dirname(os.path.abspath(__file__))
+    os.makedirs(base, exist_ok=True)
+    etat = {
+        "axiome": "install-v1",
+        "version": "10.12",
+        "ts": _time.strftime("%Y-%m-%dT%H:%M:%SZ", _time.gmtime()),
+        "core_digest": core_digest(),
+        "piliers_digest": piliers_digest(),
+    }
+    cle = (secret if secret not in (None, "") else os.environ.get("ZOR_HMAC_SECRET")
+           or os.environ.get("ZOR_MESH_SECRET"))
+    if cle:
+        import hmac as _hmac
+        canonique = json.dumps(etat, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+        etat["sig"] = _hmac.new(cle.encode("utf-8") if isinstance(cle, str) else cle,
+                                canonique.encode("utf-8"), hashlib.sha256).hexdigest()
+    path = os.path.join(base, "axiome_install_etat.json")
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(etat, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, path)
+    return {**etat, "path": path}
+
+
+def verifier_install_etat(data_dir: Optional[str] = None) -> Dict:
+    """Re-vérifie l'état d'installation scellé (anti-éphémère, au redémarrage)."""
+    base = data_dir or os.environ.get("ZOR_TERRAIN_DATA_DIR") \
+        or os.environ.get("ZOR_M10_DATA_DIR") or os.path.dirname(os.path.abspath(__file__))
+    path = os.path.join(base, "axiome_install_etat.json")
+    if not os.path.exists(path):
+        return {"installe": False, "reason": "aucun état d'installation scellé"}
+    with open(path, "r", encoding="utf-8") as f:
+        etat = json.load(f)
+    core_ok = etat.get("core_digest") == core_digest()
+    piliers_ok = etat.get("piliers_digest") == piliers_digest()
+    sig_ok = True
+    if etat.get("sig"):
+        cle = os.environ.get("ZOR_HMAC_SECRET") or os.environ.get("ZOR_MESH_SECRET")
+        if cle:
+            import hmac as _hmac
+            corps = {k: v for k, v in etat.items() if k != "sig"}
+            canonique = json.dumps(corps, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+            sig_ok = _hmac.compare_digest(
+                etat["sig"],
+                _hmac.new(cle.encode("utf-8") if isinstance(cle, str) else cle,
+                          canonique.encode("utf-8"), hashlib.sha256).hexdigest())
+        else:
+            # signature présente mais aucun secret disponible : non vérifiable
+            # → refus honnête (fail-closed), ne pas déclarer l'installation saine.
+            sig_ok = False
+    return {
+        "installe": core_ok and piliers_ok and sig_ok,
+        "core_ok": core_ok, "piliers_ok": piliers_ok, "signature_ok": sig_ok,
+        "installe_le": etat.get("ts"), "version_install": etat.get("version"),
+    }

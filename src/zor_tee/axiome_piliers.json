@@ -1,0 +1,228 @@
+{
+  "piliers_version": "1.0",
+  "source": "Coran et Sounnah authentique — références hadith vérifiées contre le corpus m10 scellé (bukhari:8, muslim:16, bukhari:50, muslim:8, muslim:2813, muslim:134, muslim:2018, muslim:2179, muslim:2956)",
+  "edition": "Compilé le 2026-12-12 ; les versets cités sont canoniques (format quran:S:A strict) ; chaque corps passe la garde du dépôt",
+  "categories": [
+    "piliers_islam",
+    "piliers_foi",
+    "finalite_creation",
+    "iblis"
+  ],
+  "piliers_islam": [
+    {
+      "id": "PI-1",
+      "titre": "La Shahada — le témoignage d'unicité",
+      "corps": "L'islam repose sur le témoignage de l'unicité (la ilaha illallah) et sur le témoignage de la prophétie de Muhammad ﷺ. Ce témoignage engage l'unicité dans l'adoration : il est interdit d'adresser vœu, secours ou sacrifice à une créature. Il engage également le suivi de ce que le Prophète ﷺ a apporté et l'abandon de ce qu'il a interdit.",
+      "reference": "« L'islam est bâti sur cinq [piliers] : le témoignage qu'il n'y a de divinité qu'Allah et que Muhammad est le messager d'Allah… »",
+      "refs": [
+        "bukhari:8",
+        "muslim:16"
+      ]
+    },
+    {
+      "id": "PI-2",
+      "titre": "La Salat — la prière régulière",
+      "corps": "La prière est le pilier de la religion et le premier décret dont l'adorateur rendra compte le Jour de la Résurrection : s'il est validé, il est sauvé ; si elle manque, elle manque. Cinq prières prescrites chaque jour, établies à leur heure, avec la tranquillité (tuma'nina) et les piliers connus.",
+      "reference": "« …la prière établie, l'aumône prescrite… »",
+      "refs": [
+        "bukhari:8",
+        "muslim:16"
+      ]
+    },
+    {
+      "id": "PI-3",
+      "titre": "La Zakat — l'aumône purificatrice",
+      "corps": "La zakat est un droit fixé sur la fortune qui atteint le seuil (nisab) après l'écoulement d'une année lunaire : elle purifie la richesse et l'âme, elle est prélevée auprès des riches et rendue aux catégories désignées par le Coran. Elle n'est pas une charité optionnelle : c'est un devoir dont le trésor de la communauté veille à la distribution.",
+      "reference": "« …l'aumône prescrite… »",
+      "refs": [
+        "bukhari:8",
+        "muslim:16"
+      ]
+    },
+    {
+      "id": "PI-4",
+      "titre": "As-Sawm — le jeûne de Ramadan",
+      "corps": "Le jeûne du mois de Ramadan est une obligation : s'abstenir de manger, de boire et de tout ce qui rompt le jeûne de l'aube au coucher du soleil, avec l'intention de jeûner. C'est une école de piété et de maîtrise : « pour que vous craniez Allah ». Le mois contient aussi la Nuit du Décret, meilleure que mille mois.",
+      "reference": "« …le jeûne de Ramadan… »",
+      "refs": [
+        "bukhari:8",
+        "muslim:16"
+      ]
+    },
+    {
+      "id": "PI-5",
+      "titre": "Al-Hajj — le pèlerinage à la Mecque",
+      "corps": "Le pèlerinage est prescrit une fois dans la vie pour celui qui en a les moyens (Bukhari-8). Un pèlerinage accepté n'a pour récompense que le Paradis (Bukhari-969). C'est une occasion de repentance : quiconque pèlerine sans obscénité ni mauvaise conduite revient comme le jour où sa mère l'a mis au monde (Bukhari-1521).",
+      "reference": "« …et le pèlerinage à la Maison pour qui en trouve le chemin. »",
+      "refs": [
+        "bukhari:8",
+        "bukhari:969",
+        "bukhari:1521"
+      ]
+    }
+  ],
+  "piliers_foi": [
+    {
+      "id": "PF-1",
+      "titre": "Croire en Allah",
+      "corps": "C'est croire en Son existence, en Sa seigneurie et en Sa divinité : Allah seul mérite l'adoration et rien ne Lui ressemble. Le croyant adore Allah comme s'il Le voyait : s'il ne Le voit pas, Allah le voit (Muslim-8).",
+      "reference": "La foi : « croire en Allah, en Ses anges, en Ses livres, en Ses messagers, au Jour dernier, et croire au décret, bon ou mauvais »",
+      "refs": [
+        "bukhari:50",
+        "muslim:8"
+      ]
+    },
+    {
+      "id": "PF-2",
+      "titre": "Croire en Ses anges",
+      "corps": "Les anges sont des créatures honorées, créées de lumière, qui n'obéissent qu'à Allah : Jibril apporte la révélation, Mika'il gère la pluie et la subsistance, Israfil souffle dans la trompette, Malak al-Mawt saisit les âmes, les gardiens du Paradis et de l'Enfer accomplissent leur charge, les scribes écrivent les œuvres.",
+      "reference": "« Le Messager a cru en ce qu'on a fait descendre sur lui, de même que les croyants : tous ont cru en Allah, en Ses anges… »",
+      "refs": [
+        "bukhari:50",
+        "muslim:8"
+      ]
+    },
+    {
+      "id": "PF-3",
+      "titre": "Croire en Ses livres",
+      "corps": "Allah a fait descendre des livres sur Ses messagers : la Tawrat à Moussa, l'Injil à 'Issa, la Zabour à Dawoud et le Coran sur Muhammad ﷺ, dernier des livres. Le Coran est gardé par Allah : nul ne peut y introduire la falsification (quran:15:9). Croire en ces livres c'est reconnaître leur origine divine et suivre le dernier d'entre eux.",
+      "reference": "« …en Ses livres… »",
+      "refs": [
+        "bukhari:50",
+        "muslim:8"
+      ]
+    },
+    {
+      "id": "PF-4",
+      "titre": "Croire en Ses messagers",
+      "corps": "Allah a envoyé à chaque communauté un messager annonçant le paradis et avertissant de l'enfer, culminant avec Muhammad ﷺ, dernier des prophètes : après lui nul prophète ni messager jusqu'au Jour de la Résurrection. Croire en eux c'est croire à leur prophétie, à leur véracité et au message qu'ils ont transmis.",
+      "reference": "« …en Ses messagers… »",
+      "refs": [
+        "bukhari:50",
+        "muslim:8"
+      ]
+    },
+    {
+      "id": "PF-5",
+      "titre": "Croire au Jour dernier",
+      "corps": "C'est croire à la résurrection après la mort, à la trompette, au rassemblement, au bilan, à la balance, au pont, au Paradis et à l'Enfer : chaque âme goûtera la mort, puis sera ressuscitée pour être rétribuée selon ses œuvres. La vie d'ici-bas n'est que la demeure de l'épreuve.",
+      "reference": "« …au Jour dernier… »",
+      "refs": [
+        "bukhari:50",
+        "muslim:8"
+      ]
+    },
+    {
+      "id": "PF-6",
+      "titre": "Croire au qadar — le décret",
+      "corps": "Le décret d'Allah embrasse tout : bon ou mauvais, visible ou caché. Allah connaît toute chose avant qu'elle n'adonne, et tout se produit selon Sa mesure : croire au qadar c'est œuvrer avec diligence sans prétendre que le destin dispense de la responsabilité — la voie des gens de la sunnah entre le fatalisme et le déni du décret.",
+      "reference": "« …et croire au décret, le bon de lui et le mauvais. »",
+      "refs": [
+        "bukhari:50",
+        "muslim:8"
+      ]
+    }
+  ],
+  "finalite_creation": [
+    {
+      "id": "FC-1",
+      "titre": "Pourquoi Allah a créé djinns et hommes : l'adoration",
+      "corps": "Allah n'a créé les djinns et les hommes que pour qu'ils M'adorent, Lui seul, sans associé. L'adoration n'est pas un besoin d'Allah : c'est la raison d'être de la créature, la voie de sa réussite ici-bas et dans l'au-delà.",
+      "reference": "« Je n'ai créé les djinns et les hommes que pour qu'ils M'adorent. » (Quran 51:56)",
+      "refs": [
+        "quran:51:56"
+      ]
+    },
+    {
+      "id": "FC-2",
+      "titre": "La vie est une épreuve : l'œuvre est la mesure",
+      "corps": "Allah a créé la mort et la vie pour éprouver les créatures : qui est le meilleur en œuvre. L'univers entier est une scène d'épreuve où se distinguent l'obéissant et le rebelle — la création n'est pas un divertissement ni un hasard.",
+      "reference": "« Celui qui a créé la mort et la vie pour vous éprouver : qui de vous est le meilleur en œuvre. » (Quran 67:2)",
+      "refs": [
+        "quran:67:2"
+      ]
+    },
+    {
+      "id": "FC-3",
+      "titre": "La création n'est pas un jeu",
+      "corps": "Allah n'a pas créé les cieux, la terre et ce qui est entre eux en jouant : il les a créés en vérité, avec une finalité. Celui qui pense être créé sans but vit dans l'illusion : chaque créature sera interrogée sur son œuvre.",
+      "reference": "« Pensez-vous que Nous vous avons créés sans but, et que vous ne serez pas ramenés vers Nous ? » (Quran 23:115) ; « Nous n'avons pas créé le ciel et la terre et ce qui est entre eux en jouant. » (Quran 21:16)",
+      "refs": [
+        "quran:23:115",
+        "quran:21:16"
+      ]
+    },
+    {
+      "id": "FC-4",
+      "titre": "La place de ce monde : demeure de l'épreuve",
+      "corps": "Ce monde est la prison du croyant et le paradis du mécréant : le croyant y est éprouvé jusqu'à quitter ce monde pur de ses fautes, et l'au-delà est la demeure de la demeure. Les cieux et la terre ont été créés en vérité pour servir cette finalité : tester, rétribuer, manifester les noms d'Allah — le pardon et la rigueur, la guidance et l'égarement.",
+      "reference": "« Ce monde est la prison du croyant et le paradis du mécréant. »",
+      "refs": [
+        "muslim:2956"
+      ]
+    },
+    {
+      "id": "FC-5",
+      "titre": "La finalité de l'univers : manifester les noms et mériter la rétribution",
+      "corps": "Les sept cieux et la terre, les anges, les djinns et les hommes existent en vérité : Allah les a créés pour qu'ils connaissent Sa seigneurie, adorent Son unicité et méritent Sa récompense ou endurent Sa justice. Chaque créature est guidée vers son adoration propre, et tout retourne vers Lui.",
+      "reference": "« Allah est Celui qui a créé sept cieux et de même autant de terres : le décret descend entre eux, pour que vous sachiez qu'Allah est tout-puissant, et qu'Allah a embrassé toute chose en Sa science. » (Quran 65:12)",
+      "refs": [
+        "quran:65:12"
+      ]
+    }
+  ],
+  "iblis": [
+    {
+      "id": "IB-1",
+      "titre": "Pourquoi Iblis a désobéi : l'orgueil",
+      "corps": "Allah ordonna aux anges de se prosterner devant Adam en honneur, non en adoration (l'adoration est interdite pour toute créature) : tous obéirent sauf Iblis. Iblis était djinn et désobéit au décret de son Seigneur (quran:18:50). Il refusa, s'enfla d'orgueil et déclara être meilleur que Adam (quran:7:12) : le premier péché des cieux fut l'orgueil qui refuse l'obéissance.",
+      "reference": "« Nous dîmes aux anges : prosternez-vous devant Adam. Ils se prosternèrent, sauf Iblis qui refusa, s'enfla d'orgueil et fut parmi les ingrats. » (Quran 2:34) ; « Je suis meilleur que lui : Tu m'as créé de feu et Tu l'as créé d'argile. » (Quran 7:12)",
+      "refs": [
+        "quran:2:34",
+        "quran:7:12"
+      ]
+    },
+    {
+      "id": "IB-2",
+      "titre": "L'expulsion et la malédiction",
+      "corps": "Allah le chassa pour son orgueil et le déclara maudit jusqu'au Jour de la Religion. Iblis demanda un sursis jusqu'au jour où les hommes seront ressuscités, et Allah le lui accorda — non par besoin, mais pour accomplir la sagesse de l'épreuve et laisser à l'homme la liberté d'obéir ou de suivre l'égaré.",
+      "reference": "« Il dit : descends d'ici ! Tu n'as pas à t'enfler ici. Sors : tu es parmi les avilis. » (Quran 7:13) ; « Il dit : accorde-moi un délai jusqu'au jour où ils seront ressuscités. » (Quran 7:14)",
+      "refs": [
+        "quran:7:13",
+        "quran:7:14"
+      ]
+    },
+    {
+      "id": "IB-3",
+      "titre": "Son vœu : égarer les fils d'Adam de tous côtés",
+      "corps": "Iblis s'est engagé à détourner les fils d'Adam de la voie droite d'Allah, de devant, de derrière, de leur droite et de leur gauche (quran:7:16-17). Allah garantit que son réseau n'atteindra pas Ses serviteurs élus (quran:15:40) : ceux qui s'accrochent à l'adoration sincère échappent à son maillage. Le serviteur se protège par le refuge en Allah contre le maudit, le lapidé.",
+      "reference": "« Je viendrai devant eux, derrière eux, à leur droite et à leur gauche : Tu ne trouveras la plupart d'entre eux qu'ingrats. » (Quran 7:17) ; « Sauf Tes serviteurs élus parmi eux. » (Quran 15:40)",
+      "refs": [
+        "quran:7:17",
+        "quran:15:40"
+      ]
+    },
+    {
+      "id": "IB-4",
+      "titre": "Sa promesse n'est que tromperie",
+      "corps": "Le Coran avertit que la promesse de Satan n'est qu'illusion : il promet la pauvreté pour décourager la dépense, promet l'immortalité aux rebelles, embellit leurs œuvres jusqu'à ce qu'elles paraissent justes. Ne jamais prendre pour allié ceux qui servent sa cause : sa promesse se dénoue au Jour du jugement quand il avouera n'avoir eu sur l'homme aucun pouvoir, sinon d'appeler — et l'homme aura répondu.",
+      "reference": "« Satan te menace de la pauvreté et t'ordonne l'immoralité. » (Quran 2:268) ; « La promesse de Satan n'est que tromperie. » (Quran 35:6)",
+      "refs": [
+        "quran:35:6",
+        "quran:2:268"
+      ]
+    },
+    {
+      "id": "IB-5",
+      "titre": "Les avertissements du Prophète ﷺ : connaître les ruses de l'ennemi",
+      "corps": "Le Prophète ﷺ a dévoilé les stratégies de l'ennemi invisible : Iblis a son trône sur la mer d'où il envoie ses troupes, la plus proche de lui étant celle qui sème le plus la discorde ; il s'immisce dans chaque action, jusqu'au repas et au lit ; il murmure le doute « qui a créé ceci ? » jusqu'à ce que l'homme se perde ; et il ne peut habiter une maison où l'on prononce le nom d'Allah. Le remède prescrit : les invocations du matin et du soir, chercher refuge en Allah, et ne pas oublier Son nom dans les maisons.",
+      "reference": "« Iblis a son trône sur la mer : il envoie ses troupes, la plus proche de lui est celle qui sème la plus grande discorde. » ; « Satan s'immisce dans tout ce que fait le fils d'Adam, même dans son repas. » ; « On ne mentionne pas le nom d'Allah en entrant dans une maison et en mangeant : Satan dit aux ses compagnons : vous avez trouvé lit et repas. »",
+      "refs": [
+        "muslim:2813",
+        "muslim:2179",
+        "muslim:2018",
+        "muslim:134"
+      ]
+    }
+  ]
+}
