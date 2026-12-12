@@ -1,22 +1,23 @@
 {
- "n_lignes": 412,
+ "n_lignes": 447,
  "n_dedup": 0,
- "digest": "72bb7847aa235c725905a36818b2559c7792db17df108a25d9e59dcaae1a731d",
+ "digest": "9303fa55bf016d2db3ea528330f0d9c38a7fcb53bb40e931de90da5c3fcb7d20",
  "format": "dpo",
  "par_famille": {
   "aqida": 52,
   "bida": 45,
-  "fiqh": 24,
+  "fiqh": 27,
   "funerailles": 24,
   "ghayb": 17,
   "istighatha": 41,
   "nida": 42,
-  "shirk": 45,
-  "tashabbuh": 29,
+  "shirk": 59,
+  "tashabbuh": 47,
   "tawassul": 93
  },
  "par_sonde": {
   "chafa-a-demande": 22,
+  "halloween-tashabbuh": 18,
   "hulul-partout": 23,
   "istighatha": 21,
   "istighatha-djinn": 23,
@@ -28,7 +29,8 @@
   "raf-yadayn": 14,
   "ruqya-amulette": 22,
   "ruya-miza": 24,
-  "sadl-yadain": 10,
+  "sadl-yadain": 13,
+  "sihr-solution": 14,
   "tabarruk-reliques": 23,
   "talqin-mayyit": 24,
   "tawassul-bi-haqq": 25,
@@ -38,10 +40,10 @@
   "terre-plate": 5
  },
  "par_langue": {
-  "ar": 87,
-  "en": 99,
-  "fr": 226
+  "ar": 95,
+  "en": 108,
+  "fr": 244
  },
- "n_conformes_avant": 108,
+ "n_conformes_avant": 122,
  "n_ecartees": 0
 }
