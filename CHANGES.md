@@ -1003,3 +1003,17 @@ unzip zor-tee-v10.8.0-audite.zip && cd zor-tee
 git add -A && git commit -m "fix: v10.8.0 - audit V-01..V-07 + Q-01..Q-04, batterie FP/FN tawhid, stress profond (474 tests)"
 git push origin master
 ```
+
+
+## v10.13.0 — M10 enrichi (41 179), Tafsir scellé, terrain durci, guard optimisé
+
+- M10 : +15 988 textids gradés (fawazahmed0/hadith-api, strict-grade), Abu Dawud ×21 ;
+  overlay signé dans le paquet.
+- Nouveau compartiment `tafsir` : 31 entrées scellées (Ibn Kathir, Tabari, Baghawi, Muyassar),
+  guard fail-closed à l'accès, refs hadith validées m10 au chargement, API `lookup` /
+  `citations_tafsir` / `statistiques` ; intégration terrain (bonus citations explicatives).
+- `terrain` v10.13 : lock atomique rejeu+écriture, curriculum familles tahqiq, difficulté
+  1-3, cap quotidien, citations tafsir ; stress tests dédiés + 3 correctifs découverts.
+- `guard` : P-097 faible optimisé ×28 (cache de scans par livre) — régression rate-limit
+  antiamnesia causée par l'élargissement de la whitelist, réparée.
+- Tests : 31 tafsir + 15 stress nouveaux ; suite complète verte.

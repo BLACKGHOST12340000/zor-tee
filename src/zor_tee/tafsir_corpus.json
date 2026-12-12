@@ -1,0 +1,293 @@
+{
+  "tafsir_version": "1.0",
+  "note_edition": "Compartiment TAFSIR — tafsirs reconnus, alignés sur la voie du Salaf. Contenu ancré le 2026-12-12 sur les textes réels : api.quran.com v4 (id 169 Ibn Kathir abridged EN, id 15 Tabari AR, id 94 Baghawi AR, id 16 Muyassar AR) ; résumés fidèles abrégés en français, texte intégral non reproduit. Les hadiths cités (refs_citees) sont validés contre le corpus m10 scellé (41 179 textids) — toute ref absente est rejetée au chargement (fail-closed).",
+  "sources": {
+    "ibnkathir": "Tafsir Ibn Kathir (m. 774 H) — le plus grand tafsir par les narrations, s'appuie sur les salafs et les hadiths authentiques",
+    "tabari": "Tafsir al-Tabari (m. 310 H) — fondateur du tafsir bi-l-ma'thur, transmet les écoles d'interprétation des salafs avec leurs isnaads",
+    "baghawi": "Tafsir al-Baghawi (Maalim at-Tanzil, m. 516 H) — tafsir modéré fidèle aux salafs, réputé authentique",
+    "muyassar": "Al-Tafsir al-Muyassar (Académie du Roi Fahd) — résumé officiel concis, aligné sur la compréhension du Salaf"
+  },
+  "entrees": [
+    {
+      "id": "TF-001",
+      "ref": "quran:51:56",
+      "source": "ibnkathir",
+      "titre": "La création des djinns et des hommes pour l'adoration",
+      "resume": "Ibn Kathir explique que le sens du verset est : Allah n'a créé les djinns et les hommes que pour leur ordonner de L'adorer — non qu'Il ait besoin d'eux. Il rapporte d'Ibn Abbas : « pour qu'ils M'adorent, volontairement ou involontairement ». Il cite le verset suivant (51:57) : Allah ne demande aucune subsistance à Ses créatures, car c'est Lui le Pourvoyeur, le Puissant. Le but de la création est donc l'adoration, et l'adoration n'alourdit pas Allah — c'est la créature qui y trouve son salut.",
+      "refs_citees": [],
+      "langue": "fr"
+    },
+    {
+      "id": "TF-002",
+      "ref": "quran:51:56",
+      "source": "tabari",
+      "titre": "Tabari : les écoles d'interprétation des salafs sur 51:56",
+      "resume": "At-Tabari transmet les positions des premiers exégètes : certains ont dit que le verset vise spécialement les gens d'obéissance parmi les deux groupes (lecture d'Ibn Abbas), d'autres que les heureux parmi les djinns et les hommes sont créés pour l'adoration et les malheureux pour la désobéissance (Zid ibn Aslam : selon ce sur quoi ils ont été façonnés, bonheur ou malheur). Ali ibn Abi Talib l'a expliquée ainsi : « sauf pour leur ordonner de M'adorer et les inviter à l'adoration ». Le verset établit la finalité : l'adoration est la raison de la création, et la rétribution suit l'œuvre choisie.",
+      "refs_citees": [],
+      "langue": "fr"
+    },
+    {
+      "id": "TF-003",
+      "ref": "quran:51:56",
+      "source": "muyassar",
+      "titre": "Muyassar : un but suprême",
+      "resume": "Al-Muyassar résume le verset 51:56 ainsi : la création des djinns et des hommes et l'envoi des messagers ont une finalité suprême — l'adoration d'Allah unique ; Allah seul mérite l'adoration, et tout autre objet d'adoration est faux.",
+      "refs_citees": [],
+      "langue": "fr"
+    },
+    {
+      "id": "TF-004",
+      "ref": "quran:51:56",
+      "source": "baghawi",
+      "titre": "Baghawi : la lecture d'Ibn Abbas et l'avis d'Ali",
+      "resume": "Al-Baghawi rapporte de Al-Kalbi, Ad-Dahhak et Sufyan que le verset concerne spécifiquement les gens d'obéissance des deux groupes, comme le montre la lecture d'Ibn Abbas (« parmi les croyants »). Il cite aussi Zid ibn Aslam (les heureux pour l'adoration, les malheureux pour la désobéissance) et Ali : « sauf pour leur ordonner de M'adorer et les appeler à l'adoration ».",
+      "refs_citees": [],
+      "langue": "fr"
+    },
+    {
+      "id": "TF-005",
+      "ref": "quran:67:2",
+      "source": "ibnkathir",
+      "titre": "La mort et la vie créées pour l'épreuve",
+      "resume": "Ibn Kathir explique qu'Allah a fait sortir la création du néant afin d'éprouver les créatures et de voir lequel est le meilleur en œuvre. Il éclaire la séquence mort/vie par 2:28 : la première étape (le non-être) est appelée « mort », puis le commencement de l'existence « vie ». La vie d'ici-bas est donc une scène d'épreuve dont le critère est la qualité de l'œuvre.",
+      "refs_citees": [],
+      "langue": "fr"
+    },
+    {
+      "id": "TF-006",
+      "ref": "quran:67:2",
+      "source": "muyassar",
+      "titre": "Muyassar : l'épreuve par l'œuvre et la sincérité",
+      "resume": "Al-Muyassar résume : Allah a créé la mort et la vie pour vous éprouver — lequel de vous est le meilleur en œuvre et le plus sincère. Le verset encourage à l'obéissance et met en garde contre la désobéissance.",
+      "refs_citees": [],
+      "langue": "fr"
+    },
+    {
+      "id": "TF-007",
+      "ref": "quran:21:16",
+      "source": "ibnkathir",
+      "titre": "La création avec justice et sagesse, non un jeu",
+      "resume": "Ibn Kathir explique que les cieux et la terre ont été créés en vérité, avec justice : pour rétribuer le malfaiteur selon son œuvre et récompenser le bienfaisant de la meilleure récompense (il cite 53:31). Rien de tout cela n'a été créé en vain ni pour un simple divertissement — c'est l'idée des mécréants, et elle entraîne leur perte (21:23-24 suit). La création a donc une finalité : l'épreuve, la rétribution et la manifestation de la vérité.",
+      "refs_citees": [],
+      "langue": "fr"
+    },
+    {
+      "id": "TF-008",
+      "ref": "quran:23:115",
+      "source": "ibnkathir",
+      "titre": "La créature n'est pas créée en vain",
+      "resume": "Ibn Kathir explique : pensez-vous que vous avez été créés sans but, sans qu'on exige rien de vous et sans sagesse ? Certains ont dit que « en jeu » désignait l'amusement, comme les bêtes qui n'ont ni récompense ni châtiment — mais vous, vous avez été créés pour adorer Allah et exécuter Ses commandements (avis rapporté par Ibn Kathir). Et vous serez ramenés vers Lui pour l'au-delà (il rapproche de 75:36 : l'homme pense-t-il qu'on le laissera sans devoir ?).",
+      "refs_citees": [],
+      "langue": "fr"
+    },
+    {
+      "id": "TF-009",
+      "ref": "quran:45:22",
+      "source": "ibnkathir",
+      "titre": "La rétribution complète selon l'œuvre",
+      "resume": "Ibn Kathir explique qu'Allah a créé les cieux et la terre en vérité afin que chaque âme soit rétribuée selon ce qu'elle a acquis, sans être lésée. Il éclaire par le cas de celui qui prend sa passion pour son dieu : il suit ce qu'elle embellit et abandonne ce qu'elle détourne — et Allah le laisse égarer en toute connaissance, la preuve étant établie contre lui. La finalité de la création inclut donc la justice parfaite de la rétribution.",
+      "refs_citees": [],
+      "langue": "fr"
+    },
+    {
+      "id": "TF-010",
+      "ref": "quran:65:12",
+      "source": "ibnkathir",
+      "titre": "La puissance parfaite d'Allah : sept cieux et sept terres",
+      "resume": "Ibn Kathir explique que le verset affirme la puissance parfaite et l'immense grandeur d'Allah, afin que la religion qu'Il a légiférée soit honorée et appliquée. Les sept cieux superposés et, de même, autant de terres existent par Sa création ; le décret descend entre eux ; et tout cela pour que les créatures sachent qu'Allah est tout-puissant et que Sa science embrasse toute chose.",
+      "refs_citees": [],
+      "langue": "fr"
+    },
+    {
+      "id": "TF-011",
+      "ref": "quran:2:34",
+      "source": "ibnkathir",
+      "titre": "L'honneur d'Adam et le refus d'Iblis",
+      "resume": "Ibn Kathir présente le verset comme la mention du grand honneur qu'Allah accorda à Adam : Allah ordonna aux anges de se prosterner devant Adam en honneur, non en adoration (l'adoration est interdite pour toute créature), comme l'attestent ce verset et de nombreux hadiths. Tous se prosternèrent, mais Iblis refusa, s'enfla d'orgueil et devint mécréant. Le verset établit ainsi le premier acte de désobéissance dans les cieux : l'orgueil qui refuse l'ordre d'Allah.",
+      "refs_citees": [],
+      "langue": "fr"
+    },
+    {
+      "id": "TF-012",
+      "ref": "quran:2:34",
+      "source": "baghawi",
+      "titre": "Baghawi : la nature de cette prosternation",
+      "resume": "Al-Baghawi établit que le commandement concernait tous les anges (comme le dit 15:30 : « ils se prosternèrent tous, sauf Iblis »). Quant au sens de « prosternez-vous », il rapporte deux avis : le plus correct est que la prosternation était pour Adam en réalité — prosternation de glorification et de salutation, contenant l'obéissance à Allah par l'exécution de Son ordre. Le refus d'Iblis fut donc une désobéissance directe au commandement divin.",
+      "refs_citees": [],
+      "langue": "fr"
+    },
+    {
+      "id": "TF-013",
+      "ref": "quran:2:34",
+      "source": "muyassar",
+      "titre": "Muyassar : prosternation d'égard, refus par orgueil et envie",
+      "resume": "Al-Muyassar résume : Allah ordonna aux anges de se prosterner devant Adam en honneur, non en adoration (l'adoration est interdite pour toute créature). Ils obéirent tous, sauf Iblis qui s'abstint par orgueil et envie, et devint ainsi parmi les mécréants, désobéissants à l'ordre d'Allah.",
+      "refs_citees": [],
+      "langue": "fr"
+    },
+    {
+      "id": "TF-014",
+      "ref": "quran:7:12",
+      "source": "ibnkathir",
+      "titre": "L'excuse d'Iblis : « je suis meilleur que lui »",
+      "resume": "Ibn Kathir explique que quand Allah demanda à Iblis ce qui l'a empêché de se prosterner malgré Son ordre, Iblis répondit : « je suis meilleur que lui ; Tu m'as créé de feu et Tu l'as créé d'argile ». Ibn Kathir souligne que cette excuse est pire que le crime même : le péché de prétendre que le meilleur ne peut se prosterner devant le moindre. L'orgueil de la matière au mépris de l'ordre d'Allah est ainsi démasqué comme la racine de la désobéissance.",
+      "refs_citees": [],
+      "langue": "fr"
+    },
+    {
+      "id": "TF-015",
+      "ref": "quran:7:12",
+      "source": "tabari",
+      "titre": "Tabari : Iblis fut le premier à faire le qiyas erroné",
+      "resume": "At-Tabari transmet d'Ibn Sirin : « Iblis fut le premier à faire le qiyas (raisonnement analogique) et il s'est trompé » — et « les soleil et la lune ne furent adorés que par des qiyas ». Il détaille : Iblis écarta du tout l'honneur qu'Allah avait accordé à Adam — créé par Sa main, animé par Son souffle, prosterné par les anges, enseigné les noms de toute chose — et argumenta par le feu contre l'argile. Celui qui raisonne ainsi contre la religion est comparé à Iblis.",
+      "refs_citees": [],
+      "langue": "fr"
+    },
+    {
+      "id": "TF-016",
+      "ref": "quran:7:12",
+      "source": "baghawi",
+      "titre": "Baghawi : le mérite vient d'Allah, non de la matière",
+      "resume": "Al-Baghawi rapporte d'Ibn Abbas que Iblis fut le premier à faire le qiyas et s'est trompé : il prétendit que le feu est plus noble que l'argile. Muhammad ibn Jarir a dit : le vil a pensé que le feu valait mieux que l'argile sans savoir que la mérite appartient à celui à qui Allah en accorde. La leçon du tafsir : la noblesse ne se mesure pas à la matière mais au décret d'Allah et à l'obéissance.",
+      "refs_citees": [],
+      "langue": "fr"
+    },
+    {
+      "id": "TF-017",
+      "ref": "quran:7:13",
+      "source": "ibnkathir",
+      "titre": "L'expulsion : « descends d'ici »",
+      "resume": "Ibn Kathir explique le verdict : « descends d'ici — tu n'as pas à t'enfler ici », car tu as défier Mon ordre et désobéi ; sors, tu es parmi les avilis. Certains exégètes précisent que « ici » désigne le Paradis ou la station élevée qu'il occupait. La récompense fut à la mesure de son intention : il voulait l'orgueil, il reçut l'humiliation — justice parfaite qui ouvre son exil jusqu'au Jour de la Résurrection.",
+      "refs_citees": [],
+      "langue": "fr"
+    },
+    {
+      "id": "TF-018",
+      "ref": "quran:7:17",
+      "source": "ibnkathir",
+      "titre": "L'embuscade sur la voie droite",
+      "resume": "Ibn Kathir explique le vœu d'Iblis : « parce que Tu m'as égaré, je m'installerai en embuscade sur Ta voie droite » — Ibn Abbas explique « égaré » dans le sens d'égarement voulu. Puis : « je viendrai devant eux, derrière eux, à leur droite et à leur gauche » : il attaque de tous côtés — embellissant le doute devant, retardant l'obéissance derrière, et n'attaque par la droite et la gauche que pour détourner sans pouvoir prétendre y croire. Sa stratégie couvre tout le parcours du fils d'Adam, sauf la voie de la sincérité qu'Allah protège.",
+      "refs_citees": [],
+      "langue": "fr"
+    },
+    {
+      "id": "TF-019",
+      "ref": "quran:15:39",
+      "source": "ibnkathir",
+      "titre": "Embellir le péché aux fils d'Adam",
+      "resume": "Ibn Kathir explique le serment d'Iblis après son égarement : « je leur embellirai ce qui est sur la terre et Je les égarerai tous ». Il précise le sens : il rendra le péché cher à la progéniture d'Adam, l'incitera, la harcèlera vers le mal, et l'égarement n'épargnera personne — sauf ceux qu'Allah a élus par Sa miséricorde (verset suivant). L'embellissement du péché est donc la méthode même de l'ennemi déclaré.",
+      "refs_citees": [],
+      "langue": "fr"
+    },
+    {
+      "id": "TF-020",
+      "ref": "quran:15:40",
+      "source": "ibnkathir",
+      "titre": "Les serviteurs élus échappent au maillage",
+      "resume": "Ibn Kathir explique : « sauf Tes serviteurs élus parmi eux » — ceux qu'Allah a choisis par Sa miséricorde : les sincères dans l'adoration, les guidés. Iblis lui-même avoue son impuissance devant cette catégorie. Le tafsir en tire le remède : l'élite qui échappe à l'ennemi est celle de l'adoration pure et de la guidée d'Allah.",
+      "refs_citees": [],
+      "langue": "fr"
+    },
+    {
+      "id": "TF-021",
+      "ref": "quran:18:50",
+      "source": "ibnkathir",
+      "titre": "Iblis était djinn : l'ennemi déclaré des fils d'Adam",
+      "resume": "Ibn Kathir explique qu'Allah avertit les fils d'Adam de l'inimité d'Iblis envers eux et leur père : il était parmi les anges au moment de la prosternation mais n'était pas un ange — il était djinn, et il transgressa l'ordre de son Seigneur (comme rapporté d'Ibn Mas'ud pour la compréhension de « avec les anges »). Le verset conclut : prenez-vous lui et sa progéniture pour alliés au lieu d'Allah, alors qu'ils sont votre ennemi déclaré ? Le tafsir établit donc l'origine djinn d'Iblis et la proscription de toute alliance avec lui et sa lignée.",
+      "refs_citees": [],
+      "langue": "fr"
+    },
+    {
+      "id": "TF-022",
+      "ref": "quran:35:6",
+      "source": "ibnkathir",
+      "titre": "La promesse d'Allah est vraie, celle du trompeur est illusion",
+      "resume": "Ibn Kathir explique qu'Allah annonce dans le verset que Sa promesse sera accomplie : la Résurrection et la rétribution des œuvres (quran:35:5). Que la vie d'ici-bas ne vous trompe pas — elle est nulle devant la grande récompense promise aux gens d'obéissance — et que le grand trompeur ne vous trompe pas au sujet d'Allah : Ibn Abbas identifie ce trompeur comme Satan, qui détourne de suivre les messagers et de croire au retour vers Allah. Puis le verset dévoile : Satan est votre ennemi déclaré, traitez-le donc comme ennemi.",
+      "refs_citees": [],
+      "langue": "fr"
+    },
+    {
+      "id": "TF-023",
+      "ref": "quran:2:268",
+      "source": "ibnkathir",
+      "titre": "Menace de pauvreté contre promesse de pardon",
+      "resume": "Ibn Kathir explique la confrontation : Satan vous menace de la pauvreté pour vous détourner de la dépense et vous ordonne l'immoralité, tandis qu'Allah vous promet Son pardon et Sa générosité. Ibn Kathir rapporte d'Ibn Mas'ud, transcrit par Ibn Abi Hatim dans son tafsir, que le Prophète ﷺ a dit : Satan a une emprise sur le fils d'Adam et l'ange aussi ; celle de Satan est menace de mal et démenti de la vérité, celle de l'ange promesse de bien et confirmation de la vérité — celui qui trouve la seconde doit louer Allah, celui qui trouve la première doit chercher refuge contre Satan.",
+      "refs_citees": [],
+      "langue": "fr"
+    },
+    {
+      "id": "TF-024",
+      "ref": "quran:14:22",
+      "source": "ibnkathir",
+      "titre": "Au Jour du Jugement : Iblis désavoue ses partisans",
+      "resume": "Ibn Kathir explique qu'après le jugement des serviteurs, Iblis s'adressera à ses partisans pour ajouter dépression à leur dépression : il confessera qu'Allah leur avait promis une promesse véridique tandis que lui les avait promis puis trahis. Puis il avouera qu'il n'avait aucun pouvoir sur eux : il les a incités et ils ont suivi — alors que les messagers leur avaient apporté la preuve évidente (quran:14:22). Il conclura : ne me blâmez pas aujourd'hui, blâmez-vous mêmes. Le tafsir établit que l'égarement final ne s'accomplit que par la réponse volontaire de l'homme à l'appel de l'ennemi.",
+      "refs_citees": [],
+      "langue": "fr"
+    },
+    {
+      "id": "TF-025",
+      "ref": "quran:2:255",
+      "source": "ibnkathir",
+      "titre": "Ayat al-Kursi : le plus grand verset du Livre",
+      "resume": "Ibn Kathir rapporte les vertus immenses d'Ayat al-Kursi, décrite dans le hadith authentique comme « le plus grand verset du Livre d'Allah » : Ahmad a rapporté d'Ubayy ibn Ka'b que le Prophète ﷺ lui demanda quelle était la plus grande des âyahs, et valida sa réponse : « Ayat al-Kursi » — « que la science te fasse prospérer, ô Abu al-Mundhir ». Le verset établit l'unicité, la vie parfaite, la science totale et la souveraineté d'Allah : nul intercession sans Sa permission.",
+      "refs_citees": [],
+      "langue": "fr"
+    },
+    {
+      "id": "TF-026",
+      "ref": "quran:2:186",
+      "source": "ibnkathir",
+      "titre": "Allah entend l'invocation du serviteur",
+      "resume": "Ibn Kathir rapporte d'Ahmad la scène d'Abu Musa al-Ash'ari : pendant une bataille, les compagnons élevaient la voix dans le tasbih ; le Prophète ﷺ les réorienta : « vous n'invoquez pas un sourd ni un absent ; vous invoquez Celui qui entend, qui voit, et Celui que vous invoquez est plus proche de chacun de vous que le cou de sa monture ». Le verset établit la proximité d'Allah et Sa réponse à l'invocateur — adoration directe, sans intermédiaire adoré.",
+      "refs_citees": [],
+      "langue": "fr"
+    },
+    {
+      "id": "TF-027",
+      "ref": "quran:15:9",
+      "source": "ibnkathir",
+      "titre": "La préservation divine du Coran",
+      "resume": "Ibn Kathir explique la promesse : « Nous avons fait descendre le Dhikr (le Coran) et Nous en sommes le Gardien ». La préservation du Coran est un miracle permanent : aucune falsification ne peut y entrer jusqu'à la fin des temps, car Allah en est Lui-même le protecteur — c'est l'assurance donnée à la communauté contre le doute de l'altération.",
+      "refs_citees": [],
+      "langue": "fr"
+    },
+    {
+      "id": "TF-028",
+      "ref": "quran:33:56",
+      "source": "ibnkathir",
+      "titre": "La salat sur le Prophète ﷺ",
+      "resume": "Ibn Kathir rapporte les définitions des salafs sur le verset 33:56 : la salat d'Allah pour le Prophète ﷺ est Sa louange de lui devant les anges (Abu al-Aliyah), et la salat des anges est leur invocation à Allah pour le bien du Prophète ﷺ (Ibn Abbas). Ce sont des grâces qu'Allah accorde, jamais des adorations adressées au Prophète ﷺ : l'adoration reste due à Allah seul. Des hadiths mutawatir commandent aux croyants d'envoyer des bénédictions et des salutations sur le Prophète ﷺ ; At-Tirmidhi transmet de Sufyan ath-Thawri que la salat du Seigneur est miséricorde qu'Il accorde.",
+      "refs_citees": [],
+      "langue": "fr"
+    },
+    {
+      "id": "TF-029",
+      "ref": "quran:112:1",
+      "source": "ibnkathir",
+      "titre": "La raison de la révélation de Sourate al-Ikhlas",
+      "resume": "Ibn Kathir rapporte d'Ahmad, d'Oubay ibn Ka'b, que les idolâtres demandèrent au Prophète ﷺ de décrire la lignée de son Seigneur — et la sourate fut révélée. At-Tirmidhi et Ibn Jarir transmettent aussi le contexte : « décris-nous ton Seigneur : est-Il d'or, d'argent, de fer ? » La réponse d'Allah : « Dis : Il est Allah, Unique » — As-Samad, Celui qui n'engendre pas et n'est pas engendré. La sourate est la présentation pure de l'unicité divine contre toute assimilation.",
+      "refs_citees": [],
+      "langue": "fr"
+    },
+    {
+      "id": "TF-030",
+      "ref": "quran:2:286",
+      "source": "ibnkathir",
+      "titre": "La vertu des deux derniers versets d'al-Baqarah",
+      "resume": "Ibn Kathir rapporte qu'al-Bukhari a enregistré d'Abu Mas'ud que le Prophète ﷺ a dit : « quiconque récite les deux derniers versets de Sourate al-Baqarah pendant la nuit, ils lui suffisent » — les six recueils ont rapporté des formulations similaires, et les deux Sahihs l'ont rapporté par diverses chaînes. Le verset conclut : Allah ne charge une âme que selon sa capacité — la religion est facilité et justice, jamais surcharge.",
+      "refs_citees": [
+        "bukhari:5009"
+      ],
+      "langue": "fr"
+    },
+    {
+      "id": "TF-031",
+      "ref": "quran:2:34",
+      "source": "tabari",
+      "titre": "Tabari : le contexte du verset et le refus d'Iblis",
+      "resume": "At-Tabari explique que le verset s'adresse d'abord aux Juifs de Médine : le Prophète ﷺ les rappelait aux grâces d'Allah à leur égard, comme la création d'Adam et l'honneur fait à sa création. Abu Ja'far explique que le commandement de prosternation fut prononcé pour les anges, et que la prosternation pour Adam faisait partie des grâces qu'Allah accorda à sa création. Quant à Iblis, il refusa par orgueil et se retrouva parmi les mécréants — la désobéissance à l'ordre divin fut son premier acte.",
+      "refs_citees": [],
+      "langue": "fr"
+    }
+  ]
+}

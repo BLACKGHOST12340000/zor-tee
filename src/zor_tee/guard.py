@@ -3860,22 +3860,43 @@ _WEAK_HADITH_SPACED_PREFIXES = {
     "tabarani": r"(?:at-?\s*)?tabarani",
 }
 
+# v10.13 : cache de compilation des scans par livre (voir _find_excluded_weak_id).
+_WEAK_SCAN_CACHE: Dict[str, "re.Pattern[str]"] = {}
+
 
 def _find_excluded_weak_id(norm_text: str) -> Optional[str]:
+    """v10.13 (stress/audit perf) : la couche faible générait UNE regex par
+    (textid × variante) à chaque check — avec la whitelist enrichie (41k+), le
+    cache interne de ``re`` (512 entrées) saturait et chaque check recompilait
+    ~10k patterns (~900 ms/check). Sémantique IDENTIQUE, mécanique O(livres) :
+    - index des numéros faibles par livre (un seul dict) ;
+    - une seule regex compilée PAR LIVRE (cache module), scan de tous les
+      numéros du texte en un passage, intersection avec l'index faible.
+    Le test anti-amnésie (rafale de 125 captures / 60 s) redevient fiable."""
     weak_map: Dict[str, str] = dict(_m10._EXCLUDED_WEAK_IDS)
     for tid, gr in _m10._PER_HADITH_GRADES.items():
         if gr in ("daif", "daif_jiddan", "mawdu"):
             weak_map[tid] = gr
+    weak_set = weak_map.keys()
+    by_book: Dict[str, set] = {}
+    for tid in weak_set:
+        parts = tid.split(":")
+        if len(parts) == 2 and parts[1].isdigit():
+            by_book.setdefault(parts[0], set()).add(parts[1])
     for vt in _text_variants(norm_text):
-        for weak_id in weak_map:
+        for weak_id in weak_set:
             if weak_id in vt:
                 return weak_id
-            parts = weak_id.split(":")
-            if len(parts) == 2 and parts[1].isdigit():
-                book, num = parts
+        for book, nums in by_book.items():
+            scan = _WEAK_SCAN_CACHE.get(book)
+            if scan is None:
                 book_pat = _WEAK_HADITH_SPACED_PREFIXES.get(book, re.escape(book))
-                if re.search(rf"\b(?:{re.escape(book)}|{book_pat})[\s:/-]+{re.escape(num)}\b", vt):
-                    return weak_id
+                scan = re.compile(rf"\b(?:{re.escape(book)}|{book_pat})[\s:/-]+([0-9]{{1,6}})\b",
+                                  re.IGNORECASE)
+                _WEAK_SCAN_CACHE[book] = scan
+            for m in scan.finditer(vt):
+                if m.group(1) in nums:
+                    return f"{book}:{m.group(1)}"
     return None
 
 

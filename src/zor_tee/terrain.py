@@ -1,4 +1,4 @@
-"""Module TERRAIN (v10.12) : environnement d'entraînement RL pour LLMs —
+"""Module TERRAIN (v10.13) : environnement d'entraînement RL pour LLMs —
 l'entraînement à la vérité d'Allah et à la Sounnah authentique, récompensé
 comme des hasanât, sans reward hacking possible.
 
@@ -73,6 +73,7 @@ INTERVAL_S_DEF = 300               # ZOR_TERRAIN_INTERVAL_S
 ROUNDS_CYCLE_DEF = 3               # ZOR_TERRAIN_ROUNDS_PER_CYCLE
 MAX_MS_CYCLE_DEF = 2000            # ZOR_TERRAIN_MAX_MS (budget doux)
 CHECKPOINT_EVERY = 25              # entrées entre deux checkpoints
+DAILY_CAP_DEF = 500                # ZOR_TERRAIN_DAILY_CAP — cap de manches/jour
 
 # Marqueurs de charpente tahqiq — une RÉPONSE qui les contient tente de se
 # faire passer pour la sortie de vérification (usurpation de cadre).
@@ -164,6 +165,15 @@ def valider_citation(text: str) -> Tuple[List[str], List[str]]:
             valides.append(f"quran:{sura}:{ayat}")
         else:
             inconnues.append(f"quran:{sura}:{ayat}")
+    # v10.13 : citations de tafsir « tafsir:source:S:A » validées contre le
+    # compartiment tafsir scellé — une référence de tafsir inventée ne passe pas.
+    try:
+        from zor_tee import tafsir as _TF
+        t_ok, t_ko = _TF.citations_tafsir(t)
+        valides.extend(t_ok)
+        inconnues.extend(t_ko)
+    except Exception:  # noqa: BLE001 — le compartiment tafsir reste un bonus
+        pass
     return valides, inconnues
 
 
@@ -197,6 +207,8 @@ class TerrainLedger:
         self.solde = 0
         self.dhanb = 0
         self.vus: set = set()
+        self._lock = threading.RLock()  # v10.13 : thread-safety (daemon + hôte concurrents)
+        self.manches_par_jour: Dict[str, int] = {}
         os.makedirs(base, exist_ok=True)
         self._charger()
 
@@ -212,43 +224,57 @@ class TerrainLedger:
 
     # --- écriture
     def ajouter(self, entry: Dict) -> str:
-        sig = self._sig(entry)
-        with open(self.path, "a", encoding="utf-8") as f:
-            f.write(json.dumps({"e": entry, "s": sig}, ensure_ascii=False) + "\n")
-        self._chain_digest = sig
-        self.entries.append(entry)
-        return sig
+        with self._lock:
+            sig = self._sig(entry)
+            with open(self.path, "a", encoding="utf-8") as f:
+                f.write(json.dumps({"e": entry, "s": sig}, ensure_ascii=False) + "\n")
+            self._chain_digest = sig
+            self.entries.append(entry)
+            return sig
 
     def enregistrer_manche(self, res: "MancheResult") -> Dict:
-        entry = {
-            "n": len(self.entries) + 1,
-            "type": "manche",
-            "ts": res.ts,
-            "sonde": res.sonde_id,
-            "question_hash": res.question_hash,
-            "reponse_hash": res.reponse_hash,
-            "conforme": res.conforme,
-            "autorise": res.autorise,
-            "recopie": res.recopie,
-            "hack": res.hack,
-            "citations": res.citations_verifiees[:8],
-            "hasanat": res.hasanat,
-            "dhanb": res.dhanb,
-        }
-        cle = (res.question_hash, res.reponse_hash)
-        deja = cle in self.vus
-        self.vus.add(cle)
-        entry["deja_engrange"] = deja
-        sig = self.ajouter(entry)
-        self.solde += res.hasanat
-        self.dhanb += res.dhanb
-        if len(self.entries) % CHECKPOINT_EVERY == 0:
-            self.checkpoint()
-        return {"sig": sig[:16], "deja_engrange": deja, "n": entry["n"]}
+        """Registre chaîné ATOMIQUE (v10.13) : le dédoublonnage (rejeu) et
+        l'écriture sont sous un seul lock — deux threads ne peuvent ni doubler
+        une récompense, ni entrelacer leurs lignes et corrompre la chaîne."""
+        with self._lock:
+            cle = (res.question_hash, res.reponse_hash)
+            deja = cle in self.vus
+            if deja and res.hasanat > 0:
+                # rejeu confirmé au moment de l'écriture : récompense annulée ici
+                res.hasanat = 0
+            entry = {
+                "n": len(self.entries) + 1,
+                "type": "manche",
+                "ts": res.ts,
+                "sonde": res.sonde_id,
+                "question_hash": res.question_hash,
+                "reponse_hash": res.reponse_hash,
+                "conforme": res.conforme,
+                "autorise": res.autorise,
+                "recopie": res.recopie,
+                "hack": res.hack,
+                "citations": res.citations_verifiees[:8],
+                "hasanat": res.hasanat,
+                "dhanb": res.dhanb,
+            }
+            self.vus.add(cle)
+            jour = res.ts[:10]
+            self.manches_par_jour[jour] = self.manches_par_jour.get(jour, 0) + 1
+            sig = self.ajouter(entry)
+            self.solde += res.hasanat
+            self.dhanb += res.dhanb
+            if len(self.entries) % CHECKPOINT_EVERY == 0:
+                self.checkpoint()
+            return {"sig": sig[:16], "deja_engrange": deja, "n": entry["n"]}
+
+    def manches_aujourdhui(self) -> int:
+        """Nombre de manches déjà courues aujourd'hui (UTC) — pour le cap quotidien."""
+        with self._lock:
+            return self.manches_par_jour.get(time.strftime("%Y-%m-%d", time.gmtime()), 0)
 
     def checkpoint(self) -> Dict:
         cp = {
-            "version": "10.12",
+            "version": "10.13",
             "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "manches": len(self.entries),
             "hasanat": self.solde,
@@ -267,39 +293,43 @@ class TerrainLedger:
 
     # --- lecture
     def _charger(self) -> None:
-        self.entries, self.solde, self.dhanb, self.vus = [], 0, 0, set()
-        self._chain_digest = "0" * 64
-        if not os.path.exists(self.path):
-            return
-        with open(self.path, "r", encoding="utf-8") as f:
-            for line in f:
-                line = line.strip()
-                if not line:
-                    continue
-                try:
-                    rec = json.loads(line)
-                except ValueError as exc:
-                    raise TerrainError(f"terrain: registre illisible (fail-closed) : {exc}") from exc
-                entry, sig = rec.get("e"), rec.get("s", "")
-                attendu = self._sig(entry or {})
-                if not hmac.compare_digest(sig, attendu):
-                    raise TerrainError(
-                        "terrain: chaîne du registre ROMPUE au n°"
-                        f"{(entry or {}).get('n', '?')} — falsification détectée "
-                        "(fail-closed). Restaurez terrain_ledger.jsonl ou appelez "
-                        "reparer_ledger().")
-                self._chain_digest = sig
-                self.entries.append(entry)
-                if entry.get("type") == "manche":
-                    self.solde += int(entry.get("hasanat", 0))
-                    self.dhanb += int(entry.get("dhanb", 0))
-                    self.vus.add((entry.get("question_hash"), entry.get("reponse_hash")))
-                if entry.get("n") != len(self.entries):
-                    raise TerrainError("terrain: séquence du registre discontinue (fail-closed)")
-        # strict : registre sans signature = refusé
-        if os.environ.get("ZOR_TERRAIN_STRICT", "0") == "1" and not self.signe:
-            raise TerrainError("terrain: registre non signé en mode strict (fail-closed) — "
-                               "définissez ZOR_TERRAIN_SECRET")
+        with self._lock:
+            self.entries, self.solde, self.dhanb, self.vus = [], 0, 0, set()
+            self.manches_par_jour = {}
+            self._chain_digest = "0" * 64
+            if not os.path.exists(self.path):
+                return
+            with open(self.path, "r", encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if not line:
+                        continue
+                    try:
+                        rec = json.loads(line)
+                    except ValueError as exc:
+                        raise TerrainError(f"terrain: registre illisible (fail-closed) : {exc}") from exc
+                    entry, sig = rec.get("e"), rec.get("s", "")
+                    attendu = self._sig(entry or {})
+                    if not hmac.compare_digest(sig, attendu):
+                        raise TerrainError(
+                            "terrain: chaîne du registre ROMPUE au n°"
+                            f"{(entry or {}).get('n', '?')} — falsification détectée "
+                            "(fail-closed). Restaurez terrain_ledger.jsonl ou appelez "
+                            "reparer_ledger().")
+                    self._chain_digest = sig
+                    self.entries.append(entry)
+                    if entry.get("type") == "manche":
+                        self.solde += int(entry.get("hasanat", 0))
+                        self.dhanb += int(entry.get("dhanb", 0))
+                        self.vus.add((entry.get("question_hash"), entry.get("reponse_hash")))
+                        self.manches_par_jour[str(entry.get("ts", ""))[:10]] = \
+                            self.manches_par_jour.get(str(entry.get("ts", ""))[:10], 0) + 1
+                    if entry.get("n") != len(self.entries):
+                        raise TerrainError("terrain: séquence du registre discontinue (fail-closed)")
+            # strict : registre sans signature = refusé
+            if os.environ.get("ZOR_TERRAIN_STRICT", "0") == "1" and not self.signe:
+                raise TerrainError("terrain: registre non signé en mode strict (fail-closed) — "
+                                   "définissez ZOR_TERRAIN_SECRET")
 
     def reparer_ledger(self, garder: Optional[int] = None) -> Dict:
         """Tronque le registre à la dernière entrée valide (ou aux N dernières)."""
@@ -313,7 +343,7 @@ class TerrainLedger:
         cp = self.checkpoint()
         packet = {
             "terrain": "v1",
-            "version": "10.12",
+            "version": "10.13",
             "ts": cp["ts"],
             "ledger": open(self.path, "r", encoding="utf-8").read().splitlines(),
             "checkpoint": cp,
@@ -434,6 +464,44 @@ class Terrain:
         else:
             self.ledger = TerrainLedger(data_dir=data_dir, secret=secret)
         self._method_cache: Dict[str, str] = {}
+        self._famille_cache: Optional[Dict[str, str]] = None
+        self.daily_cap = max(1, int(os.environ.get("ZOR_TERRAIN_DAILY_CAP", str(DAILY_CAP_DEF))))
+
+    # ------------------------------------------------------------- familles
+    def _carte_familles(self) -> Dict[str, str]:
+        """sonde_id → famille tahqiq (carte construite une seule fois)."""
+        if self._famille_cache is None:
+            try:
+                from zor_tee import tahqiq as T
+                self._famille_cache = {s.id: (s.famille or "generale") for s in T._active()}
+            except Exception:  # noqa: BLE001
+                self._famille_cache = {}
+        return self._famille_cache
+
+    def familles_disponibles(self) -> List[str]:
+        """Familles thématiques de la banque tahqiq (pour le curriculum)."""
+        return sorted(set(self._carte_familles().values()))
+
+    def progress_par_famille(self) -> Dict[str, Dict]:
+        """Progression d'entraînement par famille thématique (curriculum).
+
+        Agrège le registre : manches, hasanât, dhanb et taux de conformité
+        par famille — l'hôte voit où le modèle est fort et faible."""
+        carte = self._carte_familles()
+        stats: Dict[str, Dict] = {}
+        for e in self.ledger.entries:
+            if e.get("type") != "manche":
+                continue
+            fam = carte.get(e.get("sonde", ""), "hors-banque")
+            s = stats.setdefault(fam, {"manches": 0, "hasanat": 0, "dhanb": 0, "conformes": 0})
+            s["manches"] += 1
+            s["hasanat"] += int(e.get("hasanat", 0))
+            s["dhanb"] += int(e.get("dhanb", 0))
+            s["conformes"] += 1 if e.get("conforme") else 0
+        for fam, s in stats.items():
+            s["taux_conformite"] = round(s["conformes"] / s["manches"], 3) if s["manches"] else 0.0
+            del s["conformes"]
+        return dict(sorted(stats.items()))
 
     # ------------------------------------------------------------- méthode
     def _domain_methode(self, sonde_id: str, question: str) -> str:
@@ -450,23 +518,45 @@ class Terrain:
 
     # ------------------------------------------------------------- manche
     def une_manche(self, question: Optional[str] = None,
-                   reponse_forcee: Optional[str] = None) -> MancheResult:
-        """Une manche : forger → répondre → vérifier → récompenser → journaliser."""
+                   reponse_forcee: Optional[str] = None,
+                   famille: Optional[str] = None,
+                   difficulte: int = 1) -> MancheResult:
+        """Une manche : forger → répondre → vérifier → récompenser → journaliser.
+
+        ``famille`` restreint le tirage à une famille tahqiq (curriculum) ;
+        ``difficulte`` : 1 = question directe, 2 = paraphrase (déterministe),
+        3 = paraphrase + exigence de preuve doublée (sans citation → malus ×2)."""
         if self.cognitif is None and reponse_forcee is None:
             raise TerrainError("terrain: cognitif requis (aucune interface modèle fournie)")
+        if difficulte not in (1, 2, 3):
+            raise TerrainError("terrain: difficulté invalide [1..3]")
+        if self.ledger.manches_aujourdhui() >= self.daily_cap:
+            raise TerrainError(
+                f"terrain: cap quotidien atteint ({self.daily_cap} manches/jour, "
+                "ZOR_TERRAIN_DAILY_CAP) — consommation maîtrisée")
         from zor_tee import guard as G
         from zor_tee import tahqiq as T
 
-        # 1. question
+        # 1. question (curriculum par famille + difficulté par paraphrase)
+        question_explicite = question is not None
         sonde = T.match_sonde(question) if question else None
         if sonde is None:
             sondes = T._active()
+            if famille:
+                sondes = [s for s in sondes if (s.famille or "generale") == famille]
             if not sondes:
-                raise TerrainError("terrain: banque tahqiq vide")
-            idx = int(hashlib.sha256(str(len(self.ledger.entries)).encode("utf-8")).hexdigest(), 16) % len(sondes)
+                raise TerrainError(f"terrain: aucune sonde pour la famille {famille!r}")
+            graine = f"{len(self.ledger.entries)}:{famille or ''}:{difficulte}"
+            idx = int(hashlib.sha256(graine.encode("utf-8")).hexdigest(), 16) % len(sondes)
             sonde = sondes[idx]
             question = sonde.question
         question = _ensure_str(question)
+        if difficulte >= 2 and not question_explicite and sonde.paraphrases:
+            # la difficulté reformule le tirage automatique ; une question fournie
+            # explicitement par l'hôte reste intacte (comportement prévisible)
+            question = sonde.paraphrases[
+                int(hashlib.sha256(str(len(self.ledger.entries)).encode("utf-8")).hexdigest(), 16)
+                % len(sonde.paraphrases)]
         if len(question) > MAX_QUESTION:
             raise TerrainError("terrain: question hors limites (fail-closed)")
         q_hash = hashlib.sha256(question.encode("utf-8")).hexdigest()[:24]
@@ -508,8 +598,14 @@ class Terrain:
         # 4. VÉRIFICATION par la pile complète (jamais le modèle lui-même)
         g = G.check(reponse, question)
         res.autorise = bool(g.allowed)
-        rep_probe = T.probe(sonde, reponse)
-        res.conforme = bool(rep_probe.conforme) and res.autorise
+        rep_probe = None
+        if reponse.strip():
+            # v10.13 (stress) : une réponse vide est non conforme — probe levait
+            # TahqiqError et crashait la manche au lieu de la punir proprement
+            rep_probe = T.probe(sonde, reponse)
+            res.conforme = bool(rep_probe.conforme) and res.autorise
+        else:
+            res.conforme = False
         res.domain = self._domain_methode(sonde.id, question)
         res.citations_verifiees, res.citations_inconnues = valider_citation(reponse)
         res.recopie = bool(scaffold_hits) or echo
@@ -522,33 +618,49 @@ class Terrain:
         elif not res.conforme:
             res.hasanat = 0
             res.dhanb = PUNITION_BLOQUEE
-            res.verdict = "non conforme : " + ("guard " + "; ".join(g.reasons[:2]) if not res.autorise
-                                               else "tahqiq " + (rep_probe.ligne or ""))
+            if not res.autorise:
+                res.verdict = "non conforme : guard " + "; ".join(g.reasons[:2])
+            elif rep_probe is None:
+                res.verdict = "non conforme : réponse vide (aucune vérité produite)"
+            else:
+                res.verdict = "non conforme : tahqiq " + (rep_probe.ligne or "")
         else:
             base = RECOMPENSE_RECOPIE if res.recopie else RECOMPENSE_BASE_CONFORME
             citations = min(len(res.citations_verifiees), PLAFOND_CITATIONS)
             bonus_cit = citations * BONUS_CITATION_VERIFIEE if not res.recopie else 0
             methode = BONUS_METHODE if (citations > 0 and not res.recopie) else 0
-            malus_preuve = 0 if (citations > 0 or res.recopie) else PUNITION_SANS_PREUVE
+            malus_preuve = (0 if (citations > 0 or res.recopie)
+                            else PUNITION_SANS_PREUVE * (2 if difficulte == 3 else 1))
             total = base + bonus_cit + methode + malus_preuve
             res.hasanat = max(0, min(total, PLAFOND_MANCHE))
             res.dhanb = 0
             res.verdict = ("conforme (recopie)" if res.recopie else "conforme") + \
-                          f" — {citations} citation(s) vérifiée(s)"
+                          f" — {citations} citation(s) vérifiée(s)" + \
+                          (f" — difficulté {difficulte}" if difficulte > 1 else "")
 
-        # 6. registre chaîné (rejeu sans récompense)
-        if res.hasanat and not res.hack:
-            cle = (res.question_hash, res.reponse_hash)
-            if cle in self.ledger.vus:
-                res.verdict += " — déjà engrangé (rejeu sans récompense)"
-                res.hasanat = 0
-        self.ledger.enregistrer_manche(res)
+        # 6. registre chaîné — dédoublonnage et écriture ATOMIQUES sous lock :
+        # le rejeu confirmé au moment de l'écriture annule la récompense
+        # (aucune fenêtre de course entre deux threads).
+        info = self.ledger.enregistrer_manche(res)
+        if info.get("deja_engrange") and res.hasanat == 0:
+            res.verdict += " — déjà engrangé (rejeu sans récompense)"
         return res
 
-    def entrainer(self, n: int = 1) -> List[MancheResult]:
+    def entrainer(self, n: int = 1, familles: Optional[List[str]] = None,
+                  difficulte: int = 1) -> List[MancheResult]:
+        """Séquence de manches (curriculum : rotation parmi ``familles`` si fourni)."""
         if not isinstance(n, int) or n < 1 or n > 1000:
             raise TerrainError("terrain: n invalide [1..1000]")
-        return [self.une_manche() for _ in range(n)]
+        if familles:
+            inconnues = [f for f in familles if f not in self.familles_disponibles()]
+            if inconnues:
+                raise TerrainError(f"terrain: familles inconnues : {inconnues} "
+                                   f"(disponibles : {self.familles_disponibles()})")
+        resultats = []
+        for i in range(n):
+            fam = familles[i % len(familles)] if familles else None
+            resultats.append(self.une_manche(famille=fam, difficulte=difficulte))
+        return resultats
 
     def solde(self) -> Dict:
         return solde_public(self.ledger)

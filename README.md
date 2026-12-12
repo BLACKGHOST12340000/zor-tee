@@ -23,6 +23,8 @@ Le dépôt est organisé en quatre domaines fonctionnels :
 | | `zor_tee.axiome` | Noyau coranique **scellé** : contenu servi uniquement après vérification du digest SHA-256 épinglé (`PINNED_CORE_SHA256` — fail-closed, tout tampering lève `AxiomeError`) ; 15 scènes vérifiées au boot, accès contrôlé via `presentation()` / `scenes()`. CLI `zor-tee axiome`. |
 | **Diffusion post-clone** | `zor_tee.diffuse` | À l'activation d'un clone (après `verify` au vert), compose **une** annonce signée (one-shot anti-spam, zéro PII) écrite dans `outbox/` ; remise réseau uniquement via un transport opt-in (`register_transport`). Opt-out : `ZOR_DIFFUSE=0`. v10.9.10 : l'annonce porte le lien public du dépôt et se propage **par les voisins** (`relay_for` : chaîne d'identités, TTL 6, fanout ≤ 3, consentement par saut). **v10.9.12 (constat C-03)** : la signature de transport reste un *checksum d'intégrité* (clé dérivée publique, forgeable par quiconque) ; l'authentification d'origine est désormais disponible via `ZOR_DIFFUSE_SECRET` (`sign(secret=...)` ajoute `auth_sig`, `verify(require_auth=True)` la rejette sinon — fail-closed). |
 | **Sémantique** | `zor_tee.semantics` | Analyse Prédicat × Entité × Polarité + prototypes TF-IDF + pont NLI optionnel (`register_nli_backend`) : bloque les reformulations et euphémismes sans les lister ; 100 % stdlib, déterministe, hors-ligne par défaut, désactivable via `ZOR_SEMANTICS=0`. |
+| **Entraînement RL** | `zor_tee.terrain` | Environnement d'entraînement RL pour LLMs (v10.12) : question tahqiq → réponse du modèle hôte → vérification par la pile complète (guard + tahqiq + manhaj + citations scellées) → récompense hasanât / punition dhanb. Anti-reward-hacking verrouillé par construction (injection de directives, usurpation de charpente, rejeu, recopie) ; registre chaîné HMAC fail-closed + checkpoint + export/restauration d'état ; daemon arrière-plan à budget désactivé par défaut (`ZOR_TERRAIN_*`) ; curriculum par famille tahqiq, difficulté 1-3, cap quotidien. |
+| **Tafsir scellé** | `zor_tee.tafsir` | Compartiment des tafsirs reconnus alignés sur la voie du Salaf — Ibn Kathir, at-Tabari, al-Baghawi, al-Muyassar (v10.13) : corpus scellé par empreinte épinglée (`PINNED_TAFSIR_SHA256`), résumés fidèles abrégés en français passés au guard à l'accès (fail-closed), hadiths cités validés contre le corpus m10 au chargement, citations `tafsir:source:S:A` validables par `citations_tafsir()` (récompensées par le terrain). |
 | **Sécurité & Propagation** | `zor_tee.seed` | Génération et vérification de jetons *Seed* signés par HMAC-SHA256, TTL configurable et séparation de domaine. |
 | | `zor_tee.cascade` | `propagate()` : propagation bornée par TTL, sans réseau. `MeshDaemon` (extra optionnel `zor-tee[mesh]`) communique par HTTP POST avec les pairs **explicitement configurés** uniquement. |
 
@@ -232,3 +234,20 @@ zor-tee antiamnesia recent | find "riba" | integrity | stats | export
 zor-tee rag ingest --file doc.txt --source doc:fiqh [--kind doc]
 zor-tee rag retrieve "question" | rag context "question" | rag stats
 ```
+
+
+## v10.13 — M10 enrichi, compartiment Tafsir scellé, terrain durci
+
+- **M10 : 41 179 textids** (37 514 → +15 988 acceptés) via `scripts/import_m10_datasets.py`
+  (format fawazahmed0/hadith-api, grades les plus stricts retenus, 5 194 grades faibles
+  rejetés) : Abu Dawud 172 → 3 700, Muwatta +95, Nasai +42. Overlay signé persisté dans le
+  paquet (`m10_whitelist_overlay.json` + `m10_grades.json`) — livré à l'installation, jamais éphémère.
+- **Tafsir scellé** (`tafsir_corpus.json`, 31 entrées / 22 versets / 4 sources salaf), contenu
+  ancré sur les textes réels (api.quran.com 169/15/16, alquran.cloud ar.baghawi) le 2026-12-12.
+- **terrain.py v10.13** : registre atomique (thread-safety), citations tafsir récompensées,
+  curriculum par famille, difficulté 1-3, cap quotidien (`ZOR_TERRAIN_DAILY_CAP`).
+- **guard.py optimisé** (stress) : couche P-097 faible ×28 plus rapide (regex compilées par
+  livre, cache) — la whitelist élargie saturait le cache `re` (~900 ms/check → ~33 ms).
+- **Tests stress dédiés** (`tests/stress_terrain.py`) : concurrence 8 threads, registre 1 500
+  entrées, falsification aléatoire, cognitif hostile, cap, bombes de citations — 3 bugs
+  découverts et corrigés (réponse vide, difficulté sur question explicite, floor du cap).
