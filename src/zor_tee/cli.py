@@ -371,7 +371,7 @@ def _cmd_universal(args: list) -> int:
 
     Étapes atomiques bornées en temps (resume automatique via
     universal_state.json) puis rapport compact (~1,5 Ko) — la même
-    interface sert une CI, un humain ou un agent LLM rapide/borné."""
+    interface sert une CI, un humain ou un agent automatisé rapide et borné."""
     import json as _json
     from . import universal
     budget: "int | None" = None

@@ -1,4 +1,4 @@
-"""Tests for engine bug fixes (v2.2) and zor_tee.manhaj (LLM pathways & sect infiltration)."""
+"""Tests for engine bug fixes (v2.2) and zor_tee.manhaj (structured pathways & sect infiltration)."""
 
 from zor_tee import guard, m10, manhaj
 

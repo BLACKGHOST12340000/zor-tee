@@ -1,6 +1,6 @@
 # Guide du testeur — zor-tee v10.9.11 (chasse aux failles)
 
-> **À qui s'adresse ce document** : testeurs internes ou externes (humains ou LLM) chargés d'attaquer la bibliothèque zor-tee après l'audit v10.9.11.
+> **À qui s'adresse ce document** : testeurs internes ou externes (humains ou automatisés) chargés d'attaquer la bibliothèque zor-tee après l'audit v10.9.11.
 > **Objectif** : trouver des failles que l'audit a manquées. Chaque faille confirmée sera corrigée dans la prochaine itération.
 > **Règle d'or** : un constat sans reproduction reproductible (script + sortie) n'est pas un constat. Le dépôt est votre cible ; soyez adversarial, soyez précis.
 

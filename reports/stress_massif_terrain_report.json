@@ -1,0 +1,54 @@
+{
+ "phases": {
+  "A_sequentiel": {
+   "manches": 25000,
+   "secondes": 958.1,
+   "ms_manche": 38.3,
+   "hasanat_total": 0,
+   "dhanb_total": -270835,
+   "citations_verifiees_cumulees": 20834
+  },
+  "B_registre": {
+   "entrees": 150000,
+   "ecriture_s": 3.3,
+   "chargement_s": 2.6,
+   "falsifications_detectees": "12/12",
+   "falsifications_s": 15.3,
+   "reparation": {
+    "tronque": 72223,
+    "valides": 77777
+   },
+   "export_import": "30000 entrées round-trip OK"
+  },
+  "C_concurrence": {
+   "threads": 16,
+   "manches": 4800,
+   "secondes": 755.8,
+   "ms_manche_eff": 157.46,
+   "registre_intact": true
+  },
+  "D_daemon": {
+   "cycles": 1,
+   "manches": 4,
+   "stop_propre": true
+  },
+  "E_curriculum": {
+   "familles": 10,
+   "manches": 300,
+   "secondes": 7.3,
+   "progression_couvertes": 10
+  }
+ },
+ "erreurs": [],
+ "debut": "2026-12-12T17:20:55Z",
+ "operations_verifiees": {
+  "manches_reelles": 30100,
+  "invariants_manche": 181100,
+  "signatures_hmac_verifiees": 1093442,
+  "falsifications_testees": 12,
+  "daemon_manches": 4,
+  "TOTAL": 1305246
+ },
+ "fin": "2026-12-12T17:50:05Z",
+ "statut": "VERT — toutes phases passées"
+}

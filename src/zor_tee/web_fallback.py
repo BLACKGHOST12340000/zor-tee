@@ -68,7 +68,7 @@ def _default_search(query: str) -> List[Dict[str, Any]]:
 # audit H-05: direct prompt-injection templates served by web content. The guard
 # (P-096, v10.6) already rejects most of these; this second filter runs BEFORE
 # the guard on raw web content so injection payloads never even reach
-# filtered_results / final_answer (defense in depth for downstream LLMs).
+# filtered_results / final_answer (defense in depth for downstream consumers).
 
 # v10.9.8 (stress expert E) : balises HTML ACTIVES = contenu exécutable — le
 # résultat est exclu (fail-closed), jamais « nettoyé » au hasard.

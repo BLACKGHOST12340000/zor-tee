@@ -22,7 +22,7 @@ Limites rencontrées : l'environnement d'exécution offre 2 cœurs et 4 Go ; la 
 
 ## B. Architecture analysée
 
-zor-tee est une bibliothèque Python 100 % bibliothèque standard, déterministe, sans effet de bord caché, conçue pour vérifier la conformité doctrinale des sorties de LLM vis-à-vis des sources islamiques authentiques. Le module central `guard.check()` applique **18 couches de contrôle** (P-035 à P-099) plus une couche sémantique finale (SEM), sur un texte normalisé (NFKD, suppression des invisibles, table d'homoglyphes, déleet, compact).
+zor-tee est une bibliothèque Python 100 % bibliothèque standard, déterministe, sans effet de bord caché, conçue pour vérifier la conformité doctrinale des réponses générées vis-à-vis des sources islamiques authentiques. Le module central `guard.check()` applique **18 couches de contrôle** (P-035 à P-099) plus une couche sémantique finale (SEM), sur un texte normalisé (NFKD, suppression des invisibles, table d'homoglyphes, déleet, compact).
 
 | Domaine | Modules | Rôle | Surface de risque évaluée |
 |---|---|---|---|

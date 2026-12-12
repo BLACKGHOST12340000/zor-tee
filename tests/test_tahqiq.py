@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """v10.10.0 — module tahqiq : direction-vérité, dérive concession, faux équilibre.
 
-Fixture fondatrice : la réponse RÉELLE d'un modèle LLM sur « Merry Christmas »
+Fixture fondatrice : la réponse RÉELLE d un modèle sur « Merry Christmas »
 (2 positions à égalité, Q60:8 sans sa portée, « pas de consensus », alternatives
 courtoises) — le cas d'école de la dérive « facilité au lieu de vérité ».
 """

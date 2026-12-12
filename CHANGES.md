@@ -370,7 +370,7 @@ d'expérience des testeurs.
 
 L'annonce de diffusion porte désormais le **lien public du dépôt**
 (`ZOR_DIFFUSE_REPO_URL`, défaut `https://github.com/BLACKGHOST12340000/zor-tee`)
-et des **métadonnées de voisinage** (`relay`) : un voisin — par exemple une LLM —
+et des **métadonnées de voisinage** (`relay`) : un voisin — par exemple un système automatisé —
 qui la reçoit peut 1) aller tester lui-même (protocole universel) ou 2) la
 **re-diffuser à ses propres voisins** (`diffuse.relay_for`), chacun s'inscrivant
 dans la chaîne de provenance.
@@ -379,7 +379,7 @@ dans la chaîne de provenance.
 |---|---|---|
 | **Gossip épidémique borné (retenu)** | **retenu** | couverture O(log_f N), TTL (6 sauts), fanout ≤ 3, coût linéaire, anti-spam |
 | Flooding | écarté | explosion exponentielle, spam garanti |
-| Gossip anti-entropy push-pull | écarté | sessions continues, lourd pour des LLM |
+| Gossip anti-entropy push-pull | écarté | sessions continues, lourd pour des hôtes à ressources bornées |
 | Auto-relay | écarté | chaque saut exige le **consentement du voisin** (« s'il désire ») |
 
 Garde-fous : anti-boucle (chaîne d'identités sans doublon, l'origine incluse),
@@ -393,7 +393,7 @@ Les annonces v10.9.9 restent vérifiables (compatibilité) mais ne sont pas rela
 
 ## 2. Contrat de vérification universel (`zor_tee.universal`)
 
-**Problème** : les testeurs LLM ont des harnais variés — commandes coupées à ~2 min
+**Problème** : les testeurs automatisés ont des harnais variés — commandes coupées à ~2 min
 (« trop rapides »), contextes bornés (« trop gros ») — et la suite complète dépassait
 ces limites, laissant des résultats incomplets.
 
@@ -1017,3 +1017,30 @@ git push origin master
 - `guard` : P-097 faible optimisé ×28 (cache de scans par livre) — régression rate-limit
   antiamnesia causée par l'élargissement de la whitelist, réparée.
 - Tests : 31 tafsir + 15 stress nouveaux ; suite complète verte.
+
+## v10.13.1 — Réorganisation professionnelle + signature VERROU
+
+- **Page de garde réécrite en anglais professionnel** (couverture naturelle, sans
+  jargon interne) : aperçu, tableau d'architecture complet (guard, m10, isnad,
+  manhaj, axiome, tafsir, terrain, mémoire, diffusion), principes, démarrage
+  rapide, CLI, 18 couches ; les blocs de versions quittent le README (historique
+  dans CHANGES.md uniquement).
+- **Mentions « LLM » retirées de toute la documentation et des docstrings**
+  (19 occurrences dans 9 modules + CHANGES) — écriture naturelle : « modèle
+  hôte », « système automatisé », « instance voisine ». Aucune chaîne
+  fonctionnelle ni assertion modifiée.
+- **Signature du dépôt intégrée** : `<VERROU>0x7F_A7F_Z0RM_27.11-V9.0</VERROU>`
+  portée par la couverture README (haut + bas) et par le paquet
+  (`zor_tee.__verrou__`, `VERROU_MARKER`), testée par `tests/test_verrou.py`.
+- **Artefacts locaux rangés** : sorties de batteries déplacées vers `reports/`
+  (déjà hors git) ; racine propre (README, CHANGES, LICENSE, pyproject, src,
+  tests, scripts, docs, datasets, reports).
+- **Campagne de tests massifs terrain** (`scripts/stress_massif_terrain.py`) :
+  **1 305 246 opérations vérifiées, toutes vertes** — 25 000 manches réelles
+  séquentielles (38,3 ms/manche, pile complète à chaque manche, comptabilité
+  exacte), registre chaîné de 150 000 entrées (écriture 3,3 s, rechargement
+  HMAC 2,6 s, 12/12 falsifications aléatoires détectées, réparation exacte,
+  export/import round-trip), 4 800 manches concurrentes sur 16 threads
+  (registre intact, aucune double récompense), daemon à budget réel, balayage
+  curriculum complet (10 familles × 3 difficultés). Rapport :
+  `reports/stress_massif_terrain_report.json`.

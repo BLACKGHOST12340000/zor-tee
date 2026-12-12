@@ -25,7 +25,7 @@ def test_rapport_compact_borne():
     st = {"version": "10.9.10", "budget_s": 90, "steps": [{"id": "s%d" % i, "status": "ok"} for i in range(12)]}
     r = universal.compact_report(st)
     assert r["tool"] == "zor-tee-universal" and r["verdict"] == "PARTIAL"
-    assert len(json.dumps(r)) < 1600  # borne pour les LLM à petit contexte
+    assert len(json.dumps(r)) < 1600  # borne pour les agents à petit contexte
     assert len(r["steps"]) <= 20
     st["steps"] = [{"id": s["id"], "status": "ok"} for s in universal.plan(90)]
     r2 = universal.compact_report(st)

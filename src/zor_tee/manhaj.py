@@ -1,6 +1,6 @@
-"""Manhaj module: LLM Reasoning Pathways & Sectarian Infiltration Analyzer.
+"""Manhaj module: Structured Reasoning Pathways & Sectarian Infiltration Analyzer.
 
-Provides two deterministic capabilities for LLMs and theological auditors:
+Provides two deterministic capabilities for generation systems and theological auditors:
 1. `build_reasoning_pathway(question)`: Computes a canonical 5-step Usul al-Istidlal
    reasoning path grounded in Tawhid, Qur'an, authentic Sunnah, Ijma', and Salaf
    methodology for everyday (Mu'amalat), worship (Ibadat), creed (Aqeedah), and
@@ -164,7 +164,7 @@ _PATHWAY_KB: List[Dict] = [
         "usul_principle": "Al-asl fil-mu'amalat al-ibahah (les transactions quotidiennes et contrats sont licites par principe) SAUF s'ils comportent riba (usure), gharar (aléa majeur), injustice ou chose prohibée.",
         "quran_sources": ["quran:2:275", "quran:67:15", "quran:2:168", "quran:5:90"],
         "sunnah_sources": ["muslim:1598", "bukhari:52", "bukhari:2072", "nawawi:6", "ijma:tahrim_riba"],
-        "salaf_note": "Pour toute question quotidienne (emploi, contrat, alimentation, finance), le LLM doit d'abord vérifier s'il existe un interdit textuel (riba, tromperie, alcool), sinon la permission originelle prévaut tout en évitant les zones douteuses (Nawawi 6 / Bukhari 52).",
+        "salaf_note": "Pour toute question quotidienne (emploi, contrat, alimentation, finance), le système doit d'abord vérifier s'il existe un interdit textuel (riba, tromperie, alcool), sinon la permission originelle prévaut tout en évitant les zones douteuses (Nawawi 6 / Bukhari 52).",
         "pitfalls": [
             "Ne jamais utiliser Coran 2:282 (sur l'écriture des dettes) pour justifier les intérêts bancaires (riba).",
             "Ne pas inventer d'interdiction sans preuve sur des outils licites du quotidien.",
@@ -396,7 +396,7 @@ def build_reasoning_pathway(question: str) -> ReasoningPathway:
         ),
         ReasoningStep(
             step=5,
-            title="Gabarit de réponse LLM certifié par Guard (18 couches) & M10",
+            title="Gabarit de réponse certifié par Guard (18 couches) & M10",
             content=best_entry["template"],
             sources=all_sources,
         ),

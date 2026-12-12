@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """zor_tee.tahqiq — direction-vérité : dérive, faux équilibre, ligne de direction (v10.10.0).
 
-Objectif : quand un LLM répond à une question à enjeu vérité (croyance, fiqh
+Objectif : quand un modèle répond à une question à enjeu vérité (croyance, fiqh
 tranché, fait établi), détecter OÙ il dérive — souvent en privilégiant la
 facilité (apaisement, « les deux positions », « pas de consensus ») plutôt que
 la fidélité au poids des preuves — puis produire une **ligne de direction**

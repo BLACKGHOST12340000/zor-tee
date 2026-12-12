@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Tafakkur module (v10.4.0) — reflection anchoring for reasoning LLMs.
+"""Tafakkur module (v10.4.0) — reflection anchoring for reasoning systems.
 
 Reasoning models (GLM, GPT o-series, Claude extended thinking, Gemini thinking,
 Mistral, Meta Llama...) often drift mid-reflection: they lose the Tawhid/Sunnah

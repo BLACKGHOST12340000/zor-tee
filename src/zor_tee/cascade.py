@@ -374,7 +374,7 @@ _DEFAULT_REPO_URL = "https://github.com/BLACKGHOST12340000/zor-tee"
 
 @dataclass
 class RepoBundle:
-    """Signed, guard-validated repository & knowledge bundle for neighboring LLMs."""
+    """Signed, guard-validated repository & knowledge bundle for neighboring instances."""
     repo_name: str = "zor-tee"
     version: str = "10.9.10"
     repo_url: str = _DEFAULT_REPO_URL
@@ -423,7 +423,7 @@ class ShareResult:
 
 @dataclass
 class ReceiveResult:
-    """Result of a neighbor LLM receiving and verifying a RepoBundle."""
+    """Result of a neighbor instance receiving and verifying a RepoBundle."""
     accepted: bool
     verified_seed: bool = False
     imported_records: int = 0
@@ -456,7 +456,7 @@ def build_repo_bundle(
     knowledge_records: Optional[List[Dict[str, str]]] = None,
     repo_url: str = _DEFAULT_REPO_URL,
 ) -> RepoBundle:
-    """Build a verifiable zor-tee RepoBundle for neighboring LLM endpoints.
+    """Build a verifiable zor-tee RepoBundle for neighboring endpoints.
 
     - Optionally embeds an HMAC-SHA256 Seed token when `secret` is provided.
     - Filters every Q&A record through guard + manhaj so poisoned records
@@ -572,7 +572,7 @@ def receive_repo_bundle(
     secret: Optional[str] = None,
     hifz_store_path: Optional[str] = None,
 ) -> ReceiveResult:
-    """Verify and optionally import a received RepoBundle on a neighbor LLM node.
+    """Verify and optionally import a received RepoBundle on a neighbor node.
 
     - If `secret` is provided, `seed_token` MUST be present and valid (fail-closed).
     - Every Q&A record in `knowledge_pack` is re-validated via guard + manhaj

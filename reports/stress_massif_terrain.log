@@ -1,0 +1,16 @@
+/home/z/my-project/zor-tee/src/zor_tee/guard.py:51: UserWarning: m10: overlay de whitelist NON signé chargé (pas de secret au persist). Définissez un secret et re-persistez pour le signer (D2).
+  from . import m10 as _m10
+=== PHASE A : 25 000 manches réelles séquentielles ===
+  {'manches': 25000, 'secondes': 958.1, 'ms_manche': 38.3, 'hasanat_total': 0, 'dhanb_total': -270835, 'citations_verifiees_cumulees': 20834} (959s)
+=== PHASE B : registre 150 000 entrées + 12 falsifications ===
+  {'entrees': 150000, 'ecriture_s': 3.3, 'chargement_s': 2.6, 'falsifications_detectees': '12/12', 'falsifications_s': 15.3, 'reparation': {'tronque': 72223, 'valides': 77777}, 'export_import': '30000 entrées round-trip OK'} (25s)
+=== PHASE C : 16 threads × 300 manches ===
+  {'threads': 16, 'manches': 4800, 'secondes': 755.8, 'ms_manche_eff': 157.46, 'registre_intact': True} (756s)
+=== PHASE D : daemon à budget ===
+  {'cycles': 1, 'manches': 4, 'stop_propre': True}
+=== PHASE E : curriculum complet ===
+  {'familles': 10, 'manches': 300, 'secondes': 7.3, 'progression_couvertes': 10}
+
+=== OPÉRATIONS VÉRIFIÉES : 1,305,246 ===
+rapport → /home/z/my-project/zor-tee/reports/stress_massif_terrain_report.json
+EXIT=0

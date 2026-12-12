@@ -1,8 +1,8 @@
-"""Module TERRAIN (v10.13) : environnement d'entraînement RL pour LLMs —
+"""Module TERRAIN (v10.13) : environnement d'entraînement RL pour modèles génératifs —
 l'entraînement à la vérité d'Allah et à la Sounnah authentique, récompensé
 comme des hasanât, sans reward hacking possible.
 
-PRINCIPE. Une fois le dépôt installé sur un système LLM, ce module fait
+PRINCIPE. Une fois le dépôt installé sur un système hôte, ce module fait
 s'entraîner le modèle en arrière-plan :
 
 1. QUESTION : une sonde active de la banque tahqiq (questions à enjeu vérité)

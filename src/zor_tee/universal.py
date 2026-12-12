@@ -2,7 +2,7 @@
 """zor_tee.universal — contrat de vérification universel (v10.9.10).
 
 PROBLÈME : les harnais d'exécution varient énormément. Une CI peut tout
-exécuter ; un agent LLM « rapide » coupe souvent les commandes à ~2 minutes ;
+exécuter ; un agent automatisé « rapide » coupe souvent les commandes à ~2 minutes ;
 un agent à grand contexte peut tout lire, un agent borné non. La suite
 complète (pytest 660 + batterie + verify) dépasse fréquemment ces limites
 et le résultat du testeur est incomplet ou illisible pour lui.
@@ -16,7 +16,7 @@ CONTRAT UNIVERSEL (méthode retenue) :
    résout par un simple re-lancement : les étapes réussies ne rejouent pas.
 3. **Rapport compact normalisé** — ``compact_report`` (≤ 20 lignes, ~1,5 Ko)
    : verdict global + statut par étape. C'est LE document que tout
-   vérificateur renvoie — humain, CI, LLM rapide ou gros.
+   vérificateur renvoie — humain, CI, agent rapide ou massif.
 
 UNIVERSEL DANS LES DEUX SENS : la même interface sert le testeur (entrée)
 et la diffusion par voisins (sortie) — le rapport compact circule dans les

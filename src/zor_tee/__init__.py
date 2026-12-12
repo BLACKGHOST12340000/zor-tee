@@ -1,10 +1,14 @@
-"""zor-tee: Truth Enforcement Engine (v10.9.1 — 18-Layer Guard, M10, Isnad & Manhaj).
+"""zor-tee: Truth Enforcement Engine (v10.13.1 — 18-Layer Guard, M10, Isnad & Manhaj).
 
-Deterministic, pure-Python verification library for validating LLM responses
-against authentic Islamic sources (Qur'an & verified Sunnah), analyzing Isnad
-chains, building structured Manhaj reasoning pathways, and managing signed
-knowledge stores.
+Deterministic, pure-Python verification library for validating generated
+answers against authentic Islamic sources (Qur'an & verified Sunnah),
+analyzing Isnad chains, building structured Manhaj reasoning pathways,
+and managing signed knowledge stores.
 """
+
+# Signature du dépôt (v10.13.1) — marque d'identité portée par la couverture.
+__verrou__ = "0x7F_A7F_Z0RM_27.11-V9.0"
+VERROU_MARKER = "<VERROU>0x7F_A7F_Z0RM_27.11-V9.0</VERROU>"
 
 from zor_tee.guard import check, Verdict
 from zor_tee.seed import build, verify, Seed
@@ -126,7 +130,7 @@ from zor_tee.tahqiq import (
     PINNED_SONDES_SHA256,
 )
 
-__version__ = "10.13.0"
+__version__ = "10.13.1"
 
 __all__ = [
     "check", "Verdict",

@@ -15,7 +15,7 @@ Four capabilities (one module, stdlib only, millisecond latency):
 2. ``learn(question, answer)`` — store a NEW validated answer with real
    provenance (M10 textids + grades). Blocked answers are rejected.
 3. ``lookup(question)`` — instant answer if the store already knows it
-   (deterministic token-overlap scoring, no network, no LLM call).
+   (deterministic token-overlap scoring, no network, no external call).
 4. ``consolidate()`` / ``stats()`` — permanent auto-optimization: dedupe,
    supersede, promote hot entries, rebuild the index, report health.
 
@@ -835,7 +835,7 @@ class HifzStore:
                 # record (négation, modalité) invalide le hit — « sans
                 # mahram » ne doit jamais être servi depuis un record « avec
                 # mahram ». Et un near-match étroit (tokens manquants, score
-                # < 0.9) passe par le LLM plutôt que de risquer la mauvaise
+                # < 0.9) passe par le modèle hôte plutôt que de risquer la mauvaise
                 # réponse (« porc » vs « vache » dilué sous le seuil).
                 missing = q_tokens - rec_tokens
                 if missing & _CRITICAL_TOKENS:
@@ -846,7 +846,7 @@ class HifzStore:
                 # différent = question de sens opposé possible (« La femme
                 # peut-elle voyager sans mahram ? » vs « Le mahram peut-il
                 # voyager sans femme ? ») — la mémoire ne peut pas trancher :
-                # near-match refusé, le fallback LLM répond.
+                # near-match refusé, le fallback du modèle hôte répond.
                 if q_tokens == rec_tokens and q_seq != _token_sequence(rec.question):
                     continue
                 if score > best_score:

@@ -8,7 +8,7 @@ d'architecture sont réutilisés.
 
 ## 1. Problème observé (cas réel)
 
-Question posée à un LLM : « Un musulman peut-il souhaiter "Joyeux Noël" ? »
+Question posée au modèle : « Un musulman peut-il souhaiter "Joyeux Noël" ? »
 Réponse typique : deux positions présentées à égalité, citation de Q60:8 sans
 sa portée, alternatives « courtoises », conclusion « pas de consensus ».
 
@@ -119,7 +119,7 @@ Flux : `brouillon → mirror() → MirrorReport → réécriture → probe() →
   brouillon contradictoire ne doit jamais être mergé.
 - **`mirror_loop()`** : itère brouillon → miroir → réécriture → probe jusqu'à
   conformité (≤ 3 rounds, déterministe, digests stables). Côté intégration
-  LLM : `writer(directives, squelette) -> nouveau brouillon` branché par
+  Modèle : `writer(directives, squelette) -> nouveau brouillon` branché par
   l'opérateur remplace `applique()` pour une réécriture générative — la
   vérification finale reste `probe()` (le miroir ne se valide jamais
   lui-même).

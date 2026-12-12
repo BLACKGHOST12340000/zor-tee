@@ -20,7 +20,7 @@ Toutes les interfaces publiques sont également réexportées à la racine du pa
 Analyse une réponse sur **18 couches déterministes** (`P-091` à `P-092`) après normalisation anti-évasion (`_textnorm`).
 
 - **Paramètres :**
-  - `response` — texte produit par le LLM à vérifier.
+  - `response` — texte produit par le modèle à vérifier.
   - `query` — question d'origine (optionnelle, utilisée pour le contexte).
 - **Retour :** `Verdict`
   - `allowed: bool` — `True` si toutes les couches passent.
