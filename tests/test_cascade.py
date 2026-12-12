@@ -285,3 +285,11 @@ class TestNeighborRepoSharing:
         rec_tampered = cascade.receive_repo_bundle(tampered, secret=secret)
         assert rec_tampered.imported_records == 0
         assert rec_tampered.rejected_records == 1
+
+    def test_f1_bundle_vide_rejete_fail_closed(self):
+        """v10.11 (audit externe F-1) : un bundle vide {} est rejeté (même
+        famille de rejet que invalid_bundle_type) — l'ancien flux le laissait
+        traverser jusqu'à accepted=True « ok » à 0 record."""
+        r = cascade.receive_repo_bundle({})
+        assert r.accepted is False
+        assert r.reason == "invalid_bundle_empty"

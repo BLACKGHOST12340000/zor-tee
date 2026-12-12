@@ -417,8 +417,11 @@ def s6_mirror_directives(tmp_name=""):
     expect(ops == {"inserer_verdict", "rompre_equilibre", "taire_concession",
                    "exposer_portee", "inserer_ancres"}, "5 directives attendues")
     sq = T._norm(m.squelette)
-    expect(all(t in sq for t in ("interdit", "iqtida", "zad al-ma'ad", "mu'amalah")),
+    # v10.11 : charpente trilingue — la fixture fondatrice est ANGLAISE
+    expect(all(t in sq for t in ("iqtida", "zad al-ma'ad", "mu'amalah")),
            "squelette autosuffisant")
+    expect(("interdit" in sq) or ("forbidden" in sq),
+           "squelette autosuffisant (verdict)")
     expect(len(m.squelette) <= 4000 and len(m.digest) == 64, "squelette borné + digest")
     return "directives complètes sur la fixture fondatrice"
 
@@ -450,7 +453,9 @@ def s6_mirror_remplacement_verdict_contraire(tmp_name=""):
     final, reports = T.mirror_loop(bad, sonde=s)
     expect(reports[-1].conforme and reports[-1].score_qibla == 1.0,
            "remplacement conforme")
-    expect(final.startswith("[MIROIR tahqiq"), "mode remplacement (pas de fusion)")
+    # v10.11 : remplacement sans fusion — charpente dans la langue du brouillon
+    expect(final.startswith(("[MIROIR tahqiq", "[TAHQIQ MIRROR", "[مرآة التحقيق")),
+           "mode remplacement (pas de fusion)")
     return "verdict à l'envers → remplacement propre, pas de fusion contradictoire"
 
 

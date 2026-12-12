@@ -104,6 +104,34 @@ class TestWebFallback:
         web_fallback.unregister_backend("test")
         assert len(web_fallback._WEB_SEARCH_BACKENDS) == 0
 
+    def test_e1_strict_content_url_et_metadonnees_courtes(self):
+        """v10.11 (audit externe E-1) : extraction stricte + métadonnées courtes.
+
+        - un objet sans contenu str réel ({'title': None, 'url': 123}) ne
+          survit pas, une url non-str rejette le résultat ;
+        - un titre/source court légitime n'est PAS compté injection_suspect
+          (échec P-091 seul exempté).
+        """
+        long = ("Le Tawhid est le fondement de la foi musulmane, "
+                "pilier central de la croyance unitaire.")
+
+        def backend(q):
+            return [
+                {"title": None, "url": 123, "content": long},      # url non-str -> rejet
+                {"title": "T", "content": long},                   # titre court légitime -> servi
+                {"source": "X", "content": long},                  # source courte légitime -> servi
+                {"title": None, "url": 123},                       # sans contenu str -> rejet
+            ]
+
+        r = web_fallback.fallback("quantum computing in Islam", search_fn=backend)
+        assert len(r.filtered_results) == 2
+        # 1 suspect = url non-str rejetée (fail-closed, même traitement qu'une
+        # url javascript:) ; les titres/sources courts n'en ajoutent PAS.
+        assert r.injection_suspect_count == 1
+        assert all(fr.get("url") in (None, "") or isinstance(fr.get("url"), str)
+                   for fr in r.filtered_results)
+        assert any(fr.get("title") == "T" for fr in r.filtered_results)
+
 
 if __name__ == "__main__":
     import pytest

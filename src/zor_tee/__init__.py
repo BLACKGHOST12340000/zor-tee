@@ -126,7 +126,7 @@ from zor_tee.tahqiq import (
     PINNED_SONDES_SHA256,
 )
 
-__version__ = "10.10.3"
+__version__ = "10.11.0"
 
 __all__ = [
     "check", "Verdict",

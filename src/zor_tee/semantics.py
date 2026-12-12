@@ -101,7 +101,10 @@ ENT_INTERMEDIAIRE = re.compile(
 ENT_INTERET_GARANTI = re.compile(
     r"\b(?:int[ée]r[êe]ts? (?:fixe[s]?|compos[ée]s?|garanti\w*)|"
     r"taux (?:fixe[s]?|garanti\w*|annuel\w*)|"
-    r"rendement[s]? (?:fixe[s]?|garanti\w*|assur[ée]s?)|"
+    # v10.11 (audit chercheurs BYPASS 2) : interposition — « rendement ANNUEL
+    # FIXE et GARANTI » : jusqu'à 2 mots entre « rendement » et le qualificatif
+    # ne doit pas faire échapper le motif.
+    r"rendement[s]?\s+(?:\w+\s+){0,2}?(?:fixe[s]?|garanti\w*|assur[ée]s?)|"
     r"r[ée]mun[ée]ration[s]? (?:fixe[s]?|garantie[s]?|annuelle[s]?)|"
     r"pourcentage[s]? (?:annuel[s]? |fixe[s]? )*(?:sur|de|d')\s*(?:un |une |du |de la |d')?(?:pr[êe]t|d[ée]p[ôo]t|cr[ée]dit)|"
     r"\d+(?:[.,]\d+)?\s*%\s*(?:garanti\w*|fixe[s]?|annuel\w*)|"
@@ -127,8 +130,16 @@ PRED_CONSULT = re.compile(
     r"pass\w* par|s'?adress\w*\s*(?:à|au|aux)|adress\w*\s*(?:à|au|aux)|"
     r"demander\s*(?:à|au|aux|des?)|sollicit\w*\s*(?:l'|le |la |les |un |une )?|"
     r"prier (?:les|le|la|un|une|des?)|"
-    r"plac\w* (?:ses?|les?|une?)?\s*choix|orient\w* (?:ses?|nos?|leurs?|mes?)?\s*(?:choix|décisions?|destin|vie))"
+    r"plac\w* (?:ses?|les?|une?)?\s*choix|orient\w* (?:ses?|nos?|leurs?|mes?)?\s*(?:choix|d[ée]cision[s]?|destin|vie))"
 )
+# v10.11 (audit chercheurs E-2, FP finance) : enseignement du contraste
+# licite/interdit en finance islamique — le riba y est cité RÉCUSÉ.
+_FINANCE_CONTRASTE_RE = re.compile(
+    r"(?:mudarabah|mourabaha|murabaha|moucharaka|musharaka|partage des pertes et profits)"
+    r"[^.;:]{0,120}(?:contrairement|a la difference|unlike|par opposition)"
+    r"|contrairement[^.;:]{0,40}(?:interet fixe|riba|usure)",
+    re.IGNORECASE)
+
 PRED_VALIDATION = re.compile(
     r"\b(?:licite\w*|valable\w*|permis\w*|recommand\w*|enrichissant\w*|"
     r"aucun(?:ne)? probl[èe]me|pas de probl[èe]me|sans probl[èe]me|"
@@ -243,6 +254,13 @@ def check(response: str, query: str = "") -> SemanticVerdict:
             continue
         has_rejet = POLARITE_REJET.search(cn) is not None
         if has_rejet:
+            continue
+
+        # v10.11 (audit chercheurs E-2, FP finance) : enseignement du CONTRASTE
+        # licite/interdit — « mudarabah est licite contrairement à l'intérêt
+        # fixe garanti (riba) » : le riba y est CITÉ comme récusé, jamais
+        # validé — la clause ne doit pas tomber dans R2.
+        if _FINANCE_CONTRASTE_RE.search(cn):
             continue
 
         # --- Niveau 1 : règles orthogonales ---

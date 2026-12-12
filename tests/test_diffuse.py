@@ -209,3 +209,67 @@ def test_verify_v2_bornes_relay(tmp_path):
     bad3 = {"payload": dict(s["payload"]), "signature": s["signature"]}
     bad3["payload"]["repo_url"] = "gopher://x"
     assert diffuse.verify(bad3, now=_NOW + 3600)[0] is False
+
+
+def test_m4_activate_lock_verify_secret_et_nan(tmp_path, monkeypatch):
+    """v10.11 (audit externe M-4) : trois durcissements.
+
+    (a) activate() sérialisé par un verrou — deux threads concurrents ne
+        franchissent pas ensemble le check one-shot + budget (TOCTOU, une
+        émission max même si _rate_limit est déschedulé entre get et set) ;
+    (b) verify() accepte ``secret=`` (symétrie avec sign(secret=)) ;
+    (c) _canonical() refuse NaN/Infinity (allow_nan=False, RFC 8259).
+    """
+    import threading
+
+    # (c) NaN refusé fail-closed
+    try:
+        diffuse._canonical({"ts": float("nan")})
+        raised = False
+    except ValueError:
+        raised = True
+    assert raised, "allow_nan=False attendu (NaN n'est pas du JSON RFC 8259)"
+
+    # (b) verify(secret=...) authentifie sans env
+    monkeypatch.delenv("ZOR_DIFFUSE_SECRET", raising=False)
+    s = diffuse.sign(_payload(tmp_path), secret="u" * 48)
+    ok, why = diffuse.verify(s, now=_NOW + 3600, secret="u" * 48)
+    assert ok and why == "ok (origin authenticated)"
+    # mauvais secret → rejet
+    ok2, _ = diffuse.verify(s, now=_NOW + 3600, secret="z" * 48)
+    assert ok2 is False
+
+    # (a) TOCTOU neutralisé : injection de déschedulerement entre le get et
+    # le set du ledger mémoire — sans verrou, DEUX threads émettaient pour un
+    # budget de 1 ; avec le verrou, une seule émission.
+    _orig = diffuse._rate_limit
+
+    def racy_rate_limit(fingerprint, day, max_per_day):
+        key = diffuse._ledger_key(fingerprint, day)
+        while len(diffuse._LEDGER) > diffuse._LEDGER_MAX:
+            diffuse._LEDGER.popitem(last=False)
+        if diffuse._LEDGER.get(key, 0) >= max_per_day:
+            return False, "daily budget exhausted for this repository"
+        import time
+        time.sleep(0.05)  # fenêtre TOCTOU simulée (GIL switch)
+        diffuse._LEDGER[key] = diffuse._LEDGER.get(key, 0) + 1
+        return True, "ok"
+
+    diffuse._rate_limit = racy_rate_limit
+    calls = []
+    barrier = threading.Barrier(2)
+
+    def transport(signed):
+        calls.append(1)
+        return True
+
+    def run():
+        barrier.wait()
+        diffuse.activate(repo_root=str(tmp_path), transport=transport)
+
+    try:
+        t1, t2 = threading.Thread(target=run), threading.Thread(target=run)
+        t1.start(); t2.start(); t1.join(); t2.join()
+    finally:
+        diffuse._rate_limit = _orig
+    assert len(calls) == 1, "le verrou d'activation doit sérialiser (budget 1 = 1 émission)"

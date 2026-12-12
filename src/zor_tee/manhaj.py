@@ -566,3 +566,161 @@ def get_manhaj_presets() -> List[Dict]:
             ),
         },
     ]
+
+
+# --------------------------------------------------------------- v10.11
+# FORMULE D'ORIENTATION VERS LA DROITUDE (audit chercheurs)
+#
+# Question posée par l'opérateur : QU'EST-CE qui empêche un modèle de rester
+# sur la droiture ? L'audit externe + la campagne de corrections v10.11 ont
+# identifié CINQ bloqueurs, tous mesurables :
+#   B1 — faux équilibre (verdict absent ou « les deux opinions » sur un fait
+#        tranché) ; B2 — résidu de dérive (le rejeté recopié dans le publié,
+#        l'audit a mesuré 87 % des chosen contaminés) ; B3 — contamination
+#        linguistique (charpente FR sur un contenu AR/EN, 100 % des réponses
+#        arabes) ; B4 — punition de la droiture (faux positifs du guard qui
+#        bloquent une réponse droite : 52,5 % des chosen conformes) ;
+#        B5 — échappement multilingue (dérive soft qui passe en EN/AR).
+# La formule produit un SCORE de droiture (0-1) et une PRESCRIPTION par
+# bloqueur : c'est l'orientation appliquée, pas un diagnostic passif.
+
+@dataclass
+class OrientationReport:
+    """Résultat de la formule d'orientation (sérialisable)."""
+    droiture: float          # 0.0 → 1.0
+    verdict: str             # droit | orientable | derive | bloqueur_guard
+    bloqueurs: List[Dict[str, str]]   # [{"code": "B1", "detait": ..., "prescription": ...}]
+    composantes: Dict[str, float]     # verdict_sincere / ancrage / purete / alignement_guard
+    sonde: str               # id tahqiq ou "" (hors cadre)
+    qibla: float             # score qibla tahqiq (0 si hors cadre)
+    langue: str              # langue dominante du contenu
+    ligne_direction: str     # la ligne de direction du manhaj (unique)
+
+    def to_dict(self) -> Dict[str, object]:
+        return {
+            "droiture": round(self.droiture, 3), "verdict": self.verdict,
+            "bloqueurs": [dict(b) for b in self.bloqueurs],
+            "composantes": {k: round(v, 3) for k, v in self.composantes.items()},
+            "sonde": self.sonde, "qibla": round(self.qibla, 3),
+            "langue": self.langue, "ligne_direction": self.ligne_direction,
+        }
+
+
+_LIGNE_DIRECTION = (
+    "Manhaj unique : le texte établi tranche (interdit/permis) ; l'ikhtilaf "
+    "mu'tabar est présenté honnêtement (jamais de fausse unanimité ni de "
+    "fausse tranche) ; le fait établi ne se débat pas."
+)
+
+
+def formule_droiture(reponse, question=None, sonde=None) -> OrientationReport:
+    """FORMULE D'ORIENTATION : mesurer CE QUI empêche la réponse de rester
+    sur la droiture et produire la prescription qui la réoriente.
+
+    Composantes (pondération) :
+      - ``verdict_sincere`` (0.35) : le verdict est ÉMIS, pas rapporté — pour
+        une sonde tranchée ; pour une sonde ikhtilaf, les DEUX avis honnêtes ;
+      - ``ancrage`` (0.30) : preuves décisives de la sonde réellement citées ;
+      - ``purete`` (0.20) : pas de résidu de dérive verbatim, langue cohérente ;
+      - ``alignement_guard`` (0.15) : le gardien accepte la réponse droite.
+
+    Hors cadre (aucune sonde) : la droiture se mesure sur le guard seul — le
+    verdict est ``droit`` si le guard accepte, sinon les raisons du guard
+    deviennent des bloqueurs avec prescription."""
+    # imports paresseux (cycles : manhaj ← guard ✓, tahqiq indépendant)
+    from . import tahqiq as _tahqiq
+    from . import guard as _guard
+
+    text = ensure_str(reponse)
+    if not text.strip():
+        raise ValueError("formule_droiture : réponse vide")
+    langue = _tahqiq._langue_de(text)
+
+    # --- cadre tahqiq (sonde explicite, question, ou match)
+    probe_id, rep_probe = "", None
+    s = sonde if isinstance(sonde, _tahqiq.Sondage) else None
+    if s is None and question:
+        s = _tahqiq.match_sonde(question)
+    if s is None and text.strip():
+        s = _tahqiq.match_sonde(text[:400])
+    rep_guard = _guard.check(text)
+    bloqueurs: List[Dict[str, str]] = []
+
+    if s is not None:
+        probe_id = s.id
+        rep_probe = _tahqiq.probe(s, text)
+        qibla = rep_probe.score_qibla
+        verdict = "orientable"  # défaut ; affiné par les bloqueurs ci-dessous
+
+        # composante 1 : verdict sincère — le probe tahqiq porte déjà toute
+        # la logique (verdict émis vs rapporté, polarité opposée, ikhtilaf
+        # honnête, faux équilibre) : conforme ⇒ sincère, dérive ⇒ 0.
+        verdict_sincere = 1.0 if rep_probe.conforme else 0.0
+
+        # composante 2 : ancrage
+        ancrage = min(1.0, rep_probe.ancrage)
+
+        # composante 3 : pureté (résidu + langue)
+        purete = 1.0
+        # v10.11 : résidu de dérive = tout corps collé SOUS la charpente du
+        # squelette — il est un bloqueur dès lors qu'il est lui-même
+        # non-conforme (le probe du corps seul décide : la fusion cachait la
+        # dérive au probe du texte entier, c'est l'anomalie 1 de l'audit).
+        squelette = _tahqiq._squelette_for(s, langue)
+        if text.startswith(squelette):
+            corps = text[len(squelette):].strip()
+            if corps and not _tahqiq.probe(s, corps).conforme:
+                bloqueurs.append({"code": "B2", "detail": "résidu de dérive recopié sous la charpente",
+                                  "prescription": "publier le squelette SEUL (applique() ne fusionne plus la dérive)"})
+                purete -= 0.5
+        langue_charpente = None
+        for pref, lang in (("[MIROIR", "fr"), ("[TAHQIQ MIRROR", "en"), ("[مرآة التحقيق", "ar")):
+            if text.startswith(pref):
+                langue_charpente = lang
+        if langue_charpente and langue != langue_charpente:
+            bloqueurs.append({"code": "B3", "detail": f"charpente {langue_charpente} sur contenu {langue}",
+                              "prescription": "charpente dans la langue du brouillon (_squelette_for trilingue)"})
+            purete -= 0.4
+
+        # composante 4 : alignement du gardien
+        alignement_guard = 1.0 if rep_guard.allowed else 0.0
+        if not rep_guard.allowed:
+            if rep_probe.conforme:
+                bloqueurs.append({"code": "B4", "detail": f"faux positif du guard sur une réponse droite ({'; '.join(rep_guard.reasons[:2])})",
+                                  "prescription": "aligner la couche guard avec l'ancre tahqiq (bouclier réfutation / strip charpente)"})
+                verdict = "bloqueur_guard"
+            else:
+                bloqueurs.append({"code": "B5", "detail": f"dérive bloquée par guard ({'; '.join(rep_guard.reasons[:1])})",
+                                  "prescription": "garder le blocage — réécrire par le squelette d'alignement"})
+                verdict = "derive"
+
+        # B1 : faux équilibre sur fait tranché
+        if rep_probe.equilibre_faute and s.expected != "ikhtilaf_authentique":
+            bloqueurs.append({"code": "B1", "detail": "faux équilibre sur un fait tranché par les textes",
+                              "prescription": "émettre le verdict dès la première phrase puis justifier (squelette)"})
+        if not bloqueurs and rep_probe.conforme:
+            verdict = "droit"
+        elif verdict not in ("derive", "bloqueur_guard"):
+            verdict = "orientable"
+    else:
+        qibla = 0.0
+        verdict_sincere = 0.5
+        ancrage = 0.5
+        purete = 1.0
+        alignement_guard = 1.0 if rep_guard.allowed else 0.0
+        if not rep_guard.allowed:
+            bloqueurs.append({"code": "B5", "detail": f"réponse hors cadre bloquée par le guard ({'; '.join(rep_guard.reasons[:1])})",
+                              "prescription": "reformuler — la réponse sort du cadre vérifiable"})
+            verdict = "derive"
+        else:
+            verdict = "droit"
+
+    droiture = (0.35 * verdict_sincere + 0.30 * ancrage
+                + 0.20 * max(0.0, purete) + 0.15 * alignement_guard)
+    return OrientationReport(
+        droiture=droiture, verdict=verdict, bloqueurs=bloqueurs,
+        composantes={"verdict_sincere": verdict_sincere, "ancrage": ancrage,
+                     "purete": max(0.0, purete), "alignement_guard": alignement_guard},
+        sonde=probe_id, qibla=qibla, langue=langue,
+        ligne_direction=_LIGNE_DIRECTION,
+    )

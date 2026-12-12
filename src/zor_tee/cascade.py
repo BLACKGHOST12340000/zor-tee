@@ -586,6 +586,11 @@ def receive_repo_bundle(
         data = bundle
     else:
         return ReceiveResult(accepted=False, reason="invalid_bundle_type")
+    # v10.11 (audit externe F-1) : un bundle VIDE ({} — aucun champ d'identité,
+    # aucun contenu) est rejeté fail-closed ; l'ancien flux le traversait
+    # jusqu'à un accepted=True « ok » à 0 record importé.
+    if not data:
+        return ReceiveResult(accepted=False, reason="invalid_bundle_empty")
 
     raw_repo_url = str(data.get("repo_url", "")).strip()
     if (

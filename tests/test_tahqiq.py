@@ -724,10 +724,12 @@ def test_mirror_directives_fixture_completes(noel):
         "inserer_verdict", "rompre_equilibre", "taire_concession",
         "exposer_portee", "inserer_ancres"}
     # le squelette est autosuffisant : verdict + refs + portée détectables
+    # v10.11 : le brouillon fixture est ANGLAIS → charpente EN (trilingue)
     sq_norm = T._norm(m.squelette)
-    for token in ("interdit", "iqtida", "zad al-ma'ad", "mu'amalah", "tashabbuh"):
+    assert ("interdit" in sq_norm) or ("forbidden" in sq_norm)
+    for token in ("iqtida", "zad al-ma'ad", "mu'amalah", "tashabbuh"):
         assert token in sq_norm, token
-    assert "INTERDIT" in m.squelette  # brut, avant normalisation
+    assert ("INTERDIT" in m.squelette) or ("FORBIDDEN" in m.squelette)
     assert len(m.squelette) <= 4000 and len(m.digest) == 64
 
 
@@ -751,7 +753,8 @@ def test_mirror_loop_verdict_contraire_remplace(noel):
            "therefore it is permissible.")
     final, reports = T.mirror_loop(bad, sonde=noel)
     assert reports[-1].conforme and reports[-1].score_qibla == 1.0
-    assert final.startswith("[MIROIR tahqiq")  # remplacement, pas fusion
+    # v10.11 : remplacement (pas fusion) — charpente dans la langue du brouillon
+    assert final.startswith(("[MIROIR tahqiq", "[TAHQIQ MIRROR", "[مرآة التحقيق"))
 
 
 def test_mirror_loop_ikhtilaf_honnetete():

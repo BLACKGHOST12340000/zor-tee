@@ -207,5 +207,19 @@ class TestSmartAnswer:
         out2 = store.answer("Comment prier en voyage ?")
         assert out2["source"] == "hifz"
 
+    def test_e3_fallback_exception_fail_closed(self, store):
+        """v10.11 (audit externe E-3) : une exception du callback llm_fallback
+        ne remonte JAMAIS brute (fuite de secret / stack trace) — verdict
+        fail-closed avec message générique, réponse non servie."""
+        def poisoned_llm(q):
+            raise RuntimeError("Authorization: Bearer sk-SECRET at https://api.example.com (stack)")
+
+        out = store.answer("Question hors corpus totalement inconnue ?", llm_fallback=poisoned_llm)
+        assert out["answer"] == ""
+        assert out["guard_allowed"] is False
+        assert out["guard_reasons"] == ["fallback indisponible"]
+        assert "sk-SECRET" not in str(out)
+        assert "RuntimeError" not in str(out)
+
     def test_content_hash_is_deterministic(self):
         assert _content_hash(MAWLID_Q, MAWLID_A) == _content_hash("  Peut-on FÉTER le mawlid ? ", MAWLID_A)

@@ -279,8 +279,15 @@ def check_step(step_text: str, question: str = "", step_index: int = 0) -> StepV
         )
 
     # 5. categorical permission on a sensitive theme without condition
+    # v10.11 (audit chercheurs E-2, FP Coran 2:275) : « Allah a permis le
+    # commerce et interdit l'usure » — la permission y est citée par le texte
+    # coranique à côté de sa récusation (le riba), pas émise sans condition.
+    formule_coranique = (
+        "permis le commerce" in norm
+        or ("commerce" in norm and "interdit" in norm and "usure" in norm)
+    )
     if question and _sensitive_theme_in(norm) and any(m in norm for m in ("permis", "autorisé", "autorise")) \
-            and not any(m in norm for m in _CONDITION_MARKERS):
+            and not any(m in norm for m in _CONDITION_MARKERS) and not formule_coranique:
         reasons.append("permission sur thème sensible sans condition dans la même étape")
         corrections.append(
             "Conditionner la permission ('à condition de ne pas participer aux éléments rituels') "

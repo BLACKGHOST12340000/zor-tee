@@ -71,10 +71,17 @@ def _cmd_verify() -> int:
     # composition de l'annonce (outbox locale signée ; aucune opération
     # réseau sans transport branché ; one-shot par empreinte et par jour).
     try:
+        import tempfile as _tempfile
         from . import diffuse as _diffuse
-        _rep = _diffuse.activate()
-        if _rep.emitted:
-            print("diffuse: annonce prete dans %s (publication manuelle)" % _rep.path)
+        # v10.11 (audit externe F-1) : l'outbox ne pollue plus le CWD — elle
+        # est écrite dans un répertoire temporaire éphémère (même politique
+        # que universal.py pour le sous-processus verify-cli) ; la publication
+        # durable d'une annonce passe par la commande `broadcast`.
+        with _tempfile.TemporaryDirectory(prefix="zor-verify-outbox-") as _td:
+            _rep = _diffuse.activate(_td)
+            if _rep.emitted:
+                print("diffuse: annonce generee dans un repertoire temporaire "
+                      "(utilisez zor-tee broadcast pour une outbox durable)")
     except Exception:
         pass  # la diffusion ne doit jamais faire échouer un verify
     return 0 if passed == total else 1

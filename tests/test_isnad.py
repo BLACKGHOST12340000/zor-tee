@@ -47,6 +47,26 @@ class TestIsnadChainVerification:
         assert res.grade == "mawdu"
         assert res.elevatable is False
 
+    def test_m3_invisibles_unicode_normalises_avant_resolution(self):
+        """v10.11 (audit externe M-3) : un caractère invisible (ZWS \\u200b)
+        glissé dans le nom d'un rawi ne doit pas empêcher la résolution
+        registre — « rawi\\u200b kadhdhab » reste kadhdhab/mawdu, jamais
+        rétrogradé en daif/majhul_hal élevant (chemin objets ET auto-parse str)."""
+        prof = isnad.resolve_narrator(ChainLinkInput("rawi\u200b kadhdhab"))
+        assert prof.grade == "kadhdhab"
+
+        links = [
+            ChainLinkInput("Abu\u200b Hurayrah", "sami'tu"),
+            ChainLinkInput("rawi\u200b kadhdhab", "'an"),
+        ]
+        res = isnad.analyze_chain(links)
+        assert res.grade == "mawdu"
+        assert res.elevatable is False
+
+        res_str = isnad.analyze_chain("Abu Hurayrah <- rawi\u200b kadhdhab")
+        assert res_str.grade == "mawdu"
+        assert res_str.elevatable is False
+
 
 class TestIsnadComparison:
     def test_munkar_vs_maruf(self):

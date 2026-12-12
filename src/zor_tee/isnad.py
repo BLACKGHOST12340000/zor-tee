@@ -22,7 +22,7 @@ from typing import Dict, List, Optional, Tuple
 import re
 import unicodedata
 
-from ._textnorm import ensure_str
+from ._textnorm import ensure_str, strip_invisible
 
 
 GRADE_RANK: Dict[str, int] = {
@@ -184,7 +184,11 @@ def resolve_narrator(link: ChainLinkInput) -> NarratorProfile:
     traçabilité locale v10.9.3 conservée : toute déclaration de grade sur un
     narrateur absent du registre est signalée par analyze_chain
     (GRADE_DECLARE_NON_VERIFIE), sans pouvoir influencer le verdict."""
-    raw = ensure_str(link.narrator).strip().lower()
+    # v10.11 (audit externe M-3) : les invisibles Unicode (ZWS \u200b, Cf...)
+    # sont retirés AVANT la résolution — un \u200b glissé dans « rawi
+    # kadhdhab » faisait échouer la correspondance registre et rétrogradait
+    # un verdict mawdu' (kadhdhab) en daif/majhul_hal élevant.
+    raw = strip_invisible(ensure_str(link.narrator)).strip().lower()
     base = _RIJAL_REGISTRY.get(raw)
     if base is None:
         stripped = raw.replace("'", "").replace("’", "")
@@ -203,7 +207,7 @@ def resolve_narrator(link: ChainLinkInput) -> NarratorProfile:
             notes=base.notes,
         )
     return NarratorProfile(
-        name=ensure_str(link.narrator).strip() or "Narrateur inconnu",
+        name=strip_invisible(ensure_str(link.narrator)).strip() or "Narrateur inconnu",
         grade="majhul_hal",
         tabaqah=4,
         death_year_ah=None,

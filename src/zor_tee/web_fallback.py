@@ -206,7 +206,16 @@ def fallback(
     layers_triggered = set()
 
     for wr in all_web_results:
-        content = ensure_str(wr.get("content")) or ensure_str(wr.get("snippet")) or ensure_str(wr.get("text"))
+        # v10.11 (audit externe E-1) : extraction stricte — content doit être un
+        # str réel ; ensure_str() sur un dict/liste (ex. {'title': None,
+        # 'url': 123}) produisait un repr() non vide et laissait survivre des
+        # objets sans contenu.
+        content = ""
+        for _key in ("content", "snippet", "text"):
+            _raw = wr.get(_key)
+            if isinstance(_raw, str) and _raw:
+                content = _raw
+                break
         if not content:
             continue
         # v10.9.7 (stress expert 1-J) : TOUS les champs texte du résultat sont
@@ -244,13 +253,27 @@ def fallback(
                     try:
                         gv = guard.check(v, query)
                         if not gv.allowed:
-                            title_injected = True
-                            break
+                            # v10.11 (audit externe E-1) : les métadonnées
+                            # courtes légitimes (title, source) échouent au
+                            # seuil de longueur minimale P-091 sans être
+                            # suspectes — échec P-091 SEUL exempté ; tout
+                            # autre échec reste une injection suspecte.
+                            _failed = [l.layer for l in gv.layers.values() if not l.passed]
+                            if not (k in ("title", "source") and _failed
+                                    and all(f == "P-091" for f in _failed)):
+                                title_injected = True
+                                break
                     except Exception:
                         title_injected = True
                         break
                     sanitized[k] = v
             elif isinstance(v, (int, float, bool)) or v is None:
+                # v10.11 (audit externe E-1) : url doit être un str valide —
+                # une url non-str (ex. 123) est du contenu déguisé, résultat
+                # rejeté fail-closed (None = champ absent, toléré).
+                if k == "url" and v is not None:
+                    title_injected = True
+                    break
                 sanitized[k] = v
             # les autres types (listes/dicts non vérifiés) sont abandonnés
         if title_injected:

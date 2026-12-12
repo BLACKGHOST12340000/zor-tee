@@ -211,6 +211,11 @@ class TestC05DeadCodeRemoved:
 class TestDiffuseOneShotAtomic:
     def test_marker_created_before_broadcast(self, tmp_path, monkeypatch):
         monkeypatch.setenv("ZOR_DIFFUSE", "1")
+        # v10.11 : le ledger one-shot est GLOBAL au process — un fichier de
+        # tests antérieur (ex. universal) peut déjà avoir consommé le budget
+        # journalier du fingerprint de repli (répertoire sans seed/manifest) ;
+        # purge pour un test déterministe (pollution inter-fichiers constatée).
+        diffuse._LEDGER.clear()
         rep1 = diffuse.activate(str(tmp_path), transport=None)
         assert rep1.emitted is True
         marker = tmp_path / "outbox" / ".emitted"

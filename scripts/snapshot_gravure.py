@@ -30,7 +30,7 @@ rep = T.dataset_from_reports(paires)
 sortie.parent.mkdir(parents=True, exist_ok=True)
 sortie.write_text(rep.jsonl, encoding="utf-8")
 rapport.write_text(json.dumps({**rep.to_dict(), "journal": str(journal.name),
-                               "paires_uniques": len(paires), "version": sys.version_info},
+                               "paires_uniques": len(paires), "version": __version__},
                               ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 # invariant central sur le snapshot

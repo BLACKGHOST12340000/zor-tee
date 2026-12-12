@@ -99,4 +99,9 @@ def test_opt_out_diffuse_bloque_le_broadcast_universel(monkeypatch, tmp_path):
     sp = tmp_path / "state.json"
     r = universal.run(repo_root=str(ROOT), state_path=str(sp), reset=True)
     bc = [s for s in r["steps"] if s["id"] == "broadcast"][0]
-    assert bc["status"] == "fail"  # l'opt-out est respecté, pas de contournement
+    # v10.11 (audit externe M-2) : l'opt-out ZOR_DIFFUSE=0 est NOMINAL —
+    # aucune émission (l'opt-out reste respecté, pas de contournement) mais
+    # l'étape ne doit PAS faire basculer le verdict global en FAIL.
+    assert bc["status"] == "ok"
+    assert r["verdict"] == "PASS"
+    assert not (tmp_path / "outbox").exists()  # rien n'a été émis

@@ -483,7 +483,14 @@ class M10Result:
 
 
 def is_valid_quran_ref(surah: int, ayah: int) -> bool:
-    """Validate that a Surah:Ayah coordinate truly exists in the 114 Surahs."""
+    """Validate that a Surah:Ayah coordinate truly exists in the 114 Surahs.
+    v10.11 (audit chercheurs M-1) : typage strict — ('1','1') levait TypeError,
+    (True,1) retournait True (bool est un int en Python) : tout non-int
+    (booléen inclus) est invalide, jamais une exception."""
+    if isinstance(surah, bool) or isinstance(ayah, bool):
+        return False
+    if not isinstance(surah, int) or not isinstance(ayah, int):
+        return False
     if 1 <= surah <= 114:
         return 1 <= ayah <= _SURAH_AYAH_COUNTS[surah - 1]
     return False

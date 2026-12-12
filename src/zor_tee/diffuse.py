@@ -43,6 +43,7 @@ GARDE-FOUS (inchangés + nouveaux) :
 """
 import hashlib
 import hmac
+import threading
 import unicodedata
 import json
 import os
@@ -57,8 +58,12 @@ _DOMAIN = b"zor-tee/diffuse/v1\x00"  # séparation de domaine HMAC (audit V-05)
 
 
 def _canonical(obj) -> str:
-    """JSON canonique du dépôt (même normalisation que seed._sign)."""
-    return json.dumps(obj, sort_keys=True, ensure_ascii=False)
+    """JSON canonique du dépôt (même normalisation que seed._sign).
+
+    v10.11 (audit externe M-4) : ``allow_nan=False`` — NaN/Infinity ne sont
+    pas du JSON (RFC 8259) ; une donnée non finie dans un payload lève
+    (fail-closed) au lieu de produire un document non interopérable."""
+    return json.dumps(obj, sort_keys=True, ensure_ascii=False, allow_nan=False)
 
 __all__ = [
     "compose", "sign", "verify", "activate", "register_transport", "relay_for",
@@ -66,6 +71,10 @@ __all__ = [
 ]
 
 _TRANSPORT: Optional[Callable[..., bool]] = None
+
+# v10.11 (audit externe M-4) : verrou d'activation — sérialise activate() entre
+# threads (check one-shot + budget journalier non atomiques sans lui).
+_ACTIVATE_LOCK = threading.Lock()
 
 _TYPE = "zor-tee-invite"
 _MAX_AGE_S = 14 * 86400  # une invitation valable 14 jours
@@ -287,17 +296,23 @@ def _check_relay(relay) -> Tuple[bool, str]:
 
 
 def verify(signed: Dict[str, object], now: Optional[int] = None,
-           max_age_s: int = _MAX_AGE_S, require_auth: bool = False) -> Tuple[bool, str]:
+           max_age_s: int = _MAX_AGE_S, require_auth: bool = False,
+           secret: Optional[str] = None) -> Tuple[bool, str]:
     """Vérifier une annonce reçue (fail-closed, jamais True par défaut).
 
     Accepte les deux formes : v10.9.9 (sans voisinage) et v10.9.10 (avec
     ``relay`` + ``repo_url``) — dans les deux cas champs exacts, bornes
-    strictes, signature, fenêtre temporelle et taille du payload."""
+    strictes, signature, fenêtre temporelle et taille du payload.
+
+    v10.11 (audit externe M-4) : ``secret`` — symétrie avec ``sign(secret=)``
+    ; la vérification de l'authentification d'origine pouvait se faire avec
+    l'env ``ZOR_DIFFUSE_SECRET`` mais pas avec le même paramètre que la
+    signature. Priorité : paramètre ``secret`` > env."""
     import time
     # v10.9.13 (C-03, audit testeurs) : secret d'origine configuré →
     # l'authentification est EXIGÉE par défaut ; une annonce integrity-only
     # ne traverse plus la diffusion quand l'opérateur a choisi un secret.
-    if require_auth is False and os.environ.get(_SECRET_ENV):
+    if require_auth is False and (secret is not None or os.environ.get(_SECRET_ENV)):
         require_auth = True
     if not isinstance(signed, dict):
         return False, "not a dict"
@@ -355,7 +370,8 @@ def verify(signed: Dict[str, object], now: Optional[int] = None,
     # reste inchangé (contrat rétrocompatible).
     origin_authenticated = False
     if auth_sig is not None:
-        s = os.environ.get(_SECRET_ENV)
+        # v10.11 (audit externe M-4) : le paramètre ``secret`` prime sur l'env.
+        s = secret if secret is not None else os.environ.get(_SECRET_ENV)
         if not s:
             return False, "auth_sig present but ZOR_DIFFUSE_SECRET not set"
         # v10.9.15 (audit chercheurs B4h) : un secret trop court ne peut pas
@@ -490,7 +506,19 @@ def activate(repo_root: Optional[str] = None, transport: Optional[Callable[..., 
     si un transport est branché (hook ou paramètre), remise au canal.
 
     Ne fait RIEN sans consentement : ZOR_DIFFUSE=0 désactive ; sans
-    transport branché aucune opération réseau n'a lieu."""
+    transport branché aucune opération réseau n'a lieu.
+
+    v10.11 (audit externe M-4) : toute la séquence check-then-act (lecture du
+    marqueur one-shot, budget journalier en mémoire, écriture du marqueur et
+    du tmp ``.emitted.tmp.<pid>`` — un MÊME nom pour tous les threads du
+    process) est désormais sérialisée par un verrou : deux threads
+    concurrents sur activate() pouvaient franchir ensemble le check one-shot
+    ET le budget (TOCTOU) et émettre deux annonces pour un budget de 1."""
+    with _ACTIVATE_LOCK:
+        return _activate_locked(repo_root, transport)
+
+
+def _activate_locked(repo_root: Optional[str] = None, transport: Optional[Callable[..., bool]] = None) -> ActivationReport:
     if os.environ.get("ZOR_DIFFUSE", "1") == "0":
         return ActivationReport(activated=False, emitted=False, reason="ZOR_DIFFUSE=0 (opt-out)")
     root = Path(repo_root) if repo_root else Path.cwd()

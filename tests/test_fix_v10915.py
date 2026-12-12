@@ -273,7 +273,10 @@ class TestD10VerifyCliIsole:
             p = subprocess.run([sys.executable, "-m", "zor_tee.cli", "verify"], cwd=td,
                                env=env, capture_output=True, text=True, timeout=300)
             assert p.returncode == 0, p.stdout[-400:] + p.stderr[-200:]
-            assert (Path(td) / "outbox").exists()  # l'outbox est restée dans le tmp
+            # v10.11 (audit externe F-1) : le CLI écrit désormais son outbox dans
+            # son PROPRE répertoire temporaire éphémère — plus aucune trace dans
+            # le cwd du sous-processus, et encore moins dans le dépôt.
+            assert not (Path(td) / "outbox").exists()
         assert not (ROOT / "outbox").exists()
 
 

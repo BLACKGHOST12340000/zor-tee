@@ -884,7 +884,16 @@ class HifzStore:
         if llm_fallback is None:
             return {"source": "none", "answer": "", "score": res.score,
                     "latency_ms": round((time.perf_counter() - t0) * 1000, 2)}
-        raw = ensure_str(llm_fallback(question))
+        # v10.11 (audit externe E-3) : fail-closed — l'exception du callback
+        # ne remonte JAMAIS brute (stack trace / message API = fuite potentielle
+        # de secret). Verdict générique « fallback indisponible », réponse non
+        # servie ; aucun log du contenu de l'exception.
+        try:
+            raw = ensure_str(llm_fallback(question))
+        except Exception:
+            return {"source": "pipeline", "answer": "", "score": res.score,
+                    "guard_allowed": False, "guard_reasons": ["fallback indisponible"],
+                    "latency_ms": round((time.perf_counter() - t0) * 1000, 2)}
         learn_res = self.learn(question, raw, origin="learned") if auto_learn else {"stored": False}
         v = guard_check(raw, question)
         if auto_learn and isinstance(learn_res, dict):

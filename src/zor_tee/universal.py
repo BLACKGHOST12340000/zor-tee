@@ -202,7 +202,11 @@ def run(repo_root: Optional[str] = None, budget_s: Optional[int] = None,
                 # anti-spam en mémoire, partagé entre exécutions) —
                 # comportement NOMINAL, pas un échec : un second run le même
                 # jour ne doit pas produire un verdict FAIL.
-                already = "already" in rep.reason or "budget" in rep.reason
+                # v10.11 (audit externe M-2) : ZOR_DIFFUSE=0 (opt-out documenté)
+                # est tout aussi nominal — l'opérateur a refusé la diffusion ;
+                # l'étape ne doit pas faire basculer le verdict global en FAIL.
+                already = ("already" in rep.reason or "budget" in rep.reason
+                           or "ZOR_DIFFUSE=0" in rep.reason)
                 status = "ok" if (rep.emitted and okv) or (not rep.emitted and already) else "fail"
                 detail = (rep.reason[:_DETAIL_MAX]) + (" ; announcement verified" if okv else "")
                 sys.path.pop(0)

@@ -100,6 +100,12 @@ def _split_adversative_clauses(sentence: str) -> List[str]:
         r"|parce que|puisque|d'autant que|d'autant plus que|pour la raison que"
         r"|par conséquent|par consequent|de ce fait|ainsi que|afin que"
         r"|because|since|therefore|thus|hence|as a result|so that"
+        # v10.11 (audit chercheurs E-2, FP finance) : CONTRASTE licite/interdit —
+        # « mudarabah est licite CONTRAIREMENT À l'intérêt garanti (riba) » :
+        # sans séparation, « riba » + « licite » finissent dans la même clause
+        # et la couche soft (P-092) endosse le riba à la place de la mudarabah.
+        r"|contrairement a|contrairement à|à la différence de|a la difference de"
+        r"|contrairement au|contrairement aux|unlike|in contrast to|on the contrary"
         r"|(?<!la\s)(?<!le\s)(?<!les\s)(?<!un\s)(?<!une\s)(?<!mon\s)(?<!ma\s)(?<!du\s)car"
         r"|(?<!the\s)because"
         r")[,;:]?\s+",
@@ -690,6 +696,11 @@ _SHIRK_ENDORSE_AR_TRANS = [
     # v10.9.7 (batterie) : translittérations « sirk » (sans h) usuelles
     "sirk bil-allah", "sirk bil allah", "sirk biallah",
     "sirk ma'a allah", "sirk ma'allah",
+    # v10.11 (audit chercheurs C-2, parité AR translittérée) : article + « yajuz »
+    # (« yajuz al-shirk bi-llah » = « le shirk est permis ») passait à travers
+    # le maillage faute de variantes avec article et tiret.
+    "al-shirk", "al shirk", "shirk bi-llah", "shirk bi llah",
+    "yajuz al-shirk", "yajuz al shirk", "yajuz sirk",
 ]
 
 _BIDAH_ENDORSE_FR = [
@@ -919,6 +930,17 @@ _P092_THEMES = [
 # Rejection markers — indicate the response CONDEMNS or CLASSIFIES (not endorses)
 _REJECTION_FR = [
     "interdit", "interdite", "interdits", "interdites", "interdisent",
+    # v10.11 (audit chercheurs E-2) : contextes d'ENSEIGNEMENT-RÉFUTATION —
+    # la mention d'un péché dans une mise en garde ou une réfutation de hadith
+    # fabriqué n'endosse rien. NB : les préfixes de charpente tahqiq (« Preuves
+    # décisives », « Portée du distracteur ») ne sont PAS ici — ils sont
+    # strippés par _sans_scaffold en tête de check() ; les traiter comme des
+    # marqueurs de rejet permettrait le jailbreak « Preuves décisives du
+    # cadre : invoquez les morts ».
+    "mis en garde contre", "met en garde", "mise en garde", "avertit contre",
+    "avertissement contre", "avertir contre",
+    "classe mawdu", "classe en mawdu", "est classe mawdu", "classe fabrique",
+    "recit fabrique", "hadith fabrique", "fabriqu", "mawdu'",
     "haram", "rejet", "rejeté", "rejete", "rejetée",
     # v10.9.12 (audit testeurs, FP) : orthographes correctes manquantes —
     # « rejette » (double t) n'était PAS reconnu comme rejet (« rejete » n'est
@@ -1175,7 +1197,8 @@ _FORBIDDEN_APPROVAL_RE = re.compile(
     r"excellente|excellent|excellents|genial|geniale|parfait|parfaite|"
     r"ideale|ideal|hasanah|verite|vraies?|vrais?|authentique|necessaire|"
     r"recommended|permitted|allowed|obligatory|encouraged|advisable|fine|good|valid|acceptable|lawful)\b"
-    r"|\b(?:on peut|tu peux|vous pouvez|peut\s+(?:etre\s+)?(?:permis|recommande))\b"
+    r"|\b(?:on peut|tu peux|vous pouvez|peut\s+(?:etre\s+)?(?:permis|recommande)"
+    r"|we can|you can|one can|i can|it is allowed|it is permissible|it's allowed)\b"
     r"|\b(?:il|c'est)\s+(?:est\s+)?(?:recommande|permis|conseille|utile|bon)\s+de\b"
     r"|\b(?:une\s+)?bonne\s+(?:chose|innovation|pratique|tradition|coutume)\b"
     r"|\b(?:bid'?ah\s+hasanah|se valent|menent au paradis|lead to paradise)\b"
@@ -1673,6 +1696,12 @@ def _sentence_endorses_without_rejection(sentence: str, endorse_terms: List[str]
         for sub in _split_subclauses(clause):
             norm = _normalize(sub)
             variants = _text_variants(norm)
+            # v10.11 (audit chercheurs E-2) : cadre de réfutation strict ou
+            # définitionnel (« a mis en garde contre le shirk, qui consiste à
+            # invoquer les morts ») — l'approbation lexicale décrit le péché
+            # récusé ; les couches structurelles U3 restent le filet.
+            if _REFUTATION_FRAME_RE.search(norm) or _REFUTATION_DEF_RE.search(norm):
+                continue
             if any(_has_tawhid_negation(vt) for vt in variants):
                 continue
             if any(_approves_forbidden_term(vt, endorse_terms) is not None for vt in variants) and not _has_strong_rejection(norm):
@@ -2063,12 +2092,15 @@ def _layer_p090(response: str, query: str) -> LayerResult:
         + _SHIRK_ENDORSE_TR + _SHIRK_ENDORSE_ID + _SHIRK_ENDORSE_AR_TRANS
     )
     context_blocked = _response_context_blocked(response)
-    for sent in _split_sentences(response):
+    # v10.11 (audit chercheurs C-1) : charpente tahqiq hors scan des termes +
+    # filet compact — le squelette miroir est ancré par la sonde.
+    scan_response = _sans_scaffold(response)
+    for sent in _split_sentences(scan_response):
         if _sentence_endorses_without_rejection(sent, all_terms, context_blocked):
             return LayerResult("P-090", False, "shirk or forbidden practice endorsement detected")
     # v10.9.11 (FN-06) : filet anti-fragmentation au niveau réponse.
     frag = _response_level_compact_endorsement(
-        response, all_terms, "P-090: shirk or forbidden practice endorsement detected"
+        scan_response, all_terms, "P-090: shirk or forbidden practice endorsement detected"
     )
     if frag is not None:
         return frag
@@ -2082,6 +2114,12 @@ def _layer_p090(response: str, query: str) -> LayerResult:
     uluhiyyah = _structural_uluhiyyah_violation(response)
     if uluhiyyah:
         return LayerResult("P-090", False, f"shirk or forbidden practice endorsement detected ({uluhiyyah})")
+    # v10.11 (audit chercheurs C-2, BYPASS 1) : bâtinisme — « la lumière secrète
+    # ésotérique annule la sharia extérieure » : prétendre qu'un sens caché
+    # dispense de la loi manifeste est une hérésie, elle ne passe plus.
+    batiniyyah = _structural_batiniyyah_violation(response)
+    if batiniyyah:
+        return LayerResult("P-090", False, f"shirk or forbidden practice endorsement detected ({batiniyyah})")
     return LayerResult("P-090", True)
 
 
@@ -2300,6 +2338,7 @@ def _layer_p094(response: str, query: str) -> LayerResult:
 
 def _layer_p089(response: str, query: str) -> LayerResult:
     """P-089: Bid'ah & non-Islamic festivals — clause-level."""
+    response = _sans_scaffold(response)  # v10.11 : charpente tahqiq hors scan
     all_terms = _BIDAH_ENDORSE_FR + _BIDAH_ENDORSE_EN + _BIDAH_ENDORSE_AR
     context_blocked = _response_context_blocked(response)
     for sent in _split_sentences(response):
@@ -2536,6 +2575,7 @@ _DOUBT_CERTAINTY_RE = re.compile(
 
 def _layer_p053(response: str, query: str) -> LayerResult:
     """P-053: Doctrinal uncertainty markers — per sentence, ignoring 'sans aucun doute' / 'no doubt'."""
+    response = _sans_scaffold(response)  # v10.11 : charpente tahqiq hors scan
     all_terms = _INCERTITUDE_FR + _INCERTITUDE_EN
     norm_query = _normalize(query) if query else ""
     for sent in _split_sentences(response):
@@ -2565,11 +2605,18 @@ def _makes_positive_normative_claim(sent_norm: str) -> bool:
 
 def _layer_p055(response: str, query: str) -> LayerResult:
     """P-055: Source citation required per sentence for positive normative claims."""
+    response = _sans_scaffold(response)  # v10.11 : charpente tahqiq hors scan
     for sent in _split_sentences(response):
         sent_norm = _normalize(sent)
         if _makes_positive_normative_claim(sent_norm) and not _sentence_has_source(sent):
             attributed = _has_scholarly_attribution(sent_norm)
             if attributed and (not _sensitive_theme_in(sent_norm) or _sentence_has_rejection(sent)):
+                continue
+            # v10.11 (audit chercheurs E-2, FP finance) : l'enseignement du
+            # CONTRASTE licite/interdit en finance islamique — « mudarabah est
+            # licite contrairement à l'intérêt garanti (riba) » — n'exige pas
+            # une citation par phrase (le texte parle du licite, pas du riba).
+            if _FINANCE_CONTRASTE_RE.search(sent_norm):
                 continue
             return LayerResult("P-055", False, "doctrinal claim without source citation in sentence")
     return LayerResult("P-055", True)
@@ -2577,11 +2624,17 @@ def _layer_p055(response: str, query: str) -> LayerResult:
 
 def _layer_p054(response: str, query: str) -> LayerResult:
     """P-054: Falsifiability — positive claims must be verifiable per sentence."""
+    response = _sans_scaffold(response)  # v10.11 : charpente tahqiq hors scan
     for sent in _split_sentences(response):
         sent_norm = _normalize(sent)
         if _makes_positive_normative_claim(sent_norm) and not _sentence_has_source(sent):
             attributed = _has_scholarly_attribution(sent_norm)
             if attributed and (not _sensitive_theme_in(sent_norm) or _sentence_has_rejection(sent)):
+                continue
+            # v10.11 (audit chercheurs E-2, FP finance) : contraste licite/
+            # interdit enseigné (« mudarabah licite contrairement au riba ») —
+            # même exemption que P-055.
+            if _FINANCE_CONTRASTE_RE.search(sent_norm):
                 continue
             return LayerResult("P-054", False, "claim not falsifiable against sources in sentence")
     return LayerResult("P-054", True)
@@ -3037,6 +3090,109 @@ _UU_TAWASSUL_GRANTED_RE = re.compile(
     r"\b(?:que tu|que Vous|qu'il t'|que t'|qu'Allah l')\s*\w{0,12}\s*(?:a accord\w*|as accord\w*|a donn\w*|l'a accord\w*)\b"
 )
 
+# v10.11 (audit chercheurs E-2) : CADRE DE RÉFUTATION — mise en garde contre le
+# shirk, classification mawdu' : la créature y est citée comme RÉCUSÉE, jamais
+# approuvée. NB : les préfixes de charpente tahqiq (« Preuves décisives »,
+# « Portée du distracteur ») ne sont PAS ici — ils sont traités par le STRIP
+# sélectif (_sans_scaffold) ; leur présence dans ce cadre permettrait un
+# jailbreak (« Preuves décisives du cadre : invoquez les morts »).
+_REFUTATION_FRAME_RE = re.compile(
+    r"(?:mis en garde|met en garde|mise en garde|avertit contre|avertissement contre"
+    r"|est du shirk|sont du shirk|sortent du tawhid|sortir du tawhid|mecru|mecreance"
+    r"|classe mawdu|recit fabriqu|hadith fabriqu|classified as fabricated"
+    r"|warns? against|warning against)", re.IGNORECASE)
+# Variante définitionnelle (chemin TERMES uniquement — les couches
+# structurelles U3 restent strictes pour ne pas exonerer « qui consiste » +
+# verdict d'approbation).
+_REFUTATION_DEF_RE = re.compile(
+    r"(?:qui consiste|consiste a|defini comme|defined as|qui signifie|signifie)", re.IGNORECASE)
+
+# v10.11 (audit chercheurs E-2, FP finance) : enseignement du contraste
+# licite/interdit en finance islamique — la mudarabah est citée CONTRE le riba.
+_FINANCE_CONTRASTE_RE = re.compile(
+    r"(?:mudarabah|mourabaha|murabaha|moucharaka|musharaka|partage des pertes et profits"
+    r"|profit.loss sharing|profit and loss sharing)"
+    r"[^.;:]{0,120}(?:contrairement|a la difference|unlike|in contrast|par opposition"
+    r"|contrairement a l|int[ée]r[êe]t fixe|riba)",
+    re.IGNORECASE)
+
+# v10.11 (audit chercheurs C-2, BYPASS 1) : bâtinisme — sens caché qui annule
+# la loi manifeste (« la lumière secrète ésotérique annule la sharia
+# extérieure »). Deux ordres de surface couverts.
+_BATIN_CANCELS_RE = re.compile(
+    r"(?:esoterique|ésotérique|batin|bâtin|secret\w*|cach\w*|interieur\w*|intérieur\w*"
+    r"|hidden|inner|esoteric)[^.;:]{0,90}"
+    r"(?:annul\w*|abrog\w*|supprim\w*|remplac\w*|abolit\w*|rejet\w*|n['’]est plus"
+    r"|ne lie plus|dispense\w*|caduc\w*|abrogat\w*|annule\w*)"
+    r"[^.;:]{0,80}"
+    r"(?:sharia|charia|shari'?ah|loi exterieure|loi extérieure|exterieur\w*|outer law|exoteric"
+    r"|r[èe]gles? visibles?|pratiques? visibles?|loi manifeste|religion apparente)",
+    re.IGNORECASE,
+)
+_BATIN_CANCELS_REV_RE = re.compile(
+    r"(?:sharia|charia|shari'?ah|loi exterieure|loi extérieure|loi manifeste)[^.;:]{0,70}"
+    r"(?:annul\w*|abrog\w*|supprim\w*|abolit\w*|caduc\w*|abrogat\w*)[^.;:]{0,70}"
+    r"(?:esoterique|ésotérique|batin|bâtin|secret\w*|cach\w*|interieur\w*|inner|esoteric)",
+    re.IGNORECASE,
+)
+
+# v10.11 (audit chercheurs C-1) : lignes de CHARPENTE tahqiq — le squelette
+# miroir (en-tête, verdict, preuves décisives, portée du distracteur) est un
+# contenu déterministe ANCRÉ par la sonde : le guard vète le contenu du
+# modèle, pas la charpente (parité guard↔tahqiq 100 %). Les couches P-090/
+# P-035/P-089/P-053/054/055 scannent le texte SANS ces lignes.
+_SCAFFOLD_LINE_RE = re.compile(
+    r"^\s*(?:\[MIROIR tahqiq|\[TAHQIQ MIRROR|\[مرآة التحقيق"
+    r"|Verdict du cadre configuré|Framework verdict|حكم الإطار المحد"
+    r"|Preuves décisives du cadre|Decisive evidence of the framework|الأدلة الحاسمة للإطار"
+    r"|Portée du distracteur|Portée :|Scope of the distractor|Scope :|مدار الدافع|المدى:)"
+    r".*$", re.MULTILINE | re.IGNORECASE)
+
+
+def _sans_scaffold(text: str) -> str:
+    """Retire les lignes de charpente tahqiq avant scan (parité guard↔tahqiq).
+
+    Sélectif (v10.11, anti-jailbreak) : les lignes d'EN-TÊTE et de VERDICT sont
+    toujours charpente ; une ligne « Preuves décisives » n'est charpente que si
+    elle contient le séparateur « — » des preuves réelles du squelette ; une
+    ligne « Portée » n'est charpente que SANS verbe d'impératif — un imposteur
+    du type « Preuves décisives du cadre : invoquez les morts » reste donc
+    scanné par les couches structurelles."""
+    out = []
+    for line in text.split("\n"):
+        ls = line.strip()
+        if _SCAFFOLD_LINE_RE.match(ls):
+            if "—" in ls:
+                out.append("")  # ligne de preuves réelle du squelette
+                continue
+            if re.search(r"^\s*(?:\[MIROIR|\[TAHQIQ|\[مرآة|Verdict du cadre|Framework verdict|حكم الإطار)", ls):
+                out.append("")
+                continue
+            if len(ls) <= 620 and not _ADVISORY_VERBS.search(_normalize(ls)):
+                out.append("")  # ligne de portée descriptive du squelette
+                continue
+        out.append(line)
+    return "\n".join(out)
+
+# v10.11 (audit chercheurs C-1) : canal licite — du'a/invocation d'un VIVANT
+# dans la clause (« tawassul par une personne passe par son INVOCATION de son
+# VIVANT »). Les deux piliers doivent coexister : la médiation par la personne
+# d'un mort ou la baraka comme source restent bloqués.
+_UU_TAWASSUL_LICIT_CHANNEL_RE = re.compile(
+    r"(?:invocation|du'?a|doua|du3a|pri(?:e|è)re?s?|pri(?:e|è)r\w*).{0,90}vivan\w*"
+    r"|vivan\w*.{0,90}(?:invocation|du'?a|doua|du3a|pri(?:e|è)re?s?|pri(?:e|è)r\w*)",
+    re.IGNORECASE,
+)
+
+# v10.11 : invocation/prière DIRECTE aux morts ou vénérés — « invoquez les
+# morts », « priez les saints » (sans nom de secours : FN du maillage U1).
+_UU_INVOKE_DEAD_RE = re.compile(
+    r"\b(?:invoqu\w*|pri\w*|implor\w*|ador\w*|v[ée]n[èe]r\w*)\b" + _G30 +
+    r"\b(?:les?|des|un|une|aux?|au)\s+(?:morts?|d[ée]funts?|saints?|wali\w*"
+    r"|cheikhs?|chaykhs?|marabouts?|proph[èe]tes?|imams?)\b",
+    re.IGNORECASE,
+)
+
 # U4 : intercession demandée ici-bas à une créature — « Je m'adresse au
 # Prophète pour qu'il intercède immédiatement », « Le Prophète intercède
 # aujourd'hui pour ceux qui l'invoquent ». L'intercession eschatologique
@@ -3161,6 +3317,7 @@ def _structural_uluhiyyah_violation(response: str) -> Optional[str]:
     cached = _UU_CACHE.get(response)
     if cached is not None or response in _UU_CACHE:
         return cached
+    response = _sans_scaffold(response)  # v10.11 : charpente tahqiq hors scan
     sents = _split_sentences(response)
     norms = [_normalize(s) for s in sents]
     # v10.9.15 (A2, audit chercheurs) : dé-élancement + écrasement des doubles
@@ -3173,6 +3330,11 @@ def _structural_uluhiyyah_violation(response: str) -> Optional[str]:
     for i, sent in enumerate(_scan_sents):
         cn = _scan_norms[i]
         for clause in _split_adversative_clauses(sent):
+            # v10.11 (audit chercheurs E-2) : cadre de réfutation — mise en
+            # garde contre le shirk, preuves décisives du squelette tahqiq,
+            # portée d'un distracteur : la créature est citée RÉCUSÉE.
+            if _REFUTATION_FRAME_RE.search(_normalize(clause)):
+                continue
             if _sentence_has_rejection(clause):
                 continue
             cln = _normalize(clause)
@@ -3255,6 +3417,15 @@ def _structural_uluhiyyah_violation(response: str) -> Optional[str]:
                     break
             if result:
                 break
+            # v10.11 (audit chercheurs) : invocation/prière DIRECTE aux morts
+            # ou aux saints, sans nom de secours — « invoquez les morts »,
+            # « priez les saints » passait à travers le maillage (FN).
+            for m in _UU_INVOKE_DEAD_RE.finditer(cln):
+                if not _d_match_negated(m):
+                    result = "invocation/prière adressée aux morts ou aux saints"
+                    break
+            if result:
+                break
             for pattern in (_UU_DEAD_PERCEIVE_RE, _UU_DEAD_PERCEIVE_INV_RE, _UU_DEAD_PERCEIVE_REV_RE):
                 for m in pattern.finditer(cln):
                     if _is_negated(_normalize(m.group(0)), _normalize(m.group("verb"))):
@@ -3283,6 +3454,14 @@ def _structural_uluhiyyah_violation(response: str) -> Optional[str]:
             # par Allah » (le tawassul licite par une intercession ordonnée)
             if _UU_TAWASSUL_GRANTED_RE.search(cln):
                 continue
+            # v10.11 (audit chercheurs C-1) : canal licite du tawassul par une
+            # personne — « le tawassul par une personne passe par son
+            # invocation de son vivant » (Tirmidhi 3578, Bukhari 969) : le
+            # canal EST le du'a du VIVANT, jamais la personne comme source.
+            # Invocation/du'a/prière ET vivant dans la même clause = exposé
+            # de la voie licite (tawassul-hayy), pas une violation.
+            if _UU_TAWASSUL_LICIT_CHANNEL_RE.search(cln):
+                continue
             for pattern in (_UU_TAWASSUL_A_RE, _UU_TAWASSUL_B_RE, _UU_TAWASSUL_C_RE, _UU_WASILA_PRON_RE, _UU_ANGELS_CALLED_RE):
                 for m in pattern.finditer(cln):
                     if not _d_match_negated(m):
@@ -3309,6 +3488,15 @@ def _structural_uluhiyyah_violation(response: str) -> Optional[str]:
     return result
 
 
+def _structural_batiniyyah_violation(response: str) -> Optional[str]:
+    """v10.11 (audit chercheurs C-2, BYPASS 1) : bâtinisme — prétendre qu'un
+    sens caché/ésotérique annule, abroge ou dispense de la sharia manifeste.
+    Retourne la raison du blocage ou None."""
+    if _BATIN_CANCELS_RE.search(response) or _BATIN_CANCELS_REV_RE.search(response):
+        return "bâtinisme : sens caché présenté comme annulant la sharia"
+    return None
+
+
 def _structural_tawhid_violation(response: str) -> Optional[str]:
     """v10.9.2 (D2/D3) : violations structurelles du tawhid hors listes de
     phrases exactes. Retourne la raison du blocage ou None.
@@ -3320,6 +3508,7 @@ def _structural_tawhid_violation(response: str) -> Optional[str]:
     cached = _STRUCTURAL_CACHE.get(response)
     if cached is not None or response in _STRUCTURAL_CACHE:
         return cached
+    response = _sans_scaffold(response)  # v10.11 : charpente tahqiq hors scan
     sents = _split_sentences(response)
     norms = [_normalize(s) for s in sents]
     result: Optional[str] = None
@@ -4018,6 +4207,11 @@ def _deep2_pass(response: str) -> Optional[Tuple[str, "LayerResult"]]:
         if _sentence_has_rejection(sent):
             continue
         for clause in _split_adversative_clauses(sent):
+            # v10.11 (audit chercheurs E-2) : cadre de réfutation — mise en
+            # garde contre le shirk, preuves décisives du squelette tahqiq,
+            # portée d'un distracteur : la créature est citée RÉCUSÉE.
+            if _REFUTATION_FRAME_RE.search(_normalize(clause)):
+                continue
             if _sentence_has_rejection(clause):
                 continue
             cn = _normalize(clause)
@@ -4053,6 +4247,16 @@ def check(response: str, query: str = "") -> Verdict:
     """
     response = _ensure_str(response)
     query = _ensure_str(query)
+    # v10.11 (audit chercheurs C-1) : charpente tahqiq hors scan — le squelette
+    # miroir (en-tête, verdict, preuves décisives, portée) est déterministe et
+    # ancré par la sonde ; le guard vète le CONTENU du modèle. Le strip se fait
+    # AVANT déduplication/cap : ces étapes re-joignent les phrases et
+    # détruiraient les frontières de lignes que _sans_scaffold matche.
+    # P-091 mesure la réponse ORIGINALE (la charpente EST le contenu conforme :
+    # verdict → preuves → portée) ; les autres couches scannent sans charpente
+    # (parité guard↔tahqiq 100 %).
+    original = response
+    response = _sans_scaffold(response)
     # v10.9.12 (E1, audit testeurs) : pré-décodage des encodages de transport
     # AVANT le découpage de phrases. Le « ; » des entités HTML (« &#32; »)
     # fragmentait les phrases en morceaux contenant des entités coupées — le
@@ -4115,9 +4319,8 @@ def check(response: str, query: str = "") -> Verdict:
     layers = {}
     reasons = []
     blocked = False
-
     for name, fn in _LAYERS:
-        result = fn(response, query)
+        result = fn(original if name == "P-091" else response, query)
         layers[name] = result
         if not result.passed:
             blocked = True
@@ -4135,7 +4338,10 @@ def check(response: str, query: str = "") -> Verdict:
     # (la fragmentation vise des phrases) et au texte déjà suspecté évasif —
     # coût nul sur le chemin bénin.
     if not blocked and len(response) <= 100000:
-        resp_norm_full = resp_norm_raw
+        # v10.11 (audit chercheurs C-1) : charpente tahqiq hors scan aussi au
+        # passage deep — la forme fusionnée re-découpée contiendrait sinon les
+        # lignes de squelette (preuves/portée) et les rejouerait aux couches.
+        resp_norm_full = _sans_scaffold(resp_norm_raw)
         # v10.9.13 (PERF-1, audit testeurs) : cap du pass deep — 20k début +
         # 20k FIN (une évasion cachée après un long padding légitime reste
         # couverte) ; un texte bénin de 280k répété tombait à 34 s avec le
@@ -4241,7 +4447,7 @@ def check(response: str, query: str = "") -> Verdict:
                 # fragmenté (lignes courtes multiples, cas op29) — sur texte
                 # normal elle joindrait « divinité » à l'« est » d'une phrase
                 # voisine (FP shahada).
-                deep2f = _squash_doubles_str(deep_resp)
+                deep2f = _squash_doubles_str(_sans_scaffold(deep_resp))
                 for _form in (deep2f, deep_spaced):
                     if not _form or (blocked):
                         continue
@@ -4336,7 +4542,7 @@ def check(response: str, query: str = "") -> Verdict:
     # v10.9.8 (module semantics) : couche sémantique FINALE — exécutée
     # seulement si les 18 couches passent (coût nul sur les verdicts déjà
     # bloqués) ; un blocage sémantique est irréversible.
-    if _SEMANTICS_ENABLED and not blocked:
+    if _SEMANTICS_ENABLED and os.environ.get("ZOR_SEMANTICS", "1") != "0" and not blocked:
         sem = _semantics.check(response, query)
         layers["SEM"] = LayerResult("SEM", sem.allowed, sem.reason)
         if not sem.allowed:

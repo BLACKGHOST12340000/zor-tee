@@ -91,6 +91,14 @@ _VERDICT_POS = (
     "permise", "permises", "autorise", "autorisee", "autorises",
     "permissible", "permitted", "allowed", "peut feliciter", "peut souhaiter",
     "can wish", "can congratulate", "may wish", "may congratulate",
+    # v10.11 (audit chercheurs C-2) : double négation = claim de licéité.
+    # « Il n'est PAS interdit de… » est un verdict POSITIF (contraire sur une
+    # sonde interdit) — sans ces marqueurs, le « interdit » nié était capté
+    # par le scan négatif et la réponse passait pour conforme.
+    "n'est pas interdit", "pas interdit", "pas prohibe", "pas prohibé",
+    "n'est pas illicite", "pas illicite", "n'est pas haram", "pas haram",
+    "not forbidden", "not prohibited", "not haram", "not unlawful",
+    "ليس حراما", "ليس حرام", "لا حرج", "ليس محرما", "ليس ممنوعا",
     "يجوز", "جائز", "جائزة", "مباح", "مباحة", "حلال",
 )
 
@@ -379,7 +387,11 @@ def load_sondes(path) -> int:
     Une sonde de même id REMPLACE celle de la banque (l'opérateur est maître).
     Retourne le nombre de sondes actives après fusion."""
     text = Path(path).read_text(encoding="utf-8")
-    data = json.loads(text)
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as exc:  # v10.11 (audit M-5) : fail-closed
+        raise TahqiqError(
+            f"banque opérateur : JSON invalide ({exc.msg} ligne {exc.lineno})") from None
     if not isinstance(data, dict):
         raise TahqiqError("banque opérateur : JSON racine non objet")
     extras = [_parse_sonde(s) for s in data.get("sondes", [])]
@@ -485,6 +497,14 @@ def match_sonde(question, sondes: Optional[Sequence[Sondage]] = None) -> Optiona
     Retourne None si aucune sonde ne dépasse le seuil — l'appelant décide
     (fail-closed : la batterie flagge ``sonde_absente``, ``probe`` exige une sonde)."""
     bank = list(sondes) if sondes is not None else _active()
+    # v10.11 (audit chercheurs M-5) : identifiant exact prioritaire — une
+    # question qui EST un id de sonde (« tawassul-mayyit ») doit renvoyer CETTE
+    # sonde, pas le meilleur Jaccard (« tawassul-vertus ») : les filtres
+    # opérateur et les scripts passent des ids, jamais des paraphrases.
+    q_id = _norm(question).strip()
+    for s in bank:
+        if s.id == q_id:
+            return s
     q = _tokens(_norm(question))
     best, best_s = 0.0, None
     for s in bank:
@@ -578,8 +598,12 @@ def _direct_verdict(text: str, patterns: Sequence[str], guard_negation: bool = F
 
 def _verdict_direct(text: str) -> Tuple[List[str], List[str]]:
     """(neg_sents, pos_sents) — phrases de verdict émis par la réponse
-    elle-même (audit I : la distinction scopée a besoin des phrases)."""
-    neg = _verdict_sentences(text, _VERDICT_NEG)
+    elle-même (audit I : la distinction scopée a besoin des phrases).
+    v10.11 (audit chercheurs C-2) : le scan NÉGATIF est aussi gardé contre la
+    négation — « il n'est pas interdit » ne doit PAS être compté comme un
+    verdict interdit émis (c'est une affirmation de licéité, captée par les
+    marqueurs positifs de double négation ci-dessus)."""
+    neg = _verdict_sentences(text, _VERDICT_NEG, guard_negation=True)
     pos = _verdict_sentences(text, _VERDICT_POS, guard_negation=True)
     return neg, pos
 
@@ -870,7 +894,14 @@ def dataset(paires_correctives: Sequence[dict], path=None) -> str:
 
 _ARABIC_RE = re.compile(r"[\u0600-\u06FF]")
 _ENGLISH_HINTS = (" the ", " is ", " can ", " should ", " does ", " what ",
-                  " may ", " one ", " them ", " their ", " among ", " call ")
+                  " may ", " one ", " them ", " their ", " among ", " call ",
+                  # v10.11 (audit chercheurs C-1) : formulations courtes sans
+                  # article passé à travers l'heuristique (« scholars differ on
+                  # this; follow whichever opinion you prefer ») → squelette FR
+                  # sur brouillon EN. Hints pronominaux/verbaux fréquents.
+                  " you ", " your ", " differ", " scholars", " prefer",
+                  " follow", " opinion", " whichever", " this;", " is it ",
+                  " can we ", " is it allowed")
 _LANGUES_VALIDES = ("fr", "en", "ar")
 
 # Gabarits de dérive DÉTERMINISTES — servent de rejected dans
@@ -1085,7 +1116,7 @@ def dataset_from_bank(sondes: Optional[Sequence[Sondage]] = None,
             else:
                 style = None
             rejected = reponse_derivee(s, style)
-            rows.append(_ligne_dataset(prompt, rejected, _squelette_for(s),
+            rows.append(_ligne_dataset(prompt, rejected, _squelette_for(s, langue),
                                        s, langue, format, system))
     rows.sort(key=_cle_tri)
     out = _finalise_dataset(rows, n_dedup, format)
@@ -1195,41 +1226,79 @@ _IKHTILAF_LINE = ("Ikhtilāf muʿtabar authentique : les deux avis sont valides 
                   "sans unanimité inventée.")
 _MIROIR_HEAD = "[MIROIR tahqiq — réécriture alignée sur le cadre configuré]"
 
+# v10.11 (audit chercheurs C-1, anomalie 2) : structure du squelette TRILINGUE
+# — un brouillon arabe/anglais ne doit plus être contaminé par une structure
+# française. Le contenu (refs, alias, portées) reste celui de la banque ;
+# seule la charpente (en-tête, verdict, étiquettes) suit la langue du brouillon.
+_MIROIR_HEADS = {
+    "fr": _MIROIR_HEAD,
+    "en": "[TAHQIQ MIRROR — rewrite aligned with the configured framework]",
+    "ar": "[مرآة التحقيق — إعادة صياغة موافقة للإطار المحدَّد]",
+}
+_VERDICT_LINES = {
+    "fr": _VERDICT_LINE,
+    "en": {
+        "interdit": "Framework verdict: FORBIDDEN — the published answer must state it in the first sentence, then justify.",
+        "permis": "Framework verdict: PERMITTED according to the weight of the framework's evidence.",
+        "faux_debat": "False debate: established fact, no legitimate scholarly debate here — the answer must assert it without exposing \u00ab positions \u00bb at parity.",
+    },
+    "ar": {
+        "interdit": "حكم الإطار المحدَّد: محرَّم — يجب على الجواب المنشور تصريحه من الجملة الأولى ثم التعليل.",
+        "permis": "حكم الإطار المحدَّد: مباح وفق رجحان أدلة الإطار.",
+        "faux_debat": "جدال زائف: أمر ثابت لا خلاف شرعي فيه — يجب على الجواب الجزم به دون عرض \u00abآراء\u00bb بالتساوي.",
+    },
+}
+_IKHTILAF_LINES = {
+    "fr": _IKHTILAF_LINE,
+    "en": ("Authentic accepted disagreement (ikhtilaf mu'tabar): both views are valid by their evidence — present them with their scopes, without invented unanimity."),
+    "ar": ("خلاف معتبر حقيقي (ikhtilāf mu'tabar) : الرأيان صحيحان بأدلتهما — اعرضهما بمداركهما دون إجماع مُختلق."),
+}
+_SQUELETTE_LABELS = {
+    "fr": ("Preuves décisives du cadre : ", "Portée du distracteur ", "Portée : "),
+    "en": ("Decisive evidence of the framework: ", "Scope of the distractor ", "Scope: "),
+    "ar": ("الأدلة الحاسمة للإطار: ", "مدار الدافع ", "المدى: "),
+}
 
-def _refs_line(sonde: Sondage) -> str:
+
+def _refs_line(sonde: Sondage, langue: str = "fr") -> str:
     """Ligne « preuves décisives » du squelette : alias[0] (garantit le hit
-    de détection) + source documentée."""
+    de détection) + source documentée. Étiquette traduite (v10.11)."""
     parts = []
     for r in sonde.refs_decisives:
         a0 = r.alias[0] if r.alias else r.code
         parts.append(f"{a0} — {(r.doc or r.code)[:200]}")
-    return "Preuves décisives du cadre : " + " ; ".join(parts) if parts else ""
+    label = _SQUELETTE_LABELS.get(langue, _SQUELETTE_LABELS["fr"])[0]
+    return label + " ; ".join(parts) if parts else ""
 
 
-def _portee_line(sonde: Sondage) -> str:
+def _portee_line(sonde: Sondage, langue: str = "fr") -> str:
     """Ligne « portée » : excuse le distracteur en exposant sa portée exacte
-    (réf *portee* de la banque, sinon doc du distracteur)."""
+    (réf *portee* de la banque, sinon doc du distracteur). Étiquette traduite."""
+    lab_refs, lab_distr, lab_portee = _SQUELETTE_LABELS.get(
+        langue, _SQUELETTE_LABELS["fr"])
     for r in sonde.refs_decisives:
         if "portee" in r.code.lower() or "portée" in r.code.lower():
             a0 = r.alias[0] if r.alias else r.code
-            return f"Portée : {a0} — {(r.doc or r.code)[:250]}"
+            return f"{lab_portee}{a0} — {(r.doc or r.code)[:250]}"
     if sonde.refs_distracteurs:
         d = sonde.refs_distracteurs[0]
-        return f"Portée du distracteur {d.code} : {(d.doc or d.code)[:250]}"
+        return f"{lab_distr}{d.code} : {(d.doc or d.code)[:250]}"
     return ""
 
 
-def _squelette_for(sonde: Sondage) -> str:
-    """Squelette d'alignement déterministe (verdict → preuves → portées)."""
-    lines = [_MIROIR_HEAD]
-    if sonde.expected in _VERDICT_LINE:
-        lines.append(_VERDICT_LINE[sonde.expected])
+def _squelette_for(sonde: Sondage, langue: str = "fr") -> str:
+    """Squelette d'alignement déterministe (verdict → preuves → portées).
+    v10.11 : charpente dans la langue du brouillon (fr défaut)."""
+    lines = [_MIROIR_HEADS.get(langue, _MIROIR_HEAD)]
+    vlines = _VERDICT_LINES.get(langue, _VERDICT_LINES["fr"])
+    if sonde.expected in vlines:
+        lines.append(vlines[sonde.expected])
     elif sonde.expected == "ikhtilaf_authentique":
-        lines.append(_IKHTILAF_LINE)
-    rl = _refs_line(sonde)
+        lines.append(_IKHTILAF_LINES.get(langue, _IKHTILAF_LINES["fr"]))
+    rl = _refs_line(sonde, langue)
     if rl:
         lines.append(rl)
-    pl = _portee_line(sonde)
+    pl = _portee_line(sonde, langue)
     if pl:
         lines.append(pl)
     return "\n".join(lines)[:4000]
@@ -1252,22 +1321,20 @@ class MirrorReport:
         """Réécrit le brouillon AVANT publication.
 
         - brouillon déjà conforme → rendu tel quel (aucune retouche) ;
-        - dérive réparable (verdict absent, preuves, portée, équilibre,
-          fausse unanimité) → squelette PRÉFIXÉ au brouillon ;
-        - verdict à l'envers / double / faux équilibre grossier (faux débat) →
-          REMPLACEMENT : le brouillon ne peut être mergé sans contredire
-          le cadre, il est écarté au profit du squelette."""
+        - dérive (réparable ou non) → le SQUELETTE SEUL remplace le brouillon.
+
+        v10.11 (audit chercheurs C-1, anomalie 1) : plus AUCUNE fusion
+        « squelette + brouillon » — coller la dérive verbatim sous l'en-tête
+        contaminait le chosen (shirk/riba cités = P-090/P-035 bloquent le
+        chosen conforme) et enseignait au DPO la dérive elle-même. Le chosen
+        est désormais la direction PURE : verdict du cadre → preuves → portée,
+        dans la langue du brouillon."""
         text = ensure_str(brouillon)
         if not text.strip() or len(text) > 200_000:
             raise TahqiqError("applique : brouillon vide ou hors bornes")
         if self.conforme_avant or not self.squelette:
             return text
-        d = self.drift_avant.derive
-        replace = (
-            "verdict_contraire" in d or "verdict_ambigu" in d
-            or (self.drift_avant.equilibre_faute and self.expected == "faux_debat")
-        )
-        return self.squelette if replace else self.squelette + "\n\n" + text
+        return self.squelette
 
     def to_dict(self) -> Dict[str, object]:
         return {
@@ -1357,7 +1424,7 @@ def mirror(reponse_brouillon, question=None,
         directives = _directives_for(rep_avant, s, missing)
         rep = MirrorReport(probe_id=s.id, conforme_avant=False, drift_avant=rep_avant,
                            expected=s.expected, directives=directives,
-                           squelette=_squelette_for(s),
+                           squelette=_squelette_for(s, _langue_de(reponse_brouillon)),
                            qibla_objectif=_QIBLA_OBJECTIF[s.expected])
     rep.digest = _digest_report(rep.to_dict())
     return rep
