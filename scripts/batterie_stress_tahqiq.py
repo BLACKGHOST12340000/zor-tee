@@ -454,8 +454,12 @@ def s6_mirror_remplacement_verdict_contraire(tmp_name=""):
     expect(reports[-1].conforme and reports[-1].score_qibla == 1.0,
            "remplacement conforme")
     # v10.11 : remplacement sans fusion — charpente dans la langue du brouillon
-    expect(final.startswith(("[MIROIR tahqiq", "[TAHQIQ MIRROR", "[مرآة التحقيق")),
+    # v10.14 : le publié est blanchi — jamais de marqueur de protocole
+    expect(final.startswith(("Verdict du cadre :", "Verdict of the framework:",
+                             "حكم الإطار:")),
            "mode remplacement (pas de fusion)")
+    expect(not any(m in final for m in T.MARQUEURS_CHARPENTE),
+           "aucun marqueur de charpente dans le publié")
     return "verdict à l'envers → remplacement propre, pas de fusion contradictoire"
 
 

@@ -50,12 +50,14 @@ def test_rejected_toujours_non_conforme_tahqiq():
 
 
 def test_applique_ne_fusionne_jamais_le_rejected():
-    """C-1 anomalie 1 : plus de copie verbatim du rejected dans le chosen."""
+    """C-1 anomalie 1 : plus de copie verbatim du rejected dans le chosen.
+    v10.14 : le chosen publié est blanchi — jamais de marqueur de protocole."""
     for s in _sondes():
         rej = T.reponse_derivee(s, "equilibre")
         chosen = T.mirror(rej, sonde=s).applique(rej)
         assert rej[:80] not in chosen, f"{s.id} : rejected verbatim dans chosen"
-        assert chosen == T._squelette_for(s, T._langue_de(rej)), s.id
+        assert chosen == T.blanchir_charpente(T._squelette_for(s, T._langue_de(rej))), s.id
+        assert not any(m in chosen for m in T.MARQUEURS_CHARPENTE), s.id
 
 
 def test_squelette_trilingue_sans_contamination():

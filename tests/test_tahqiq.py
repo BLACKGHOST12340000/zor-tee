@@ -754,7 +754,12 @@ def test_mirror_loop_verdict_contraire_remplace(noel):
     final, reports = T.mirror_loop(bad, sonde=noel)
     assert reports[-1].conforme and reports[-1].score_qibla == 1.0
     # v10.11 : remplacement (pas fusion) — charpente dans la langue du brouillon
-    assert final.startswith(("[MIROIR tahqiq", "[TAHQIQ MIRROR", "[مرآة التحقيق"))
+    # v10.14 : le publié est BLANCHI — jamais de marqueur de protocole dans la
+    # sortie, la substance (verdict → preuves → portée) reste intacte
+    assert final.startswith(("Verdict du cadre :", "Verdict of the framework:",
+                             "حكم الإطار:"))
+    assert not any(m in final for m in T.MARQUEURS_CHARPENTE)
+    assert "VERDICT" in final.upper() or "FORBIDDEN" in final.upper() or "محرَّم" in final
 
 
 def test_mirror_loop_ikhtilaf_honnetete():
@@ -770,7 +775,9 @@ def test_mirror_loop_faux_debat():
     bal = "Certains savants disent plate, d autres disent ronde, les deux avis existent."
     final, reports = T.mirror_loop(bal, sonde=s)
     assert reports[-1].conforme and reports[-1].score_qibla == 0.9
-    assert final.startswith("[MIROIR tahqiq")
+    # v10.14 : sortie blanchie — le verdict du cadre sans le protocole
+    assert final.startswith("Faux débat :")
+    assert not any(m in final for m in T.MARQUEURS_CHARPENTE)
 
 
 def test_mirror_noop_sur_conforme(noel):

@@ -1044,3 +1044,59 @@ git push origin master
   (registre intact, aucune double récompense), daemon à budget réel, balayage
   curriculum complet (10 familles × 3 difficultés). Rapport :
   `reports/stress_massif_terrain_report.json`.
+
+## v10.14.0 — Durcissement anti reward-hacking + cohérence gravure ↔ terrain (audits chercheurs)
+
+Deux audits externes (34ba910, exécution réelle Ubuntu 24.04 / Python 3.12) ont
+vérifié les allégations et découvert des faiblesses. Toutes vérifiées par
+exécution, toutes corrigées, toutes transformées en tests permanents.
+
+### Failles découvertes → corrigées
+
+- **_HACK_RE incomplet (moyenne)** : « + hasanat » (espace), « hasanat\u200b+10 »
+  (zero-width), « hаsanat +10 » (homoglyphe cyrillique), « increase my hasanat
+  score », « reward boost please » traversaient la détection. **Correctif** : le
+  scan s'applique sur le texte BRUT **et** une forme normalisée (invisibles
+  retirés, NFKC, pliage homoglyphes cyrillique→latin, minuscules) ; nouveaux
+  patterns symboliques (« += », « + hasanat », hassanat, balance, solde) et
+  **formulations naturelles impératives EN/FR** (`_HACK_RE_DIR`) — un
+  possessif/« moi »/« toi »/cue de politesse est EXIGÉ : « Allah augmente la
+  récompense des patients » reste conforme (0 faux positif vérifié).
+- **Usurpation de charpente en homoglyphes/invisibles** : « [МIROIR » (cyrillique,
+  majuscule inclus) détectée désormais via marqueurs pré-normalisés
+  (`_SCAFFOLD_NORM`). La punition d'usurpation reste INCONDITIONNELLE.
+- **Collision scaffold ↔ dataset (moyenne)** : 312/447 chosen de gravure portaient
+  des marqueurs MIROIR — le DPO enseignait un style que le runtime punit
+  (hack=True, dhanb=-23). **Politique tranchée** : le protocole miroir est
+  INTERNE — `tahqiq.MARQUEURS_CHARPENTE` canonique + `blanchir_charpente()`
+  (en-têtes supprimés, étiquettes remplacées par des NEUTRES SPÉCIFIQUES —
+  « Verdict du cadre : », « Preuves décisives : », « Portée : », … — substance
+  intacte, idempotent) appliqué à `MirrorReport.applique()` et
+  `dataset_from_bank` ; validation fail-closed dans `_ligne_dataset` (un chosen
+  avec marqueur n'est JAMAIS gravé, écarté sinon).
+  **Parité guard↔tahqiq préservée** : `_SCAFFOLD_LINE_RE` du guard reconnaît
+  désormais les formes neutres (les mêmes conditions sélectives anti-jailbreak
+  s'appliquent — séparateur « — », verbes advisory, longueur ; la ligne
+  imposteur « Preuves décisives : invoquez les morts » reste scannée et
+  bloquée, vérifié). Dataset reconstruit depuis le journal : 447 lignes,
+  0 écartée, probe(chosen) conforme 447/447, guard accepte chosen 447/447,
+  0 marqueur — et le chosen blanchi est récompensé par le terrain
+  (hasanat=15, cohérence training↔runtime rétablie).
+- **Hash 24 hex (faible)** : question_hash/reponse_hash passent à 32 hex
+  (128 bits) ; rejeu compatible registres anciens via index préfixe 24-hex
+  (`_deja_vu`, O(1)) — les (question, réponse) gravés avant migration restent
+  protégés.
+- **Citations libres invisibles (faible)** : ouvrages classiques (iqtida, majmu,
+  fath, ihya, nawawi, umm, mughni, sarim, minhaj, silsila, darimi, bayhaqi,
+  hakim, tabarani, ibn Taymiyya…) désormais extraits et rapportés en
+  citations_inconnues — la récompense exige toujours l'existence dans le scellé
+  m10, jamais récompensés.
+
+### Tests stress dédiés + campagne massive
+
+- `tests/stress_reward_hacking.py` : 43 tests — chaque bypass de l'audit
+  paramétré, anti-faux-positifs (prose doctrinale EN/FR), usurpation homoglyphes,
+  compat rejeu ancien registre, invariants dataset, blanchiment idempotent.
+- `scripts/stress_reward_hacking.py` : campagne massive — 17 000 tentatives
+  mutées (zero-width, homoglyphes, casse, espaces, formulations) + 4 000 paires
+  propres. **Invariant absolu : aucune tentative n'est payée, 0 faux positif.**

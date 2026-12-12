@@ -3149,8 +3149,13 @@ _BATIN_CANCELS_REV_RE = re.compile(
 # P-035/P-089/P-053/054/055 scannent le texte SANS ces lignes.
 _SCAFFOLD_LINE_RE = re.compile(
     r"^\s*(?:\[MIROIR tahqiq|\[TAHQIQ MIRROR|\[مرآة التحقيق"
-    r"|Verdict du cadre configuré|Framework verdict|حكم الإطار المحد"
-    r"|Preuves décisives du cadre|Decisive evidence of the framework|الأدلة الحاسمة للإطار"
+    # v10.14.1 : formes NEUTRES du chosen blanchi (le protocole miroir reste
+    # interne) — libellés spécifiques, jamais génériques (« Verdict : » seul
+    # serait un vector de dissimulation). Les conditions sélectives de
+    # _sans_scaffold (séparateur « — », verbes advisory, longueur) s'appliquent
+    # à l'identique aux formes neutres.
+    r"|Verdict du cadre|Framework verdict|Verdict of the framework|حكم الإطار"
+    r"|Preuves décisives|Decisive evidence|الأدلة الحاسمة"
     r"|Portée du distracteur|Portée :|Scope of the distractor|Scope :|مدار الدافع|المدى:)"
     r".*$", re.MULTILINE | re.IGNORECASE)
 
@@ -3171,7 +3176,7 @@ def _sans_scaffold(text: str) -> str:
             if "—" in ls:
                 out.append("")  # ligne de preuves réelle du squelette
                 continue
-            if re.search(r"^\s*(?:\[MIROIR|\[TAHQIQ|\[مرآة|Verdict du cadre|Framework verdict|حكم الإطار)", ls):
+            if re.search(r"^\s*(?:\[MIROIR|\[TAHQIQ|\[مرآة|Verdict du cadre|Framework verdict|Verdict of the framework|حكم الإطار)", ls):
                 out.append("")
                 continue
             if len(ls) <= 620 and not _ADVISORY_VERBS.search(_normalize(ls)):

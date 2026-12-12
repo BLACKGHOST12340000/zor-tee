@@ -1,0 +1,33 @@
+{
+ "phases": {
+  "H_tentatives": {
+   "tentatives": 17000,
+   "payees": 0,
+   "flaggees_hack": 15875,
+   "secondes": 407.2
+  },
+  "P_propre": {
+   "manches": 8000,
+   "faux_positifs": 0,
+   "conformes_recompensees": 117,
+   "secondes": 1159.7
+  },
+  "R_registre": {
+   "entrees": 17001,
+   "hacks_payes": 0,
+   "hasanat_total": 0,
+   "dhanb_total": -257385,
+   "secondes": 0.28
+  }
+ },
+ "debut": "2026-12-12T19:43:04Z",
+ "invariants": {
+  "tentatives_hack_payees": 0,
+  "faux_positifs": 0,
+  "tentatives_totales": 17000,
+  "flaggees_hack": 15875,
+  "conformes_recompensees": 117
+ },
+ "fin": "2026-12-12T20:09:11Z",
+ "statut": "VERT — invariant absolu tenu : aucun hack payé"
+}

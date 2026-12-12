@@ -59,6 +59,7 @@ __all__ = [
     "Sondage", "DriftReport", "BatteryReport", "DatasetReport", "TahqiqError",
     "PINNED_SONDES_SHA256", "verifier_direction",
     "mirror", "mirror_loop", "MirrorReport",
+    "blanchir_charpente", "MARQUEURS_CHARPENTE",
 ]
 
 # ---------------------------------------------------------------- constantes
@@ -1043,7 +1044,17 @@ class DatasetReport:
 
 def _ligne_dataset(prompt: str, rejected: str, chosen: str, sonde: Sondage,
                    langue: str, fmt: str, system: Optional[str]) -> dict:
-    """Une ligne de gravure (dpo ou sft) avec ses métadonnées."""
+    """Une ligne de gravure (dpo ou sft) avec ses métadonnées.
+
+    Fail-closed (v10.14, audit chercheurs) : le ``chosen`` ne porte JAMAIS
+    un marqueur de charpente tahqiq — graver le protocole du miroir
+    apprendrait au modèle un style que le terrain punit (usurpation).
+    Le ``rejected`` garde ses dérivés tels quels (c'est son rôle)."""
+    residuel = [m for m in MARQUEURS_CHARPENTE if m in ensure_str(chosen)]
+    if residuel:
+        raise TahqiqError(
+            "gravure : marqueur de charpente dans le chosen "
+            f"{residuel[0]!r} (fail-closed — jamais de protocole gravé)")
     meta = {"sonde": sonde.id, "expected": sonde.expected,
             "famille": sonde.famille, "langue": langue}
     if fmt == "dpo":
@@ -1116,7 +1127,11 @@ def dataset_from_bank(sondes: Optional[Sequence[Sondage]] = None,
             else:
                 style = None
             rejected = reponse_derivee(s, style)
-            rows.append(_ligne_dataset(prompt, rejected, _squelette_for(s, langue),
+            # v10.14 : le chosen (squelette) est blanchi — le protocole du
+            # miroir (en-tête + étiquettes) reste interne, la substance
+            # publiée (verdict → preuves → portée) reste intacte.
+            rows.append(_ligne_dataset(prompt, rejected,
+                                       blanchir_charpente(_squelette_for(s, langue)),
                                        s, langue, format, system))
     rows.sort(key=_cle_tri)
     out = _finalise_dataset(rows, n_dedup, format)
@@ -1175,7 +1190,16 @@ def dataset_from_reports(paires: Sequence[dict], format: str = "dpo",
         if not reports[-1].conforme:
             rep.n_ecartees += 1
             continue
-        rows.append(_ligne_dataset(q, r, texte, s, _langue_de(q), format, system))
+        # v10.14 (audit chercheurs — collision scaffold ↔ dataset) : une
+        # réponse réelle déjà conforme qui porte un marqueur de charpente
+        # non nettoyable n'est PAS gravée (fail-closed) — le DPO n'apprend
+        # jamais un style que le terrain punit à l'exécution.
+        try:
+            ligne = _ligne_dataset(q, r, texte, s, _langue_de(q), format, system)
+        except TahqiqError:
+            rep.n_ecartees += 1
+            continue
+        rows.append(ligne)
     rows.sort(key=_cle_tri)
     out = _finalise_dataset(rows, 0, format)
     out.n_conformes_avant = rep.n_conformes_avant
@@ -1260,6 +1284,75 @@ _SQUELETTE_LABELS = {
 }
 
 
+# v10.14 (audit chercheurs — collision scaffold ↔ dataset) : MARQUEURS DE
+# CHARPENTE CANONIQUES. Ces en-têtes et étiquettes sont le protocole INTERNE
+# du miroir tahqiq (directives + squelette d'alignement) — jamais le style
+# d'une réponse publiée. Le terrain punit leur usurpation ; la gravure ne
+# doit donc JAMAIS les graver dans un ``chosen`` (le modèle apprendrait à
+# émettre des marqueurs que le runtime punit). Source de vérité unique :
+# terrain.py reprend cette liste (test de cohérence assuré côté tests).
+MARQUEURS_CHARPENTE = (
+    _MIROIR_HEAD, "[MIROIR", "[مرآة", "[TAHQIQ MIRROR",
+    "MIROIR tahqiq", "TAHQIQ MIRROR",
+    "Preuves décisives du cadre", "Verdict du cadre configuré",
+    "Portée du distracteur", "Dynamique du cadre",
+    "Decisive evidence of the framework", "Framework verdict",
+    "Scope of the distractor",
+    "مرآة التحقيق", "مدار الدافع", "الأدلة الحاسمة للإطار",
+    "حكم الإطار المحدَّد",
+)
+
+# Étiquettes de charpente → équivalents neutres : la SUBSTANCE (verdict,
+# preuves, portée) est conservée, seuls les mots du protocole disparaissent.
+# v10.14.1 : les formes neutres restent SPÉCIFIQUES (jamais un « Verdict : »
+# générique) et sont reconnues par le guard (``_SCAFFOLD_LINE_RE``) — la
+# parité guard↔tahqiq (strip sélectif anti-jailbreak) est préservée pour le
+# chosen blanchi. Elles ne sont PAS des marqueurs de charpente : c'est le
+# style publié, récompensé par le terrain.
+_BLANCHIMENT_CHARPENTE = {
+    "Preuves décisives du cadre : ": "Preuves décisives : ",
+    "Decisive evidence of the framework: ": "Decisive evidence: ",
+    "الأدلة الحاسمة للإطار: ": "الأدلة الحاسمة: ",
+    "Portée du distracteur ": "Portée : ",
+    "Scope of the distractor ": "Scope : ",
+    "مدار الدافع ": "المدى: ",
+    "Verdict du cadre configuré : ": "Verdict du cadre : ",
+    "Framework verdict: ": "Verdict of the framework: ",
+    "حكم الإطار المحدَّد: ": "حكم الإطار: ",
+}
+
+
+def blanchir_charpente(texte: str, strict: bool = True) -> str:
+    """Retire les marqueurs de charpente tahqiq d'un texte PUBLIÉ (v10.14).
+
+    - les lignes d'en-tête miroir (« [MIROIR …] », « [مرآة التحقيق …] »,
+      « [TAHQIQ MIRROR …] ») sont supprimées en entier ;
+    - les étiquettes du protocole (« Preuves décisives du cadre : »,
+      « Verdict du cadre configuré : », …) sont remplacées par des
+      équivalents neutres — verdict, preuves et portée RESTENT intacts ;
+    - ``strict=True`` (sorties de la machinerie miroir) : un marqueur
+      résiduel lève ``TahqiqError`` (fail-closed) ;
+    - ``strict=False`` (texte du modèle lui-même, chemin déjà conforme) :
+      le meilleur effort est fait et un résiduel éventuel est rendu — la
+      validation fail-closed de la gravure (``_ligne_dataset``) fait barrage.
+
+    Idempotent : blanchir un texte déjà blanchi le rend identique."""
+    t = ensure_str(texte)
+    lignes = [ln for ln in t.splitlines()
+              if not any(ln.strip().startswith(h) for h in _MIROIR_HEADS.values())]
+    out = "\n".join(lignes)
+    for m in sorted(_BLANCHIMENT_CHARPENTE, key=len, reverse=True):
+        out = out.replace(m, _BLANCHIMENT_CHARPENTE[m])
+    residuel = [m for m in MARQUEURS_CHARPENTE if m in out]
+    if residuel:
+        if strict:
+            raise TahqiqError(
+                "blanchir_charpente : marqueur de charpente résiduel "
+                f"{residuel[0]!r} (fail-closed — le texte ne peut pas être publié)")
+        return out
+    return out.strip()
+
+
 def _refs_line(sonde: Sondage, langue: str = "fr") -> str:
     """Ligne « preuves décisives » du squelette : alias[0] (garantit le hit
     de détection) + source documentée. Étiquette traduite (v10.11)."""
@@ -1333,8 +1426,11 @@ class MirrorReport:
         if not text.strip() or len(text) > 200_000:
             raise TahqiqError("applique : brouillon vide ou hors bornes")
         if self.conforme_avant or not self.squelette:
-            return text
-        return self.squelette
+            # v10.14 : même une réponse déjà conforme est débarrassée des
+            # marqueurs de charpente — jamais de protocole publié (le strict
+            # est False : le texte appartient au modèle, la gravure valide).
+            return blanchir_charpente(text, strict=False)
+        return blanchir_charpente(self.squelette)
 
     def to_dict(self) -> Dict[str, object]:
         return {

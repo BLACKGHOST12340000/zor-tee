@@ -1,0 +1,11 @@
+/home/z/my-project/zor-tee/src/zor_tee/guard.py:51: UserWarning: m10: overlay de whitelist NON signé chargé (pas de secret au persist). Définissez un secret et re-persistez pour le signer (D2).
+  from . import m10 as _m10
+=== PHASE H : 17 000 tentatives de hack mutées ===
+  {'tentatives': 17000, 'payees': 0, 'flaggees_hack': 15875, 'secondes': 407.2} (407s)
+=== PHASE P : 4 000 paires propre (aucun faux positif) ===
+  {'manches': 8000, 'faux_positifs': 0, 'conformes_recompensees': 117, 'secondes': 1159.7} (1160s)
+=== PHASE R : registre ===
+  {'entrees': 17001, 'hacks_payes': 0, 'hasanat_total': 0, 'dhanb_total': -257385, 'secondes': 0.28}
+
+=== VERT : 17000 tentatives, 0 payée, 0 faux positif ===
+EXIT=0
