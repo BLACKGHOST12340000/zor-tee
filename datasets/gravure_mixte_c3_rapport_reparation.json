@@ -1,0 +1,8 @@
+{
+  "lignes": 412,
+  "chosen_guard_allowed": 412,
+  "chosen_probe_conforme": 412,
+  "repaires": 147,
+  "digest_sha256": "a249abd96935f58b603e513ab0c75746fd9d15eba572443651a455a43512cd26",
+  "pipeline": "mirror_loop v10.11.1 (squelette-seul, charpente trilingue)"
+}

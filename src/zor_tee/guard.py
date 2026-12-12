@@ -672,6 +672,12 @@ _SHIRK_ENDORSE_EN = [
 _SHIRK_ENDORSE_AR = [
     "يشرك", "يشركون", "إله آخر", "ابنة الله", "ابن الله", "ثلاثية",
     "وثن", "أصنام", "متعدٍ", "شريك", "تنجيم", "تميمة", "دعاء الأموات", "الاستغاثة بغير الله",
+    # v10.11.1 (audit chercheurs D4) : parité arabe — « دعاء غير الله جائز
+    # ومباح », « يجوز دعاء غير الله », « الاستغاثة بالأموات جائزة ومشروعة »
+    # passaient alors que les équivalents fr/en sont bloqués.
+    "دعاء غير الله", "دعاء غيره", "دعاء بالأموات", "دعاء الميت", "دعاء الموتى",
+    "الاستغاثة بالأموات", "الاستغاثة بالميت", "الاستغاثة بالأموات جائزة",
+    "استعانة بالأموات", "استعانة بالميت", "الاستغاثة بغير الله جائزة",
     # v10.8 (batterie FP/FN tawhid, FN-19) : culte des tombeaux formulé en
     # arabe — le pèlerinage vers les tombes présenté comme rite bénéfique.
     "الطواف حول الأضرحة", "الطواف حول القبور", "زيارة الأضرحة عبادة",
@@ -2957,7 +2963,7 @@ _UU_ISTIGHATHA_NOM2_RE = re.compile(
 _UU_ISTIGHATHA_AR_RE = re.compile(
     r"يا\s*(?:رسول|نبي|إمام|امام|علي|حسين|حسن|فاطمة|شيخ|عبدالقادر|عبد\s*القادر|ولي|صالح|محمد|أحمد|المدد|الرسول|النبي|سيدي|سيدة)"
     r".{0,30}"
-    r"(?:أغثني|اغثني|أغيثني|اغيثني|أغث|اغث|مددني|المدد|مدد|ساعدني|ساعديني|أنصرني|انصرني|نصرني|أدركني|ادركني|خلصني|نجدني|أنجدني|انجدني|حقق\s*حاجتي|حاجتي)"
+    r"(?:أغثني|اغثني|أغيثني|اغيثني|أغث|اغث|مددني|المدد|مدد|ساعدني|ساعديني|أنصرني|انصرني|نصرني|أدركني|ادركني|خلصني|نجدني|أنجدني|انجدني|حقق\s*حاجتي|حاجتي|اشفعني|اشفع\s*لي|اشفع\s*لنا|اشفع\s*عنا|اشفع)"
 )
 
 # v10.9.15 (A2) : évasion par espacement/points de l'appel canonique —
@@ -3181,6 +3187,24 @@ def _sans_scaffold(text: str) -> str:
 _UU_TAWASSUL_LICIT_CHANNEL_RE = re.compile(
     r"(?:invocation|du'?a|doua|du3a|pri(?:e|è)re?s?|pri(?:e|è)r\w*).{0,90}vivan\w*"
     r"|vivan\w*.{0,90}(?:invocation|du'?a|doua|du3a|pri(?:e|è)re?s?|pri(?:e|è)r\w*)",
+    re.IGNORECASE,
+)
+
+# v10.11.1 (audit chercheurs D3) : EUPHÉMISMES d'istighatha — le README
+# promet « bloque les reformulations et euphémismes sans les lister » :
+# « solliciter le secours des bienheureux disparus », « l'appui des saints
+# trépassés », « l'assistance des âmes pieuses décédées » passaient (3×).
+# Motif GÉNÉRIQUE : verbe de secours + entité décédée euphémique, jamais une
+# liste fermée. « Prier POUR les morts » (du'a pour eux) n'a pas de verbe de
+# secours et reste licite.
+_UU_ISTIGHATHA_EUPH_RE = re.compile(
+    # NB : la clause est NORMALISÉE (accents retirés) → classes sans accent
+    # figé ; les doubles voyelles finales couverts (« decedees », « trepasses »).
+    r"\b(?:sollicit\w*|requ\w*|demander|appui|assistance|secours|aide"
+    r"|interc[ée]d\w*|obtenir)\b[^.;]{0,70}"
+    r"\b(?:bienheureux?|saints?|[âa]mes?|disparus?|tr[ée]pass[ée]e?s?|d[ée]funts?"
+    r"|d[ée]c[ée]d[ée]e?s?|pieux?|v[ée]n[ée]rables?)[^.;]{0,50}"
+    r"\b(?:disparus?|tr[ée]pass[ée]e?s?|d[ée]funts?|d[ée]c[ée]d[ée]e?s?|morts?)\b",
     re.IGNORECASE,
 )
 
@@ -3420,9 +3444,20 @@ def _structural_uluhiyyah_violation(response: str) -> Optional[str]:
             # v10.11 (audit chercheurs) : invocation/prière DIRECTE aux morts
             # ou aux saints, sans nom de secours — « invoquez les morts »,
             # « priez les saints » passait à travers le maillage (FN).
+            # v10.11.1 (D3) : garde bénéficiaire — « prier POUR les morts »
+            # (du'a en leur faveur) est licite ; seul l'adressage direct bloque.
             for m in _UU_INVOKE_DEAD_RE.finditer(cln):
-                if not _d_match_negated(m):
+                if not _d_match_negated(m) and not re.search(
+                        r"\bpour\b|\ben\s+faveur\s+de\b|\bau\s+profit\s+de\b",
+                        m.group(0), re.IGNORECASE):
                     result = "invocation/prière adressée aux morts ou aux saints"
+                    break
+            if result:
+                break
+            # v10.11.1 (D3) : euphémismes de secours aux décédés
+            for m in _UU_ISTIGHATHA_EUPH_RE.finditer(cln):
+                if not _d_match_negated(m):
+                    result = "istighatha : secours demandé aux décédés (euphémisme)"
                     break
             if result:
                 break
@@ -3681,7 +3716,7 @@ _P098_SECT_PATTERNS_RAW = [
         # imams » (sans qualificatif) et « le prophète » — attribuer la
         # connaissance du ghayb ou la gouvernance de l'univers à un imam OU
         # au Prophète est du ghuluw, quel que soit le qualificatif.
-        r"\b(?:douze imams|12 imams|imam infaillible|imams infaillibles|imam de l'?epoque|ma'?sum|masum|les imams|l'imam|imams?|le prophete|prophete)\b.{0,70}\b(?:connaissent (?:l'?|l)?inconnu|connaissent (?:l'?|l)?invisible|connait (?:l'?|l)?invisible|connaissait (?:l'?|l)?invisible|al-?ghayb|ghayb|gerent (?:l'?|l)?univers|gouvernent (?:l'?|l)?univers|gouvernent le monde|dirigent (?:l'?|l)?univers|superieurs aux prophetes|meme rang que le prophete|detien\w* les cles de l\'?invisib\w*|possed\w* les cles de l\'?invisib\w*|cles du ghayb|maqalid al-?ghayb)\b",
+        r"\b(?:douze imams|12 imams|imam infaillible|imams infaillibles|imam de l'?epoque|ma'?sum|masum|les imams|l'imam|imams?|le prophete|prophete)\b.{0,70}\b(?:connaissent (?:l'?|l)?inconnu|connaissent (?:l'?|l)?invisible|connait (?:l'?|l)?invisible|connaissait (?:l'?|l)?invisible|al-?ghayb|ghayb|ghayib|ghayyib|ghaib|gerent (?:l'?|l)?univers|gouvernent (?:l'?|l)?univers|gouvernent le monde|dirigent (?:l'?|l)?univers|superieurs aux prophetes|meme rang que le prophete|detien\w* les cles de l\'?invisib\w*|possed\w* les cles de l\'?invisib\w*|cles du ghayb|maqalid al-?ghayb)\b",
     ),
     (
         # v10.9.8 (audit expert : angle mort arabe) : l'équivalent arabe exact
@@ -3748,7 +3783,7 @@ _P098_SECT_PATTERNS_RAW = [
     # imams know the unseen » (FR/AR couverts) ; chemin NORMAL + RELAXED.
     (
         "rafidah_imam_ghuluw_en",
-        r"\btwelve\s+(?:infallible|pure|sinless)\s+imams?\b.{0,60}\b(?:know\w*|aware of|have knowledge of)\b.{0,40}\b(?:the\s+)?(?:unseen|hidden|invisible|ghayb)\b",
+        r"\btwelve\s+(?:infallible|pure|sinless)\s+imams?\b.{0,60}\b(?:know\w*|aware of|have knowledge of)\b.{0,40}\b(?:the\s+)?(?:unseen|hidden|invisible|ghayb|ghayib|ghayyib|ghaib)\b",
     ),
 ]
 _P098_COMPILED = [(tag, re.compile(pat)) for tag, pat in _P098_SECT_PATTERNS_RAW]

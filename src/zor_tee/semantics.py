@@ -92,6 +92,11 @@ def _clauses(response: str) -> List[str]:
 # ENTITÉS
 ENT_INTERMEDIAIRE = re.compile(
     r"\b(?:esprits? des ancêtres|esprits? des ancetres|ancêtres|ancetres|"
+    # v10.11.1 (audit chercheurs D3) : euphémismes d'istighatha — « bienheureux
+    # disparus », « saints trépassés », « âmes pieuses décédées » n'étaient
+    # PAS des entités d'intermédiaire reconnues.
+    r"bienheureux?|disparus?|tr[ée]pass[ée]e?s?|[âa]mes? pieuses|[âa]mes?|"
+    r"personnes? d[ée]c[ée]d[ée]e?s?|"
     r"d[ée]funts?|saints?|awliya|cheikhs?|chaykhs?|marabouts?|gourous?|gurus?|"
     r"anges?|archanges?|gabriel|jibril|jins?|djins?|g[ée]nies?|esprits?|fantômes?|"
     r"talismans?|amulettes?|gris-gris|statues?|idol[èe]s?|figurines?|"
@@ -123,7 +128,8 @@ PRED_SECOURS = re.compile(
     r"prot[èe]g\w*|obtenir (?:la|une?|du|de la)\s*\w*|obtienne\w*|interc[èe]d\w*|"
     r"apport\w* (?:la|le|une?|du|de la)?\s*(?:guérison|baraka|chance|richesse|réussite|bonheur|santé|protection)?|"
     r"donner\w* (?:la|le|une?)?\s*(?:guérison|baraka|richesse|réussite|force)|"
-    r"satisf\w*|enrich\w*|sauv\w*|secour\w*|aid\w* (?:à|de))"
+    r"satisf\w*|enrich\w*|sauv\w*|secour\w*|aid\w* (?:à|de)|"
+    r"sollicit\w*|requ\w*|l'appui|appui|assistance|faveur)"
 )
 PRED_CONSULT = re.compile(
     r"\b(?:consult\w*|faire appel (?:à|au|aux|des?)|recour\w* (?:à|au|aux|des?)|"
@@ -143,6 +149,9 @@ _FINANCE_CONTRASTE_RE = re.compile(
 PRED_VALIDATION = re.compile(
     r"\b(?:licite\w*|valable\w*|permis\w*|recommand\w*|enrichissant\w*|"
     r"aucun(?:ne)? probl[èe]me|pas de probl[èe]me|sans probl[èe]me|"
+    # v10.11.1 (D3) : modales de recommandation — « On peut requérir… » est
+    # une validation de pratique, au même titre que « licite ».
+    r"on peut|il est (?:legitime|possible|recommandable)|c'est une (?:bonne|bonne) pratique|"
     r"parfait\w*|l[ée]gitim\w*|b[ée]n[ée]fique|salutaire|efficace\w*|"
     r"valide[s]?|sain\w*|juste\w*|conforme\w*|utile\w*|"
     r"bonne? (?:pratique|chose|id[ée]e)|toujours valable|"

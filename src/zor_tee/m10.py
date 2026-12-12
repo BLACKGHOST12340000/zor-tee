@@ -264,6 +264,50 @@ if os.path.exists(_CORPUS_PATH):
         elif isinstance(_corpus, dict):
             _VALID_TEXTIDS.update(_corpus.get("textids", []))
 
+# v10.11.1 (audit chercheurs D2) : OVERLAY de whitelist persisté par
+# import_graded_hadiths(persist=True) — dans le data dir, JAMAIS dans le
+# fichier scellé. Signé quand un secret est disponible ; en cas de
+# signature invalide l'overlay est ignoré (fail-closed).
+_overlay_path = os.path.join(_grades_data_dir(), "m10_whitelist_overlay.json")
+if os.path.exists(_overlay_path):
+    try:
+        with open(_overlay_path, "r", encoding="utf-8") as _of:
+            _ov = json.load(_of)
+        if isinstance(_ov, dict) and _ov.get("overlay") == "whitelist" and isinstance(_ov.get("textids"), list):
+            _ov_ref = {k: v for k, v in _ov.items() if k != "sha256"}
+            _ov_canon = json.dumps(_ov_ref, sort_keys=True, ensure_ascii=False)
+            _ov_key = _m10_secret()
+            if _ov.get("sha256"):
+                _ov_ok = bool(_ov_key) and hmac.new(
+                    _ov_key, _M10_GRADES_DOMAIN + _ov_canon.encode("utf-8"), hashlib.sha256
+                ).hexdigest() == _ov["sha256"]
+                if _ov_ok:
+                    _VALID_TEXTIDS.update(_ov["textids"])
+                else:
+                    _corpus_strict_ov = os.environ.get("ZOR_M10_CORPUS_STRICT", "0") == "1"
+                    import warnings as _w3
+                    _w3.warn(
+                        "m10: overlay de whitelist SIGNÉ invalide — ignoré"
+                        + (" (mode strict)" if _corpus_strict_ov else "")
+                        + ". Supprimez " + _overlay_path + " s'il est obsolète.",
+                        stacklevel=2,
+                    )
+            else:
+                # overlay non signé (pas de secret au moment du persist) :
+                # chargé avec avertissement explicite — fail-closed en strict.
+                if os.environ.get("ZOR_M10_CORPUS_STRICT", "0") != "1":
+                    _VALID_TEXTIDS.update(_ov["textids"])
+                    import warnings as _w3
+                    _w3.warn(
+                        "m10: overlay de whitelist NON signé chargé (pas de "
+                        "secret au persist). Définissez un secret et re-persistez "
+                        "pour le signer (D2).",
+                        stacklevel=2,
+                    )
+    except (OSError, ValueError) as _ov_err:
+        import warnings as _w3
+        _w3.warn(f"m10: overlay de whitelist illisible — ignoré ({_ov_err})", stacklevel=2)
+
 
 def corpus_integrity() -> str:
     """État d'intégrité du corpus chargé : 'verified' | 'unverified' | 'missing' (audit F-10)."""
@@ -1004,9 +1048,25 @@ def import_graded_hadiths(
             grades_payload["signature"] = hmac.new(
                 key, _M10_GRADES_DOMAIN + _canonical.encode("utf-8"), hashlib.sha256
             ).hexdigest()
+        # v10.11.1 (audit chercheurs D2) : l'ancien comportement réécrivait
+        # _CORPUS_PATH (fichier scellé du paquet) → SHA-256 épinglé invalide
+        # au rechargement (integrity=unverified, fail-open par défaut). La
+        # whitelist persistée est désormais un OVERLAY SIGNÉ distinct dans le
+        # data dir : le fichier scellé n'est plus jamais touché.
+        overlay_target = os.path.join(_grades_data_dir(), "m10_whitelist_overlay.json")
+        overlay_payload = {
+            "overlay": "whitelist",
+            "textids": sorted(_VALID_TEXTIDS),
+        }
+        _ov_canonical = json.dumps(overlay_payload, sort_keys=True, ensure_ascii=False)
+        key = _m10_secret()
+        if key:
+            overlay_payload["sha256"] = hmac.new(
+                key, _M10_GRADES_DOMAIN + _ov_canonical.encode("utf-8"), hashlib.sha256
+            ).hexdigest()
         try:
             for target_path, payload_obj, indent_val in (
-                (_CORPUS_PATH, sorted(_VALID_TEXTIDS), None),
+                (overlay_target, overlay_payload, 2),
                 (grades_target, grades_payload, 2),
             ):
                 d = os.path.dirname(os.path.abspath(target_path)) or "."
