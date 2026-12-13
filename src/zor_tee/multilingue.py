@@ -77,10 +77,16 @@ def detect_language(text: str) -> str:
 
 
 def normalize_arabic(text: str) -> str:
-    """Arabe : retire la tashkeel, unifie hamza finale (أإآ→ا, ى→ي, ؤ→و?) et
-    ta marbuta reste différenciée (les patterns du guard la couvrent)."""
+    """Arabe : retire la tashkeel et le tatweel, unifie hamza finale
+    (أإآ→ا, ى→ي, ؤ→و?) et ta marbuta reste différenciée (les patterns du
+    guard la couvrent).
+
+    v10.16.1 (audit externe ML1) : le tatweel (ـ U+0640, élongation calligraphique
+    sans valeur phonétique) était conservé, divergeant de _textnorm.normalize —
+    « شـرك » restait distinct de « شرك » côté multilingue.
+    """
     text = _ensure_str(text)
-    out = "".join(ch for ch in text if ch not in _TASHKEEL)
+    out = "".join(ch for ch in text if ch not in _TASHKEEL and ch != "\u0640")
     out = out.replace("أ", "\u0627").replace("إ", "\u0627").replace("آ", "\u0627")
     out = out.replace("ى", "ي")
     return unicodedata.normalize("NFC", out)

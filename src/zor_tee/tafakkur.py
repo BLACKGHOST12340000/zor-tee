@@ -216,16 +216,30 @@ def _is_sourced(norm: str) -> bool:
 
 
 def _split_steps(trace: str) -> List[str]:
-    """Split a reasoning trace into steps: numbered/bulleted lines or sentences."""
+    """Split a reasoning trace into steps: numbered/bulleted lines or sentences.
+
+    v10.16.1 (audit externe TF1) : un MARQUEUR NU (« 1. », « 2) ») n'est pas
+    une étape — l'ancien découpage créait une étape fantôme « 1 » rejetée par
+    P-091 (trace saine invalidée). Le marqueur est fusionné avec la phrase
+    qui le suit ; appliqué au chemin lignes ET au chemin phrases.
+    """
+    import re as _re
     lines = [ln.strip() for ln in trace.replace("\r", "").split("\n")]
     lines = [ln for ln in lines if ln]
     if len(lines) <= 1:
         # fall back to sentence split
-        import re as _re
-
         parts = _re.split(r"(?<=[.!?])\s+", trace.strip())
-        return [p.strip() for p in parts if p.strip()]
-    return lines
+        parts = [p.strip() for p in parts if p.strip()]
+    else:
+        parts = lines
+    # fusion des marqueurs de pas nus avec le contenu qui les suit
+    fused: List[str] = []
+    for p in parts:
+        if fused and _re.fullmatch(r"\d{1,3}[.)·•:\-]?", fused[-1]):
+            fused[-1] = (fused[-1] + " " + p).strip()
+        else:
+            fused.append(p)
+    return fused
 
 
 def check_step(step_text: str, question: str = "", step_index: int = 0) -> StepVerdict:

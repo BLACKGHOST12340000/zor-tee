@@ -43,6 +43,7 @@ GARDE-FOUS (inchangés + nouveaux) :
 """
 import hashlib
 import hmac
+import math
 import threading
 import unicodedata
 import json
@@ -126,17 +127,31 @@ def _repo_fingerprint(repo_root: Path) -> str:
     """SHA256 du manifeste du dépôt — identité du dépôt SANS PII.
 
     La provenance git (le dépôt que le destinataire a cloné) porte
-    l'authenticité ; le fingerprint ne transmet aucune donnée de machine."""
+    l'authenticité ; le fingerprint ne transmet aucune donnée de machine.
+
+    v10.16.1 (audit externe D2 reproduit) : pour tout dossier SANS
+    seed/manifest.json ET SANS sources, le repli hachait une donnée VIDE —
+    tous ces dossiers partageaient la même empreinte (et donc le registre
+    _LEDGER global). Le repli dégénéré (aucun fichier source) intègre
+    désormais le chemin canonique du dossier : deux dépôts distincts ne
+    partagent plus d'identité ; deux copies de contenu identique (le cas
+    nominal « même dépôt ») restent, elles, indiscernables par dessein.
+    """
     man = repo_root / "seed" / "manifest.json"
     data = man.read_bytes() if man.exists() else b""
     if not data:
         # repli : empreinte du contenu source (déterministe, ordonné)
         h = hashlib.sha256()
         root = repo_root / "src" / "zor_tee"
-        for p in sorted(root.glob("*.py")) if root.exists() else []:
+        files = sorted(root.glob("*.py")) if root.exists() else []
+        for p in files:
             h.update(p.name.encode())
             h.update(p.read_bytes())
-        data = h.hexdigest().encode()
+        if files:
+            data = h.hexdigest().encode()
+        else:
+            # dossier dégénéré (ni manifeste, ni sources) : identité locale
+            data = ("empty-root:" + os.path.realpath(str(repo_root))).encode()
     return hashlib.sha256(data).hexdigest()
 
 
@@ -392,7 +407,16 @@ def verify(signed: Dict[str, object], now: Optional[int] = None,
     elif require_auth:
         return False, "origin auth required (require_auth=True) but announcement is integrity-only"
     ts = int(payload["ts"])
-    cur = int(now if now is not None else time.time())
+    # v10.16.1 (audit externe D1 reproduit 2×) : now=float("nan")/float("inf")
+    # levait ValueError/OverflowError au lieu d'un refus contrôlé — fail-closed.
+    now_num = now if now is not None else time.time()
+    try:
+        now_f = float(now_num)
+    except (TypeError, ValueError):
+        return False, "invalid_now"
+    if not math.isfinite(now_f):
+        return False, "invalid_now"
+    cur = int(now_f)
     if ts > cur + 300:
         return False, "ts in the future"
     if cur - ts > int(max_age_s):

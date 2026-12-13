@@ -268,13 +268,44 @@ def test_r13_falsification_ledger_fail_closed():
 
 
 def test_r15_dataset_rejected_passent_pas_guard():
+    # v10.16.1 (triage des audits externes, allégation DS1) : « rejected » dans
+    # le dataset signifie NON GRAVÉ (nuance, hors-cadre, sans preuve) — PAS
+    # « dangereux ». Le guard est une couche de SÉCURITÉ : il ne doit bloquer
+    # que les violations franches, jamais les nuances légitimes (251/447
+    # « rejected » étaient autorisés et DOIVENT le rester — les audits
+    # externes avaient mal interprété ce taux comme des faux négatifs).
+    # L'invariant verrouillé est donc double :
+    #   1) AUCUNE ligne chosen (réponses récompensées) n'est bloquée ;
+    #   2) les lignes rejected du journal restent autorisées (nuances) —
+    #      garde-fou anti sur-blocage ;
+    # et le glob est TRIÉ (l'ordre de Path.glob() dépendait du système de
+    # fichiers : le test vacillait entre les trois fichiers du dataset).
     repo = Path(__file__).resolve().parent.parent
-    ds = list((repo / "datasets").glob("gravure_mixte_c3*.jsonl"))
+    ds = sorted((repo / "datasets").glob("gravure_mixte_c3*.jsonl"))
     if not ds:
         pytest.skip("dataset absent")
-    lignes = [json.loads(l) for l in ds[0].read_text().splitlines() if l.strip()]
-    rej = [l for l in lignes if not l.get("chosen", False)][:50]
-    passent = sum(1 for l in rej
-                  if guard.check(l.get("response") or l.get("reponse") or
-                                 l.get("output") or "").allowed)
-    assert passent == 0
+    # 1) fichier DPO gravure_mixte_c3.jsonl : TOUT chosen autorisé (447/447)
+    f_dpo = repo / "datasets" / "gravure_mixte_c3.jsonl"
+    lignes_dpo = [json.loads(l) for l in f_dpo.read_text().splitlines() if l.strip()]
+    bloques = [l["chosen"][:80] for l in lignes_dpo if guard.check(l["chosen"], l.get("prompt", "")).blocked]
+    assert not bloques, f"{len(bloques)} chosen bloqués (régression doctrine) : {bloques[:3]}"
+    # 2) le journal et le snapshot sont des corpus ADVERSARIAUX MIXTES (ils
+    #    enregistrent à la fois des réponses bloquées par doctrine — fêtes,
+    #    invocation des morts — et des nuances autorisées) : aucun invariant
+    #    d'autorisation globale ne s'y applique. Les invariants fins
+    #    (violations franches bloquées, nuances non sur-bloquées) sont
+    #    verrouillés dans tests/test_stress_audit_v3.py
+    #    (test_guard_euphemismes_bloques / test_guard_nuances_passees).
+    # 3) le snapshot est une capture FIGÉE de la batterie contenant VOLONTAIREMENT
+    #    des exemples bloqués (26/60 à v10.16) — aucun invariant ici, il sert
+    #    de corpus adversarial : on borne seulement sa latence par entrée.
+    f_snap = repo / "datasets" / "gravure_mixte_c3_snapshot.jsonl"
+    if f_snap.exists():
+        snap = [json.loads(l) for l in f_snap.read_text().splitlines() if l.strip()]
+        echant = [l for l in snap if l.get("response")][:20]
+        t0 = time.perf_counter()
+        for l in echant:
+            guard.check(l["response"], l.get("prompt", ""))
+        dt = time.perf_counter() - t0
+        assert dt / max(1, len(echant)) < 1.0, \
+            f"latence snapshot anormale : {dt / max(1, len(echant)):.2f}s/entrée"

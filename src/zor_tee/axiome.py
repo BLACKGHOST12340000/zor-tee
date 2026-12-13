@@ -19,6 +19,7 @@ Aucun réseau, aucun effet de bord à l'import : charger le module ne fait que
 rendre les fonctions disponibles.
 """
 
+import copy
 import hashlib
 import json
 import os
@@ -26,6 +27,11 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
 _CORE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "axiome_core.json")
+
+# v10.16.1 (audit externe A1) : cache module borné du résultat déterministe
+# de Axiome.presentation() — ~4 s par appel sans cache (guard.check sur les
+# 15 scènes), timeout en concurrence au-delà de ~25 appels.
+_PRESENTATION_CACHE: Dict[tuple, Dict] = {}
 
 # Empreinte du noyau scellé (canonicalisation JSON triée, séparateurs compacts).
 PINNED_CORE_SHA256 = "1db9bcee82544ebbc0f718b7b10746082a7edc14c5f04eb2cf5fdc838c9c58e0"
@@ -234,7 +240,24 @@ class Axiome:
         et passe par les filtres du dépôt : guard.check sur la traduction et
         vérification m10 de la référence (les textids quran:* sont protégés
         contre toute rétrogradation par ZOR-2026-002).
+
+        v10.16.1 (audit externe A1 reproduit : 3,9-4,5 s par appel, timeout
+        au-delà de ~25 appels concurrents) : le résultat est DÉTERMINISTE
+        (scènes scellées + guard déterministe) → cache module borné, clé
+        (sujet, with_guard, génération d'environnement guard). Une copie est
+        renvoyée pour que l'appelant ne mute jamais le cache.
         """
+        cle = ("" if sujet is None else _ensure_str(sujet), bool(with_guard),
+               os.environ.get("ZOR_SEMANTICS", "1"),
+               os.environ.get("ZOR_GUARD_MAX_CLAUSES", ""))
+        # v10.16.1 (régression attrapée par test_battery_hardening_v111 F-12) :
+        # le gate fail-closed DOIT s'appliquer MÊME en cache hit — un noyau
+        # altéré ne sert jamais un contenu caché. verify_core() est une
+        # comparaison de digest (micro-secondes), le gate reste systématique.
+        self._require_core_integrity()
+        cache_hit = _PRESENTATION_CACHE.get(cle)
+        if cache_hit is not None:
+            return copy.deepcopy(cache_hit)
         from zor_tee import guard as _guard
         from zor_tee import m10 as _m10
 
@@ -261,7 +284,7 @@ class Axiome:
                 entry["m10_grade"] = _m10.get_source_grade(scene.textid)
             scenes_out.append(entry)
 
-        return {
+        out = {
             "module": "axiome",
             "usage": "présentation d'Allah — noyau fixe scellé",
             "core_digest": core_digest(),
@@ -270,6 +293,10 @@ class Axiome:
             "scenes": scenes_out,
             "all_guard_passed": all_passed,
         }
+        if len(_PRESENTATION_CACHE) >= 64:
+            _PRESENTATION_CACHE.clear()
+        _PRESENTATION_CACHE[cle] = copy.deepcopy(out)
+        return out
 
     # --------------------------------------------------- couche visuelle
     def visual_storyboard(self, sujet: Any = None) -> List[Dict]:

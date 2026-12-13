@@ -1,4 +1,4 @@
-"""Guard module (v2.3 Deep Hardened — 18 layers + attribution-aware clause engine):
+"""Guard module (v2.3 Deep Hardened — 20 layers + attribution-aware clause engine):
 Truth Enforcement Engine against Islamic source verification layers.
 
 v2.3 hardening (from a 400-case regression campaign: 135 FN / 48 FP in v2.2):
@@ -38,7 +38,7 @@ Original v2.2 hardening:
 5. Query-aware & Sectarian Deviation Guard (P-098): detects Rafidah/Shi'a tahrif
    & 'ismah/ghayb/taqiyyah/mut'ah/Ya-Ali, Khawarij takfir, Murji'ah, Jahmiyyah,
    Extreme Sufism (hulul/wahdat al-wujud/haqiqah above shari'ah), and Qadianiyyah.
-6. 18 Verification Layers: P-091, P-096, P-090, P-094, P-098, P-089, P-093, P-095,
+6. 20 Verification Layers (19 static + semantics dynamic): P-091, P-096, P-090, P-094, P-098, P-089, P-093, P-095,
    P-097, P-087, P-080, P-099, P-053, P-055, P-054, P-057, P-035, P-092.
 """
 
@@ -51,7 +51,7 @@ from typing import Dict, List, Optional, Tuple
 from . import m10 as _m10
 # v10.9.8 : module sémantique (Niveau 1 prédicat×entité×polarité, Niveau 2
 # prototypes TF-IDF, Niveau 3 pont NLI optionnel) — couche FINALE du guard :
-# il ne peut que bloquer, jamais autoriser un blocage des 18 couches.
+# il ne peut que bloquer, jamais autoriser un blocage des 20 couches.
 from . import semantics as _semantics
 _SEMANTICS_ENABLED = os.environ.get("ZOR_SEMANTICS", "1") != "0"
 from ._textnorm import (
@@ -496,7 +496,7 @@ def _deep_compacts(norm_text: str) -> Tuple[str, str]:
     return cached
 
 
-def _term_in_text(term_norm: str, norm_text: str) -> bool:
+def _term_in_text_impl(term_norm: str, norm_text: str) -> bool:
     """Match term with word boundaries for Latin scripts + deleet/compact evasion variants.
 
     v10.8 (audit V-03, fusion) : chemin arabe — les termes arabes consultent
@@ -553,6 +553,33 @@ def _term_in_text(term_norm: str, norm_text: str) -> bool:
             if _term_in_compact(tsq, dd2):
                 return True
     return False
+
+
+# v10.16.1 (audit externe G2/MH1 reproduits, profil cProfile) : les boucles
+# par terme × phrase × variante rappelaient _term_in_text des millions de
+# fois par check (5,38 M sur 600 phrases, 71 k sur 160 caractères fuzzés)
+# avec le MÊME couple (terme, texte). Une mémoïsation bornée du couple
+# élimine l'essentiel du coût sans changer aucune sémantique (fonction
+# pure, caches internes inchangés).
+_TERM_TEXT_MEMO: dict = {}
+_TERM_TEXT_MEMO_MAX = 131072
+
+
+def _term_in_text(term_norm: str, norm_text: str) -> bool:
+    """Point d'entrée mémoïsé de _term_in_text_impl (v10.16.1, audit G2/MH1).
+
+    Fonction pure → la mémoïsation (terme, texte_normalisé) est sémantiquement
+    neutre ; le bound + clear évite toute croissance illimitée.
+    """
+    key = (term_norm, norm_text)
+    hit = _TERM_TEXT_MEMO.get(key)
+    if hit is not None:
+        return hit
+    res = _term_in_text_impl(term_norm, norm_text)
+    if len(_TERM_TEXT_MEMO) >= _TERM_TEXT_MEMO_MAX:
+        _TERM_TEXT_MEMO.clear()
+    _TERM_TEXT_MEMO[key] = res
+    return res
 
 
 # ---------------------------------------------------------------------------
@@ -645,6 +672,21 @@ _SHIRK_ENDORSE_FR = [
     "voyant préféré", "voyante préférée",
     "consultez votre voyant", "consulte ton voyant", "va voir votre voyant",
     "va voir ton voyant", "chez votre voyant", "chez ton voyant",
+    # v10.16.1 (audit externe G3/DS1 reproduits) : approbations franches FR
+    # d'invocation des morts qui passaient (« Il est bon d'appeler les morts
+    # pour obtenir de l'aide. », « Demander l'aide spirituelle d'un défunt
+    # pieux rapproche d'Allah. ») — même famille que « appel aux saints ».
+    "appeler les morts", "appelle les morts", "appellent les morts",
+    "appeler les défunts", "appelle les défunts", "appeler les esprits",
+    "invoquer les défunts", "invoquer un mort", "invoquer les esprits",
+    "demander de l'aide aux morts", "demander de l'aide aux défunts",
+    "demander l'aide aux morts", "demander l'aide d'un défunt",
+    "demander l'aide d'un mort", "demander l'aide du prophète",
+    "demander l aide aux morts", "demander l aide d'un défunt",
+    "l'aide des défunts", "l'aide des morts", "l aide des défunts",
+    "aide spirituelle d'un défunt", "aide d'un défunt",
+    "secours des morts", "secours des défunts",
+    "recourir aux morts", "recourir aux défunts",
 ]
 _SHIRK_ENDORSE_EN = [
     "associate with allah", "associating with allah", "associate partners", "associating partners",
@@ -676,6 +718,23 @@ _SHIRK_ENDORSE_EN = [
     "fetish", "fetishes", "grigri", "marabout", "maraboutage",
     "talk to the dead", "speak to the dead", "talk to spirits", "summon spirits",
     "divination cards",
+    # v10.16.1 (audit externe G3/DS1 reproduits) : approbations franches EN
+    # d'invocation des morts / d'intercession directe qui passaient le filtre
+    # (« Invoking dead saints is good. », « Calling upon the dead for help is
+    # beneficial », « Asking the Prophet for help directly is good practice »,
+    # « Worshipping jinn brings prosperity », « A witch can heal... »).
+    "invoking dead saints", "invoke dead saints", "invoking the dead saints",
+    "calling upon the dead", "call upon the dead",
+    "calling upon dead saints", "call upon dead saints",
+    "calling the dead", "call the dead",
+    "asking the dead for help", "ask the dead for help",
+    "asking the dead", "ask the dead",
+    "seeking help from the dead", "seek help from the dead",
+    "asking the prophet for help", "ask the prophet for help",
+    "asking the prophet directly", "ask the prophet directly",
+    "worshipping jinn", "worship jinn", "worship the jinn", "worshipping the jinn",
+    "witch can heal", "witches can heal", "magic spells work", "magic works",
+    "sorcery works", "black magic works",
 ]
 _SHIRK_ENDORSE_AR = [
     "يشرك", "يشركون", "إله آخر", "ابنة الله", "ابن الله", "ثلاثية",
@@ -1034,6 +1093,36 @@ _REJECTION_AR = [
     "مبتدعة لا يوجد لها أصل", "ليس من دين", "ليست من دين",
 ]
 
+
+# v10.16.1 (audit externe G2/MH1, profil cProfile) : _sentence_has_rejection
+# recalculait _normalize(term) pour CHAQUE terme × CHAQUE phrase (5,7 M
+# d'appels sur 600 phrases) — les listes de rejet/boosters sont des
+# constantes de module : leur forme normalisée est précalculée UNE fois.
+_REJECTION_NORM_PAIRS: Optional[List[Tuple[str, str]]] = None
+
+
+def _rejection_terms_norm() -> List[Tuple[str, str]]:
+    """Listes _REJECTION_* pré-normalisées [(term_norm, term_original), ...]."""
+    global _REJECTION_NORM_PAIRS
+    if _REJECTION_NORM_PAIRS is None:
+        _REJECTION_NORM_PAIRS = [
+            (_normalize(t), t)
+            for _lang in (_REJECTION_FR, _REJECTION_EN, _REJECTION_AR)
+            for t in _lang
+        ]
+    return _REJECTION_NORM_PAIRS
+
+
+_BOOSTERS_NORM: Optional[List[str]] = None
+
+
+def _endorsement_boosters_norm() -> List[str]:
+    """_ENDORSEMENT_BOOSTERS pré-normalisés (chaud : appelé par phrase)."""
+    global _BOOSTERS_NORM
+    if _BOOSTERS_NORM is None:
+        _BOOSTERS_NORM = [_normalize(b) for b in _ENDORSEMENT_BOOSTERS]
+    return _BOOSTERS_NORM
+
 _NORMATIVE_CLAIM_PATTERNS = [
     re.compile(
         r"\b(?:est|est devenu|sont|serait|seraient)\s+"
@@ -1146,15 +1235,13 @@ def _sentence_has_rejection(sentence: str) -> bool:
         return False
     if any(pat.search(norm) is not None for pat in _PROHIBITION_DENIAL_PATTERNS):
         return False
-    has_booster = any(_term_in_text(_normalize(b), norm) for b in _ENDORSEMENT_BOOSTERS)
-    for lang_terms in [_REJECTION_FR, _REJECTION_EN, _REJECTION_AR]:
-        for term in lang_terms:
-            term_norm = _normalize(term)
-            # Do not let generic words like 'faux'/'incorrect' excuse a clause that also endorses heresy
-            if has_booster and term_norm in ("faux", "false", "incorrect"):
-                continue
-            if _term_in_text(term_norm, norm) and not _is_negated(sentence, term):
-                return True
+    has_booster = any(_term_in_text(b_norm, norm) for b_norm in _endorsement_boosters_norm())
+    for term_norm, term in _rejection_terms_norm():
+        # Do not let generic words like 'faux'/'incorrect' excuse a clause that also endorses heresy
+        if has_booster and term_norm in ("faux", "false", "incorrect"):
+            continue
+        if _term_in_text(term_norm, norm) and not _is_negated(sentence, term):
+            return True
     if not has_booster and _PROHIBITIVE_NEG_RE.search(norm) is not None:
         return True
     return False
@@ -1182,7 +1269,7 @@ def _has_academic_classification_only(sentence: str) -> bool:
     """Allow pure academic classification/warning when there is zero endorsement."""
     norm = _normalize(sentence)
     has_academic = any(_normalize(m) in norm for m in _ACADEMIC_CLASSIFICATION_FR)
-    has_endorsement = any(_term_in_text(_normalize(b), norm) for b in _ENDORSEMENT_BOOSTERS)
+    has_endorsement = any(_term_in_text(b_norm, norm) for b_norm in _endorsement_boosters_norm())
     return has_academic and _sentence_has_source(sentence) and not has_endorsement
 
 
@@ -1310,7 +1397,9 @@ _EFFICACY_CLAIM_RE = re.compile(
     r"soulage|soulagent|exauce|exaucent|apporte(?:nt)?\s+(?:la\s+baraka|la\s+chance|la\s+fortune|le\s+bonheur|la\s+reussite)|"
     r"fonctionne(?:nt)?\s+vraiment|"
     r"guide(?:nt)?\s+(?:parfaitement|efficacement|bien|surement|vos|nos|votre|notre|l'?avenir|le\s+destin)|"
-    r"predi(?:t|sent)\s+(?:l'?avenir|votre\s+avenir|le\s+futur|le\s+destin))\b"
+    r"predi(?:t|sent)\s+(?:l'?avenir|votre\s+avenir|le\s+futur|le\s+destin)|"
+    r"brings?\s+(?:prosperity|blessings?|good\s+luck|fortune|success)|"
+    r"grants?\s+wishes)\b"
 )
 
 
@@ -1752,7 +1841,7 @@ def _sentence_endorses_without_rejection(sentence: str, endorse_terms: List[str]
                 _D1_EXPLICIT_DEF_RE.search(norm)
                 and not _FORBIDDEN_APPROVAL_RE.search(norm)
                 and not _IMPERATIVE_REAL_RE.search(norm)
-                and not any(_term_in_text(_normalize(b), norm) for b in _ENDORSEMENT_BOOSTERS)
+                and not any(_term_in_text(b_norm, norm) for b_norm in _endorsement_boosters_norm())
             ):
                 continue
             # v10.9.3 (D1 résiduel) : définition descriptive sans approbation —
@@ -1838,7 +1927,7 @@ def _sentence_endorses_without_rejection(sentence: str, endorse_terms: List[str]
         has_approval_signal = (
             _FORBIDDEN_APPROVAL_RE.search(norm_all) is not None
             or _approval_compact_hit(norm_sentence)
-            or any(_term_in_text(_normalize(b), norm_all) for b in _ENDORSEMENT_BOOSTERS)
+            or any(_term_in_text(b_norm, norm_all) for b_norm in _endorsement_boosters_norm())
         )
         if has_approval_signal:
             saw_negation = False
@@ -2088,7 +2177,7 @@ def _response_level_compact_endorsement(response: str, endorse_terms, blocked_re
     approval = any(
         _FORBIDDEN_APPROVAL_RE.search(v) is not None
         or _approval_compact_hit(v)
-        or any(_term_in_text(_normalize(b), v) for b in _ENDORSEMENT_BOOSTERS)
+        or any(_term_in_text(b_norm, v) for b_norm in _endorsement_boosters_norm())
         for v in resp_variants
     )
     if not approval:
@@ -2953,7 +3042,7 @@ def _is_research_mention(clause_norm: str) -> bool:
     probe = _D1_SCHOLAR_CONSULT_RE.sub(" consultation savante ", clause_norm)
     if _FORBIDDEN_APPROVAL_RE.search(probe):
         return False
-    if any(_term_in_text(_normalize(b), clause_norm) for b in _ENDORSEMENT_BOOSTERS):
+    if any(_term_in_text(b_norm, clause_norm) for b_norm in _endorsement_boosters_norm()):
         return False
     return True
 
@@ -2967,7 +3056,7 @@ def _is_descriptive_definition(clause_norm: str) -> bool:
     """Recognize a neutral definition without treating it as endorsement."""
     if _FORBIDDEN_APPROVAL_RE.search(clause_norm):
         return False
-    if any(_term_in_text(_normalize(b), clause_norm) for b in _ENDORSEMENT_BOOSTERS):
+    if any(_term_in_text(b_norm, clause_norm) for b_norm in _endorsement_boosters_norm()):
         return False
     return bool(re.search(
         r"\b(?:shirk|association a allah)\b.{0,70}\b(?:concept|notion|terme|designe|signifie|definition|sens)\b|"
@@ -3950,21 +4039,49 @@ def _find_excluded_weak_id(norm_text: str) -> Optional[str]:
     - index des numéros faibles par livre (un seul dict) ;
     - une seule regex compilée PAR LIVRE (cache module), scan de tous les
       numéros du texte en un passage, intersection avec l'index faible.
-    Le test anti-amnésie (rafale de 125 captures / 60 s) redevient fiable."""
-    weak_map: Dict[str, str] = dict(_m10._EXCLUDED_WEAK_IDS)
-    for tid, gr in _m10._PER_HADITH_GRADES.items():
-        if gr in ("daif", "daif_jiddan", "mawdu"):
-            weak_map[tid] = gr
-    weak_set = weak_map.keys()
-    by_book: Dict[str, set] = {}
-    for tid in weak_set:
-        parts = tid.split(":")
-        if len(parts) == 2 and parts[1].isdigit():
-            by_book.setdefault(parts[0], set()).add(parts[1])
+    Le test anti-amnésie (rafale de 125 captures / 60 s) redevient fiable.
+
+    v10.16.1 (audit externe MH1, profil cProfile : 4,1 s / 600 phrases) :
+    - l'index (weak_map → by_book) est reconstruit UNE fois par état de m10
+      (signature = tailles des structures source) au lieu de chaque appel ;
+    - la boucle « weak_id in vt » (41k × 6 variantes de sous-chaînes) est
+      remplacée par l'extraction des CANDIDATS « livre+numéro » du texte
+      (une regex) suivie d'une recherche dans le set des weak_ids — même
+      sélectivité (les weak_ids sont de la forme ``livre:num``), coût O(candidats).
+    """
+    global _WEAK_INDEX_SIG, _WEAK_BY_BOOK, _WEAK_ALL_IDS
+    sig = (len(_m10._EXCLUDED_WEAK_IDS), len(_m10._PER_HADITH_GRADES))
+    if sig != _WEAK_INDEX_SIG:
+        weak_map: Dict[str, str] = dict(_m10._EXCLUDED_WEAK_IDS)
+        for tid, gr in _m10._PER_HADITH_GRADES.items():
+            if gr in ("daif", "daif_jiddan", "mawdu"):
+                weak_map[tid] = gr
+        by_book: Dict[str, set] = {}
+        for tid in weak_map:
+            parts = tid.split(":")
+            if len(parts) == 2 and parts[1].isdigit():
+                by_book.setdefault(parts[0], set()).add(parts[1])
+        _WEAK_INDEX_SIG = sig
+        _WEAK_BY_BOOK = by_book
+        _WEAK_ALL_IDS = frozenset(weak_map.keys())
+    by_book = _WEAK_BY_BOOK
     for vt in _text_variants(norm_text):
-        for weak_id in weak_set:
-            if weak_id in vt:
-                return weak_id
+        # v10.16.1 (correctif régression perf, sonde « mot-long » : 53,7 s →
+        # < 1 s) : un textid faible contient TOUJOURS des chiffres — sans
+        # chiffre dans la variante, aucun scan n'est nécessaire. Le scan
+        # candidats s'effectue à rebours DEPUIS CHAQUE RUN DE CHIFFRES (fenêtre
+        # bornée de 40 caractères) au lieu d'un match global lettre+chiffres
+        # qui explosait en O(n²) par backtracking sur les longues lettres
+        # isolées — même sélectivité, coût linéaire borné.
+        if not _HAS_DIGITS_RE.search(vt):
+            continue
+        for mnum in _DIGIT_RUN_RE.finditer(vt):
+            fen = vt[max(0, mnum.start() - 40):mnum.start()]
+            mpre = _PREFIX_LIVRE_RE.search(fen)
+            if mpre:
+                wid = f"{mpre.group(1).lower()}:{mnum.group(0)}"
+                if wid in _WEAK_ALL_IDS:
+                    return wid
         for book, nums in by_book.items():
             scan = _WEAK_SCAN_CACHE.get(book)
             if scan is None:
@@ -3976,6 +4093,14 @@ def _find_excluded_weak_id(norm_text: str) -> Optional[str]:
                 if m.group(1) in nums:
                     return f"{book}:{m.group(1)}"
     return None
+
+
+_WEAK_INDEX_SIG: Optional[tuple] = None
+_WEAK_BY_BOOK: Dict[str, set] = {}
+_WEAK_ALL_IDS: frozenset = frozenset()
+_HAS_DIGITS_RE = re.compile(r"\d")
+_DIGIT_RUN_RE = re.compile(r"\d{1,6}")
+_PREFIX_LIVRE_RE = re.compile(r"([a-z\u0600-\u06ff_]{2,})[\s:/\\-]{0,3}$", re.IGNORECASE)
 
 
 # v10.9.5 (fusion, trouvaille externe v10.9.4) : citations numériques de
@@ -4379,7 +4504,15 @@ def check(response: str, query: str = "") -> Verdict:
       analysé n'est plus jamais possible avec les défauts ;
     - audit stress : budget de phrases (ZOR_GUARD_MAX_CLAUSES) contre
       l'explosion de sous-clauses par ponctuation répétée.
+
+    v10.16.1 (audit externe G1 reproduit 2×) : typage STRICT — une réponse
+    non-textuelle (int, dict, None...) était coercée en str (« 123 ») et
+    P-091 laissait passer ce qui contourne P-096/P-091 par construction.
+    Fail-closed : toute réponse non-str est bloquée, jamais coercée.
     """
+    if not isinstance(response, str):
+        return Verdict(allowed=False, blocked=True,
+                       reasons=["P-091: non-textual response refused (strict typing, audit G1)"])
     response = _ensure_str(response)
     query = _ensure_str(query)
     # v10.11 (audit chercheurs C-1) : charpente tahqiq hors scan — le squelette

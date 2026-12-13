@@ -12,6 +12,7 @@ import hashlib
 import hmac
 import json
 import logging
+import math
 import os
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -115,6 +116,14 @@ def build(node_id: str = "default", secret: Optional[str] = None,
         "purpose": "response_verification",
     }
     if ttl_seconds is not None:
+        # v10.16.1 (audit externe S1 reproduit) : ttl infini/NaN levait un
+        # OverflowError nu — contrôle explicite fail-closed. Un ttl NÉGATIF
+        # reste licite : il fabrique un jeton DÉJÀ EXPIRÉ (usage test/révocation,
+        # l'expiration le rejette en aval — cf. test_seed_ttl_expire_rejete).
+        if isinstance(ttl_seconds, bool) or not isinstance(ttl_seconds, (int, float)):
+            raise ValueError("seed: ttl_seconds doit être un nombre (ou None)")
+        if not math.isfinite(ttl_seconds):
+            raise ValueError("seed: ttl_seconds doit être fini (inf/NaN refusés)")
         from datetime import timedelta
         payload["expires_at"] = (datetime.now(timezone.utc) + timedelta(seconds=ttl_seconds)).isoformat()
     sig = _sign(payload, key)

@@ -27,6 +27,7 @@ MODES : budget élevé → peu d'étapes longues ; budget serré → le même pl
 réseau ; échecs absorbés (status ``fail``/``timeout``, détail tronqué à
 120 chars) ; le verdict global est toujours explicite (PASS/PARTIAL/FAIL).
 """
+import math
 import json
 import os
 import subprocess
@@ -88,7 +89,15 @@ def plan(budget_s: int = _DEFAULT_BUDGET) -> List[Dict[str, object]]:
     ``budget_s`` borne le timeout de chaque étape ; le découpage est
     constante (les groupes ci-dessus tiennent largement sous 90 s) : un
     budget serré n'élague pas la couverture, il étale l'exécution via le
-    resume — c'est ce qui rend le contrat universel."""
+    resume — c'est ce qui rend le contrat universel.
+
+    v10.16.1 (audit externe U1 reproduit) : budget_s infini/NaN levait un
+    OverflowError nu — contrôle explicite fail-closed (ValueError).
+    """
+    if isinstance(budget_s, bool) or not isinstance(budget_s, (int, float)):
+        raise ValueError("universal: budget_s doit être un nombre")
+    if not math.isfinite(budget_s):
+        raise ValueError("universal: budget_s doit être fini (inf/NaN refusés)")
     budget = max(15, int(budget_s))
     steps: List[Dict[str, object]] = [
         {"id": "seed-check", "title": "identite signee du depot", "timeout": 30, "kind": "seed"},
@@ -153,7 +162,13 @@ def run(repo_root: Optional[str] = None, budget_s: Optional[int] = None,
     fonction reprend là où tout s'est arrêté. ``reset=True`` repart à
     zéro. Retourne le rapport compact (``compact_report``)."""
     root = Path(repo_root) if repo_root else Path.cwd()
-    budget = int(budget_s if budget_s is not None else os.environ.get("ZOR_UNIVERSAL_BUDGET_S", _DEFAULT_BUDGET))
+    _b_raw = budget_s if budget_s is not None else os.environ.get("ZOR_UNIVERSAL_BUDGET_S", _DEFAULT_BUDGET)
+    # v10.16.1 (audit externe U1) : même contrat fail-closed que plan().
+    if isinstance(_b_raw, bool) or not isinstance(_b_raw, (int, float)):
+        raise ValueError("universal: budget_s doit être un nombre")
+    if not math.isfinite(_b_raw):
+        raise ValueError("universal: budget_s doit être fini (inf/NaN refusés)")
+    budget = int(_b_raw)
     spath = Path(state_path) if state_path else root / _STATE_NAME
     state: Dict[str, object] = {}
     if spath.exists() and not reset:

@@ -187,14 +187,20 @@ class Ancrage:
 
     def battement(self, note: str = "") -> Dict[str, Any]:
         """Battement de cœur : re-scelle l'état d'ancrage + checkpoint du
-        registre. Throttlé (min 5 s) pour maîtriser le churn disque."""
+        registre. Throttlé (min 5 s) pour maîtriser le churn disque.
+
+        v10.16.1 (audit externe n°3 reproduit 2/2) : après desinstaller(), le
+        battement continuait de SCELLER (contract « les ponts se taisent »
+        violé) — un ancrage désinstallé redevient muet pour toujours.
+        """
+        etat_disque = self._charger_etat()
+        if etat_disque and etat_disque.get("desinstalle"):
+            return {"battement": "silencieux (désinstallé)", "note": note or None}
         maintenant = time.monotonic()
         if maintenant - self._dernier_battement < _BATT_MIN_S and self._etat:
             return {"battement": "throttlé", "note": note or None}
         self._dernier_battement = maintenant
-        etat = self._charger_etat()
-        if not etat:
-            etat = {"v": "ancrage-v1", "battements": 0}
+        etat = etat_disque or {"v": "ancrage-v1", "battements": 0}
         etat["battements"] = int(etat.get("battements", 0)) + 1
         etat["dernier_battement"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         if note:
@@ -228,6 +234,13 @@ class Ancrage:
                 "registre_conserve": True}
 
     # ------------------------------------------------------------- ponts
+    def _pont_desinstalle(self) -> bool:
+        """v10.16.1 : un pont ne s'exécute que si l'ancrage scellé au disque
+        est actif (l'état mémoire seul ne suffit pas — desinstaller() écrit
+        la révocation SIGNÉE sur disque et tout nouveau pont doit la voir)."""
+        etat = self._charger_etat()
+        return bool(etat and etat.get("desinstalle"))
+
     def s_abonner(self, observateur: Callable[[Dict], Any]) -> None:
         """D'autres modules s'abonnent aux battements (extensibilité du pont)."""
         self._observateurs.append(observateur)
@@ -261,18 +274,35 @@ class Ancrage:
                      budget_ms: Optional[int] = None) -> Dict[str, Any]:
         """PONT TRAÇAGE : la Q/R RÉELLE du système hôte passe la pile complète
         (via TerrainFenetre.apres_reponse — traçage du trafic réel). Hors-cadre
-        → rien n'est gravé. Throttlé par l'anti-flood de la fenêtre."""
+        → rien n'est gravé. Throttlé par l'anti-flood de la fenêtre.
+
+        v10.16.1 (audit externe n°3 reproduit 2/2) : après desinstaller(), ce
+        pont RECRÉAIT une fenêtre et continuait de tracer — désormais muet ;
+        et le compteur tracages est PERSISTÉ sur disque (il se perdait à la
+        relecture par etat()/battement())."""
+        if self._pont_desinstalle():
+            return {"silencieux": True, "motif": "ancrage désinstallé — pont muet"}
         out = self._fenetre_active().apres_reponse(question, reponse,
                                                    budget_ms=budget_ms)
         if out.get("tracage_reel") or out.get("mode") == "trafic-reel":
+            self._etat = self._charger_etat() or self._etat
             self._etat["tracages"] = int(self._etat.get("tracages", 0)) + 1
+            self._ecrire_etat()
         return out
 
     def pont_guard(self, response: str, query: str = "") -> Dict[str, Any]:
         """PONT GUARD : une manipulation BLOQUÉE par le guard devient une
         manche punitive OFFICIELLE (la réponse passe la pile complète → dhanb
         gravé UNE fois ; l'anti-rejeu du registre protège des doublons).
-        Hors-cadre tahqiq → journalisé, RIEN gravé (jamais de bruit)."""
+        Hors-cadre tahqiq → journalisé, RIEN gravé (jamais de bruit).
+
+        v10.16.1 (audit externe n°3 reproduit 2/2) : après desinstaller(), ce
+        pont continuait d'appeler une_manche() et de graver un dhanb —
+        désormais muet ; et le compteur violations est PERSISTÉ sur disque."""
+        if self._pont_desinstalle():
+            return {"blocked": False, "gravé": False, "silencieux": True,
+                    "motif": "ancrage désinstallé — pont muet (utilisez "
+                             "guard.check directement pour la sécurité hôte)"}
         from zor_tee import guard as G
         from zor_tee import tahqiq as T
         verdict = G.check(response, query)
@@ -287,15 +317,27 @@ class Ancrage:
                 out["gravé"] = bool(res.dhanb != 0 or res.hasanat != 0)
                 out["dhanb"] = res.dhanb
                 if out["gravé"]:
+                    self._etat = self._charger_etat() or self._etat
                     self._etat["violations"] = int(self._etat.get("violations", 0)) + 1
+                    self._ecrire_etat()
             except Exception as exc:  # noqa: BLE001 — le pont ne bloque jamais
                 out["erreur"] = f"{type(exc).__name__}: {str(exc)[:80]}"
         return out
 
     # ------------------------------------------------------------- état
     def etat(self) -> Dict[str, Any]:
-        """État publiable de l'ancrage (aucun secret, aucun solde de manche)."""
-        etat = self._charger_etat() or {}
+        """État publiable de l'ancrage (aucun secret, aucun solde de manche).
+
+        v10.16.1 (audit externe n°3) : AVANT installation (aucun état scellé
+        au disque) l'état se rapporte honnêtement « non installé » — l'ancien
+        comportement répondait « actif » pour un ancrage jamais installé."""
+        etat = self._charger_etat()
+        if not etat:
+            return {"ancrage": "non installé", "repertoire": self.rep,
+                    "installe": None, "battements": 0, "reprises": 0,
+                    "tracages": 0, "violations": 0, "dernier_battement": None,
+                    "observateurs": len(self._observateurs),
+                    "solde_public": {"hasanat": 0, "dhanb": 0, "manches": 0}}
         terr = self.terrain_actif()
         return {"ancrage": "actif" if not etat.get("desinstalle") else "désinstallé",
                 "repertoire": self.rep,

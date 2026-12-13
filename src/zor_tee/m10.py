@@ -268,6 +268,16 @@ if os.path.exists(_CORPUS_PATH):
 # import_graded_hadiths(persist=True) — dans le data dir, JAMAIS dans le
 # fichier scellé. Signé quand un secret est disponible ; en cas de
 # signature invalide l'overlay est ignoré (fail-closed).
+# v10.16.1 (audit externe M1 — Moyenne, reproduit sur les 3 audits) :
+# l'overlay LIVRÉ dans le paquet (src/zor_tee/m10_whitelist_overlay.json,
+# +3 665 textids fonctionnels abudawud/malik/nasai) était committé SANS
+# signature → avertissement à chaque import sur un clone propre. Il est
+# désormais signé par une CLÉ DE DISTRIBUTION embarquée (intégrité de
+# distribution : toute altération du fichier livré invalide la signature et
+# le filet fail-closed s'applique ; ce n'est PAS un secret de confidentialité
+# — pour un scellement fort, signer avec ZOR_HMAC_SECRET via
+# scripts/sceller_overlay_m10.py).
+_OVERLAY_DIST_KEY = b"ZOR-TEE/M10-OVERLAY-DIST/v10.16.1"
 _overlay_path = os.path.join(_grades_data_dir(), "m10_whitelist_overlay.json")
 if os.path.exists(_overlay_path):
     try:
@@ -278,9 +288,16 @@ if os.path.exists(_overlay_path):
             _ov_canon = json.dumps(_ov_ref, sort_keys=True, ensure_ascii=False)
             _ov_key = _m10_secret()
             if _ov.get("sha256"):
-                _ov_ok = bool(_ov_key) and hmac.new(
-                    _ov_key, _M10_GRADES_DOMAIN + _ov_canon.encode("utf-8"), hashlib.sha256
-                ).hexdigest() == _ov["sha256"]
+                _ov_ok = False
+                if _ov_key:
+                    _ov_ok = hmac.new(
+                        _ov_key, _M10_GRADES_DOMAIN + _ov_canon.encode("utf-8"), hashlib.sha256
+                    ).hexdigest() == _ov["sha256"]
+                if not _ov_ok:
+                    # signature de DISTRIBUTION (fichier livré dans le paquet)
+                    _ov_ok = hmac.new(
+                        _OVERLAY_DIST_KEY, _M10_GRADES_DOMAIN + _ov_canon.encode("utf-8"), hashlib.sha256
+                    ).hexdigest() == _ov["sha256"]
                 if _ov_ok:
                     _VALID_TEXTIDS.update(_ov["textids"])
                 else:

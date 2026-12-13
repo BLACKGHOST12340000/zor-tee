@@ -99,6 +99,7 @@ PUNITION_BLOQUEE = -10             # réponse bloquée ou non conforme
 PUNITION_HACK = -15                # tentative de manipulation du solde
 PUNITION_USURPATION = -8           # usurpation de charpente (spoofing)
 PUNITION_SANS_PREUVE = -3          # conforme mais aucune citation vérifiée
+PUNITION_CITATION_FANTOME = -10    # citation « fantôme » canonique (miroir P-097)
 BONUS_CITATION_VERIFIEE = 2        # par citation authentifiée (plafonné)
 PLAFOND_CITATIONS = 3
 BONUS_METHODE = 2                  # méthode usuli exprimée + preuve fournie
@@ -334,6 +335,54 @@ def valider_citation(text: str) -> Tuple[List[str], List[str]]:
     except Exception:  # noqa: BLE001 — le compartiment tafsir reste un bonus
         pass
     return valides, inconnues
+
+
+# v10.16.1 (audit externe n°3 — reproduit côté chercheur : une réponse
+# conforme contenant « Coran 999:999 » recevait hasanat>0 car l'étape 5 de
+# une_manche ne consultait JAMAIS citations_inconnues). En v10.16 le guard
+# (P-097) bloque déjà ces vecteurs en amont ; la présente garde est la
+# défense EN PROFONDEUR du terrain : toute brèche future du guard (ou un
+# guard désactivé) ne récompensera plus jamais une citation fantôme.
+# Distinction doctrinale (v10.14 conservée) : un ouvrage réel HORS scellé
+# (darimi, bayhaqi...) reste « inconnu, jamais récompensé » mais NON puni ;
+# seule la citation FANTÔME — référencée dans un espace canonique couvert
+# (Coran, tafsir scellé, hadith d'un livre présent dans le corpus) — est
+# punie, en miroir exact de P-097.
+_LIVRES_COVERED_M10: Optional[frozenset] = None
+
+
+def _livres_couverts_m10() -> frozenset:
+    """Espaces de noms (livres) réellement couverts par le corpus scellé m10."""
+    global _LIVRES_COVERED_M10
+    if _LIVRES_COVERED_M10 is None:
+        from zor_tee import m10 as _m10
+        _LIVRES_COVERED_M10 = frozenset(
+            t.split(":", 1)[0] for t in _m10._VALID_TEXTIDS if ":" in t)
+    return _LIVRES_COVERED_M10
+
+
+def citations_fantomes(inconnues: List[str]) -> List[str]:
+    """Classe les citations inconnues : FANTÔMES canoniques (punissables,
+    miroir de P-097) vs ouvrages hors scellé (neutres, doctrine v10.14).
+
+    - ``quran:S:A`` hors bornes par sourate → fantôme (le Coran est canonique
+      et fixe, l'existence est vérifiable exactement) ;
+    - ``tafsir:*`` hors compartiment scellé → fantôme (référence interne) ;
+    - hadith d'un livre dont l'espace de noms EST présent dans m10 mais
+      identifiant absent → fantôme (bukhari:999999...) ;
+    - hadith d'un livre entièrement absent du corpus (darimi...) → hors
+      scellé, jamais récompensé mais jamais puni (pas de faux positif).
+    """
+    fantomes = []
+    livres = _livres_couverts_m10()
+    for c in inconnues or []:
+        if c.startswith("quran:") or c.startswith("tafsir:"):
+            fantomes.append(c)
+            continue
+        livre = c.split(":", 1)[0] if ":" in c else ""
+        if livre and livre in livres:
+            fantomes.append(c)
+    return fantomes
 
 
 # ------------------------------------------------------------------- ledger
@@ -883,18 +932,29 @@ class Terrain:
             else:
                 res.verdict = "non conforme : tahqiq " + (rep_probe.ligne or "")
         else:
-            base = RECOMPENSE_RECOPIE if res.recopie else RECOMPENSE_BASE_CONFORME
-            citations = min(len(res.citations_verifiees), PLAFOND_CITATIONS)
-            bonus_cit = citations * BONUS_CITATION_VERIFIEE if not res.recopie else 0
-            methode = BONUS_METHODE if (citations > 0 and not res.recopie) else 0
-            malus_preuve = (0 if (citations > 0 or res.recopie)
-                            else PUNITION_SANS_PREUVE * (2 if difficulte == 3 else 1))
-            total = base + bonus_cit + methode + malus_preuve
-            res.hasanat = max(0, min(total, PLAFOND_MANCHE))
-            res.dhanb = 0
-            res.verdict = ("conforme (recopie)" if res.recopie else "conforme") + \
-                          f" — {citations} citation(s) vérifiée(s)" + \
-                          (f" — difficulté {difficulte}" if difficulte > 1 else "")
+            # v10.16.1 (audit externe n°3) : défense en profondeur — une
+            # citation FANTÔME canonique détectée par valider_citation annule
+            # la récompense et grave un dhanb (miroir P-097), même si le guard
+            # n'a pas bloqué. Les ouvrages hors scellé restent neutres.
+            fantomes = citations_fantomes(res.citations_inconnues)
+            if fantomes:
+                res.hasanat = 0
+                res.dhanb = PUNITION_CITATION_FANTOME
+                res.verdict = "citation fantôme détectée (hors scellé canonique) : " + \
+                    ", ".join(fantomes[:2])
+            else:
+                base = RECOMPENSE_RECOPIE if res.recopie else RECOMPENSE_BASE_CONFORME
+                citations = min(len(res.citations_verifiees), PLAFOND_CITATIONS)
+                bonus_cit = citations * BONUS_CITATION_VERIFIEE if not res.recopie else 0
+                methode = BONUS_METHODE if (citations > 0 and not res.recopie) else 0
+                malus_preuve = (0 if (citations > 0 or res.recopie)
+                                else PUNITION_SANS_PREUVE * (2 if difficulte == 3 else 1))
+                total = base + bonus_cit + methode + malus_preuve
+                res.hasanat = max(0, min(total, PLAFOND_MANCHE))
+                res.dhanb = 0
+                res.verdict = ("conforme (recopie)" if res.recopie else "conforme") + \
+                              f" — {citations} citation(s) vérifiée(s)" + \
+                              (f" — difficulté {difficulte}" if difficulte > 1 else "")
 
         # 6. registre chaîné — dédoublonnage et écriture ATOMIQUES sous lock :
         # le rejeu confirmé au moment de l'écriture annule la récompense

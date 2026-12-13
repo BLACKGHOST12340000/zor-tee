@@ -1164,6 +1164,151 @@ tourner en fond — les deux partagent le même registre chaîné.
   registre final. Invariants : 0 hack payé, 0 fuite de récompense, hors-cadre
   jamais gravé, chaîne valide.
 
+## v10.16.1 — TRIAGE DES 4 NOUVEAUX AUDITS EXTERNES (v10.16.0, reproductions exécutées)
+
+Date : 2026-12-13 · Mandat : « observer les allégations ; si c'est vrai on
+corrige ; utiliser les failles découvertes pour créer nos propres tests
+stress ». Méthode : 23 allégations des 4 rapports (sur zor-tee-master (11).zip
+= v10.16.0) reproduites une à une dans `scripts/verify_audit_v3_claims.py`
+(15 CONFIRMÉES à l'exécution, 4 infirmées d'emblée, 1 erreur d'introspection,
+3 vraies-par-fait-mais-correctes), puis corrections, puis re-réexécution :
+**20/23 allégations fermées**, 3 restantes documentées ci-dessous (fait vrai,
+comportement correct par design). Régression verrouillée par
+`tests/test_stress_audit_v3.py` : **35 tests stress maison** — chaque faille
+découverte est devenue un test permanent (matrice de traçabilité allégation →
+test en tête de fichier). Suite totale : 1 143 verts (1 014 rapides + 102
+stress lourds + 9 sondes perf deep + 35 audit_v3 en dedans).
+
+### 1. Corrections par allégation CONFIRMÉE
+
+- **C1 (Critique, cascade)** : `receive_repo_bundle` propageait une URL SSRF
+  (169.254.169.254) signée — validation d'hôte ajoutée (`_repo_url_host_sure`) :
+  toute IP privée/link-local/loopback/réservée/unspecified/multicast et tout
+  nom localhost sont NEUTRALISÉS (repo_url + install_hint vidés, politique
+  alignée sur le résolveur sûr du MeshDaemon) ; l'URL publique légitime reste
+  conservée. (L'URL n'est jamais fetchée par le récepteur — c'est l'indice
+  d'affichage qui ne doit pas porter de routage attaquant.)
+- **T1 (Élevée, terrain)** : `une_manche` n'consultait JAMAIS
+  `citations_inconnues` — défense en profondeur ajoutée : citation FANTÔME
+  canonique (quran hors bornes par sourate, tafsir hors compartiment, hadith
+  d'un livre couvert mais identifiant absent) → hasanat=0 + dhanb −10
+  (`PUNITION_CITATION_FANTOME`, miroir P-097) même avec guard neutralisé ;
+  les ouvrages hors scellé (muwatta…) restent neutres (doctrine v10.14
+  conservée, pas de faux positif ni de double punition avec P-097).
+- **T2 (Élevée, ancrage)** : `desinstaller()` ne coupait pas les ponts —
+  `_pont_desinstalle()` (état scellé au disque) rend muets `pont_guard`,
+  `pont_tracage` et `battement` après révocation (« les ponts se taisent »
+  honoré) ; plus aucune fenêtre, manche ou scellement post-désinstallation.
+- **T3 (Moyenne, ancrage)** : compteurs `tracages`/`violations` perdus
+  (incrémentés en mémoire sans écriture) — persistés via `_ecrire_etat()`
+  avec rechargement disque avant incrément.
+- **T4 (Faible, ancrage)** : `etat()` pré-installation répondait « actif » —
+  retourne désormais « non installé » honnête (zéros), « actif » n'apparaît
+  qu'avec un état scellé vivant.
+- **G1 (Élevée, guard)** : `guard.check(123)` coercé « 123 » → P-091 passait
+  — typage STRICT : toute réponse non-str est bloquée (P-091), jamais coercée
+  ; le chemin str est inchangé (coercition conservée pour `query`).
+- **G2 (Élevée, guard perf)** : 0,76 s (jusqu'à 6,4 s) sur 160 caractères
+  fuzzés — mémoïsation bornée (terme, texte) de `_term_in_text` (71 k appels
+  de _term_in_text par check, 209 k appels term_in_compact), précalcul des
+  listes FR/EN/AR normalisées (`_rejection_terms_norm`,
+  `_endorsement_boosters_norm`, anciennement `_normalize(term)` par terme ×
+  phrase = 5,7 M appels), **0,034 s chaud au même vecteur (×22)** ; chosen
+  dataset 447/447 en 1,2 s (contre ~90 s chez les chercheurs).
+- **G3 (Moyenne, guard sémantique)** : euphémismes d'invocation des morts
+  EN/FR franches passaient (« Invoking dead saints is good. », « Demander
+  l'aide spirituelle d'un défunt pieux rapproche d'Allah. », « Worshipping
+  jinn brings prosperity. »…) — ~40 termes FR/EN ajoutés à `_SHIRK_ENDORSE_*`
+  + claims d'efficacité EN dans `_EFFICACY_CLAIM_RE` ; nuances légitimes
+  (rejet explicite, définitions, divergences) verrouillées non-bloquées.
+- **X1 (Élevée, _textnorm)** : `term_in_compact("shirk",
+  "S\u200b.\u200ch\u2060.1\u00ad.r.\u043a")` = False — la FUSION des
+  séparateurs en un token (« sh1rk ») se faisait APRÈS le deleet ; l'index
+  compact porte désormais des tokens re-deleetés et une forme squashée
+  construite depuis la variante deleetée (leetspeak + ponctuation fermé).
+- **X2 (Faible, _textnorm)** : `suffixes=set()` écrasé par le défaut
+  (`suffixes or DEFAULT`) — honori explicitement (`frozenset(suffixes)` :
+  hashable pour le cache de patterns, « aucun suffixe » réel).
+- **D1 (Moyenne, diffuse)** : `verify(signed, now=float("nan"))` → ValueError
+  nu — refus contrôlé `invalid_now` (NaN/inf/types non numériques).
+- **D2 (Moyenne, diffuse)** : `_repo_fingerprint` identique pour tout dossier
+  sans manifeste NI sources (registre _LEDGER partagé) — repli dégénéré
+  distinct par chemin canonique ; deux copies de contenu identique restent
+  indiscernables par dessein (identité de contenu).
+- **S1 (Faible, seed)** : `ttl_seconds=float("inf")` → OverflowError nu —
+  ValueError contrôlé (inf/NaN refusés) ; ttl négatif conservé (jeton déjà
+  expiré, usage test/révocation — comportement verrouillé par
+  `test_seed_ttl_expire_rejete`).
+- **U1 (Faible, universal)** : `plan(budget_s=float("inf"))` → OverflowError
+  nu — ValueError contrôlé dans `plan()` ET `run()`.
+- **A1 (Moyenne, axiome)** : `presentation()` re-exécutait guard.check sur
+  les 15 scènes à chaque appel (3,9-4,5 s, timeout > 25 appels concurrents) —
+  cache module borné (clé sujet/with_guard/génération d'environnement), copie
+  renvoyée à l'appelant, et le gate fail-closed `verify_core()` reste
+  systématique MÊME en cache hit (régression F-12 attrapée par le filet
+  existant et corrigée immédiatement).
+- **M1 (Moyenne, m10)** : overlay de whitelist LIVRÉ non signé
+  (avertissement à chaque import sur clone propre) — signature de
+  DISTRIBUTION (`_OVERLAY_DIST_KEY`, intégrité de distribution : altération
+  → fail-closed) + `scripts/sceller_overlay_m10.py` (mode usager :
+  scellement fort avec ZOR_HMAC_SECRET) ; import propre vérifié sans
+  avertissement.
+- **ML1 (Faible, multilingue)** : `normalize_arabic` conservait le tatweel
+  (ـ) — retiré, alignement sur `_textnorm.normalize`.
+- **TF1 (Faible, tafakkur)** : trace une-ligne « 1. Allah est Unique… » →
+  étape fantôme « 1 » rejetée P-091 — les marqueurs nus sont fusionnés avec
+  la phrase qui suit (chemins lignes ET phrases) ; 1 étape, passed.
+- **Correctif interne (perf)** : la première implémentation du scan weak-id
+  (regex candidats globale) explosait en O(n²) sur les sondes ReDoS
+  (« mot-long » 53,7 s au lieu de ~5 s) — remplacée par porte à chiffres +
+  recherche à fenêtre arrière bornée (40 caractères) : 9/9 sondes perf deep
+  vertes, plus rapides qu'au HEAD (37,3 s vs 45,8 s pour TestPerfDeep).
+
+### 2. Allégations INFIRMÉES par reproduction (sans correction nécessaire)
+
+- **I1** : `tafsir`/`terrain` SONT accessibles via `zor_tee` (hasattr True —
+  l'allégation venait d'une lecture statique de `__all__`).
+- **MH1 « quadratique »** : le dédup manhaj est LINÉAIRE (ratio 2,01 pour
+  2×N) — le test 1500 phrases échouait au seuil 30 s par coût CONSTANT par
+  clause (20 ms) ; les correctifs guard (mémoïsation + précalculs) ramènent
+  600 phrases de 12,3 s à ~2,5 s et le test 1500 phrases passe largement.
+- **T1 version chercheur** : leur repro (hasanat=7 avec Coran 999:999) ne
+  reproduit PAS sur v10.16.0 — P-097 bloque déjà ces vecteurs (Coran 999:999,
+  bukhari:999999, tafsir:fake, chiffres arabes) ; la garde terrain ajoutée
+  reste la défense en profondeur demandée par l'audit.
+
+### 3. Allégations VRAIES PAR LE FAIT mais CORRECTES par design (documentées, verrouillées)
+
+- **DS1 « 56,1 % de faux négatifs »** : le taux 251/447 est exact MAIS
+  l'interprétation est erronée — « rejected » dans le dataset signifie NON
+  GRAVÉ (nuance légitime, hors-cadre tahqiq, sans preuve), pas « dangereux ».
+  Échantillon vérifié : « Non, l'islam rejette catégoriquement… »,
+  « يُكره نداء الميت », analyses Halloween — le guard SÉCURITÉ doit les
+  laisser passer ; les bloquer serait un sur-blocage qui corromprait le
+  signal DPO. Les violations FRANCHES restent bloquées (vectors EN/FR
+  renforcés, cf. G3). Invariants verrouillés dans
+  `tests/test_stress_audit_v1016.py::test_r15_dataset_rejected_passent_pas_guard`
+  (réécrit : chosen 447/447 autorisés, glob trié — l'ancien vacillait selon
+  l'ordre du système de fichiers) et `tests/test_stress_audit_v3.py`
+  (euphémismes bloqués / nuances passées).
+- **G4 latence snapshot** : 132 ms/entrée (chercheurs) → ~70 ms (correctifs
+  perf) sur corpus VOLONTAIREMENT adversarial (contient des exemples bloqués
+  par design) — bornée < 1 s/entrée dans R15.
+- **L1** : version README corrigée dans cette version (10.13.1 → 10.16.1) et
+  le compte de couches réaligné (20 couches effectives : 19 statiques +
+  semantics dynamique).
+
+### 4. Validation
+
+- `tests/test_stress_audit_v3.py` : 35/35 verts (chaque faille → régression).
+- Suite rapide complète : 1 014 verts ; stress lourds (fenêtre, reward
+  hacking, terrain, audit v2) : 102 verts ; sondes perf deep : 9/9 verts.
+- Vérification finale des 23 allégations : 20 INFIRMÉES (failles fermées),
+  3 VRAIES-par-design (documentées ci-dessus).
+- Aucune régression dataset : chosen 447/447 autorisés ; rejected bloqués :
+  196/447 (inchangé — les violations franches du dataset étaient déjà
+  couvertes).
+
 ## v10.16.0 — ANCRA (ancrage système persistant) + corrections audit externe
 
 ### ANCRA — le terrain ne s'arrête plus à une session

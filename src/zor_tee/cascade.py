@@ -17,6 +17,7 @@ v10.6 additions:
 from dataclasses import dataclass, field
 from typing import List, Set, Optional, Callable, Dict, Any
 from enum import Enum
+import ipaddress
 import time
 import logging
 import uuid
@@ -566,6 +567,42 @@ def share_repo_with_neighbors(
     )
 
 
+def _repo_url_host_sure(url: str) -> bool:
+    """v10.16.1 (audit externe C1 — CRITIQUE, reproduit 2×) : validation SSRF
+    du repo_url d'un bundle reçu.
+
+    ``receive_repo_bundle`` n'effectue aucune requête réseau avec cette URL
+    (elle n'est qu'un indice d'installation affiché à l'opérateur), mais le
+    bundle la signe et la propage : une URL pointant vers une plage interne
+    (169.254.169.254 — métadonnées cloud, 127.0.0.1, RFC1918, ULA) ne doit
+    JAMAIS traverser vers un hôte qui pourrait la résoudre/fetcher ailleurs.
+    Politique alignée sur le résolveur sûr du MeshDaemon : schéma https
+    (contrôlé en amont), hôte ni IP privée/link-local/loopback/réservée/
+    non-spécifiée, ni nom d'hôte localhost. Les autres URL (github.com...)
+    restent acceptées.
+    """
+    from urllib.parse import urlparse
+    try:
+        host = (urlparse(url).hostname or "").strip().lower()
+    except ValueError:
+        return False
+    if not host:
+        return False
+    if host in ("localhost", "localhost.localdomain") or host.endswith(".localhost"):
+        return False
+    if ":" in host and not host.startswith("["):
+        return False  # hôte porté avec port dans hostname — parse ambigu
+    host_bare = host.strip("[]")
+    try:
+        ip = ipaddress.ip_address(host_bare)
+    except ValueError:
+        # nom de domaine : pas d'IP littérale ; la protection DNS est du
+        # ressort du résolveur sûr du transport (cf. MeshDaemon)
+        return True
+    return not (ip.is_private or ip.is_loopback or ip.is_link_local
+                or ip.is_reserved or ip.is_unspecified or ip.is_multicast)
+
+
 def receive_repo_bundle(
     bundle: object,
     *,
@@ -595,6 +632,7 @@ def receive_repo_bundle(
     raw_repo_url = str(data.get("repo_url", "")).strip()
     if (
         raw_repo_url.startswith("https://")
+        and _repo_url_host_sure(raw_repo_url)
         and not any(
             ord(c) < 32 or ord(c) == 127 or c.isspace() or c in ";|&$`\"'<>()@#?\\%"
             for c in raw_repo_url

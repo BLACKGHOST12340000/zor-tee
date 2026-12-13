@@ -6,7 +6,7 @@ A deterministic, dependency-free Python library that verifies answers against au
 
 | | |
 |---|---|
-| **Version** | 10.13.1 |
+| **Version** | 10.16.1 |
 | **Python** | ≥ 3.9 — pure standard library |
 | **Sealed corpora** | M10 index : 41 179 verified citation identifiers · 6 236 Qur'anic verses · sealed Axiom & Tafsir compartments |
 | **License** | MIT — see [LICENSE](LICENSE) |
@@ -171,7 +171,7 @@ zor-tee import-m10 abudawud.json --trusted-source --book abudawud --min-grade ha
 
 ---
 
-## The 18 layers of the `guard` engine
+## The 20 layers of the `guard` engine
 
 | Layer | Controlled domain |
 |---|---|

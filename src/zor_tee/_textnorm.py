@@ -576,15 +576,25 @@ def term_in_compact(term_norm: str, text: str, suffixes=None) -> bool:
     tok.startswith(term) sur ~12 000 tokens par terme × 3 000 termes coûtait
     51 M d'appels startswith (~16 s) sur entrée adversariale ; l'index réduit
     chaque recherche à des lookups O(1) + un chemin regex en repli (stress).
+
+    v10.16.1 (audit externe X1 reproduit 2×) : après FUSION des séparateurs
+    dans compact() (« S\u200b.\u200ch\u2060.1\u00ad.r.\u043a » → « sh1rk »),
+    le deleet n'était JAMAIS réappliqué — la combinaison ponctuation +
+    leetspeak contournait la recherche (« shirk » introuvable dans
+    « sh1rk »). L'index porte désormais un set de tokens DE-OBFUSQUÉS et la
+    forme squashée est construite depuis la variante deleetée.
     """
-    suffix_set = suffixes or _COMPACT_TOKEN_SUFFIXES_DEFAULT
-    tokset, joined, squashed_joined, prefix_ok = _compact_index(text)
-    if term_norm in tokset:
+    # frozenset : le set() explicite (aucun suffixe) doit être hashable pour
+    # le cache de patterns — et signifier réellement « aucun suffixe »
+    suffix_set = frozenset(suffixes) if suffixes is not None else _COMPACT_TOKEN_SUFFIXES_DEFAULT
+    tokset, joined, squashed_joined, prefix_ok, tokset_deleet = _compact_index(text)
+    if term_norm in tokset or term_norm in tokset_deleet:
         return True
     if suffix_set == _COMPACT_TOKEN_SUFFIXES_DEFAULT:
         if term_norm in prefix_ok:
             return True
-    elif _prefix_pattern(term_norm, suffix_set).search(joined):
+    elif (_prefix_pattern(term_norm, suffix_set).search(joined)
+          or _prefix_pattern(term_norm, suffix_set).search(deleet(joined))):
         return True
     squashed = term_norm.replace(" ", "").replace("'", "").replace("-", "")
     # v10.9.11 (FN-08) : le côté TERME est squashé des runs de 3+ comme le côté
@@ -629,7 +639,14 @@ def _compact_index(text: str):
             for i in range(1, len(tok) + 1)
             if tok[i:] in _COMPACT_TOKEN_SUFFIXES_DEFAULT
         }
-        idx = (frozenset(toks), joined, _squash_runs(joined.replace(" ", "")), frozenset(prefix_ok))
+        # v10.16.1 (audit externe X1) : la fusion des séparateurs en un token
+        # unique postérieure au deleet initial cachait le leetspeak — chaque
+        # token fusionné est re-deleeté ici (« sh1rk » → « shirk »).
+        joined_deleet = deleet(joined)
+        idx = (frozenset(toks), joined,
+               _squash_runs(joined_deleet.replace(" ", "")),
+               frozenset(prefix_ok),
+               frozenset(deleet(t) for t in toks))
         _COMPACT_INDEX_CACHE[comp] = idx
     return idx
 
