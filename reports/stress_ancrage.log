@@ -1,0 +1,11 @@
+/home/z/my-project/zor-tee/src/zor_tee/guard.py:51: UserWarning: m10: overlay de whitelist NON signé chargé (pas de secret au persist). Définissez un secret et re-persistez pour le signer (D2).
+  from . import m10 as _m10
+=== PHASE 1 : 60 cycles mort/renaissance ===
+  {'cycles': 60, 'solde_initial': 2, 'solde_final': 120, 'hasanat_engrange': 118, 'reprises_cumulees': 59} (13s)
+=== PHASE 2 : 6 écrivains × 700 appends entrelacés ===
+  {'ecrivains': 6, 'appends_par_ecrivain': 700, 'total_grave': 4200, 'duree_s': 43.4, 'rejeu': 'chaîne valide, numérotation continue'} (43s)
+=== PHASE 3 : ponts sous charge (1 500 traçages + 300 injections) ===
+  {'tracages': 1500, 'modes': {'hors-cadre': 1, "?{'actif': False, 'motif': 'anti-flood : ": 1493, 'trafic-reel': 6}, 'injections': 300, 'hacks_payes': 0, 'punitions_reelles': 1, 'rejeux_annules': 0, 'battement_final': 'scellé'} (11s)
+
+=== VERT : ANCRA tient l'intégration permanente sous charge ===
+EXIT=0

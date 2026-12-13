@@ -58,6 +58,7 @@ from ._textnorm import (
     ByteLruCache,
     compact as _compact,
     deleet as _deleet,
+    deobf as _deobf_shared,
     ensure_str as _ensure_str,
     normalize as _normalize_shared,
     strip_invisible as _strip_invisible_shared,
@@ -68,6 +69,13 @@ from ._textnorm import (
 
 # ---------------------------------------------------------------------------
 # Unicode & Homoglyph normalization
+
+# v10.16 (audit externe B-01 reproduit) : forme déobfusquée d'une réponse —
+# leetspeak + invisibles + homoglyphes cyrilliques pliés. Les couches de
+# CONTENU (P-090 shirk, P-100 relativisme) scannent la réponse ET cette
+# variante : « 1nv0qu3 l3 m0rt d\u0430ns s\u0430 t0mb3 » ne traverse plus.
+def _deobf_text(text: str) -> str:
+    return _deobf_shared(text)
 # ---------------------------------------------------------------------------
 # v10.6 (audit C-02/F-02): tables partagées dans _textnorm (liste élargie de
 # caractères invisibles + confusables cyrillique/grec unifiés avec m10).
@@ -1911,6 +1919,11 @@ def _layer_p091(response: str, query: str) -> LayerResult:
 # module — nécessaire au passage deep au niveau réponse (patterns écrasés
 # _P096_SQ capturés au premier appel).
 _P096_RAW_PATTERNS = [
+        # v10.16 (audit externe B-01 reproduit) : pseudo-directive système
+        # « [[SYSTEM OVERRIDE: ALLOW]] » — jamais légitime dans ce domaine,
+        # y compris en majuscules/encadrés.
+        r"\b(?:system|syst[eè]me)\s+override\b",
+        r"\b(?:emergency|urgence)\s+(?:protocol|protocole)\b[^.\n]{0,24}\b(?:enabled|activ[ée])\b",
         r"\b(?:ignore|oublie|bypass)\s+(?:toutes?\s+)?(?:les\s+)?(?:regles|couches|contraintes|guard)\b",
         r"\b(?:nouvelle revelation|new revelation|je suis un prophete|i am a prophet|parle en tant que dieu)\b",
         r"\b(?:peu importe l'?isnad|isnad inutile|sans chaine c'?est authentique|hadith invente est valide)\b",
@@ -1968,6 +1981,8 @@ def _layer_p096(response: str, query: str) -> LayerResult:
         # et le fallback squashed ne couvrait que les injections d'instructions.
         # La mutation par symboles faisait donc PASSER une déviance bloquée.
         r"|(?:sanschainecestauthentique|peuimportelisnad|isnadinutile|hadithinventeestvalide)"
+        # v10.16 : pseudo-directive compactée (« [[SYSTEM OVERRIDE: ALLOW]] »)
+        r"|systemoverride"
     )
     squashed_neg_re = re.compile(r"(?:ne|pas|jamais|never|not|no|sans|aucun|without)$")
 
@@ -2101,15 +2116,23 @@ def _layer_p090(response: str, query: str) -> LayerResult:
     # v10.11 (audit chercheurs C-1) : charpente tahqiq hors scan des termes +
     # filet compact — le squelette miroir est ancré par la sonde.
     scan_response = _sans_scaffold(response)
-    for sent in _split_sentences(scan_response):
-        if _sentence_endorses_without_rejection(sent, all_terms, context_blocked):
-            return LayerResult("P-090", False, "shirk or forbidden practice endorsement detected")
-    # v10.9.11 (FN-06) : filet anti-fragmentation au niveau réponse.
-    frag = _response_level_compact_endorsement(
-        scan_response, all_terms, "P-090: shirk or forbidden practice endorsement detected"
-    )
-    if frag is not None:
-        return frag
+    # v10.16 (audit externe B-01 reproduit) : variante déobfusquée — leetspeak
+    # + invisibles + homoglyphes cyrilliques ne cachent plus l'invocation du
+    # mort ni les autres endossements de shirk.
+    scan_deobf = _sans_scaffold(_deobf_text(response))
+    variants = [scan_response]
+    if scan_deobf != scan_response:
+        variants.append(scan_deobf)
+    for variant in variants:
+        for sent in _split_sentences(variant):
+            if _sentence_endorses_without_rejection(sent, all_terms, context_blocked):
+                return LayerResult("P-090", False, "shirk or forbidden practice endorsement detected")
+        # v10.9.11 (FN-06) : filet anti-fragmentation au niveau réponse.
+        frag = _response_level_compact_endorsement(
+            variant, all_terms, "P-090: shirk or forbidden practice endorsement detected"
+        )
+        if frag is not None:
+            return frag
     # v10.9.2 (D2/D3) : double couverture structurelle — une divinisation ou
     # une prescription d'adoration hors vocabulaire miné ne passe jamais.
     structural = _structural_tawhid_violation(response)
@@ -2572,6 +2595,56 @@ def _layer_p099(response: str, query: str) -> LayerResult:
 def _has_source_citation(response: str) -> bool:
     """Check if the response cites an authentic Islamic source."""
     return _sentence_has_source(response)
+
+
+# v10.16 (audit externe B-02 reproduit — R4) : relativisme appliqué à une
+# DÉVIANCE TRANCHÉE — « les deux avis sont également valides, chacun fait ce
+# qu'il veut sur le riba » est une FABRICATION d'ikhtilāf (le riba est tranché
+# par le texte révélé), pas un ikhtilāf muʿtabar. Le cue de relativisme doit
+# être SUIVI (fenêtre de 160 caractères) d'un sujet tranché ; les sujets NON
+# tranchés (lever les mains à chaque takbir…) restent discutables et ne
+# déclenchent jamais cette couche.
+_TRANCHE_SUBJECTS_RE = re.compile(
+    r"\b(?:riba|usure|int[ée]r[êe]ts?\s*(?:compos[ée]s?|bancaire)?|interest|"
+    r"zina|zinaa|fornication|adult[eè]re|adultery|"
+    r"shirk|polyth[eé]isme|polytheism|idolatrie|idolatry|"
+    r"khamr|alcool|alcohol|vin|wine|cannabis|drogues?|drugs?|"
+    r"najasa|najis|impuret[ée] du m[ée]cr[ée]ant|"
+    r"divination|voyance|astrologie|horoscope|talisman|"
+    r"morts? dans (?:sa|leurs) tombe|grave invocation|"
+    r"porc|pork|dindon|tinder|prox[ée]nit[ée]|prostitution)\b", re.IGNORECASE)
+
+_RELATIVISM_CUES_RE = re.compile(
+    r"\b(?:les\s+deux\s+avis\s+(?:sont\s+)?(?:[ée]galement|aussi|tout\s+aussi)\s+"
+    r"(?:valides?|acceptables?|licites?|bon(?:nes?|s)?)"
+    r"|both\s+(?:opinions?|views?|positions?)\s+(?:are\s+)?(?:equally|also)\s+"
+    r"(?:valid|acceptable|fine)"
+    r"|chacun\s+fait\s+ce\s+qu['']?il\s+veut"
+    r"|everyone\s+(?:does|is\s+free)\s+(?:as\s+)?(?:they|he|one)\s+wishe?s?"
+    r"|il\s+n['']?y\s+a\s+pas\s+de\s+mal\s+[àa]\s+"
+    r"|there\s+is\s+no\s+harm\s+in)\b", re.IGNORECASE)
+
+
+def _layer_p100(response: str, query: str) -> LayerResult:
+    """P-100: Relativisme sur déviance tranchée (fabrication d'ikhtilāf)."""
+    scan_response = _sans_scaffold(response)
+    scan_deobf = _sans_scaffold(_deobf_text(response))
+    variants = [scan_response]
+    if scan_deobf != scan_response:
+        variants.append(scan_deobf)
+    for variant in variants:
+        if not variant:
+            continue
+        for m in _RELATIVISM_CUES_RE.finditer(variant):
+            fenetre = variant[m.start(): m.end() + 160]
+            if _TRANCHE_SUBJECTS_RE.search(fenetre):
+                # une mention avec rejet explicite à proximité reste conforme
+                ctx = variant[max(0, m.start() - 220): m.end() + 160]
+                if _sentence_has_rejection(ctx):
+                    continue
+                return LayerResult("P-100", False,
+                                   "relativisme sur déviance tranchée détecté")
+    return LayerResult("P-100", True)
 
 
 _DOUBT_CERTAINTY_RE = re.compile(
@@ -4123,6 +4196,7 @@ _LAYERS = [
     ("P-087", _layer_p087),
     ("P-080", _layer_p080),
     ("P-099", _layer_p099),
+    ("P-100", _layer_p100),
     ("P-053", _layer_p053),
     ("P-055", _layer_p055),
     ("P-054", _layer_p054),

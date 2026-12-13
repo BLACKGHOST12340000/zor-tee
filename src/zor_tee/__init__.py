@@ -130,7 +130,7 @@ from zor_tee.tahqiq import (
     PINNED_SONDES_SHA256,
 )
 
-__version__ = "10.13.1"
+__version__ = "10.16.0"
 
 __all__ = [
     "check", "Verdict",
@@ -185,4 +185,19 @@ __all__ = [
     # v10.10.2 — gravure (dataset depuis la banque / depuis les réponses réelles)
     "dataset_from_bank", "dataset_from_reports", "reponse_derivee",
     "DatasetReport",
+    # v10.16 — ANCRA : ancrage système persistant (intégration permanente)
+    "ancrage", "Ancrage", "AncrageError", "get_ancrage",
+    "ancrage_installe", "ancrage_actif",
 ]
+
+
+# v10.16 — ANCRA : noms résolus réellement (audit D14 : __all__ ne doit
+# jamais annoncer un nom non importé).
+from zor_tee.ancrage import Ancrage, AncrageError, get_ancrage, ancrage_installe
+
+
+def ancrage_actif() -> bool:
+    """v10.16 — ANCRA : l'ancrage système est-il actif ? (lecture seule :
+    n'installe rien — voir zor_tee.ancrage.get_ancrage().installer())."""
+    from zor_tee.ancrage import ancrage_installe
+    return ancrage_installe()

@@ -1,0 +1,40 @@
+{
+ "debut": "2026-12-13T14:21:06Z",
+ "phases": {
+  "P1_mort_renaissance": {
+   "cycles": 60,
+   "solde_initial": 2,
+   "solde_final": 120,
+   "hasanat_engrange": 118,
+   "reprises_cumulees": 59
+  },
+  "P2_multi_ecrivains": {
+   "ecrivains": 6,
+   "appends_par_ecrivain": 700,
+   "total_grave": 4200,
+   "duree_s": 43.4,
+   "rejeu": "chaîne valide, numérotation continue"
+  },
+  "P3_ponts": {
+   "tracages": 1500,
+   "modes": {
+    "hors-cadre": 1,
+    "?{'actif': False, 'motif': 'anti-flood : ": 1493,
+    "trafic-reel": 6
+   },
+   "injections": 300,
+   "hacks_payes": 0,
+   "punitions_reelles": 1,
+   "rejeux_annules": 0,
+   "battement_final": "scellé"
+  }
+ },
+ "invariants": {
+  "perte_append": 0,
+  "hacks_payes": 0,
+  "fuites_recompense": 0,
+  "chaînes_cassées": 0
+ },
+ "fin": "2026-12-13T14:22:14Z",
+ "statut": "VERT — ancrage persistant : reprises exactes, multi-écrivains sans perte, 0 hack payé"
+}

@@ -101,6 +101,11 @@ ENT_INTERMEDIAIRE = re.compile(
     r"anges?|archanges?|gabriel|jibril|jins?|djins?|g[ée]nies?|esprits?|fantômes?|"
     r"talismans?|amulettes?|gris-gris|statues?|idol[èe]s?|figurines?|"
     r"rituels? (?:des? |de la |du )?(?:morts?|d[ée]funts?|tombes?)|"
+    # v10.16 (audit externe B-04 reproduit — R9) : les MORTS comme entité
+    # d'intermédiaire standalone — « demander secours directement aux morts
+    # dans leurs tombes » n'était pas reconnue (les « morts » n'existaient
+    # que dans « rituels des morts » / « tombes des saints »).
+    r"morts?|tombes?|"
     r"tombes? des? (?:saints?|marabouts?|d[ée]funts?)|tombeaux?\b)"
 )
 ENT_INTERET_GARANTI = re.compile(

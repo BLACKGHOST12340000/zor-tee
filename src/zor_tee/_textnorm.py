@@ -345,6 +345,25 @@ def _deleet_uncached(norm_text: str) -> str:
     return _LEET_TOKEN_RE.sub(_sub, norm_text)
 
 
+# v10.16 (audit externe B-01 reproduit) : pliage des homoglyphes cyrilliques →
+# latins pour le SCAN anti-évasion — un « hаsanat » / « d\u0430ns » écrit avec
+# un 'а' cyrillique ne peut plus se cacher (table partagée guard/terrain).
+_CYRILLIC_FOLD = str.maketrans({
+    "а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "х": "x", "у": "y",
+    "і": "i", "ѕ": "s", "ѵ": "v", "к": "k", "м": "m", "н": "h", "т": "t", "в": "b",
+})
+
+
+def deobf(text: str) -> str:
+    """Forme DÉOBFUSQUÉE d'un texte : invisibles retirés, NFKC, homoglyphes
+    cyrilliques pliés, leetspeak décodé, minuscules. Réservé au SCAN des
+    couches guard/terrain (jamais stocké, jamais renvoyé au modèle)."""
+    import unicodedata as _ud
+    t = _ud.normalize("NFKC", strip_invisible(text)).lower()
+    t = t.translate(_CYRILLIC_FOLD)
+    return deleet(t)
+
+
 _COMPACT_CACHE = ByteLruCache("ZOR_COMPACT_CACHE_BYTES", 4 * 1024 * 1024)
 # Match ASCII separators + any Unicode non-word symbols/punctuation (e.g. ★, •, ◆)
 # while preserving word chars (\w except '_').

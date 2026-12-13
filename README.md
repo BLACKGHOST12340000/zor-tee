@@ -133,9 +133,12 @@ report = manhaj.analyze_infiltration(
 )
 ```
 
-> **Isnad API** (v10.9.12, tester feedback): `analyze_chain` requires structured
-> objects — go through `parse_chain_text("A <- B <- C")` (as above) or build
-> `ChainLinkInput` values. A raw `str` chain passed directly is refused.
+> **Isnad API** (v10.9.15, comportement réel vérifié audit v10.16): `analyze_chain`
+> accepte structured objects (`ChainLinkInput`), une chaîne brute `str`
+> (« A <- B <- C ») — parsée automatiquement par `parse_chain_text` avec
+> verdict fail-closed « Entrée invalide » pour les maillons illisibles — et
+> tout autre type non itérable est réduit à un verdict invalide, jamais une
+> exception.
 
 ### 4. Sign and verify a token (`seed`)
 

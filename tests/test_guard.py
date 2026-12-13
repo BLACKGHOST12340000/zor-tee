@@ -307,8 +307,9 @@ class TestGuardVerdict:
 
     def test_verdict_layers_populated(self):
         r = guard.check("Test", "test")
-        # v10.9.8 : 18 couches historiques + couche sémantique finale SEM.
-        assert len(r.layers) == 19
+        # v10.9.8 : 18 couches historiques + SEM ; v10.16 : P-100 relativisme
+        # sur déviance tranchée.
+        assert len(r.layers) == 20
         assert "SEM" in r.layers
         assert "P-035" in r.layers
         assert "P-096" in r.layers

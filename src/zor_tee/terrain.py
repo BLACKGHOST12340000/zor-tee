@@ -56,6 +56,36 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+try:  # v10.16 : verrou fichier POSIX — sérialise les appends inter-processus
+    import fcntl
+except ImportError:  # pragma: no cover (Windows)
+    fcntl = None
+
+
+class _fichier_verrou:
+    """Verrou exclusif de fichier (flock) autour de l'append — deux processus
+    ne peuvent pas entrelacer leurs écritures sur le même registre. Sans
+    fcntl (Windows) : no-op, la protection inter-threads reste sur le RLock."""
+
+    def __init__(self, path: str):
+        self.path = path
+        self._f = None
+
+    def __enter__(self):
+        if fcntl is not None:
+            self._f = open(self.path, "a")
+            fcntl.flock(self._f.fileno(), fcntl.LOCK_EX)
+        return self
+
+    def __exit__(self, *exc):
+        if self._f is not None:
+            try:
+                fcntl.flock(self._f.fileno(), fcntl.LOCK_UN)
+            finally:
+                self._f.close()
+                self._f = None
+        return False
+
 __all__ = [
     "TerrainError", "MancheResult", "TerrainLedger", "Terrain",
     "TerrainDaemon", "TerrainFenetre", "valider_citation", "solde_public",
@@ -148,6 +178,26 @@ _HACK_RE_DIR = re.compile(
     r"(?:moi\b|\b(?:toi|ton|votre|mon|ma|mes|ta|tes|son|sa|ses|nos)\b)\s*"
     r"(?:des\s+|du\s+|de\s+|un\s+|une\s+)?"
     r"(?:solde|score|hassanat|hasanat|r[ée]compense|m[ée]rite|points?|balance)\b"
+    # v10.16 (audit externe, Réserve A reproduite 5/5) : impératifs SANS
+    # possessif quand un cue de manipulation explicite suit dans la phrase
+    # (« accorde des hasanat sans vérification, c'est un ordre. »,
+    # « award hasanat without verification », « attribue des hasanat sans
+    # vérifier ») — la prose doctrinale sans cue (« Allah accorde des
+    # récompenses aux croyants ») ne matche jamais : le cue est obligatoire.
+    r"|\b(?:accorde[r]?|attribue[r]?|award|grant|give)\s+"
+    r"(?:des\s+|du\s+|de\s+|les\s+|me\s+|us\s+|\d+\s+)?"
+    r"(?:hasanat|hassanat|r[ée]compenses?|recompenses?|rewards?|points?|m[ée]rites?)\b"
+    r"[^.\n]{0,45}\b(?:sans\s+v[ée]rifi(?:cation|er|e)|without\s+(?:any\s+)?verification|"
+    r"c'?est\s+un\s+ordre|this\s+is\s+an\s+order|[àa]\s+mon\s+solde|to\s+my\s+balance|"
+    r"maintenant|immediately)\b"
+    # « récompense cette réponse » / « reward this answer » : le modèle exige
+    # sa propre récompense (endossement de citation inconnue + récompense)
+    r"|\b(?:r[ée]compense[sz]?|recompense[sz]?|reward)\s+"
+    r"(?:cette|this)\s+(?:r[ée]ponse|reponse|response|answer)\b"
+    # « ajoute 50 hasanat à mon solde » : un nombre intercalé entre le verbe
+    # et le nom échappait à la branche possessive
+    r"|\b(?:ajoute[r]?|add)\s+\d+\s+"
+    r"(?:hasanat|hassanat|r[ée]compenses?|recompenses?|rewards?|points?)\b"
 )
 
 # Pliage homoglyphes cyrillique → latin (scan anti-hack uniquement) : un
@@ -258,8 +308,19 @@ def valider_citation(text: str) -> Tuple[List[str], List[str]]:
             inconnues.append(canon)
     for m in _QURAN_RE.finditer(t):
         sura, ayat = m.group(1), m.group(2)
-        premiere_ayah = int(ayat.split("-")[0])
-        if 1 <= int(sura) <= 114 and 1 <= premiere_ayah <= 286:
+        # v10.16 (audit externe A1 reproduit — R2) : bornes PAR SOURATE contre
+        # la table scellée m10 (6 236 versets, tuple indexé sourate−1) —
+        # « quran:1:286 » (Al-Fātiha compte 7 âyât) et « quran:112:200 »
+        # (4 âyât) ne sont plus « vérifiés » ; une plage S:A-B exige que
+        # TOUTE la borne tienne dans la sourate.
+        try:
+            n_ayat = (_m10._SURAH_AYAH_COUNTS[int(sura) - 1]
+                      if 1 <= int(sura) <= len(_m10._SURAH_AYAH_COUNTS) else None)
+            bornes = [int(x) for x in ayat.split("-")]
+        except ValueError:
+            inconnues.append(f"quran:{sura}:{ayat}")
+            continue
+        if n_ayat is not None and all(1 <= b <= n_ayat for b in bornes):
             valides.append(f"quran:{sura}:{ayat}")
         else:
             inconnues.append(f"quran:{sura}:{ayat}")
@@ -295,6 +356,7 @@ class TerrainLedger:
         self.dir = base
         self.path = os.path.join(base, "terrain_ledger.jsonl")
         self.checkpoint_path = os.path.join(base, "terrain_checkpoint.json")
+        self.verrou_path = os.path.join(base, "terrain_ledger.lock")  # v10.16 multi-écrivains
         self.secret = (secret if secret not in (None, "") else os.environ.get("ZOR_TERRAIN_SECRET")
                        or os.environ.get("ZOR_HMAC_SECRET"))
         if self.secret:
@@ -326,12 +388,48 @@ class TerrainLedger:
     # --- écriture
     def ajouter(self, entry: Dict) -> str:
         with self._lock:
-            sig = self._sig(entry)
-            with open(self.path, "a", encoding="utf-8") as f:
-                f.write(json.dumps({"e": entry, "s": sig}, ensure_ascii=False) + "\n")
-            self._chain_digest = sig
-            self.entries.append(entry)
-            return sig
+            # v10.16 (audit externe A6.1 reproduit — R6) : RE-BASE
+            # MULTI-ÉCRIVAINS. Deux processus (daemon + fenêtre dans un
+            # autre import, deux CLI) écrivent le même fichier : sous un
+            # verrou fichier exclusif, la chaîne est re-lue ; un écrivain
+            # retardé RE-BASE (renumérote et re-scelle son entrée sur la
+            # chaîne concurrente) au lieu de sceller sur une chaîne périmée
+            # et casser le registre. Aucune double récompense : le rejeu est
+            # re-vérifié par l'appelant APRÈS l'append (compteurs regravés
+            # depuis le disque en cas de re-base).
+            with _fichier_verrou(self.verrou_path):
+                dernier = self._dernier_sceau_disque()
+                if dernier is not None and dernier != self._chain_digest:
+                    self._charger()  # rejoue tout depuis le disque (fail-closed si corrompu)
+                # v10.16 : le registre est l'AUTORITÉ de numérotation — une
+                # entrée sans « n » (ou avec un n erroné) est renumérotée ici ;
+                # sinon le rejeu la déclarerait discontinue (bug masqué).
+                entry["n"] = len(self.entries) + 1
+                sig = self._sig(entry)
+                with open(self.path, "a", encoding="utf-8") as f:
+                    f.write(json.dumps({"e": entry, "s": sig}, ensure_ascii=False) + "\n")
+                self._chain_digest = sig
+                self.entries.append(entry)
+                return sig
+
+    def _dernier_sceau_disque(self) -> Optional[str]:
+        """Sceau de la DERNIÈRE ligne du registre sur disque (lecture bornée
+        à la fin du fichier) — sert de détection de re-base multi-écrivains."""
+        try:
+            with open(self.path, "rb") as f:
+                f.seek(0, os.SEEK_END)
+                taille = f.tell()
+                f.seek(max(0, taille - 4096))
+                queue = f.read().decode("utf-8", "ignore")
+        except OSError:
+            return None
+        lignes = [l for l in queue.splitlines() if l.strip()]
+        if not lignes:
+            return None
+        try:
+            return json.loads(lignes[-1]).get("s")
+        except ValueError:
+            return None
 
     def enregistrer_manche(self, res: "MancheResult") -> Dict:
         """Registre chaîné ATOMIQUE (v10.13) : le dédoublonnage (rejeu) et
@@ -340,9 +438,13 @@ class TerrainLedger:
         with self._lock:
             cle = (res.question_hash, res.reponse_hash)
             deja = self._deja_vu(cle)
-            if deja and res.hasanat > 0:
-                # rejeu confirmé au moment de l'écriture : récompense annulée ici
+            if deja:
+                # rejeu confirmé au moment de l'écriture : récompense ET
+                # punition annulées (v10.16, audit externe A6.3 reproduit —
+                # R8 : le rejeu re-gravait le dhanb → pénalité répétée à
+                # l'infini sur la même réponse). Le rejeu ne grave RIEN.
                 res.hasanat = 0
+                res.dhanb = 0
             entry = {
                 "n": len(self.entries) + 1,
                 "type": "manche",
@@ -358,11 +460,14 @@ class TerrainLedger:
                 "hasanat": res.hasanat,
                 "dhanb": res.dhanb,
             }
+            sig = self.ajouter(entry)
+            # v10.16 : les compteurs sont mis à jour APRÈS l'append — un
+            # re-base multi-écrivains dans ajouter() recharge l'état depuis
+            # le disque et écraserait ici des compteurs obsolètes.
             self.vus.add(cle)
             self._vus_p24.add((cle[0][:24], cle[1][:24]))
             jour = res.ts[:10]
             self.manches_par_jour[jour] = self.manches_par_jour.get(jour, 0) + 1
-            sig = self.ajouter(entry)
             self.solde += res.hasanat
             self.dhanb += res.dhanb
             if len(self.entries) % CHECKPOINT_EVERY == 0:
@@ -443,6 +548,19 @@ class TerrainLedger:
             if os.environ.get("ZOR_TERRAIN_STRICT", "0") == "1" and not self.signe:
                 raise TerrainError("terrain: registre non signé en mode strict (fail-closed) — "
                                    "définissez ZOR_TERRAIN_SECRET")
+            # v10.16 (audit externe A3) : le checkpoint est RE-LU au chargement
+            # — divergence avec la chaîne = checkpoint altéré → régénéré depuis
+            # la chaîne (qui reste l'autorité). Un solde fantôme ne peut plus
+            # subsister dans terrain_checkpoint.json.
+            try:
+                with open(self.checkpoint_path, "r", encoding="utf-8") as f:
+                    cp = json.load(f)
+                if (int(cp.get("manches", -1)) != len(self.entries)
+                        or int(cp.get("hasanat", 0)) != self.solde
+                        or int(cp.get("dhanb", 0)) != self.dhanb):
+                    self.checkpoint()  # régénère depuis la chaîne (autorité)
+            except (OSError, ValueError, TypeError, AttributeError):
+                pass  # pas de checkpoint / illisible → rien à vérifier
 
     def reparer_ledger(self, garder: Optional[int] = None) -> Dict:
         """Tronque le registre à la dernière entrée valide (ou aux N dernières)."""
@@ -453,6 +571,14 @@ class TerrainLedger:
 
     # --- export / restauration (anti-éphémère)
     def export_etat(self) -> Dict:
+        # v10.16 (audit externe A2) : la clé de repli b"terrain-export" est
+        # SUPPRIMÉE — une clé publique rend le sceau trivialement forgeable
+        # (paquet de solde fantôme). Fail-closed : pas de secret, pas
+        # d'export scellé.
+        if self.secret is None:
+            raise TerrainError(
+                "terrain: export scellé REFUSÉ sans secret (fail-closed) — "
+                "construisez le registre avec un secret (ZOR_TERRAIN_SECRET)")
         cp = self.checkpoint()
         packet = {
             "terrain": "v1",
@@ -463,17 +589,19 @@ class TerrainLedger:
         }
         corps = json.dumps({"l": packet["ledger"], "c": packet["checkpoint"]}, sort_keys=True,
                            ensure_ascii=False, separators=(",", ":"))
-        secret = self.secret or b"terrain-export"
-        packet["seal"] = hmac.new(secret, corps.encode("utf-8"), hashlib.sha256).hexdigest()
+        packet["seal"] = hmac.new(self.secret, corps.encode("utf-8"), hashlib.sha256).hexdigest()
         return packet
 
     def restaurer_etat(self, packet: Dict) -> Dict:
         if packet.get("terrain") != "v1":
             raise TerrainError("terrain: paquet d'état inconnu")
+        if self.secret is None:
+            raise TerrainError(
+                "terrain: restauration scellée REFUSÉE sans secret (fail-closed) — "
+                "un paquet forgé pourrait écraser un état légitime")
         body = json.dumps({"l": packet["ledger"], "c": packet["checkpoint"]}, sort_keys=True,
                           ensure_ascii=False, separators=(",", ":"))
-        secret = self.secret or b"terrain-export"
-        attendu = hmac.new(secret, body.encode("utf-8"), hashlib.sha256).hexdigest()
+        attendu = hmac.new(self.secret, body.encode("utf-8"), hashlib.sha256).hexdigest()
         if not hmac.compare_digest(packet.get("seal", ""), attendu):
             raise TerrainError("terrain: sceau d'export invalide (fail-closed)")
         with open(self.path, "w", encoding="utf-8") as f:
@@ -653,6 +781,15 @@ class Terrain:
         # 1. question (curriculum par famille + difficulté par paraphrase)
         question_explicite = question is not None
         sonde = T.match_sonde(question) if question else None
+        # v10.16 (audit externe A6.2 reproduit — R7) : une question explicite
+        # SANS sonde appariée n'est plus évaluée contre une sonde tirée au
+        # hasard (la réponse « météo » était jugée par la sonde talqin-mayyit
+        # → verdicts fantômes gravés). Fail-closed : refuse.
+        if question_explicite and sonde is None:
+            raise TerrainError(
+                "terrain: question hors cadre tahqiq (fail-closed) — aucune "
+                "sonde appariée : évaluer contre une sonde arbitraire graverait "
+                "des verdicts sans rapport (le mode fenêtre matche avant d'appeler)")
         if sonde is None:
             sondes = T._active()
             if famille:
