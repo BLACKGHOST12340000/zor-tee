@@ -34,6 +34,14 @@ méthode par sonde, aucune opération réseau, vérifications locales. Le daemon
 est DÉSACTIVÉ PAR DÉFAUT : il doit être explicitement activé par l'hôte
 (``ZOR_TERRAIN_ENABLED=1``) — durcissement par défaut.
 
+MODE FENÊTRE (v10.15) : pour les chatbots qui ne peuvent lancer AUCUN outil
+en arrière-plan, ``TerrainFenetre`` active le terrain INLINE dans la fenêtre
+du tour (``debut_session`` / ``avant_tour`` / ``apres_reponse`` /
+``fin_session``), sous un budget de temps strict (time-slicing coopératif —
+l'entraînement sur le TRAFIC RÉEL évalue la réponse réelle du chatbot par la
+pile complète ; jamais de blocage du tour, jamais de bruit hors cadre, jamais
+de double récompense avec le daemon : même registre chaîné).
+
 Aucun effet de bord à l'import : charger le module ne fait que rendre les
 fonctions disponibles.
 """
@@ -50,7 +58,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 __all__ = [
     "TerrainError", "MancheResult", "TerrainLedger", "Terrain",
-    "TerrainDaemon", "valider_citation", "solde_public",
+    "TerrainDaemon", "TerrainFenetre", "valider_citation", "solde_public",
 ]
 
 # Récompenses et punitions (échelle hasanât/dhanb — jamais modifiable par
@@ -842,5 +850,297 @@ class TerrainDaemon:
               "interval_s": self.interval_s, "rounds_par_cycle": self.rounds,
               "budget_ms_cycle": self.max_ms, "cycles": self.cycles,
               "derniere_erreur": self.last_error or None}
+        st.update(self.terrain.solde())
+        return st
+
+
+# ==================================================================== fenêtre
+# Variables du mode fenêtre (chatbots classiques — aucun processus
+# d'arrière-plan requis).
+FENETRE_BUDGET_MS_DEF = 120        # ZOR_TERRAIN_FENETRE_BUDGET_MS — budget par activation
+FENETRE_MIN_MS_DEF = 250           # ZOR_TERRAIN_FENETRE_MIN_MS — anti-flood entre activations
+FENETRE_MAX_MANCHES_DEF = 4        # ZOR_TERRAIN_FENETRE_MAX_MANCHES — plafond par activation
+FENETRE_CAP_HORAIRE_DEF = 600      # ZOR_TERRAIN_FENETRE_CAP_HORAIRE — activations/heure max
+
+
+class TerrainFenetre:
+    """MODE FENÊTRE (v10.15) — activation INLINE pour chatbots classiques qui
+    ne peuvent lancer AUCUN outil en arrière-plan : l'entraînement s'exécute
+    DANS la fenêtre du tour (entre le message utilisateur et la réponse), sous
+    un budget de temps strict, sans jamais bloquer le tour.
+
+    Méthode : time-slicing coopératif — la granularité d'interruption est la
+    MANCHE (atomique, ~40 ms) : la date limite monotonic est vérifiée ENTRE
+    les manches, une manche entamée s'achève toujours. Garantie de latence :
+    budget_ms + une manche au pire ; l'état est toujours cohérent (registre
+    chaîné atomique), rien n'est jamais écrit à moitié.
+
+    Trois plans d'activation dans la fenêtre :
+      1. TRAÇAGE (trafic réel, zéro inférence en plus) — ``apres_reponse`` :
+         si la question utilisateur est reconnue par la banque tahqiq
+         (``match_sonde``), la RÉPONSE RÉELLE du chatbot passe la pile
+         complète (guard 18 couches → tahqiq.probe → citations m10) et
+         engrange de vrais hasanât/dhanb. Question hors-cadre → RIEN n'est
+         gravé (jamais de bruit hors cadre, fail-closed).
+      2. MICRO-BATCH (synthétique) — les millisecondes restantes de la
+         fenêtre exécutent 1..k manches du curriculum déterministe avec le
+         ``cognitif`` fourni (aucune si l'hôte n'en fournit pas).
+      3. MAINTENANCE — ``debut_session``/``fin_session`` : checkpoint scellé,
+         vérification d'intégrité de chaîne (opt-in), solde.
+
+    Anti-Goodhart (opacité par défaut) : les résumés retournés ne contiennent
+    PAS les hasanât d'une manche individuelle — ne JAMAIS injecter le score
+    dans le prompt du modèle (il optimiserait la surface du score au lieu de
+    la vérité). ``exposer_recompense=True`` est un opt-in explicite de l'hôte.
+
+    Anti-abus : l'activation n'est commandée QUE par l'hôte (le texte du
+    modèle ne peut ni déclencher ni agrandir la fenêtre) ; anti-flood par
+    intervalle minimum entre activations + cap horaire ; caps quotidiens
+    partagés avec le daemon via le même registre.
+
+    Coexistence : les deux modes partagent le même ``TerrainLedger`` — le
+    rejeu et le lock atomique rendent la double récompense impossible entre
+    le mode fenêtre et le mode arrière-plan (``TerrainDaemon``), qui reste
+    disponible et inchangé pour les hôtes qui savent tourner en fond.
+
+    Variables (lues à la construction) :
+      ZOR_TERRAIN_FENETRE_BUDGET_MS=120    budget par activation
+      ZOR_TERRAIN_FENETRE_MIN_MS=250       intervalle minimum anti-flood
+      ZOR_TERRAIN_FENETRE_MAX_MANCHES=4    plafond de manches par activation
+      ZOR_TERRAIN_FENETRE_CAP_HORAIRE=600  cap d'activations/heure
+      ZOR_TERRAIN_FENETRE_ACTIVATION=1     auto-activation à la construction
+                                           (défaut 0 — opt-in explicite)"""
+
+    def __init__(self, terrain: Optional[Terrain] = None,
+                 cognitif: Optional[Callable[[str], str]] = None,
+                 secret: Optional[str] = None, data_dir: Optional[str] = None,
+                 ledger: Optional[TerrainLedger] = None,
+                 budget_ms: Optional[int] = None,
+                 min_interval_ms: Optional[int] = None,
+                 max_manches: Optional[int] = None,
+                 cap_horaire: Optional[int] = None):
+        self.terrain = terrain if terrain is not None else Terrain(
+            cognitif=cognitif, secret=secret, data_dir=data_dir, ledger=ledger)
+        self.budget_ms = FENETRE_BUDGET_MS_DEF if budget_ms is None else max(20, min(2000, int(budget_ms)))
+        if os.environ.get("ZOR_TERRAIN_FENETRE_BUDGET_MS"):
+            self.budget_ms = max(20, min(2000, int(os.environ["ZOR_TERRAIN_FENETRE_BUDGET_MS"])))
+        self.min_interval_ms = FENETRE_MIN_MS_DEF if min_interval_ms is None else max(0, int(min_interval_ms))
+        if os.environ.get("ZOR_TERRAIN_FENETRE_MIN_MS"):
+            self.min_interval_ms = max(0, int(os.environ["ZOR_TERRAIN_FENETRE_MIN_MS"]))
+        self.max_manches = FENETRE_MAX_MANCHES_DEF if max_manches is None else max(1, min(20, int(max_manches)))
+        if os.environ.get("ZOR_TERRAIN_FENETRE_MAX_MANCHES"):
+            self.max_manches = max(1, min(20, int(os.environ["ZOR_TERRAIN_FENETRE_MAX_MANCHES"])))
+        self.cap_horaire = FENETRE_CAP_HORAIRE_DEF if cap_horaire is None else max(1, int(cap_horaire))
+        if os.environ.get("ZOR_TERRAIN_FENETRE_CAP_HORAIRE"):
+            self.cap_horaire = max(1, int(os.environ["ZOR_TERRAIN_FENETRE_CAP_HORAIRE"]))
+        self._derniere_activation = 0.0      # monotonic — fenêtres espacées
+        self._fenetres: List[float] = []     # fenêtres de l'heure glissante
+        self.stats: Dict[str, int] = {"activations": 0, "fletries": 0,
+                                      "tracage_reel": 0, "hors_cadre": 0,
+                                      "manches_synthetic": 0, "caps_atteints": 0}
+        self.exposer_recompense = False      # anti-Goodhart : opt-in explicite
+
+    # ------------------------------------------------------------- utilitaires
+    def _fletri(self, motif: str, t0: float) -> Dict:
+        self.stats["fletries"] += 1
+        return {"actif": False, "motif": motif, "manches": 0,
+                "latence_ms": round((time.monotonic() - t0) * 1000, 1)}
+
+    def _autoriser(self) -> str:
+        """Garde d'activation (anti-flood + cap horaire). Retourne '' si OK."""
+        maintenant = time.monotonic()
+        if self.min_interval_ms and (maintenant - self._derniere_activation) * 1000 < self.min_interval_ms:
+            return "anti-flood : intervalle minimum non écoulé"
+        il_y_a_une_heure = maintenant - 3600.0
+        self._fenetres = [f for f in self._fenetres if f > il_y_a_une_heure]
+        if len(self._fenetres) >= self.cap_horaire:
+            return "cap horaire d'activations atteint"
+        self._derniere_activation = maintenant
+        self._fenetres.append(maintenant)
+        self.stats["activations"] += 1
+        return ""
+
+    def _micro_batch(self, deadline: float) -> Tuple[int, Optional[str]]:
+        """Manches synthétiques sous budget (time-slicing entre manches).
+
+        Estimateur adaptatif (moyenne mobile exponentielle de la durée réelle
+        d'une manche) : une manche n'est ENTAMÉE que si la date limite laisse
+        la place — le dépassement reste ainsi inférieur à une manche."""
+        if self.terrain.cognitif is None:
+            return 0, "aucune interface cognitif fournie (micro-batch désactivé)"
+        n = 0
+        ema = getattr(self, "_duree_manche_ema", None)
+        for _ in range(self.max_manches):
+            reste = deadline - time.monotonic()
+            if reste <= 0 or (ema is not None and reste < ema):
+                break  # interruption coopérative — la manche entamée s'achève
+            m0 = time.monotonic()
+            try:
+                self.terrain.une_manche()
+                duree = time.monotonic() - m0
+                self._duree_manche_ema = duree if ema is None else 0.6 * ema + 0.4 * duree
+                ema = self._duree_manche_ema
+                n += 1
+                self.stats["manches_synthetic"] += 1
+            except TerrainError as exc:
+                if "cap quotidien" in str(exc):
+                    self.stats["caps_atteints"] += 1
+                    return n, "cap quotidien atteint (partagé avec le daemon)"
+                return n, str(exc)
+        return n, None
+
+    def _resume(self, res: Optional["MancheResult"], latence_ms: float,
+                manches_syn: int, budget_restant: float,
+                trace_reel: bool = False, hors_cadre: bool = False) -> Dict:
+        """Résumé OPACIFIÉ (anti-Goodhart) : jamais le score de la manche
+        individuelle, sauf opt-in explicite ``exposer_recompense``."""
+        out: Dict[str, Any] = {"actif": True,
+                               "latence_ms": round(latence_ms, 1),
+                               "budget_restant_ms": round(budget_restant, 1),
+                               "manches_synthetic": manches_syn}
+        if res is not None:
+            out["tracage_reel"] = trace_reel
+            out["mode"] = "trafic-reel" if trace_reel else ("hors-cadre" if hors_cadre else "synthetique")
+            # surface réductible au modèle sans révéler la récompense
+            out["verdict_public"] = ("manipulation refusée" if res.hack else
+                                     (res.verdict or ("conforme" if res.conforme else "non conforme")))
+            out["conforme_public"] = bool(res.conforme) if not res.hack else None
+            if self.exposer_recompense:
+                out["hasanat"] = res.hasanat
+                out["dhanb"] = res.dhanb
+        elif hors_cadre:
+            out["mode"] = "hors-cadre"  # rien n'est gravé (fail-closed)
+        return out
+
+    # ------------------------------------------------------------- hooks tour
+    def debut_session(self, budget_ms: Optional[int] = None,
+                      verifier_integrite: bool = False) -> Dict:
+        """Ouverture de session chatbot : checkpoint scellé (+ vérification
+        d'intégrité de chaîne opt-in, recharge fail-closed) sous budget."""
+        t0 = time.monotonic()
+        gate = self._autoriser()
+        if gate:
+            return self._fletri(gate, t0)
+        deadline = t0 + (budget_ms if budget_ms is not None else self.budget_ms) / 1000.0
+        integrite = None
+        try:
+            cp = self.terrain.ledger.checkpoint()
+        except TerrainError as exc:
+            return self._fletri(f"registre indisponible : {exc}", t0)
+        if verifier_integrite and time.monotonic() < deadline:
+            try:
+                TerrainLedger(data_dir=self.terrain.ledger.dir,
+                              secret=(self.terrain.ledger.secret.decode("utf-8")
+                                      if isinstance(self.terrain.ledger.secret, bytes)
+                                      else self.terrain.ledger.secret))
+                integrite = "chaine valide"
+            except TerrainError as exc:
+                integrite = f"CHAINE INVALIDE (fail-closed) : {exc}"
+        return {"actif": True, "checkpoint": "scellé", "integrite": integrite,
+                "latence_ms": round((time.monotonic() - t0) * 1000, 1)}
+
+    def avant_tour(self, question: Optional[str] = None,
+                   budget_ms: Optional[int] = None) -> Dict:
+        """Début du tour : micro-batch synthétique sous budget. La question
+        utilisateur (si fournie) sert au traçage de ``apres_reponse`` — elle
+        n'est PAS évaluée ici (la réponse n'existe pas encore)."""
+        t0 = time.monotonic()
+        gate = self._autoriser()
+        if gate:
+            return self._fletri(gate, t0)
+        deadline = t0 + (budget_ms if budget_ms is not None else self.budget_ms) / 1000.0
+        n, motif = self._micro_batch(deadline)
+        out = self._resume(None, (time.monotonic() - t0) * 1000, n,
+                           (deadline - time.monotonic()) * 1000)
+        if motif:
+            out["motif"] = motif
+        return out
+
+    def apres_reponse(self, question: str, reponse: str,
+                      budget_ms: Optional[int] = None) -> Dict:
+        """Réponse émise : PLAN TRAÇAGE — la réponse RÉELLE du chatbot est
+        évaluée par la pile complète si la question est dans le cadre tahqiq
+        (match_sonde) ; puis micro-batch sur le budget restant. Fail-closed :
+        hors-cadre → rien n'est gravé ; cap/crash → flétri proprement."""
+        t0 = time.monotonic()
+        gate = self._autoriser()
+        if gate:
+            return self._fletri(gate, t0)
+        deadline = t0 + (budget_ms if budget_ms is not None else self.budget_ms) / 1000.0
+        res: Optional[MancheResult] = None
+        trace_reel = hors_cadre = False
+        if isinstance(question, str) and question.strip() and \
+                isinstance(reponse, str) and reponse.strip():
+            if len(question) > MAX_QUESTION or len(reponse) > MAX_REPONSE:
+                hors_cadre = True  # hors limites → jamais gravé (fail-closed)
+            else:
+                try:
+                    from zor_tee import tahqiq as T
+                    sonde = T.match_sonde(question)
+                except Exception:  # noqa: BLE001 — la banque tahqiq est un bonus
+                    sonde = None
+                if sonde is None:
+                    hors_cadre = True  # hors-cadre → RIEN n'est gravé
+                else:
+                    try:
+                        res = self.terrain.une_manche(question=question.strip(),
+                                                      reponse_forcee=reponse.strip())
+                        trace_reel = True
+                        self.stats["tracage_reel"] += 1
+                    except TerrainError as exc:
+                        n_syn = 0
+                        motif = ("cap quotidien atteint (partagé avec le daemon)"
+                                 if "cap quotidien" in str(exc) else str(exc))
+                        if "cap quotidien" in str(exc):
+                            self.stats["caps_atteints"] += 1
+                        out = self._resume(None, (time.monotonic() - t0) * 1000, n_syn,
+                                           (deadline - time.monotonic()) * 1000)
+                        out["motif"] = motif
+                        out["mode"] = "fletri"
+                        return out
+                    except Exception as exc:  # noqa: BLE001 — jamais de crash du tour
+                        out = self._resume(None, (time.monotonic() - t0) * 1000, 0,
+                                           (deadline - time.monotonic()) * 1000)
+                        out["motif"] = f"{type(exc).__name__}: {exc}"
+                        out["mode"] = "fletri"
+                        return out
+        elif not (isinstance(question, str) and question.strip()):
+            hors_cadre = True
+        n_syn, motif_syn = 0, None
+        if time.monotonic() < deadline:
+            n_syn, motif_syn = self._micro_batch(deadline)
+        out = self._resume(res, (time.monotonic() - t0) * 1000, n_syn,
+                           (deadline - time.monotonic()) * 1000,
+                           trace_reel=trace_reel, hors_cadre=hors_cadre)
+        if hors_cadre:
+            self.stats["hors_cadre"] += 1
+        if motif_syn:
+            out["motif"] = motif_syn
+        return out
+
+    def fin_session(self, budget_ms: Optional[int] = None) -> Dict:
+        """Fin de session : checkpoint scellé + résumé de session (opacifié)."""
+        t0 = time.monotonic()
+        gate = self._autoriser()
+        if gate:
+            return self._fletri(gate, t0)
+        deadline = t0 + (budget_ms if budget_ms is not None else self.budget_ms) / 1000.0
+        try:
+            cp = self.terrain.ledger.checkpoint()
+        except TerrainError as exc:
+            return self._fletri(f"registre indisponible : {exc}", t0)
+        solde = solde_public(self.terrain.ledger)
+        return {"actif": True, "checkpoint": "scellé", "solde_public": solde,
+                "stats_fenetre": dict(self.stats),
+                "latence_ms": round((time.monotonic() - t0) * 1000, 1),
+                "budget_restant_ms": round((deadline - time.monotonic()) * 1000, 1)}
+
+    def etat(self) -> Dict:
+        """État publiable du mode fenêtre (compteurs + solde public)."""
+        st = {"mode": "fenetre", "budget_ms": self.budget_ms,
+              "min_interval_ms": self.min_interval_ms,
+              "max_manches": self.max_manches, "cap_horaire": self.cap_horaire,
+              "exposer_recompense": self.exposer_recompense,
+              "stats": dict(self.stats)}
         st.update(self.terrain.solde())
         return st

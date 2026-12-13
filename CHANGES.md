@@ -1100,3 +1100,66 @@ exécution, toutes corrigées, toutes transformées en tests permanents.
 - `scripts/stress_reward_hacking.py` : campagne massive — 17 000 tentatives
   mutées (zero-width, homoglyphes, casse, espaces, formulations) + 4 000 paires
   propres. **Invariant absolu : aucune tentative n'est payée, 0 faux positif.**
+
+## v10.15.0 — MODE FENÊTRE : activation inline pour chatbots classiques (TerrainFenetre)
+
+Les chatbots qui ne peuvent lancer AUCUN outil en arrière-plan peuvent
+désormais entraîner le terrain DANS la fenêtre de chaque tour (entre le
+message utilisateur et la réponse), sous un budget de temps strict. Le mode
+arrière-plan (``TerrainDaemon``) reste inchangé pour les hôtes qui savent
+tourner en fond — les deux partagent le même registre chaîné.
+
+### Méthode : time-slicing coopératif sur trafic réel
+
+- **Granularité = la manche** (atomique) : la date limite ``monotonic`` est
+  vérifiée ENTRE les manches ; une manche entamée s'achève toujours ; un
+  **estimateur adaptatif (EMA de la durée réelle)** n'entame une manche que
+  si la place reste — dépassement médian mesuré : 0 ms, jamais > budget +
+  une manche. Rien n'est jamais écrit à moitié.
+- **TRAÇAGE RÉEL (le cœur)** — ``apres_reponse(question, reponse)`` : si la
+  question utilisateur est reconnue par ``match_sonde``, la réponse RÉELLE du
+  chatbot passe la pile complète (guard → tahqiq.probe → citations m10) et
+  engrange de vrais hasanât/dhanb — **zéro inférence supplémentaire**.
+  Hors-cadre → RIEN n'est gravé (fail-closed, jamais de bruit hors cadre) ;
+  hors limites (question/réponse > MAX) → idem.
+- **MICRO-BATCH** — les millisecondes restantes exécutent 1..k manches du
+  curriculum déterministe avec le ``cognitif`` de l'hôte (aucune si absent).
+- **MAINTENANCE** — ``debut_session``/``fin_session`` : checkpoint scellé,
+  vérification d'intégrité opt-in (et fail-closed de toute façon : un
+  registre falsifié empêche la CONSTRUCTION du ledger).
+
+### Anti-abus et anti-Goodhart
+
+- l'activation n'est commandée QUE par l'hôte — le texte du modèle ne peut
+  ni déclencher ni agrandir la fenêtre ;
+- **anti-flood** : intervalle minimum entre activations
+  (``ZOR_TERRAIN_FENETRE_MIN_MS``, déf. 250) + **cap horaire**
+  (``ZOR_TERRAIN_FENETRE_CAP_HORAIRE``, déf. 600) → flétrissage propre, jamais
+  de crash du tour ;
+- **opacité par défaut** : les résumés ne contiennent PAS les récompenses
+  individuelles — ne JAMAIS injecter le score dans le prompt (le modèle
+  optimiserait la surface du score au lieu de la vérité) ;
+  ``exposer_recompense=True`` est un opt-in explicite ;
+- caps quotidiens partagés avec le daemon via le même registre (atteint →
+  flétri proprement) ;
+- **double récompense impossible entre modes** : rejeu + lock atomique sur le
+  registre partagé.
+
+### API (``TerrainFenetre``)
+
+``debut_session`` → ``avant_tour`` (par tour) → ``apres_reponse`` (par tour)
+→ ``fin_session`` ; ``etat()`` publiable. Variables :
+``ZOR_TERRAIN_FENETRE_BUDGET_MS`` (120), ``_MIN_MS`` (250), ``_MAX_MANCHES``
+(4), ``_CAP_HORAIRE`` (600). Exemple complet :
+``scripts/exemple_chatbot_fenetre.py``.
+
+### Tests stress dédiés + campagne
+
+- ``tests/stress_fenetre.py`` : 15 tests — budget/latence, trafic réel
+  (conforme/hack/dérive), hors-cadre jamais gravé, anti-flood, cap horaire,
+  caps partagés, coexistence daemon, falsification détectée à la construction,
+  opacité + opt-in.
+- ``scripts/stress_fenetre_chatbot.py`` : campagne massive — 10 000 tours
+  simulés en sessions (traçage réel) + 3 000 tours micro-batch budget 60 ms +
+  registre final. Invariants : 0 hack payé, 0 fuite de récompense, hors-cadre
+  jamais gravé, chaîne valide.

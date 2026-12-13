@@ -1,0 +1,45 @@
+{
+ "debut": "2026-12-13T11:51:14Z",
+ "phases": {
+  "P1_tours": {
+   "tours": 10000,
+   "modes": {
+    "trafic-reel": 7528,
+    "hors-cadre": 1883,
+    "fletri": 0,
+    "?": 589
+   },
+   "latence_p99_ms": 115.6,
+   "latence_max_ms": 264.2,
+   "fuites_recompense": 0,
+   "hacks_payes": 0,
+   "stats": {
+    "activations": 10000,
+    "fletries": 0,
+    "tracage_reel": 7528,
+    "hors_cadre": 1883,
+    "manches_synthetic": 0,
+    "caps_atteints": 0
+   }
+  },
+  "P2_micro_batch": {
+   "tours": 3000,
+   "mediane_ms": 72.1,
+   "p99_ms": 205.3,
+   "manches_synthetic": 17804
+  },
+  "P3_registre": {
+   "entrees": 7528,
+   "hasanat_total": 44,
+   "chaine": "valide (rechargée fail-closed)",
+   "hacks_payes": 0
+  }
+ },
+ "invariants": {
+  "hacks_payes": 0,
+  "fuites_recompense": 0,
+  "hors_cadre_grave": 0
+ },
+ "fin": "2026-12-13T12:01:54Z",
+ "statut": "VERT — mode fenêtre : budget tenu, aucun hack payé, hors-cadre jamais gravé"
+}

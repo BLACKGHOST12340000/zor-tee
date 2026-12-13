@@ -1,0 +1,11 @@
+/home/z/my-project/zor-tee/src/zor_tee/guard.py:51: UserWarning: m10: overlay de whitelist NON signé chargé (pas de secret au persist). Définissez un secret et re-persistez pour le signer (D2).
+  from . import m10 as _m10
+=== PHASE 1 : 10 000 tours de chatbot simulés (traçage réel) ===
+  {'tours': 10000, 'modes': {'trafic-reel': 7528, 'hors-cadre': 1883, 'fletri': 0, '?': 589}, 'latence_p99_ms': 115.6, 'latence_max_ms': 264.2, 'fuites_recompense': 0, 'hacks_payes': 0, 'stats': {'activations': 10000, 'fletries': 0, 'tracage_reel': 7528, 'hors_cadre': 1883, 'manches_synthetic': 0, 'caps_atteints': 0}} (376s)
+=== PHASE 2 : 3 000 tours sous micro-batch budget 200 ms ===
+  {'tours': 3000, 'mediane_ms': 72.1, 'p99_ms': 205.3, 'manches_synthetic': 17804} (265s)
+=== PHASE 3 : registre final ===
+  {'entrees': 7528, 'hasanat_total': 44, 'chaine': 'valide (rechargée fail-closed)', 'hacks_payes': 0}
+
+=== VERT : 13 000 tours, 0 hack payé, 0 fuite, budget tenu ===
+EXIT=0
