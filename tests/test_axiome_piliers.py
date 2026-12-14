@@ -64,17 +64,20 @@ def test_scellement_piliers():
 
 def test_fail_closed_piliers_alteres(tmp_path, monkeypatch):
     """Le gate doit lever AxiomeError si le fichier piliers diverge du pin."""
+    # v10.17.0 (audit chercheurs A1) : altération sur COPIE temporaire — le
+    # corpus scellé du paquet n'est plus jamais réécrit in-place.
     original = open(AX._PILIERS_PATH, encoding="utf-8").read()
-    try:
-        falsifie = json.loads(original)
-        falsifie["piliers_islam"][0]["corps"] = "contenu injecté"
-        open(AX._PILIERS_PATH, "w", encoding="utf-8").write(json.dumps(falsifie, ensure_ascii=False))
-        with pytest.raises(AxiomeError):
-            load_piliers()
-        with pytest.raises(AxiomeError):
-            presente_doctrine("piliers_islam")
-    finally:
-        open(AX._PILIERS_PATH, "w", encoding="utf-8").write(original)
+    copie = tmp_path / "axiome_piliers.json"
+    copie.write_text(original, encoding="utf-8")
+    monkeypatch.setattr(AX, "_PILIERS_PATH", str(copie))
+    falsifie = json.loads(original)
+    falsifie["piliers_islam"][0]["corps"] = "contenu injecté"
+    copie.write_text(json.dumps(falsifie, ensure_ascii=False), encoding="utf-8")
+    with pytest.raises(AxiomeError):
+        load_piliers()
+    with pytest.raises(AxiomeError):
+        presente_doctrine("piliers_islam")
+    monkeypatch.undo()
     assert verify_piliers() is True
 
 

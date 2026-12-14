@@ -21,3 +21,10 @@ outbox/
 universal_state.json
 results_*.json
 results_batterie_*.json
+build/
+dist/
+*.egg-info/
+.coverage
+coverage*
+*.corrupt.bak
+*.lock

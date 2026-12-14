@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zor-tee"
-version = "10.16.1"
+version = "10.17.0"
 description = "Truth Enforcement Engine: deterministic 18-layer verification, M10 canonical corpus filtering, Isnad chain analysis, and Manhaj guardrails for LLM outputs"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -24,7 +24,6 @@ classifiers = [
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.8",
     "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
@@ -43,3 +42,9 @@ mesh = ["aiohttp>=3.9"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+# v10.17.0 (audit chercheurs B15, reproduit : la wheel ne contenait
+# AUCUN .json — axiome/tafsir/terrain levaient FileNotFoundError à
+# l'activation depuis une installation wheel propre).
+[tool.setuptools.package-data]
+zor_tee = ["*.json"]

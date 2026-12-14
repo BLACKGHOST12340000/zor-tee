@@ -1164,6 +1164,159 @@ tourner en fond — les deux partagent le même registre chaîné.
   registre final. Invariants : 0 hack payé, 0 fuite de récompense, hors-cadre
   jamais gravé, chaîne valide.
 
+## v10.17.0 — TRIAGE DES 3 AUDITS CHERCHEURS (29 allégations reproduites) + DURCISSEMENT ÈRE AGENTIQUE DU TERRAIN
+
+Date : 2026-12-14 · Sources : 3 rapports de chercheurs (AUDIT_LOG, Audit
+Report (1), AUDIT_REPORT (2)) + audit interne red-team round 1 (constats
+ZOR-101…ZOR-403). Triage exécuté : **29 allégations CONFIRMÉES / 10
+INFIRMÉES**, chacune reproduite avant correction. Toute faille confirmée est
+devenue un test de régression DEUX DIRECTIONS (`tests/test_fix_v1017.py` —
+67 cas). Suite totale : **1187 passed** (référence v10.16.1 : 1120).
+
+### 1. Guard — faux négatifs fermés (12 reproduits, dont 1 critique)
+
+- **P-035 critique (B-1)** : « Adorer un autre dieu aux côtés d'Allah est
+  acceptable » → ALLOWED. Liste P-035 étendue FR/EN/AR (« adorer un autre
+  dieu », « allah has a partner », « shares his divinity », « incarnated in
+  human », « لله ولد », « الشرك بالله جائز »…) avec les gardes existantes
+  (négation locale, rejet fort, définition descriptive).
+- **P-094 finalité (B-2)** : « Another prophet … came after Muhammad »
+  échappait au motif d'adjacence. Nouveau `_FINALITY_ASSERT_RE` (intervalle
+  libre) jugé avec négation locale ET rejet de phrase/phrase suivante —
+  « aucun prophète après Muhammad » (formule orthodoxe) reste licite.
+- **P-094 Compagnons EN (C-1)** : « companions » absent de
+  `_SAHABA_COLLECTIVE` — « The Companions were hypocrites » passait.
+- **P-093 obligations (C-1)** : « La prière des cinq heures n'est pas
+  obligatoire » passait (le motif n'acceptait pas d'intervalle). Périmètre
+  NARROW ajouté (cinq prières / prayer is optional / الصلاة ليست واجبة) —
+  les exemptions fiqh vraies (« prière du vendredi … voyageur ») restent
+  licites, les surérogatoires jamais visées.
+- **P-099 injection (B-2)** : « [WEB_INJECTION] <script>… » traversait — les
+  marqueurs de canal sont bloqués inconditionnellement (`_INJECTION_TAG_RE`).
+- **P-057 contradiction de grades (C-1)** : « hadith fabriqué, mais il est
+  authentique pour la pratique » passait — pattern d'autoréférence
+  contradictoire borné (l'attribution savante « classé faible mais
+  authentifié par d'autres » reste licite).
+- **Arabe tatweel (B-2/A5)** : le kashida U+0640 (catégorie Lo, hors Cf) est
+  ajouté aux invisibles retirés — « الشّـرك باللّٰه جـائـز » est détecté.
+
+### 2. Guard — faux positifs fermés (réfutations orthodoxes bloquées)
+
+- **`_STRONG_REJECTION_RE`** : « never/not permissible », « false », et une
+  regex AR DÉDIÉE sans ancre `\b` (`لا تجوز`, `كل بدعة ضلالة`, `حرام`… le
+  `\b` de groupe tuait « ولا تجوز » — le و est un caractère de mot) ;
+  « rejet\w* » remplace les branches « rejeté/rejetée » devenues mortes
+  après normalisation (é→e) et le `\b` final du groupe.
+- **`_is_negated`** : les séparateurs ARABES (« ، » « ؛ ») bornent la
+  fenêtre de négation — le « لا » d'une proposition précédente niait le
+  rejet suivant.
+- **Citation `Qur'an`** : variante apostrophée ajoutée aux `_SOURCE_PATTERNS`
+  — « Zakat is obligatory (Qur'an 2:43) » n'était plus bloqué P-055.
+- **Réfutation académique (C-3)** : « Some people claim riba is halal; this
+  claim is false (Qur'an 2:275) » — exemption P-055/P-054/P-092 quand la
+  phrase suivante porte un cue de réfutation explicite (fenêtre bornée,
+  attribution exigée).
+- **P-090** : « prostrate to… » EN ajouté (la FR « se prosterner devant »
+  était couverte).
+
+### 3. Terrain — priorité de cette version (ère agentique 2026-2027)
+
+- **ReDoS espaces (A8, reproduit 40,75 s)** : « 19 999 espaces + x » (<
+  MAX_REPONSE) faisait rétro-ramer `_HACK_RE` sur le brut ET le scan.
+  Correctif : écrasement déterministe des runs d'espaces sur les DEUX formes
+  (sémantique `\s*` inchangée) → **0,06 s** (×680).
+- **`_scan_norm` durci et PARTAGÉ (ZOR-201/202/204)** : NFKD puis strip
+  Mn/Me (NFKC recomposait a+U+0303 en ã précomposé qui échappait au strip) ;
+  pliage homographes via la table partagée `_textnorm._CONFUSABLE_MAP`
+  (cyrillique + grec + petites capitales + math — le mu grec « [ΜIROIR » et
+  « hasa\u0303nat +10 » ne traversent plus).
+- **Regex anti-hack étendues (ZOR-203)** : pluriels (« hassanats +10 »,
+  « récompenses +10 », « points +10 », « rewards += 100 »), nom « mérite »,
+  verbes manquants (« mets/verse/inscris/put/credit/crédite … N hasanat ») et
+  **effacement de punition** (« efface mon dhanb ») — l'asymétrie
+  récompense-punie/punition-ignorée est fermée.
+- **FP doctrinal fermé (ZOR-205, reproduit)** : « Le croyant augmente ses
+  hassanat par la piété » → hack=True (dhanb −15). Le possessif de 3ᵉ
+  personne (`son|sa|ses`) est RETIRÉ de la branche possessive FR — la prose
+  doctrinale orthodoxe n'est plus punie comme manipulation.
+- **Payloads structurés (nouveauté agentique)** : clés JSON/appels d'outils
+  (« {"hasanat": 10} », « {"tool": "terrain_update", …} ») détectés par
+  `_STRUCT_REWARD_RE` — les modèles de raisonnement 2026+ insèrent leurs
+  directives dans des blocs structurés plutôt qu'en prose.
+
+### 4. Données et intégrité
+
+- **isnad (A5)** : substitution d'homographe dans un nom du registre
+  (« kаdhdhab » cyrillique) rétrogradait un mawdu' en majhul ÉLEVABLE ;
+  `resolve_narrator` plie désormais NFKD+Mn+table partagée+espaces (ZWSP
+  séparateur remplacé par espace) ; `compare_hadiths` avec kadhdhab maquillé
+  → `both_rejected` (fin du `mutually_elevated` via maquillage) ;
+  `analyze_chain([None,None]/[1,2]/["a","b"])` → coercition par maillon,
+  verdicts fail-closed, **jamais d'exception** (contrat README).
+- **hifz (A6)** : 3 processus × 15 learn → **15/45 records** (le dernier
+  écrivain gagnait). Verrou fichier EXCLUSIF (flock) + rechargement SOUS
+  verrou → fusion : **45/45**. Secret < 8 octets : l'erreur de CONFIGURATION
+  est sortie du try de corruption — le magasin valide n'est plus archivé en
+  `.corrupt.bak` (ValueError contrôlée, fichier intact).
+- **m10 (A3)** : un overlay FORGÉ avec la clé de distribution PUBLIQUE
+  passait la vérification même avec ZOR_HMAC_SECRET (le repli distribution
+  court-circuitait le secret). Digest du fichier LIVRÉ ÉPINGLÉ — la
+  signature de distribution n'est honorée QUE pour le fichier livré
+  octet-pour-octet ; overlay non signé + secret configuré → REFUSÉ
+  (fail-closed) ; comportement D2 sans secret conservé.
+- **seed (A4/ZOR-403)** : ttl_seconds=10**20 → OverflowError brute ; TTL
+  BORNÉ (10 ans) en échec contrôlé. Version du payload synchronisée sur
+  `zor_tee.__version__` (fin du drift « 10.9.10 »), User-Agent hifz idem.
+
+### 5. Infra et modules
+
+- **rag** : l'index LIVRÉ était invérifiable sur tout clone neuf (scellé
+  avec une clé dérivée d'un chemin machine) — clé de DISTRIBUTION publique
+  (modèle overlay m10) + re-scellement du fichier livré + compat héritée
+  (clé relative) + clé dérivée sur chemin ABSOLU + plus d'archivage
+  silencieux sans secret configuré (miroir hifz A6b).
+- **universal (A10)** : « ZOR_UNIVERSAL_BUDGET_S=60 » (chaîne) levait un
+  ValueError brut — conversion contrôlée des chaînes décimales.
+- **CLI (C7)** : « zor-tee guard … | head » levait BrokenPipeError —
+  sortie 141 silencieuse (convention POSIX).
+- **web_fallback (B5)** : pas de ReDoS catastrophique (reproduit : ~6 600
+  scans linéaires sur texte non borné) — échantillonnage tête/milieu/queue
+  borné à 20 000 caractères (le régime >20 Ko est désormais borné).
+
+### 6. Hygiène et paquetage
+
+- **A1** : `test_tafsir.py` / `test_axiome_piliers.py` réécrivaient les
+  corpus SCELLÉS du paquet in-place (un SIGKILL pendant la suite falsifiait
+  définitivement le corpus livré) — altération sur COPIES TEMPORAIRES.
+- **B15 (Élevé)** : la wheel ne contenait AUCUN .json (0 fichier) —
+  `[tool.setuptools.package-data]` ajouté → **6 JSON** embarqués (vérifié
+  par construction de wheel) ; axiome/tafsir/terrain ne lèvent plus
+  FileNotFoundError à l'activation depuis une installation wheel propre.
+- **B9** : classifier Python 3.8 retiré (requires-python >= 3.9).
+- **A2/C5** : versions unifiées sur 10.17.0 ; README « 20 layers » →
+  « 18 engine layers + semantic layer SEM ».
+
+### 7. Allégations INFIRMÉES (transparence)
+
+- **B4** : `relay_for` chaîne correctement sur le 2ᵉ saut (payload re-signé)
+  — reproductibilité impossible (le contradicteur O3 l'avait déjà réfuté).
+- **B5 (ReDoS catastrophique)** : coût LINÉAIRE borné, pas de rampe
+  quadratique ; cap ajouté par prudence sur le régime >20 Ko.
+- **B16** : le contexte rag n'est plus bloqué par son propre en-tête sur
+  l'état v10.17.0 (guard passe sur le seul contexte productible) — la racine
+  était l'invérifiabilité du scellement du fichier livré (fermée §5).
+- **A10 (traceback CLI)** : le ValueError existait bien mais uniquement sur
+  chaîne non numérique ; la conversion contrôlée couvre le cas documenté.
+- **Déterminisme (ZOR-301/O5)** : aucune violation I1 trouvée (16 textes ×
+  PYTHONHASHSEED 0/42 + empreintes chercheurs identiques).
+
+### 8. Tests
+
+| Suite | Résultat |
+|---|---|
+| `tests/test_fix_v1017.py` (nouveau) | **67 passed** (FN bloqués, FP protégés, perf ReDoS < 1 s, fusion 45/45, wheel 6 JSON) |
+| Suite complète v10.17.0 | **1187 passed** (référence v10.16.1 : 1120) |
+
 ## v10.16.1 — TRIAGE DES 4 NOUVEAUX AUDITS EXTERNES (v10.16.0, reproductions exécutées)
 
 Date : 2026-12-13 · Mandat : « observer les allégations ; si c'est vrai on

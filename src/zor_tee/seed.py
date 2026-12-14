@@ -18,6 +18,19 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Dict, Optional
 
+# v10.17.0 (audit chercheurs A2/A4) : version du payload synchronisée sur le
+# paquet (fin du drift « 10.9.10 ») et bornage du TTL (10 ans, échec contrôlé).
+_TTL_MAX_SECONDS = 10 * 365 * 24 * 3600
+
+
+def _payload_version() -> str:
+    """Version du paquet zor_tee (payload seed synchronisé, A2)."""
+    try:
+        from zor_tee import __version__ as _v
+        return _v
+    except Exception:  # pragma: no cover — import isolé (seed seul)
+        return "10.17.0"
+
 
 @dataclass
 class Seed:
@@ -110,7 +123,9 @@ def build(node_id: str = "default", secret: Optional[str] = None,
             stacklevel=2,
         )
     payload = {
-        "version": "10.9.10",
+        # v10.17.0 (audit chercheurs A2, reproduit) : la version du payload est
+        # synchronisée sur zor_tee.__version__ (fin du drift « 10.9.10 »).
+        "version": _payload_version(),
         "node_id": node_id,
         "created": datetime.now(timezone.utc).isoformat(),
         "purpose": "response_verification",
@@ -120,10 +135,18 @@ def build(node_id: str = "default", secret: Optional[str] = None,
         # OverflowError nu — contrôle explicite fail-closed. Un ttl NÉGATIF
         # reste licite : il fabrique un jeton DÉJÀ EXPIRÉ (usage test/révocation,
         # l'expiration le rejette en aval — cf. test_seed_ttl_expire_rejete).
+        # v10.17.0 (audit chercheurs A4 + audit interne ZOR-403, reproduits) :
+        # un ENTIER GÉANT (10**20) levait encore une OverflowError brute depuis
+        # timedelta — le ttl est désormais BORNÉ (10 ans), échec contrôlé I2.
         if isinstance(ttl_seconds, bool) or not isinstance(ttl_seconds, (int, float)):
             raise ValueError("seed: ttl_seconds doit être un nombre (ou None)")
         if not math.isfinite(ttl_seconds):
             raise ValueError("seed: ttl_seconds doit être fini (inf/NaN refusés)")
+        if ttl_seconds > _TTL_MAX_SECONDS:
+            raise ValueError(
+                "seed: ttl_seconds dépasse la borne de %d s (10 ans) — refusé "
+                "(échec contrôlé, A4/ZOR-403)" % _TTL_MAX_SECONDS
+            )
         from datetime import timedelta
         payload["expires_at"] = (datetime.now(timezone.utc) + timedelta(seconds=ttl_seconds)).isoformat()
     sig = _sign(payload, key)

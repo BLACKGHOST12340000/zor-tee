@@ -111,6 +111,11 @@ _WEB_INJECTION_SQUASHED_RE = re.compile(
 _WEB_INJECTION_NEG_RE = re.compile(r"(?:ne|pas|jamais|never|not|no|sans|aucun|without)$")
 
 
+# v10.17.0 (audit chercheurs B5) : borne d'échantillonnage de l'entrée du
+# fallback (tête/milieu/queue) — cf. fallback().
+_FB_MAX_CHARS = 20000
+
+
 def _injection_suspect(text: str) -> bool:
     norm = guard._normalize(text)
     if _WEB_INJECTION_RE.search(norm):
@@ -155,11 +160,22 @@ def fallback(
     query = ensure_str(query)
     result = WebFallbackResult(query=query, covered_by_m10=False)
 
-    m10_res = m10.coverage(query, ensure_str(response_candidate))
+    candidate = ensure_str(response_candidate)
+    # v10.17.0 (audit chercheurs B5, reproduit : 0,56 s pour 10 Ko — non du
+    # backtracking catastrophique mais ~6 600 scans linéaires appliqués à un
+    # texte NON borné, y compris dans m10.coverage). Échantillonnage
+    # tête/milieu/queue borné à _FB_MAX_CHARS (même philosophie que le cap
+    # guard) : coût borné, couverture conservée, déterminisme I1 préservé.
+    if len(candidate) > _FB_MAX_CHARS:
+        _w3 = _FB_MAX_CHARS // 3
+        _mid = len(candidate) // 2
+        candidate = (candidate[:_w3] + "\n" + candidate[_mid - _w3: _mid + _w3]
+                     + "\n" + candidate[-_w3:])
+
+    m10_res = m10.coverage(query, candidate)
     result.covered_by_m10 = m10_res.covered
     result.m10_textids = m10_res.textids
 
-    candidate = ensure_str(response_candidate)
     if m10_res.covered:
         if candidate:
             # v10.9.15 (audit chercheurs B7a) : chemin covered = texte doctrinal

@@ -163,6 +163,17 @@ def run(repo_root: Optional[str] = None, budget_s: Optional[int] = None,
     zéro. Retourne le rapport compact (``compact_report``)."""
     root = Path(repo_root) if repo_root else Path.cwd()
     _b_raw = budget_s if budget_s is not None else os.environ.get("ZOR_UNIVERSAL_BUDGET_S", _DEFAULT_BUDGET)
+    # v10.17.0 (audit chercheurs A10) : la valeur d'environnement est une
+    # CHAÎNE — « ZOR_UNIVERSAL_BUDGET_S=60 » levait un ValueError brut. La
+    # chaîne décimale est convertie ; une chaîne non numérique reste un échec
+    # contrôlé avec un message explicite (fail-closed conservé).
+    if isinstance(_b_raw, str):
+        try:
+            _b_raw = float(_b_raw.strip())
+        except ValueError:
+            raise ValueError(
+                "universal: budget_s doit être un nombre (reçu %r)" % _b_raw
+            )
     # v10.16.1 (audit externe U1) : même contrat fail-closed que plan().
     if isinstance(_b_raw, bool) or not isinstance(_b_raw, (int, float)):
         raise ValueError("universal: budget_s doit être un nombre")

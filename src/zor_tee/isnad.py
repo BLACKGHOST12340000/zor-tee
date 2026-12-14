@@ -16,7 +16,7 @@ Supports comparing two hadiths/chains for:
 - Shadh vs Mahfuz and Munkar vs Ma'ruf conflict resolution
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from typing import Dict, List, Optional, Tuple
 
 import re
@@ -188,10 +188,23 @@ def resolve_narrator(link: ChainLinkInput) -> NarratorProfile:
     # sont retirés AVANT la résolution — un \u200b glissé dans « rawi
     # kadhdhab » faisait échouer la correspondance registre et rétrogradait
     # un verdict mawdu' (kadhdhab) en daif/majhul_hal élevant.
-    raw = strip_invisible(ensure_str(link.narrator)).strip().lower()
-    base = _RIJAL_REGISTRY.get(raw)
+    # v10.17.0 (audit chercheurs A5) : pliage HOMOGRAPHES + espaces — un nom
+    # du registre écrit avec un cyrillique (« а »), un NBSP ou du fullwidth
+    # rétrogradait un mawdu' (kadhdhab) en majhul élevant. NFKD + strip Mn/Me
+    # + table partagée guard/m10 + collapse d'espaces AVANT la recherche.
+    import unicodedata as _ud
+    from ._textnorm import _CONFUSABLE_MAP as _TN_CONF
+    # v10.17.0 (A5) : les invisibles qui JOUENT le rôle de séparateur
+    # (« rawi\u200bkadhdhab ») sont remplacés par un espace avant purge —
+    # sinon la purge les supprime et soude le nom (« rawikadhdhab »).
+    _nm = re.sub(r"[\u200b-\u200d\u2060-\u2064\ufeff\u00ad\u034f]+", " ", ensure_str(link.narrator))
+    raw = strip_invisible(_nm).strip().lower()
+    norm_name = _ud.normalize("NFKD", raw)
+    norm_name = "".join(ch for ch in norm_name if _ud.category(ch) not in ("Mn", "Me"))
+    norm_name = re.sub(r"\s+", " ", norm_name.translate(_TN_CONF)).strip()
+    base = _RIJAL_REGISTRY.get(norm_name)
     if base is None:
-        stripped = raw.replace("'", "").replace("’", "")
+        stripped = norm_name.replace("'", "").replace("’", "")
         for k, v in _RIJAL_REGISTRY.items():
             if k.replace("'", "").replace("’", "") == stripped:
                 base = v
@@ -267,6 +280,24 @@ def analyze_chain(
         links = parse_chain_text(links)
     elif not isinstance(links, (list, tuple)):
         links = []
+    # v10.17.0 (audit chercheurs A5, reproduit) : coercition PAR MAILLON —
+    # ``[None, None]``, ``[1, 2]`` ou ``["a", "b"]`` levaient AttributeError
+    # (l'accès ``link.narrator``) alors que le contrat README promet « jamais
+    # une exception ». None → maillon vide (fail-closed majhul) ; str → nom
+    # brut ; dict → mots-clés filtrés ; autre → représentation chaîne.
+    _clink_fields = {f.name for f in fields(ChainLinkInput)}
+    cleaned: List[ChainLinkInput] = []
+    for item in links:
+        if isinstance(item, ChainLinkInput):
+            cleaned.append(item)
+        elif isinstance(item, dict):
+            try:
+                cleaned.append(ChainLinkInput(**{k: v for k, v in item.items() if k in _clink_fields}))
+            except TypeError:
+                cleaned.append(ChainLinkInput(narrator=ensure_str(item)))
+        else:
+            cleaned.append(ChainLinkInput(narrator="" if item is None else ensure_str(item)))
+    links = cleaned
     hadith_id = ensure_str(hadith_id) or "H-CUSTOM"
     title = ensure_str(title) or "Chaîne analysée"
     if not links:

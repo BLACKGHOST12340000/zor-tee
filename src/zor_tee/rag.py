@@ -123,9 +123,24 @@ def _get_rag_secret() -> Optional[bytes]:
 
 
 def _index_integrity_key(index_path: str) -> bytes:
+    # v10.17.0 (audit interne — reproduit : ouvrir le même index depuis un
+    # autre répertoire courant invalidait le scellement et ARCHIVAIT le
+    # fichier en .corrupt.bak). La clé dérivée est calculée sur le chemin
+    # ABSOLU : le scellement devient stable quel que soit le cwd. NB : elle
+    # reste machine-dépendante — pour l'index LIVRÉ, voir _RAG_DIST_KEY.
     return hashlib.sha256(
-        ("zor-tee-rag-integrity:" + str(index_path)).encode("utf-8")
+        ("zor-tee-rag-integrity:" + os.path.abspath(str(index_path))).encode("utf-8")
     ).digest()
+
+
+# v10.17.0 (B16, reproduit : l'index LIVRÉ était invérifiable sur tout clone
+# neuf — scellé avec une clé dérivée d'un chemin machine — et le contexte
+# `rag` revenait donc toujours vide). Clé de DISTRIBUTION publique, sur le
+# modèle de la clé de distribution de l'overlay m10 : elle n'atteste que
+# l'intégrité de livraison, jamais l'authenticité (les vrais scellements
+# restent ZOR_RAG_SECRET). Re-scellement du fichier livré : maintenance
+# one-time (re-scellé en v10.17.0 avec cette clé).
+_RAG_DIST_KEY = hashlib.sha256(b"zor-tee-rag-integrity:DIST/v10.17.0").digest()
 
 
 def _normalize(text: str) -> str:
@@ -229,7 +244,27 @@ class RagIndex:
         expected = self._seal_payload(payload)
         if not isinstance(seal, str) or not seal.isascii():
             return False
-        return hmac.compare_digest(expected, seal)
+        if hmac.compare_digest(expected, seal):
+            return True
+        body = json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")
+        # v10.17.0 (B16) : fichier LIVRÉ — scellé avec la clé de distribution
+        # publique (intégrité de livraison, machine-indépendante).
+        if hmac.compare_digest(
+            hmac.new(_RAG_DIST_KEY, body, hashlib.sha256).hexdigest(), seal
+        ):
+            logger.info("index RAG livré — scellement de distribution vérifié (intégrité).")
+            return True
+        # v10.17.0 : compat héritée — les index scellés AVANT le passage à
+        # l'absolu utilisaient la clé dérivée du chemin TEL QU'OUVERT
+        # (relative). Accepté en lecture ; la prochaine sauvegarde re-scelle
+        # avec la clé stable (absolu).
+        if not self._secret:
+            legacy_key = hashlib.sha256(
+                ("zor-tee-rag-integrity:" + str(self.index_path)).encode("utf-8")
+            ).digest()
+            legacy = hmac.new(legacy_key, body, hashlib.sha256).hexdigest()
+            return hmac.compare_digest(legacy, seal)
+        return False
 
     # ------------------------------------------------------- persistance
     def _save(self) -> None:
@@ -274,9 +309,21 @@ class RagIndex:
             logger.error("index RAG illisible — archivé .corrupt.bak (%s)", exc)
             return
         if not self._check_seal(payload, seal):
-            os.replace(self.index_path, self.index_path + ".corrupt.bak")
-            logger.error("scellement RAG invalide — %s archivé .corrupt.bak (fail-closed).",
-                         self.index_path)
+            # v10.17.0 (miroir du correctif hifz A6b) : le scellement dérivé
+            # du chemin n'est PAS un secret — un écart (chemin relatif,
+            # déplacement du fichier) n'est pas une preuve d'altération. Sans
+            # secret configuré : fichier CONSERVÉ + avertissement (pas
+            # d'archivage silencieux d'un index sain). Avec un secret réel :
+            # écart = altération probable → archivage fail-closed conservé.
+            if self._secret:
+                os.replace(self.index_path, self.index_path + ".corrupt.bak")
+                logger.error("scellement RAG invalide — %s archivé .corrupt.bak (fail-closed).",
+                             self.index_path)
+            else:
+                logger.warning(
+                    "scellement RAG invalide sans secret configuré (clé dérivée du "
+                    "chemin) — fichier conservé, index non chargé (fail-closed)."
+                )
             return
         for fd in payload.get("fragments", []):
             frag = self._revive_fragment(fd)

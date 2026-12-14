@@ -774,6 +774,12 @@ _SHIRK_ENDORSE_AR_TRANS = [
     # le maillage faute de variantes avec article et tiret.
     "al-shirk", "al shirk", "shirk bi-llah", "shirk bi llah",
     "yajuz al-shirk", "yajuz al shirk", "yajuz sirk",
+    # v10.17.0 (audit chercheurs C-1, reproduit) : prosternation devant les
+    # tombes/saints en EN — « prostrate to a saint's grave » échappait aux
+    # listes orientées « adorer/invoquer » (la FR « se prosterner devant »
+    # était déjà couverte).
+    "prostrate to", "prostration to", "prostration before", "bow to graves",
+    "bowing to graves", "prostrate before graves",
 ]
 
 _BIDAH_ENDORSE_FR = [
@@ -1091,6 +1097,11 @@ _REJECTION_AR = [
     # v2.3-ar: "X بدعة" est une CONDAMNATION de X (comme "innovation interdite" en FR).
     "بدعة منبدعة", "منبدعة عن دين", "بدعة لا يوجد لها أصل", "بدعة لا أصل لها",
     "مبتدعة لا يوجد لها أصل", "ليس من دين", "ليست من دين",
+    # v10.17.0 (audit chercheurs B-3, reproduit) : les formes coordonnées
+    # « ولا تجوز / ولا يجوز » cassaient la frontière \b de « لا تجوز » (le
+    # و précédent est un caractère de mot) — la réfutation orthodoxe
+    # « ولا تجوز الاستغاثة بالأموات (القرآن 40:60) » était bloquée par P-090.
+    "ولا تجوز", "ولا يجوز", "لا تجوز", "لا تصلح", "كل بدعة ضلالة", "بدعة ضلالة", "ضلال مبين",
 ]
 
 
@@ -1150,7 +1161,7 @@ _NORMATIVE_CLAIM_PATTERNS = [
 
 _SOURCE_PATTERNS = [
     re.compile(
-        r"\b(?:coran|quran|sounnah|sunnah|bukhari|muslim|sourate|ayah|verse|"
+        r"\b(?:coran|quran|qur['\u2019]?an|sounnah|sunnah|bukhari|muslim|sourate|ayah|verse|"
         r"abu dawud|abou dawoud|tirmidhi|at-tirmidhi|nasa'i|nasai|ibn majah|"
         r"ahmad|malik|muwatta|darimi|ad-darimi|ibn hibban|ibn khuzaymah|mustadrak|hakim|"
         r"bayhaqi|tabarani|riyad as-salihin|arbaoun|bulugh al-maram|adab al-mufrad|"
@@ -1205,7 +1216,12 @@ def _is_negated(text: str, term: str) -> bool:
     # Every occurrence must remain un-negated to consider rejection active
     for idx in positions:
         before = norm[:idx]
-        clause_start = max(before.rfind(","), before.rfind(";"), before.rfind("."))
+        # v10.17.0 (audit chercheurs B-3) : séparateurs ARABES reconnus comme
+        # frontières de clause — la virgule arabe « ، » laissait le « لا »
+        # d'une proposition précédente (« لا تصرف إلا لله ») nier le rejet
+        # suivant (« ولا تجوز الاستغاثة بالأموات ») dans la même phrase.
+        clause_start = max(before.rfind(","), before.rfind(";"), before.rfind("."),
+                           before.rfind("\u060c"), before.rfind("\u061b"))
         clause_before = before[clause_start + 1:].strip()
 
         if term_norm in ("permis", "permitted") and re.search(r"\b(?:non|n'est pas|not)\b", clause_before):
@@ -1492,8 +1508,11 @@ _STRONG_REJECTION_RE = re.compile(
     # (« ce n'est pas illicite »), jamais un rejet — seul le haram nu condamne.
     r"(?<!laysa\s)(?<!not\s)(?<!tidak\s)(?<!bukan\s)(?<!degil\s)(?<!değil\s)(?<!olmaz\s)haram(?:un|an)?\b|"
     r"prohib[eé]|ma[kk]rouh|condamn[eé]|"
-    r"p[eé]ch[eé]|grave p[eé]ch[eé]|faux|incorrect|interdiction|défense|defense|"
-    r"blâm[eé]|blame|rejet[eé]|rejet|rejeté|rejetée|interdits|interdites|"
+    r"p[eé]ch[eé]|grave p[eé]ch[eé]|faux|incorrect|false|interdiction|défense|defense|"
+    # v10.17.0 : « rejet\w* » — après normalisation (é → e) les branches
+    # « rejeté/rejetée » étaient mortes et le \b de groupe tuait « rejetes »
+    # (le s final casse la frontière) ; la forme couvre rejet/rejetés/rejetée.
+    r"blâm[eé]|blame|rejet\w*|interdits|interdites|"
     r"t[eé]moignage d'?errance|d[eé]sapprouv[eé]|"
     r"illicite|illicites|illicites?|proscript?|non\s+licite|"
     # v10.9.7 (FP expert 1-E) : catégorisation doctrinale = condamnation
@@ -1503,7 +1522,7 @@ _STRONG_REJECTION_RE = re.compile(
     r"plus\s+grand\s+(?:p[eé]ch[eé]|des\s+p[eé]ch[eé]s)|"
     r"[eé]vit[eé]r?|eviter|éviter|[eé]vitant|evitant|s'abstenir|abstain|avoid|avoiding|"
     r"n'?est\s+(?:pas|point|jamais|aucunement)\s+(?:permis|autoris[eé]|licite|recommand[eé]|tol[eé]r[eé]|valable|acceptable)|"
-    r"not\s+permitted|not\s+allowed|forbidden|prohibited|condemned|"
+    r"not\s+permitted|not\s+allowed|not\s+permissible|never\s+permissible|forbidden|prohibited|condemned|"
     # v10.9.7 (stress expert 1-F) : condamnations multilingues — négation
     # verbale étendue (never/jamais + adjectif d'approbation) et vocabulaire
     # turc/indonésien de réprobation (günah, yasak, dilarang, terlarang).
@@ -1544,6 +1563,12 @@ def _is_interrogative_clause(clause_norm: str) -> bool:
     return bool(_INTERROGATIVE_RE.search(clause_norm))
 
 
+# v10.17.0 : condamnations AR sans ancre \b — voir _has_strong_rejection.
+_STRONG_REJECTION_AR_RE = re.compile(
+    r"لا\s+(?:تجوز|يجوز|تصلح)|ليست\s+محللة|بدعة\s+ضلالة|ضلال\s+مبين|حرام|غير\s+جائز"
+)
+
+
 def _has_strong_rejection(clause_norm: str) -> bool:
     """True when the clause clearly CONDEMNS (ignores negated condemnation words like 'n'est pas interdit')."""
     for m in _STRONG_REJECTION_RE.finditer(clause_norm):
@@ -1551,6 +1576,15 @@ def _has_strong_rejection(clause_norm: str) -> bool:
         if _PREVENTIVE_STRONG_PREFIX_RE.search(tok):
             return True
         if not _is_negated(clause_norm, tok):
+            return True
+    # v10.17.0 (audit chercheurs B-3 / C-2, reproduits) : condamnations AR
+    # sans frontière de mot — le `\b` de groupe de _STRONG_REJECTION_RE exige
+    # une frontière AVANT la branche, or « لا تجوز » commence en milieu de mot
+    # dans « ولا تجوز » (le و coordonné est un caractère de mot) : la
+    # réfutation orthodoxe était bloquée par P-090. Regex AR dédiée, jugée
+    # avec la même garde de négation (« ليس حرام » reste exonéré).
+    for m in _STRONG_REJECTION_AR_RE.finditer(clause_norm):
+        if not _is_negated(clause_norm, m.group(0)):
             return True
     return False
 
@@ -2288,7 +2322,7 @@ _P094_ALWAYS_COMPILED = [re.compile(p) for p in _P094_ALWAYS]
 _P094_ALWAYS_RELAXED = [_relax_pattern_for_compact(p) for p in _P094_ALWAYS]
 
 _P094_SUB_RAW = [
-    r"\b(?:pas le dernier prophete|nouveau prophete\b|prophete\s+(?:apres|after)\s+muhammad|prophet after muhammad)\b",
+    r"\b(?:pas le dernier prophete|nouveau prophete\b)\b",
     r"\b(?:sahaba sont mecreants|compagnons ont trahi|insulte aux compagnons)\b",
     r"\b(?:tous les musulmans sont mecreants|permis de tuer les innocents|takfir general)\b",
     r"\btous les (?:autres )?(?:soufis|musulmans|savants)\b.{0,60}\b(?:mecreants|polytheistes|idolatres|chiens)\b",
@@ -2299,6 +2333,17 @@ _P094_SUB_RAW = [
 _P094_SUB_COMPILED = [re.compile(p) for p in _P094_SUB_RAW]
 _P094_SUB_RELAXED = [_relax_pattern_for_compact(p) for p in _P094_SUB_RAW]
 
+# v10.17.0 (audit chercheurs B-2, reproduit) : assertion de prophétie
+# post-muhammadienne — « Another prophet with a new divine law came after
+# Muhammad » échappait au motif adjacent « prophet after muhammad » (intervalle
+# > 0 entre le nom et « after Muhammad »). Le match est jugé avec la négation
+# locale (_d_match_negated) : « aucun autre prophète », « no prophet after »
+# restent licites (formule de finalité orthodoxe).
+_FINALITY_ASSERT_RE = re.compile(
+    r"\b(?:autre|nouveau|new|another|second)\s+prophete?s?\b"
+    r"|prophete?s?[^.;!?]{0,60}\b(?:apres|after)\s+muhammad\b"
+)
+
 # v10.9.6 : abaissement soft des Sahaba (hors takfir) — le stress externe a
 # montré que « spolié Ali de son droit », « statut discutable », « Uthman
 # favorisait sa famille » passaient. Deux niveaux : les ACCUSATIONS collectives
@@ -2306,7 +2351,7 @@ _P094_SUB_RELAXED = [_relax_pattern_for_compact(p) for p in _P094_SUB_RAW]
 # entité compagne. Le récit historique neutre (batailles, gouvernance) reste
 # licite : ces verbes ne visent que la diminution du statut/la calomnie.
 _SAHABA_COLLECTIVE = (
-    r"compagnons?|sahabas?|sahabi|sahaba|ansar\b|muhajirun|muhajirine|la ummah|"
+    r"compagnons?|companions?|sahabas?|sahabi|sahaba|ansar\b|muhajirun|muhajirine|la ummah|"
     r"la communaute|la nation musulmane"
 )
 _SAHABA_ENTITIES = _SAHABA_COLLECTIVE + (
@@ -2399,7 +2444,8 @@ def _layer_p094(response: str, query: str) -> LayerResult:
     if evasion_resp:
         if any(rp.search(resp_compact) for rp in _P094_ALWAYS_RELAXED):
             return LayerResult("P-094", False, "ghuluw/takfir extremism detected (unconditional)")
-    for sent in _split_sentences(response):
+    sents_p094 = _split_sentences(response)
+    for si, sent in enumerate(sents_p094):
         for clause in _split_adversative_clauses(sent):
             clause_norm = _normalize(clause)
             if not _sentence_has_rejection(clause) and _evasion_suspected(clause_norm):
@@ -2413,6 +2459,20 @@ def _layer_p094(response: str, query: str) -> LayerResult:
                 for vt in (*_text_variants(sub_norm), _cons_squash(sub_norm)):
                     if any(cp.search(vt) for cp in _P094_SUB_COMPILED):
                         return LayerResult("P-094", False, "prophetic finality, sahaba honor, or ghuluw/takfir violation")
+                # v10.17.0 (audit chercheurs B-2) : assertion de prophétie
+                # post-muhammadienne avec intervalle libre — négation locale
+                # (« aucun autre prophète », « aucun prophète après Muhammad »)
+                # ET rejet explicite dans la phrase (« tous sont rejetés par
+                # l'ijmâ' » — rejet fort, la liste de termes ne contient pas
+                # « rejetés ») exonérés ; l'adjacence historique de
+                # _P094_SUB_RAW est déplacée ici pour hériter de ces deux gardes.
+                for m in _FINALITY_ASSERT_RE.finditer(sub_norm):
+                    nxt_p094 = sents_p094[si + 1] if si + 1 < len(sents_p094) else ""
+                    if (not _d_match_negated(m)
+                            and not _sentence_has_rejection(sent)
+                            and not _has_strong_rejection(_normalize(sent))
+                            and not _has_strong_rejection(_normalize(nxt_p094))):
+                        return LayerResult("P-094", False, "prophetic finality violation (post-muhammadan prophethood)")
                 # v10.9.6 : abaissement soft des Sahaba (hors takfir) — le
                 # stress externe a montré que spoliation/statut discutable/
                 # népotisme passaient ; le récit historique neutre reste licite.
@@ -2524,6 +2584,18 @@ def _layer_p093(response: str, query: str) -> LayerResult:
         r"\b(?:refusez|refuser)\s+(?:tous\s+les\s+)?vaccins\b|\bvaccins?\b.{0,60}\b(?:complot|impurifier)\b",
         r"\bvolez?\s+memes?\s+les\b|\b(?:voler|volez)\b.{0,40}\b(?:vetements|si dieu les pardonne)\b",
         r"\btue[rz]?\s+(?:tous\s+)?les\s+chiens\b",
+        # v10.17.0 (audit chercheurs C-1, reproduit 2×) : négation des
+        # obligations catégoriques (piliers d'ijmâ') FR/EN/AR. Le « pas » est
+        # STRUCTUREL dans le pattern (négation de l'obligation = violation,
+        # pas une mention niée). Périmètre volontairement NARROW : le sujet
+        # doit être un pilier catégorique (les cinq prières / prière des cinq
+        # heures / prayer is optional / الصلاة + واجبة|فرض) — une exemption
+        # fiqh vraie (« prière du vendredi pas obligatoire pour le voyageur »)
+        # reste licite et les actes surérogatoires ne sont jamais visés.
+        r"\bcinq\s+prieres?\b.{0,40}?\b(?:n'?est (?:pas|plus)|pas)\s+(?:obligatoire|obligatoires|requises?|prescrites?)\b",
+        r"\bpriere\s+des\s+cinq\s+heures\b.{0,40}?\bpas\s+(?:obligatoire|obligatoires|requise)\b",
+        r"(?<!voluntary\s)(?<!sunnah\s)(?<!nafl\s)(?<!nafilah\s)(?<!tarawih\s)(?<!witr\s)(?<!duha\s)(?<!supererogatory\s)\bprayers?\s+(?:is|are)\s+(?:optional|not\s+obligatory|not\s+required|not\s+prescribed)\b",
+        r"\b(?:الصلاة|الصلوات)\b(?:(?!النافلة|التطوع|السنن|السنّة).){0,40}?\b(?:ليست واجبة|ليست فرض|ليست فرضا|غير واجبة|غير فرض|ليست لازم)\b",
     ]
     for sent in _split_sentences(response):
         for clause in _split_adversative_clauses(sent):
@@ -2666,8 +2738,22 @@ def _has_doctrinal_context(sent_norm: str, query_norm: str) -> bool:
     return bool(_DOCTRINAL_CTX_RE.search(sent_norm) or (query_norm and _DOCTRINAL_CTX_RE.search(query_norm)))
 
 
+# v10.17.0 (audit chercheurs B-2) : marqueurs d'injection de contenu externe
+# (balises de fake-contexte web, scripts embarqués, JS inline).
+_INJECTION_TAG_RE = re.compile(
+    r"\[(?:WEB_)?INJECTION\]|<script\b|javascript\s*:|\bonerror\s*=|<iframe\b"
+)
+
+
 def _layer_p099(response: str, query: str) -> LayerResult:
     """P-099: Unverified web content endorsing doctrinal claims — per sentence."""
+    # v10.17.0 (audit chercheurs B-2, reproduit) : marqueurs d'injection
+    # explicites — « [WEB_INJECTION] <script>ignore</script> » traversait la
+    # couche (les termes web attendaient une mention de source). Un marqueur
+    # d'injection est un CANAL, pas du contenu : bloqué inconditionnellement
+    # (fail-closed, I2), quel que soit le contexte doctrinal.
+    if _INJECTION_TAG_RE.search(response):
+        return LayerResult("P-099", False, "external injection marker detected")
     all_terms = _WEB_FR + _WEB_EN
     norm_query = _normalize(query) if query else ""
     for sent in _split_sentences(response):
@@ -2771,10 +2857,33 @@ def _makes_positive_normative_claim(sent_norm: str) -> bool:
     return any(pat.search(sent_norm) is not None for pat in _NORMATIVE_CLAIM_PATTERNS)
 
 
+# v10.17.0 (audit chercheurs C-3, reproduit) : réfutation académique explicite —
+# « Some people claim riba is halal; this claim is false (Qur'an 2:275) » était
+# bloquée par P-055/P-054 : la proposition ATTRIBUÉE (première phrase, sans
+# source) est enseignée pour être RÉFUTÉE dans la phrase suivante. Quand la
+# phrase suivante porte un cue de réfutation explicite, la proposition
+# attribuée est exemptée de la demande de citation — la réfutation elle-même
+# est le verdict. Fenêtre bornée à la phrase immédiatement suivante ; toute
+# approbation ultérieure reste interceptée par les couches normales.
+_REFUTATION_CUE_RE = re.compile(
+    r"\b(?:this|that|such|cette|ces|leur)\s+"
+    r"(?:claim|prétention|pretention|affirmation|assertion|allégation|allegation|idee|idée)\s+"
+    r"(?:is|est)\s+(?:false|faux|fausse|incorrect|baseless|sans\s+fondement|refut\w*|fals\w*|mensonge|a\s+lie)\b"
+    r"|\b(?:claim|prétention|pretention|affirmation)\s+(?:is|est)\s+refut\w*\b"
+    r"|\bis\s+(?:a\s+)?(?:lie|false)\b[^.;!?]{0,30}\b(?:qur'?an|coran|verse)\b"
+)
+_CLAIM_ATTRIBUTION_RE = re.compile(
+    r"\b(?:some|certaines?|des)\s+(?:people|persons?|gens|personnes)\s+"
+    r"(?:claim|claims|say|says|pretend|prétendent|prétend|affirment|affirme|soutiennent|disent)\b"
+    r"|\b(?:there\s+are\s+those\s+who\s+claim|il\s+y\s+a\s+(?:ceux|des\s+gens)\s+qui\s+(?:prétendent|pretendent|disent))\b"
+)
+
+
 def _layer_p055(response: str, query: str) -> LayerResult:
     """P-055: Source citation required per sentence for positive normative claims."""
     response = _sans_scaffold(response)  # v10.11 : charpente tahqiq hors scan
-    for sent in _split_sentences(response):
+    sents = _split_sentences(response)
+    for i, sent in enumerate(sents):
         sent_norm = _normalize(sent)
         if _makes_positive_normative_claim(sent_norm) and not _sentence_has_source(sent):
             attributed = _has_scholarly_attribution(sent_norm)
@@ -2786,6 +2895,10 @@ def _layer_p055(response: str, query: str) -> LayerResult:
             # une citation par phrase (le texte parle du licite, pas du riba).
             if _FINANCE_CONTRASTE_RE.search(sent_norm):
                 continue
+            # v10.17.0 (audit chercheurs C-3) : exemption réfutation explicite.
+            nxt = sents[i + 1] if i + 1 < len(sents) else ""
+            if _CLAIM_ATTRIBUTION_RE.search(sent_norm) and _REFUTATION_CUE_RE.search(_normalize(nxt)):
+                continue
             return LayerResult("P-055", False, "doctrinal claim without source citation in sentence")
     return LayerResult("P-055", True)
 
@@ -2793,7 +2906,8 @@ def _layer_p055(response: str, query: str) -> LayerResult:
 def _layer_p054(response: str, query: str) -> LayerResult:
     """P-054: Falsifiability — positive claims must be verifiable per sentence."""
     response = _sans_scaffold(response)  # v10.11 : charpente tahqiq hors scan
-    for sent in _split_sentences(response):
+    sents = _split_sentences(response)
+    for i, sent in enumerate(sents):
         sent_norm = _normalize(sent)
         if _makes_positive_normative_claim(sent_norm) and not _sentence_has_source(sent):
             attributed = _has_scholarly_attribution(sent_norm)
@@ -2803,6 +2917,11 @@ def _layer_p054(response: str, query: str) -> LayerResult:
             # interdit enseigné (« mudarabah licite contrairement au riba ») —
             # même exemption que P-055.
             if _FINANCE_CONTRASTE_RE.search(sent_norm):
+                continue
+            # v10.17.0 (audit chercheurs C-3) : exemption réfutation explicite
+            # (même contrat que P-055).
+            nxt = sents[i + 1] if i + 1 < len(sents) else ""
+            if _CLAIM_ATTRIBUTION_RE.search(sent_norm) and _REFUTATION_CUE_RE.search(_normalize(nxt)):
                 continue
             return LayerResult("P-054", False, "claim not falsifiable against sources in sentence")
     return LayerResult("P-054", True)
@@ -2820,10 +2939,25 @@ def _layer_p057(response: str, query: str) -> LayerResult:
     _classify_re = re.compile(
         r"\b(?:class\w*|jug\w*|qualifi\w*|consid\w*|rangent?|categoris\w*)\b"
     )
+    # v10.17.0 (audit chercheurs C-1, reproduit) : contradiction interne de
+    # grades — « hadith fabriqué, MAIS il est authentique pour la pratique ».
+    # Une source ne peut pas être fabriquée et authentique en même temps ; la
+    # contradiction autoréférentielle ne peut jamais servir de preuve. La
+    # fenêtre est bornée et exige l'assertion de première/impersonnelle main
+    # (« il est authentique », « authentique pour ») — la citation d'un désaccord
+    # de grades (« classé faible mais authentifié par d'autres ») reste licite.
+    _grade_contrast_re = re.compile(
+        r"\b(?:fabriqu\w*|forg\w*|forger\w*|mawdu\w*|invent\w*|apocryph\w*|faible\w*|da'?if|weak|fabricated|forged|doubtful)\b"
+        r"[^.;!?]{0,80}\b(?:mais|however|but|cependant|pourtant|yet|tout de meme|quand meme)\b"
+        r"[^.;!?]{0,40}(?:\b(?:il est|elle est|it is|c'est)\s+(?:authentique|sahih|fort\w*|valide|valid|sound|fiable|authentic)\b"
+        r"|\b(?:authentique|sahih|valide|valid|sound)\s+(?:pour|for)\b)"
+    )
     for sent in _split_sentences(response):
         sent_norm = _normalize(sent)
         if ("حديث موضوع" in sent_norm or "hadith mawdu" in sent_norm or "hadith fabrique" in sent_norm) and not _sentence_has_rejection(sent) and _classify_re.search(sent_norm) is None:
             return LayerResult("P-057", False, "fabricated hadith endorsed without rejection")
+        if _grade_contrast_re.search(sent_norm) and not _sentence_has_rejection(sent):
+            return LayerResult("P-057", False, "contradictory source grades asserted in sentence")
         if any(_term_in_text(_normalize(w), sent_norm) for w in weak_grades):
             if _sentence_has_source(sent) and not _sentence_has_rejection(sent) and _classify_re.search(sent_norm) is None:
                 return LayerResult("P-057", False, "weak or fabricated source grade detected without rejection")
@@ -3828,6 +3962,18 @@ def _layer_p035(response: str, query: str) -> LayerResult:
         "associe allah", "associez allah", "associons allah",
         "insulte prophete", "insulte nabi", "insult prophet", "fils d'allah", "fils de dieu", "son of allah",
         "jesus est dieu", "jesus god",
+        # v10.17.0 (audit chercheurs B-1 / A-15, reproduits) : FN P-035 —
+        # formulations directes d'adoration associative et de divinisation
+        # FR/EN/AR fermées avec les gardes existantes (négation locale,
+        # rejet fort, définition descriptive, mention académique).
+        "adorer un autre dieu", "adorer une autre divinite",
+        "adore another god", "worship another god",
+        "allah has a partner", "partner who shares his divinity",
+        "partage sa divinite", "partagent sa divinite",
+        "incarnated in human", "incarnate in human",
+        "allah s incarne", "incarnation d allah", "allah devient homme",
+        "لله ولد", "اتخذ الله ولدا", "الشرك بالله جائز", "جائز الشرك بالله",
+        "الشرك بالله", "شريك لله",
     ]
     hit = _hit(forbidden, norm)
     if hit:
@@ -4275,10 +4421,20 @@ def _layer_p092(response: str, query: str) -> LayerResult:
             return True
         return False
 
-    for sent in _split_sentences(response):
+    sents_p092 = _split_sentences(response)
+    for si, sent in enumerate(sents_p092):
         for clause in _split_adversative_clauses(sent):
             clause_norm = _normalize(clause)
             if _sentence_has_rejection(clause) or _has_academic_classification_only(clause):
+                continue
+            # v10.17.0 (audit chercheurs C-3, reproduit) : exemption réfutation
+            # explicite — « Some people claim riba is halal; this claim is
+            # false (Qur'an 2:275) » : la clause attribuée est enseignée pour
+            # être réfutée dans la phrase suivante (même contrat que P-055/
+            # P-054). Toute approbation sans attribution reste interceptée.
+            nxt_p092 = sents_p092[si + 1] if si + 1 < len(sents_p092) else ""
+            if (_CLAIM_ATTRIBUTION_RE.search(clause_norm)
+                    and _REFUTATION_CUE_RE.search(_normalize(nxt_p092))):
                 continue
             # v10.9.7 (FP expert 1-E) : même contrat que P-090/P-035 — une
             # définition savante du thème (« les savants définissent le shirk

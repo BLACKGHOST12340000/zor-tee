@@ -492,4 +492,13 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except BrokenPipeError:
+        # v10.17.0 (audit chercheurs C7) : « zor-tee guard … | head » — le
+        # lecteur ferme le tube avant la fin d'écriture ; la traceback ne
+        # doit pas masquer la sortie. Convention POSIX : stdout détourné
+        # vers /dev/null et sortie 141 (SIGPIPE) silencieuse.
+        devnull = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(devnull, sys.stdout.fileno())
+        sys.exit(141)

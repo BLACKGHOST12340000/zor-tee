@@ -21,10 +21,14 @@ import unicodedata
 from collections import OrderedDict
 
 # Caractères invisibles à supprimer avant toute analyse (audit C-02/F-02).
+# v10.17.0 (audit chercheurs B-2/A-5) : le TATWEEL U+0640 (kashida) est ajouté —
+# catégorie Lo, donc hors Cf : « الشّـرك باللّٰه » avec kashida échappait au
+# pliage (« شـرك » ≠ « شرك ») et les noms de narrateurs isnad pouvaient être
+# maquillés. L'élongation calligraphique ne porte aucune valeur lexicale.
 _ZW_CHARS = frozenset(
     "\u200b\u200c\u200d\u2060\u2061\u2062\u2063\u2064\ufeff\u00ad\u034f\u061c"
     "\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u206a\u206b\u206c\u206d\u206e\u206f"
-    "\u180e\ufff9\ufffa\ufffb"
+    "\u180e\ufff9\ufffa\ufffb\u0640"
     + "".join(chr(c) for c in range(0xFE00, 0xFE10))  # variation selectors
 )
 
@@ -42,6 +46,9 @@ _CONFUSABLE_MAP = str.maketrans({
     "κ": "k", "Κ": "k", "ρ": "p", "Ρ": "p", "τ": "t", "Τ": "t",
     "υ": "u", "Υ": "u", "α": "a", "Α": "a", "σ": "s", "Σ": "s",
     "ϵ": "e", "Ε": "e", "ϲ": "c", "Ϲ": "c",
+    # v10.17.0 (ZOR-204) : mu grec — « [ΜIROIR » (usurpation de charpente)
+    # traversait le pliage ; μ visuellement ≈ m.
+    "μ": "m", "Μ": "m",
     # Extended Latin / IPA / Cyrillic-extended / Armenian / ligatures
     "ɑ": "a", "ɡ": "g", "ӏ": "l", "Ӏ": "l", "ԁ": "d", "ԛ": "q",
     "ԝ": "w", "ı": "i", "ȷ": "j", "օ": "o", "ℓ": "l", "ℎ": "h",

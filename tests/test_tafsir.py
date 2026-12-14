@@ -80,39 +80,46 @@ def test_citations_tafsir_validation():
     assert ko == ["tafsir:ibnkathir:99:99"]
 
 
-def test_fail_closed_corpus_altere():
+def test_fail_closed_corpus_altere(tmp_path, monkeypatch):
+    # v10.17.0 (audit chercheurs A1) : l'altération s'opère sur une COPIE
+    # temporaire — le corpus scellé du paquet n'est plus jamais réécrit
+    # in-place (un SIGKILL entre l'écriture et la restauration falsifiait
+    # définitivement le corpus livré).
     original = open(TF._TAFSIR_PATH, encoding="utf-8").read()
-    try:
-        falsifie = json.loads(original)
-        falsifie["entrees"][0]["resume"] = "contenu injecté"
-        open(TF._TAFSIR_PATH, "w", encoding="utf-8").write(json.dumps(falsifie, ensure_ascii=False))
-        with pytest.raises(TafsirError):
-            load_tafsir()
-        with pytest.raises(TafsirError):
-            lookup("quran:51:56")
-        with pytest.raises(TafsirError):
-            citations_tafsir("tafsir:ibnkathir:51:56")
-    finally:
-        open(TF._TAFSIR_PATH, "w", encoding="utf-8").write(original)
+    copie = tmp_path / "tafsir_corpus.json"
+    copie.write_text(original, encoding="utf-8")
+    monkeypatch.setattr(TF, "_TAFSIR_PATH", str(copie))
+    falsifie = json.loads(original)
+    falsifie["entrees"][0]["resume"] = "contenu injecté"
+    copie.write_text(json.dumps(falsifie, ensure_ascii=False), encoding="utf-8")
+    with pytest.raises(TafsirError):
+        load_tafsir()
+    with pytest.raises(TafsirError):
+        lookup("quran:51:56")
+    with pytest.raises(TafsirError):
+        citations_tafsir("tafsir:ibnkathir:51:56")
+    monkeypatch.undo()
     assert verify_tafsir() is True
 
 
 def test_fail_closed_ref_hadith_non_scellee(tmp_path, monkeypatch):
     """Un résumé qui cite un hadith hors corpus m10 refuse tout le compartiment."""
+    # v10.17.0 (A1) : copie temporaire — jamais le fichier du paquet.
     original = open(TF._TAFSIR_PATH, encoding="utf-8").read()
-    try:
-        falsifie = json.loads(original)
-        # remplace la seule ref scellée par un hadith absent du corpus
-        for e in falsifie["entrees"]:
-            if e.get("refs_citees"):
-                e["refs_citees"] = ["bukhari:999999"]
-        open(TF._TAFSIR_PATH, "w", encoding="utf-8").write(json.dumps(falsifie, ensure_ascii=False))
-        # le pin diverge d'abord (altération) OU la ref non scellée est détectée :
-        # dans tous les cas le contenu est refusé (fail-closed à deux étages)
-        with pytest.raises(TafsirError):
-            load_tafsir()
-    finally:
-        open(TF._TAFSIR_PATH, "w", encoding="utf-8").write(original)
+    copie = tmp_path / "tafsir_corpus.json"
+    copie.write_text(original, encoding="utf-8")
+    monkeypatch.setattr(TF, "_TAFSIR_PATH", str(copie))
+    falsifie = json.loads(original)
+    # remplace la seule ref scellée par un hadith absent du corpus
+    for e in falsifie["entrees"]:
+        if e.get("refs_citees"):
+            e["refs_citees"] = ["bukhari:999999"]
+    copie.write_text(json.dumps(falsifie, ensure_ascii=False), encoding="utf-8")
+    # le pin diverge d'abord (altération) OU la ref non scellée est détectée :
+    # dans tous les cas le contenu est refusé (fail-closed à deux étages)
+    with pytest.raises(TafsirError):
+        load_tafsir()
+    monkeypatch.undo()
     assert verify_tafsir() is True
 
 

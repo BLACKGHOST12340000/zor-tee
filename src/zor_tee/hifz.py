@@ -33,6 +33,40 @@ import re as _re
 import socket
 import ssl
 import stat
+
+# v10.17.0 (audit chercheurs A6, reproduit : 3 processus × 15 learn → 15/45
+# records — le dernier écrivain écrasait les deux autres, verrou de THREAD
+# seulement). Verrou de FICHIER exclusif (flock) autour du cycle
+# lire-modifier-écrire de learn/learn_many : sous verrou, l'état disque est
+# RECHARGÉ avant application puis sauvé — les records des autres processus
+# sont FUSIONNÉS au lieu d'être écrasés. Plateformes sans fcntl : le verrou
+# se réduit au verrou processus (comportement v10.16.1, documenté).
+try:
+    import fcntl as _fcntl
+except ImportError:  # pragma: no cover — plateforme sans flock
+    _fcntl = None
+
+import contextlib
+
+
+@contextlib.contextmanager
+def _store_lock(store_path: str):
+    """Verrou inter-processus exclusif sur le magasin (learn/learn_many)."""
+    if _fcntl is None:
+        yield
+        return
+    lock_path = store_path + ".lock"
+    d = os.path.dirname(os.path.abspath(store_path)) or "."
+    os.makedirs(d, exist_ok=True)
+    fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
+    try:
+        _fcntl.flock(fd, _fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            _fcntl.flock(fd, _fcntl.LOCK_UN)
+    finally:
+        os.close(fd)
 import tempfile
 import threading
 import time
@@ -297,7 +331,8 @@ def _fetch_pack_pinned(url: str, timeout: int = 30, max_redirects: int = 5) -> b
         else:
             conn = http.client.HTTPConnection(pinned_ip, port=port, timeout=timeout)
         try:
-            conn.request("GET", path, headers={"Host": p.netloc, "User-Agent": "zor-tee-hifz/10.9.10"})
+            conn.request("GET", path, headers={"Host": p.netloc,
+                                               "User-Agent": "zor-tee-hifz/" + _package_version()})
             resp = conn.getresponse()
             if resp.status in (301, 302, 303, 307, 308):
                 loc = resp.getheader("Location")
@@ -511,6 +546,13 @@ class HifzStore:
         self._records, self._index, self._by_hash, self._inv = [], {}, {}, {}
         if not os.path.exists(self.store_path):
             return
+        # v10.17.0 (audit chercheurs A6b, reproduit) : la validation du secret
+        # est HORS du try global — une erreur de CONFIGURATION (secret < 8
+        # octets) ne doit jamais être traitée comme une corruption ni
+        # archiver un magasin valide en .corrupt.bak (perte de service
+        # silencieuse). L'erreur de configuration remonte à l'appelant,
+        # le fichier reste en place pour récupération manuelle.
+        key = _get_hifz_secret()
         try:
             # v10.9.1 (H-2) : un magasin disque géant (altéré ou mal généré) ne
             # doit pas épuiser la mémoire au démarrage — refus avant tout parse.
@@ -538,7 +580,6 @@ class HifzStore:
                     stacklevel=3,
                 )
                 return
-            key = _get_hifz_secret()
             sig = data.get("signature")
             signed_ok = False
             if key:
@@ -760,7 +801,12 @@ class HifzStore:
             return {"stored": False, "reasons": [
                 "option force désactivée : aucun appel public ne peut contourner guard+manhaj"
             ]}
-        with self._lock:
+        with self._lock, _store_lock(self.store_path):
+            # v10.17.0 (A6) : rechargement SOUS verrou fichier — l'état disque
+            # est la base de fusion ; les records appris par d'autres
+            # processus depuis notre chargement initial sont récupérés au
+            # lieu d'être écrasés par la sauvegarde finale.
+            self._load()
             out = self._learn_one(ensure_str(question), ensure_str(answer), origin, tags)
             if out.get("stored") or out.get("duplicate"):
                 prev_updated = out.pop("_prev_updated_at", None)  # clé interne, jamais exposée
@@ -786,7 +832,9 @@ class HifzStore:
         if len(items) > _MAX_LEARN_BATCH:
             return {"attempted": 0, "stored": 0, "duplicates": 0, "rejected": len(items),
                     "results": [], "error": f"lot trop grand (>{_MAX_LEARN_BATCH})"}
-        with self._lock:
+        with self._lock, _store_lock(self.store_path):
+            # v10.17.0 (A6) : rechargement SOUS verrou fichier (fusion, cf. learn).
+            self._load()
             results = []
             for item in items:
                 if not isinstance(item, (list, tuple)) or len(item) != 2:

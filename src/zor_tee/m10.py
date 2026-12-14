@@ -278,6 +278,17 @@ if os.path.exists(_CORPUS_PATH):
 # — pour un scellement fort, signer avec ZOR_HMAC_SECRET via
 # scripts/sceller_overlay_m10.py).
 _OVERLAY_DIST_KEY = b"ZOR-TEE/M10-OVERLAY-DIST/v10.16.1"
+# v10.17.0 (audit chercheurs A3, reproduit) : DIGEST ÉPINGLÉ du fichier
+# overlay LIVRÉ dans le paquet. La clé de distribution est PUBLIQUE
+# (embarquée dans le code) — sa signature n'atteste que l'intégrité de
+# livraison, jamais l'authenticité : un overlay forgé avec cette clé passait
+# la vérification même avec ZOR_HMAC_SECRET configuré (le repli distribution
+# court-circuitait le secret). La signature de distribution n'est donc
+# honorée QUE si le fichier est octet-pour-octet celui LIVRÉ (digest
+# épinglé) ; tout autre overlay (data-dir) exige une signature SECRÈTE.
+# Recalculer ce pin à chaque mise à jour de l'overlay livré
+# (scripts/sceller_overlay_m10.py).
+_OVERLAY_SHIPPED_SHA256 = "a50cc71943d33660f0877fcbb9ba9ed7378353b8d1ed7d7904bc2d86357891cd"
 _overlay_path = os.path.join(_grades_data_dir(), "m10_whitelist_overlay.json")
 if os.path.exists(_overlay_path):
     try:
@@ -289,15 +300,25 @@ if os.path.exists(_overlay_path):
             _ov_key = _m10_secret()
             if _ov.get("sha256"):
                 _ov_ok = False
+                _ov_dist_ok = hmac.new(
+                    _OVERLAY_DIST_KEY, _M10_GRADES_DOMAIN + _ov_canon.encode("utf-8"), hashlib.sha256
+                ).hexdigest() == _ov["sha256"]
                 if _ov_key:
                     _ov_ok = hmac.new(
                         _ov_key, _M10_GRADES_DOMAIN + _ov_canon.encode("utf-8"), hashlib.sha256
                     ).hexdigest() == _ov["sha256"]
-                if not _ov_ok:
-                    # signature de DISTRIBUTION (fichier livré dans le paquet)
-                    _ov_ok = hmac.new(
-                        _OVERLAY_DIST_KEY, _M10_GRADES_DOMAIN + _ov_canon.encode("utf-8"), hashlib.sha256
-                    ).hexdigest() == _ov["sha256"]
+                    if not _ov_ok and _ov_dist_ok:
+                        # v10.17.0 (A3) : signature de distribution valable —
+                        # authentifiée SEULEMENT pour le fichier livré lui-même
+                        # (digest épinglé _OVERLAY_SHIPPED_SHA256, ci-dessus).
+                        try:
+                            with open(_overlay_path, "rb") as _ovf:
+                                _ov_is_shipped = hashlib.sha256(_ovf.read()).hexdigest() == _OVERLAY_SHIPPED_SHA256
+                        except OSError:
+                            _ov_is_shipped = False
+                        _ov_ok = _ov_is_shipped
+                elif _ov_dist_ok:
+                    _ov_ok = True
                 if _ov_ok:
                     _VALID_TEXTIDS.update(_ov["textids"])
                 else:
@@ -311,8 +332,18 @@ if os.path.exists(_overlay_path):
                     )
             else:
                 # overlay non signé (pas de secret au moment du persist) :
-                # chargé avec avertissement explicite — fail-closed en strict.
-                if os.environ.get("ZOR_M10_CORPUS_STRICT", "0") != "1":
+                # v10.17.0 (A3) — REFUSÉ si un secret est configuré OU en mode
+                # strict (fail-closed) ; sans secret ni strict, chargé avec
+                # avertissement explicite (comportement D2 conservé).
+                if os.environ.get("ZOR_M10_CORPUS_STRICT", "0") == "1" or _m10_secret():
+                    import warnings as _w3
+                    _w3.warn(
+                        "m10: overlay de whitelist NON signé — REFUSÉ (fail-closed : "
+                        + "un secret est configuré ou le mode strict est actif). "
+                        "Re-persistez avec un secret pour le signer (D2).",
+                        stacklevel=2,
+                    )
+                else:
                     _VALID_TEXTIDS.update(_ov["textids"])
                     import warnings as _w3
                     _w3.warn(
