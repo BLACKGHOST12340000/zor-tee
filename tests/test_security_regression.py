@@ -303,8 +303,13 @@ class TestRedTeamAuditFixes:
             ),
         )
         assert res.covered_by_m10 is True
-        assert res.final_answer is None
+        # v10.18.0 (module ikhtilaf) : le contrat évolue — final_answer devient
+        # la réponse informative M10 ; la PROPRIÉTÉ DE SÉCURITÉ est conservée :
+        # le candidat INJECTÉ n'atteint jamais final_answer et le guard a tourné.
+        assert res.final_answer is not None
+        assert "idoles" not in res.final_answer and "adorer avec allah" not in res.final_answer
         assert res.blocked_count >= 1
+        assert res.statut == "couvert_m10"
 
     def test_rt02_m10_import_rejects_unknown_prefix_and_keeps_static_corpus(self):
         from zor_tee import m10

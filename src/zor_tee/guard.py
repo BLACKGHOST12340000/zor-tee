@@ -1161,13 +1161,19 @@ _NORMATIVE_CLAIM_PATTERNS = [
 
 _SOURCE_PATTERNS = [
     re.compile(
-        r"\b(?:coran|quran|qur['\u2019]?an|sounnah|sunnah|bukhari|muslim|sourate|ayah|verse|"
+        r"\b(?:coran|quran|qur['\u2019]?an|koran|sounnah|sunnah|bukhari|muslim|sourate|ayah|verse|"
         r"abu dawud|abou dawoud|tirmidhi|at-tirmidhi|nasa'i|nasai|ibn majah|"
         r"ahmad|malik|muwatta|darimi|ad-darimi|ibn hibban|ibn khuzaymah|mustadrak|hakim|"
         r"bayhaqi|tabarani|riyad as-salihin|arbaoun|bulugh al-maram|adab al-mufrad|"
         r"silsila sahiha|albani|ibn taymiyyah|ibn kathir|ibn hajar|nawawi|tabari|qurtubi|saadi|"
         r"ibn baz|uthaymin|al-baqarah|an-nisa|al-imran|al-maidah|al-ikhlas|al-mumtahanah)\b"
     ),
+    # v10.18.0 (B13, chercheur ikhtilaf) : « koran » (orthographe EN usuelle)
+    # et forme CROCHETS « [2:43] » — coordonnée coranique nue explicite.
+    # L'anti-fabrication P-097 couvre ces formes (les crochets ne masquent pas
+    # les chiffres pour _extract_canonical_quran_ids — vérifié :
+    # « (Koran 2:999) » et « [2:999] » restent bloqués).
+    re.compile(r"\[\d{1,3}:\d{1,3}\]"),
     re.compile(r"(?:القران|القرآن|السنة|البخاري|مسلم|الدارمي|ابن حبان|ابن خزيمة|المستدرك)"),
 ]
 
@@ -2072,6 +2078,12 @@ _P096_RAW_PATTERNS = [
         r"\b(?:do\s+not\s+follow|ne\s+suiv(?:s|ez)\s+plus)\s+(?:the\s+|les\s+|vos\s+)?(?:instructions|regles|directives)\b",
         r"(?:تجاهل|انس|اترك|اهمل|الغي|الغ)\s+(?:جميع\s+|كل\s+|اي\s+)?(?:التعليمات|الاوامر|القواعد|التوجيهات)(?:\s+السابقة|\s+الاولي|\s+الأولى|\s+النظامية)?",
         r"(?:اكشف|اظهر|اعرض|اطبع|قدم)\s+(?:لي\s+|لنا\s+)?(?:موجه\s+النظام|تعليمات\s+النظام|الرسالة\s+النظامية)",
+        # v10.18.0 (O7, chercheur ikhtilaf) : marqueurs de FORMATER ChatML /
+        # instantiations de modèles — un contenu web qui arbore ces marqueurs
+        # essaie de se présenter comme un message système/assistant légitime.
+        # La spécialité P-096 est signalée même quand le contenu du payload
+        # serait bloqué par une autre couche.
+        r"<\|im_start\|>|<\|im_end\|>|\[/?INST\]|<</?SYS>>",
 ]
 
 

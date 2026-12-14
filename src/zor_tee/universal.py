@@ -65,6 +65,9 @@ _TEST_GROUPS = (
     ("pytest-reflexion", "tests/test_tafakkur.py tests/test_semantics.py tests/test_axiome.py"),
     ("pytest-reseau", "tests/test_cascade.py tests/test_web_fallback.py tests/test_hifz_cascade_hardening_v109.py "
                       "tests/test_mesh_hardening_v2.py"),
+    # v10.18.0 (module ikhtilaf) : régressions v10.17.0 + arbitrage ikhtilaf
+    # (vrai serveur HTTP 127.0.0.1 — aucun mock, aucun réseau externe).
+    ("pytest-ikhtilaf", "tests/test_ikhtilaf.py tests/test_fix_v1017.py"),
     ("pytest-diffusion", "tests/test_diffuse.py tests/test_stress_1096.py tests/test_stress_1097.py "
                          "tests/test_stress_1098.py tests/test_stress_deep.py tests/test_audit_fixes_v108.py "
                          "tests/test_audit_v5_regression.py tests/test_external_audit_regression.py "

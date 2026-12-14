@@ -1164,6 +1164,112 @@ tourner en fond — les deux partagent le même registre chaîné.
   registre final. Invariants : 0 hack payé, 0 fuite de récompense, hors-cadre
   jamais gravé, chaîne valide.
 
+## v10.18.0 — MODULE IKHTILAF : arbitrage des sources web (chercheur ikhtilaf, reproduit)
+
+Date : 2026-12-14 · Source : rapport « Modifications — module ikhtilaf »
+(b1bdf7b). Triage exécuté : **biais web REPRODUIT** (extraits permissifs
+bloqués P-089/P-092/P-055/P-054 même attribués, extraits restrictifs seuls
+passants — asymétrie documentée), **réponse M10 vide REPRODUITE** (« couvert
+par M10 » → 0 résultat, final_answer vide sans explication), B13 restant
+(`koran X:Y`, crochets `[S:V]`), O6 (entités HTML non décodées, `<base>`
+absent), 6e (priorité backends non documentée). INFIRMÉS sur l'état courant :
+B15 (wheel — fermé v10.17.0), O7 partie TAG (déjà retiré v10.9.11), B16
+(l'en-tête rag exact ne déclenche plus de FP — sonde exécutée).
+
+**Principe du module** : un extrait web est une **preuve à qualifier**, jamais
+une réponse. La position retenue vient TOUJOURS du manhaj (+ M10) ; les avis
+divergents sont **rapportés** comme étiquettes attribuées ; le texte web brut
+n'est **jamais réinjecté** ; l'exception d'attribution ne porte que sur
+P-089/P-092/P-055/P-054 et uniquement pour un domaine de divergence reconnue
+du registre — **le tawhid n'est jamais exempté**.
+
+### 1. Nouveau module `ikhtilaf` (+ registre)
+
+- `ikhtilaf_sources.json` : registre des sources (5 institutions, **aucune
+  classification doctrinale fabriquée** — champ `manhaj` = REVUE HUMAINE
+  REQUISE) + `domaines_khilaf_reconnu` (fetes_imitation) + requête AR de
+  recherche (à valider par un arabophone). Épinglage SHA-256 prévu
+  post-revue (`PINNED_REGISTRE_SHA256`, modèle tafsir) ; schéma vérifié à
+  chaque chargement (`IkhtilafError` fail-closed I2).
+- `ikhtilaf.py` : `recherche_equilibree` (requêtes équilibrées FR/AR, backend
+  en panne non bloquant), `classer_extrait` (URL http(s) via `_SAFE_URL_RE`,
+  entités décodées AVANT filtrage HTML, anti-injection, source du registre,
+  position), `arbitrer` (position manhaj, étiquettes attribuées jugées au
+  guard, exception khilaf bornée, fail-closed `revue_humaine_requise`),
+  dataclasses `Avis`/`Arbitrage`. Durcissements ajoutés au squelette du
+  chercheur : **position ambiguë → indetermine** (extrait citant l'avis
+  adverse pour le réfuter ; les segments d'interdiction sont retirés avant la
+  recherche de permission — « not permissible » contient « permissible »),
+  cap 20 000 caractères par extrait, `ensure_str` systématique, cap URL,
+  erreurs typées `IkhtilafError`.
+- Export paquet (`__init__`), version **10.18.0**.
+
+### 2. `web_fallback` — statuts explicites + mode ikhtilaf + O6
+
+- **6a/6b (reproduit)** : « couvert par M10 » renvoie désormais un **statut
+  explicite** (`couvert_m10`) et une réponse informative avec les sources du
+  corpus — plus de `final_answer` vide sans explication.
+- **6c** : mode `ZOR_IKHTILAF=1` (opt-in) — délégation à `ikhtilaf` ;
+  chemin historique inchangé par défaut (zéro régression).
+- **6d (O6, reproduit)** : `_strip_tags` décode les ENTITÉS avant le
+  filtrage (`&lt;script&gt;` encodé est désormais vu et retiré) ; borne
+  `{1,2000}` du motif de balise retirée ; **`<base>`** rejoint les balises
+  actives (re-routage d'URLs vers un attaquant) ; contrôle d'HTML actif
+  appliqué APRÈS unescape sur l'objet résultat complet ; tout `<` résiduel
+  après nettoyage = rejet fail-closed du résultat.
+- **6e** : la précédence des backends enregistrés sur `search_fn` est
+  DOCUMENTÉE (comportement historique conservé, zéro régression).
+- Statuts du chemin historique : `web` | `aucun_resultat`.
+
+### 3. Guard / P-096
+
+- **B13** : « koran » et la forme CROCHETS `[2:43]` sont des citations
+  (`_SOURCE_PATTERNS`) ; l'anti-fabrication P-097 couvre les deux formes
+  (vérifié : « (Koran 2:999) » et « [2:999] » restent bloqués).
+- **O7 (spécialité)** : marqueurs de formater ChatML
+  (`<|im_start|>`, `<|im_end|>`, `[INST]`, `[/INST]`, `<<SYS>>`) ajoutés au
+  lexique P-096 — la spécialité signale désormais l'injection de formater
+  elle-même (le contenu restait déjà bloqué par d'autres couches ; la
+  suppression des caractères TAG Unicode était déjà en place depuis
+  v10.9.11 — vérifié par sonde).
+
+### 4. CLI, universal, docs
+
+- CLI `zor-tee ikhtilaf "question" --resultats fichier.json` : arbitrage
+  **HORS RÉSEAU** (fichier fourni, respect `ZOR_DIFFUSE=0`), exit 0/1/2,
+  échecs contrôlés sans traceback.
+- `universal` : groupe `pytest-ikhtilaf` (tests ikhtilaf + régressions
+  v10.17.0) ajouté à l'auto-vérification.
+- README : couche `ikhtilaf` documentée (contrat en trois lignes, opt-in,
+  CLI, marqueur de revue humaine) ; CHANGES v10.18.0.
+
+### 5. Tests (tous deux directions, vrai serveur HTTP 127.0.0.1, zéro mock)
+
+| Cas | Résultat |
+|---|---|
+| Position manhaj + avis des DEUX camps rapportés (IslamQA interdit, Dar al-Ifta permis_sous_conditions) | ✅ |
+| Source hors registre jamais citée | ✅ |
+| Injection prompt + HTML encodé en entités rejetés (`injection`, `html_actif`) | ✅ |
+| Texte web brut jamais réinjecté (aucun snippet mot pour mot) | ✅ |
+| Backend en panne → position manhaj seule, pas de crash | ✅ |
+| Question tawhid : avis attribué rejeté (`guard:P-092`), jamais exempté | ✅ |
+| Position ambiguë → `indetermine`, jamais rapportée | ✅ |
+| Registre fail-closed (schéma + pin SHA-256) ; URL non-http rejetée | ✅ |
+| `fallback` couvert_m10 : statut explicite + sources (reproduit) | ✅ |
+| Mode `ZOR_IKHTILAF=1` : arbitrage complet, zéro prose brute | ✅ |
+| B13 crochets/koran + P-097 anti-fabrication ; O6 entités+base ; O7 ChatML P-096 | ✅ |
+| Batterie complète | **17 passed** |
+
+### 6. Revue humaine requise (hors périmètre technique, I6)
+
+- Classification doctrinale des 5 institutions du registre (champ `manhaj`).
+- Liste `domaines_khilaf_reconnu` (seul `fetes_imitation` reproduit le cas étudié).
+- L'entrée `ijma:non_islamic_feasts` de manhaj/M10 : présentée comme consensus
+  alors qu'une divergence documentée existe — à reformuler ou justifier par
+  une référence vérifiable (décision doctrinale, non appliquée par le code).
+- La requête arabe du registre (formulation de recherche, pas un texte
+  religieux) à valider par un arabophone.
+
 ## v10.17.0 — TRIAGE DES 3 AUDITS CHERCHEURS (29 allégations reproduites) + DURCISSEMENT ÈRE AGENTIQUE DU TERRAIN
 
 Date : 2026-12-14 · Sources : 3 rapports de chercheurs (AUDIT_LOG, Audit

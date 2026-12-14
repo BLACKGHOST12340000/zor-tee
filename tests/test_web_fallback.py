@@ -4,11 +4,16 @@ from zor_tee import web_fallback
 
 
 def test_m10_covered_no_web_search():
-    """When M10 covers the query, no web search is triggered."""
+    """When M10 covers the query, no web search is triggered.
+
+    v10.18.0 (module ikhtilaf, chercheur) : le contrat CHANGE — « couvert par
+    M10 » renvoie désormais un statut explicite et une réponse informative
+    avec les sources (fin de la réponse vide sans explication reproduite)."""
     r = web_fallback.fallback("Qu en dit l islam sur le Tawhid ?")
     assert r.covered_by_m10 is True
     assert len(r.web_results) == 0
-    assert r.final_answer is None
+    assert r.statut == "couvert_m10"
+    assert r.final_answer is not None and "M10" in r.final_answer
 
 
 def test_m10_not_covered_triggers_web_search():

@@ -6,7 +6,7 @@ A deterministic, dependency-free Python library that verifies answers against au
 
 | | |
 |---|---|
-| **Version** | 10.17.0 |
+| **Version** | 10.18.0 |
 | **Python** | ≥ 3.9 — pure standard library |
 | **Sealed corpora** | M10 index : 41 179 verified citation identifiers · 6 236 Qur'anic verses · sealed Axiom & Tafsir compartments |
 | **License** | MIT — see [LICENSE](LICENSE) |
@@ -37,6 +37,7 @@ zor-tee answers one question rigorously: *is a given statement doctrinally sound
 | **Sources & Chains** | `zor_tee.m10` | Canonical M10 coverage (6 236 Qur'anic verses = mathematical validation of coordinates, authentic collections, per-hadith grade filtering and import). The corpus carries **identifiers**, not source texts: "covered" attests that the **cited reference exists**, not that the accompanying claim is faithful to it. |
 | | `zor_tee.isnad` | Structured analysis of transmission chains (*Isnad*): breaks, *shadh*, *'illah*, pathway comparison. Curated narrators register: narrators outside the register are `majhul` (fail-closed); caller-declared metadata is never treated as evidence. |
 | | `zor_tee.web_fallback` | Guarded web fallback with anti-injection normalization and strict validation of every external field. |
+| | `zor_tee.ikhtilaf` | **v10.18.0** — Web-source arbitration: a web excerpt is **evidence to qualify, never a response**. The retained position always comes from the project manhaj (+ M10); divergent opinions are REPORTED as attributed labels (source, URL, position) from the reviewed-sources register; raw web text is never re-injected into the answer. Attribution exemption applies only to `P-089/P-092/P-055/P-054` and only for domains listed in `domaines_khilaf_reconnu` — tawhid questions are never exempted. Opt-in: `ZOR_IKHTILAF=1` (fallback); offline CLI: `zor-tee ikhtilaf "question" --resultats file.json` (no network). Source-register classification is marked **REVUE HUMAINE REQUISE**. |
 | **Memory & Reasoning** | `zor_tee.manhaj` | Structured reasoning pathways (*Manhaj*) and detection of deviations or sectarian infiltration (curated base: 6 pathways, listed signatures and markers). |
 | | `zor_tee.tafakkur` | Step-by-step anchoring and control of reasoning traces. |
 | | `zor_tee.dna` | DNA activation evaluation (verified/derived ratio, no activation vector) and DPO pair construction filtered by `guard` + gate `P-035`. |

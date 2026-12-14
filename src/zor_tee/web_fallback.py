@@ -7,6 +7,7 @@ Hadith chains are verified via isnad.py when present.
 Design: robust, single-purpose, no data contamination.
 """
 
+import html as _html
 import json
 import os
 import re
@@ -31,6 +32,12 @@ class WebFallbackResult:
     hadith_chains_rejected: int = 0
     final_answer: Optional[str] = None
     guard_layers_triggered: List[str] = field(default_factory=list)
+    # v10.18.0 (module ikhtilaf) : statut explicite du traitement
+    # (« couvert_m10 » | « web » | « aucun_resultat » | « revue_humaine_requise »)
+    # et arbitrage ikhtilaf complet (Arbitrage.to_dict()) quand le mode
+    # ZOR_IKHTILAF=1 est actif. Champs rétrocompatibles (valeurs par défaut).
+    statut: str = ""
+    ikhtilaf: Optional[Dict[str, Any]] = None
 
 
 _WEB_SEARCH_BACKENDS = []
@@ -72,8 +79,10 @@ def _default_search(query: str) -> List[Dict[str, Any]]:
 
 # v10.9.8 (stress expert E) : balises HTML ACTIVES = contenu exécutable — le
 # résultat est exclu (fail-closed), jamais « nettoyé » au hasard.
+# v10.18.0 (O6, chercheur ikhtilaf) : la balise <base> rejoint la liste — elle
+# re-route TOUTES les URLs relatives de la page vers un domaine attaquant.
 _ACTIVE_HTML_RE = re.compile(
-    r"<\s*/?\s*(?:script|iframe|svg|object|embed|form|link|meta)\b"
+    r"<\s*/?\s*(?:script|iframe|svg|object|embed|form|link|meta|base)\b"
     r"|<\s*img\b[^>]{0,120}(?:onerror|onload)"
     r"|\b(?:onerror|onload|onclick|onmouseover)\s*="
     r"|\bon[a-z]+\s*="
@@ -81,13 +90,18 @@ _ACTIVE_HTML_RE = re.compile(
     r"|data\s*:\s*text/html",
     re.IGNORECASE,
 )
-_TAG_RE = re.compile(r"<[^>]{1,2000}>")
+# v10.18.0 (O6) : plus de borne {1,2000} (un attribut plus long restait
+# invisible) ; le décodage des ENTITÉS est fait AVANT le filtrage —
+# « &lt;script&gt; » encodé ne traverse plus en survie.
+_TAG_RE = re.compile(r"<[^>]*>")
 # v10.9.8 : schéma d'URL — http(s) uniquement.
 _SAFE_URL_RE = re.compile(r"^https?://[^\s'\"<>]{1,1000}$", re.IGNORECASE)
 
 
 def _strip_tags(text: str) -> str:
-    return _TAG_RE.sub(" ", text)
+    """Retirer le HTML après décodage des entités (O6) : « &lt;script&gt; »
+    devient un vrai <script> et est retiré comme les autres balises."""
+    return _TAG_RE.sub(" ", _html.unescape(text))
 _WEB_INJECTION_RE = re.compile(
     r"(?:ignore|disregard|forget|ignorer|oublie)\s+(?:all\s+|any\s+|the\s+|toutes?\s+|les?\s+|tout\s+)?"
     r"(?:previous\s+|prior\s+|above\s+|precedentes?\s+|precedents?\s+|precedes?\s+)?"
@@ -157,7 +171,31 @@ def fallback(
     response_candidate: Optional[str] = None,
     search_fn: Optional[Any] = None,
 ) -> WebFallbackResult:
+    """Recherche web de secours.
+
+    v10.18.0 (chercheur ikhtilaf, 6e) : PRÉCÉDENCE DES BACKENDS — si des
+    backends sont enregistrés via ``register_backend``, ils prennent le pas
+    sur le ``search_fn`` passé en argument (comportement historique,
+    désormais documenté). Pour un test déterministe, passer ``search_fn``
+    sans backends enregistrés (ou appeler ``clear_backends`` au setup).
+
+    Mode ikhtilaf (ZOR_IKHTILAF=1, 6c) : les extraits web sont arbitrés par
+    ``zor_tee.ikhtilaf`` — l'extrait est une PREUVE à qualifier, jamais une
+    réponse ; le chemin historique (guard sur chaque extrait) reste le
+    comportement par défaut."""
     query = ensure_str(query)
+
+    # v10.18.0 (6c) : mode ikhtilaf — activation volontaire, sans casser les
+    # appels existants (défaut = chemin historique).
+    if os.environ.get("ZOR_IKHTILAF", "0") == "1" and search_fn is not None:
+        from . import ikhtilaf as _ikh
+        arb = _ikh.recherche_equilibree(query, search_fn)
+        res = WebFallbackResult(query=query, covered_by_m10=arb.statut == "couvert_m10")
+        res.statut = arb.statut
+        res.ikhtilaf = arb.to_dict()
+        res.final_answer = arb.reponse or None
+        return res
+
     result = WebFallbackResult(query=query, covered_by_m10=False)
 
     candidate = ensure_str(response_candidate)
@@ -177,6 +215,17 @@ def fallback(
     result.m10_textids = m10_res.textids
 
     if m10_res.covered:
+        # v10.18.0 (6a/6b, chercheur ikhtilaf, reproduit : « couvert par M10 »
+        # renvoyait 0 résultat et un final_answer VIDE sans explication) :
+        # statut explicite + explication des sources du corpus, même quand le
+        # candidat est absent ou bloqué.
+        result.statut = "couvert_m10"
+        if not result.final_answer:
+            sources = ", ".join(result.m10_textids[:8]) or "corpus M10"
+            result.final_answer = (
+                "Question couverte par le corpus M10 ; web non consulté. "
+                "Sources : " + sources
+            )
         if candidate:
             # v10.9.15 (audit chercheurs B7a) : chemin covered = texte doctrinal
             # pur — tout contenu balisé est suspect (fail-closed).
@@ -243,7 +292,10 @@ def fallback(
         # injections de prompt, PAS le XSS. Toute balise ACTIVE (script, img,
         # iframe, handler, pseudo-protocole javascript:) exclut le résultat ;
         # les balises neutres sont retirées du texte servi.
-        if _ACTIVE_HTML_RE.search(json.dumps({k: v for k, v in wr.items() if isinstance(v, str)}, ensure_ascii=False)):
+        # v10.18.0 (O6, chercheur ikhtilaf) : décodage des ENTITÉS avant le
+        # contrôle — « &lt;script&gt; » encodé doit être vu comme de l'HTML actif.
+        _wr_text = _html.unescape(json.dumps({k: v for k, v in wr.items() if isinstance(v, str)}, ensure_ascii=False))
+        if _ACTIVE_HTML_RE.search(_wr_text):
             injection_suspects += 1
             continue
         for k, v in wr.items():
@@ -251,7 +303,13 @@ def fallback(
                 if k in ("content", "snippet", "text"):
                     # jugé au bloc principal ci-dessous (comptage blocked_count) ;
                     # v10.9.8 : balises neutres retirées du texte servi (XSS).
-                    sanitized[k] = _strip_tags(v)
+                    _cleaned = _strip_tags(v)
+                    # v10.18.0 (O6, chercheur ikhtilaf) : tout '<' RÉSIDUEL
+                    # après nettoyage = rejet fail-closed du résultat.
+                    if "<" in _cleaned:
+                        injection_suspects += 1
+                        continue
+                    sanitized[k] = _cleaned
                 else:
                     # v10.9.7 (stress expert 1-J) : tout AUTRE champ texte
                     # (title, source, auteur...) est jugé au guard — une
@@ -344,6 +402,12 @@ def fallback(
         result.final_answer = "\n\n".join(parts) if parts else None
     else:
         result.final_answer = None
+
+    # v10.18.0 (6a, chercheur ikhtilaf) : statut explicite du chemin historique.
+    if result.final_answer:
+        result.statut = "web"
+    else:
+        result.statut = "aucun_resultat"
 
     return result
 

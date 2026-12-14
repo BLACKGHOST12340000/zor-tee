@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "revue_humaine": "REVUE HUMAINE REQUISE — classification des sources (champ manhaj) et liste des domaines de divergence reconnue à valider par un comité avant toute production. Ce registre n'attribue AUCUNE classification doctrinale.",
+  "domaines_khilaf_reconnu": ["fetes_imitation"],
+  "requetes_ar": {
+    "fetes_imitation": ["حكم تهنئة الكفار بأعيادهم"]
+  },
+  "sources": [
+    {"id": "islamqa", "nom": "IslamQA", "domaines_web": ["islamqa.info", "islamqa.com"], "manhaj": "REVUE HUMAINE REQUISE"},
+    {"id": "alifta_sa", "nom": "Comité permanent (Arabie saoudite)", "domaines_web": ["alifta.gov.sa"], "manhaj": "REVUE HUMAINE REQUISE"},
+    {"id": "binbaz", "nom": "Site officiel d'Ibn Baz", "domaines_web": ["binbaz.org.sa"], "manhaj": "REVUE HUMAINE REQUISE"},
+    {"id": "dar_alifta_eg", "nom": "Dar al-Ifta (Égypte)", "domaines_web": ["dar-alifta.org"], "manhaj": "REVUE HUMAINE REQUISE"},
+    {"id": "muftiwp_my", "nom": "Mufti du Territoire fédéral (Malaisie)", "domaines_web": ["muftiwp.gov.my"], "manhaj": "REVUE HUMAINE REQUISE"}
+  ]
+}

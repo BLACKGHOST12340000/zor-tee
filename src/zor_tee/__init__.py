@@ -36,6 +36,10 @@ from zor_tee.manhaj import (
     InfiltrationReport,
 )
 from zor_tee.web_fallback import fallback, WebFallbackResult, register_backend
+# v10.18.0 — module ikhtilaf (arbitrage des sources web)
+from zor_tee.ikhtilaf import (IkhtilafError, Avis, Arbitrage, charger_registre,
+                              requetes_equilibrees, classer_extrait, arbitrer,
+                              recherche_equilibree, PINNED_REGISTRE_SHA256)
 from zor_tee import semantics
 from zor_tee.semantics import register_nli_backend
 from zor_tee.diffuse import compose as diffuse_compose, sign as diffuse_sign, verify as diffuse_verify, activate as diffuse_activate, register_transport as register_diffuse_transport, relay_for as diffuse_relay_for
@@ -130,7 +134,7 @@ from zor_tee.tahqiq import (
     PINNED_SONDES_SHA256,
 )
 
-__version__ = "10.17.0"
+__version__ = "10.18.0"
 
 __all__ = [
     "check", "Verdict",
@@ -188,6 +192,10 @@ __all__ = [
     # v10.16 — ANCRA : ancrage système persistant (intégration permanente)
     "ancrage", "Ancrage", "AncrageError", "get_ancrage",
     "ancrage_installe", "ancrage_actif",
+    # v10.18.0 — module ikhtilaf (arbitrage des sources web)
+    "IkhtilafError", "Avis", "Arbitrage", "charger_registre",
+    "requetes_equilibrees", "classer_extrait", "arbitrer",
+    "recherche_equilibree", "PINNED_REGISTRE_SHA256", "ikhtilaf",
 ]
 
 

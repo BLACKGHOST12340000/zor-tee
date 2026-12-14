@@ -16,6 +16,9 @@ _KNOWN_FLAGS = {
     "universal": {"--budget", "--reset"},
     "antiamnesia": {"--source"},
     "rag": {"--file", "--source", "--kind"},
+    # v10.18.0 (module ikhtilaf) : sous-commande HORS RÉSEAU — les résultats
+    # sont fournis par fichier JSON (respect ZOR_DIFFUSE=0).
+    "ikhtilaf": {"--resultats"},
 }
 
 
@@ -466,6 +469,40 @@ def main() -> int:
         return _cmd_antiamnesia(sys.argv[2:])
     elif cmd == "rag":
         return _cmd_rag(sys.argv[2:])
+    elif cmd == "ikhtilaf":
+        # v10.18.0 (module ikhtilaf) : arbitrage HORS RÉSEAU — les résultats
+        # web sont fournis par fichier JSON (respect ZOR_DIFFUSE=0) ; la CLI
+        # ne fait aucun appel réseau. Échecs contrôlés (fichier illisible,
+        # registre invalide) : message sur stderr, exit 1 (jamais de traceback).
+        question = ""
+        resultats_path = ""
+        for _a in sys.argv[2:]:
+            if _a.startswith("--resultats="):
+                resultats_path = _a.split("=", 1)[1]
+            elif _a == "--resultats":
+                continue
+            elif not _a.startswith("--"):
+                if not question:
+                    question = _a
+                else:
+                    resultats_path = _a
+        if not question or not resultats_path:
+            print("usage: zor-tee ikhtilaf \"question\" --resultats fichier.json", file=sys.stderr)
+            return 1
+        try:
+            from zor_tee import ikhtilaf as _ikh
+        except Exception as exc:
+            print(f"Erreur ikhtilaf (import): {exc}", file=sys.stderr)
+            return 1
+        try:
+            with open(resultats_path, encoding="utf-8") as fh:
+                resultats = json.load(fh)
+            arb = _ikh.arbitrer(question, resultats)
+        except (OSError, ValueError, _ikh.IkhtilafError) as exc:
+            print(f"Erreur ikhtilaf: {exc}", file=sys.stderr)
+            return 1
+        print(json.dumps(arb.to_dict(), ensure_ascii=False, indent=2))
+        return 0 if arb.statut != "revue_humaine_requise" else 2
     elif cmd == "ancrage":
         # v10.16 — ANCRA : intégration permanente du terrain dans le système
         # (install / reprise / état / désinstall). Consentement explicite.
