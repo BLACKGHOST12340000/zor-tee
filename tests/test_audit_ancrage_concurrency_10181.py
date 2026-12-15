@@ -109,12 +109,16 @@ class Concurrency(unittest.TestCase):
 
     def test_concurrent_heartbeats_preserve_all_updates(self):
         self.child("Ancrage().installer()")
+        # Installation now records its own first heartbeat (A14). Compare
+        # the delta, not the absolute counter, and require every call sealed.
+        baseline = self.child("Ancrage().etat()")["battements"]
         records = self.job("heartbeat", n=6, rounds=7)
         state = self.child("Ancrage().etat()")
         errors = self.report("heartbeat", records, state)
         successes = sum(x.get("result", {}).get("battement") == "scellé" for x in records)
-        self.assertEqual((len(errors), state["battements"]), (0, len(records)),
-                         f"{successes} API-confirmed heartbeats; {state['battements']} persisted")
+        self.assertEqual((len(errors), successes, state["battements"] - baseline),
+                         (0, len(records), len(records)),
+                         f"{successes} API-confirmed heartbeats; {state['battements'] - baseline} persisted")
 
     def test_concurrent_tracking_bridges_preserve_ledger_and_counters(self):
         self.child("Ancrage().installer()")
