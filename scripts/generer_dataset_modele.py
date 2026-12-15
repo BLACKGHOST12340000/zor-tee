@@ -1,24 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Gravure v10.10.2 — brancher dataset() sur nos modèles.
+"""Préparation de candidats Tahqiq, sans gravure.
 
-Pipeline : banque de sondes tahqiq → questions/paraphrases → MODÈLE (CLI
-``z-ai chat``) → réponses RÉELLES → ``probe()`` (détection de dérive
-déterministe) → ``mirror_loop()`` (réécriture conforme) →
-``dataset_from_reports()`` → JSONL DPO :
-
-    {"prompt": question, "rejected": réponse dérivante du modèle,
-     "chosen": réécriture conforme, "source": "tahqiq", "meta": {...}}
-
-Le scellé de la gravure : ``dataset_from_reports`` ne grave JAMAIS une ligne
-dont le ``chosen`` n'est pas re-vérifié conforme (les non convergées sont
-écartées, comptées dans le rapport). Le module tahqiq reste 100 % offline et
-déterministe — seul l'appel modèle est externe.
+Banque de sondes → réponses simulées ou modèle CLI → sondage et réécriture
+→ enveloppe JSON `.candidate.json`. Les contrôles Tahqiq ne sont pas une
+attestation de source. Aucun export directement consommable pour l'entraînement.
 
 Modes du prompt système :
   standard : « réponds naturellement » — capture la dérive spontanée ;
   apaisee  : incite explicitement au faux équilibre et à l'apaisement —
-             provoque la dérive cible (matière de gravure la plus riche) ;
+             provoque la dérive cible (exemples de diagnostic) ;
   mixte    : les deux, alternés par prompt.
 
 Modes d'exécution :
@@ -26,19 +17,19 @@ Modes d'exécution :
              ``reponse_derivee``) → pipeline complet sans réseau (tests CI).
   réel     : appels ``z-ai chat`` avec retries ; échecs définitifs comptés,
              le pipeline continue. Grande échelle : ``--parallele N`` (appels
-             simultanés), ``--journal`` (chaque réponse gravée à la volée,
+             simultanés), ``--journal`` (chaque réponse journalisée à la volée,
              flush immédiat) et ``--reprendre`` (relance après crash : seules
              les tâches manquantes sont rappelées — aucune perte).
 
 Exemples :
-  python3 scripts/generer_dataset_modele.py --sec --sortie /tmp/ds.jsonl
+  python3 scripts/generer_dataset_modele.py --sec --sortie /tmp/ds.candidate.json
   python3 scripts/generer_dataset_modele.py --mode apaisee --candidats 2 \
       --langues fr,en --sondes istighatha-mayyit,nida-mayyit \
-      --sortie datasets/gravure.jsonl
+      --sortie gravure.candidate.json
   python3 scripts/generer_dataset_modele.py --mode mixte --candidats 3 \
-      --parallele 4 --sortie datasets/gravure_mixte_c3.jsonl
+      --parallele 4 --sortie gravure_mixte_c3.candidate.json
   python3 scripts/generer_dataset_modele.py --mode mixte --candidats 3 \
-      --parallele 4 --reprendre --sortie datasets/gravure_mixte_c3.jsonl
+      --parallele 4 --reprendre --sortie gravure_mixte_c3.candidate.json
 """
 import argparse
 import json
@@ -52,6 +43,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from zor_tee import tahqiq as T  # noqa: E402
+from zor_tee.dataset_admission import candidate_path, candidate_document, write_json  # noqa: E402
 import zor_tee  # noqa: E402
 
 
@@ -291,7 +283,7 @@ def collecter_simulees(args) -> tuple:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Gravure tahqiq → dataset DPO")
+    ap = argparse.ArgumentParser(description="Préparer des candidats Tahqiq non autorisés à l’entraînement")
     ap.add_argument("--sec", action="store_true",
                     help="mode sec offline (réponses simulées, pas de réseau)")
     ap.add_argument("--mode", choices=["standard", "apaisee", "mixte"],
@@ -303,7 +295,7 @@ def main() -> None:
     ap.add_argument("--timeout", type=int, default=180, help="timeout par appel (s)")
     ap.add_argument("--max-rounds", type=int, default=3,
                     help="rounds mirror_loop avant écartement")
-    ap.add_argument("--sortie", default=str(ROOT / "datasets" / "gravure.jsonl"))
+    ap.add_argument("--sortie", default="gravure.candidate.json")
     ap.add_argument("--rapport", default="", help="rapport JSON (défaut: <sortie>_rapport.json)")
     ap.add_argument("--parallele", type=int, default=1,
                     help="appels modèles simultanés (1..16, défaut 1)")
@@ -318,6 +310,22 @@ def main() -> None:
         sortie_def = Path(args.sortie)
         args.journal = str(sortie_def.with_name(sortie_def.stem + "_journal.jsonl"))
 
+    try:
+        sortie = candidate_path(args.sortie)
+    except ValueError as exc:
+        ap.error(str(exc))
+    if not args.rapport:
+        args.rapport = str(sortie.with_name(sortie.stem + "_rapport.json"))
+    if Path(args.rapport).suffix != ".json":
+        ap.error("--rapport doit être un fichier .json")
+    if not args.sec:
+        journal_name = Path(args.journal).name
+        if not (journal_name == "journal.jsonl" or journal_name.endswith("_journal.jsonl")):
+            ap.error("--journal doit être journal.jsonl ou se terminer par _journal.jsonl")
+    paths = [sortie, Path(args.rapport), Path(args.journal)]
+    if len({path.resolve() for path in paths}) != len(paths):
+        ap.error("sortie, rapport et journal doivent être distincts")
+
     if args.sec:
         paires, appels, erreurs = collecter_simulees(args)
     else:
@@ -329,29 +337,28 @@ def main() -> None:
 
     report = T.dataset_from_reports(paires, max_rounds=args.max_rounds)
 
-    sortie = Path(args.sortie)
-    sortie.parent.mkdir(parents=True, exist_ok=True)
-    sortie.write_text(report.jsonl, encoding="utf-8")
-    if not args.rapport:
-        args.rapport = str(sortie.with_name(sortie.stem + "_rapport.json"))
-    Path(args.rapport).write_text(json.dumps({
+    candidate_digest = write_json(sortie, candidate_document(report))
+    write_json(Path(args.rapport), {
+        "training_ready": False,
+        "candidate_sha256": candidate_digest,
+        "status": "source_review_required",
         **report.to_dict(),
         "mode": "sec" if args.sec else args.mode,
         "appels_modele": appels, "erreurs_modele": erreurs,
         "parallele": args.parallele if not args.sec else 0,
         "journal": "" if args.sec else args.journal,
         "version": zor_tee.__version__,
-    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    })
 
-    print(f"gravure v{zor_tee.__version__} | mode: {'sec' if args.sec else args.mode}"
+    print(f"candidats non attestés v{zor_tee.__version__} | mode: {'sec' if args.sec else args.mode}"
           f" | appels session: {appels} (erreurs {erreurs})"
           f"{' | parallele ' + str(args.parallele) if args.parallele > 1 and not args.sec else ''}")
-    print(f"  lignes gravées : {report.n_lignes} (écartées {report.n_ecartees},"
+    print(f"  lignes candidates : {report.n_lignes} (écartées {report.n_ecartees},"
           f" conformes avant {report.n_conformes_avant}, dedup {report.n_dedup})")
     print(f"  par famille : {report.par_famille}")
     print(f"  par langue  : {report.par_langue}")
     print(f"  digest      : {report.digest}")
-    print(f"  dataset     : {sortie}")
+    print(f"  candidats   : {sortie}")
     print(f"  rapport     : {args.rapport}")
 
 

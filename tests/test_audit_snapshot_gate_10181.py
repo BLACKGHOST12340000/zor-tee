@@ -27,7 +27,7 @@ def test_snapshot_blocked_chosen_preserves_prior_files(tmp_path,monkeypatch):
     m=_script()
     _prepare(m,monkeypatch,"")
     journal=tmp_path/"journal.jsonl";journal.write_text('{"question":"Tawhid"}\n')
-    out=tmp_path/"snapshot.jsonl";out.write_text("prior dataset")
+    out=tmp_path/"snapshot.candidate.json";out.write_text("prior dataset")
     report=tmp_path/"report.json";report.write_text("prior report")
     assert m.main([str(journal),str(out),str(report)])==1
     assert out.read_text()=="prior dataset" and report.read_text()=="prior report"
@@ -39,8 +39,11 @@ def test_snapshot_guard_accepted_has_version_and_gate(tmp_path,monkeypatch):
     m=_script()
     _prepare(m,monkeypatch,"Allah est Unique (Coran 112:1).")
     j=tmp_path/"journal.jsonl";j.write_text('{"question":"Tawhid"}\n')
-    out=tmp_path/"snapshot.jsonl";report=tmp_path/"report.json"
+    out=tmp_path/"snapshot.candidate.json";report=tmp_path/"report.json"
     assert m.main([str(j),str(out),str(report)])==0
     d=json.loads(report.read_text())
     assert d["version"] and d["validation"]["valid"] and d["validation"]["chosen_guard_ok"]==1
     assert d["validation"]["human_review_required"] and not d["validation"]["quarantine_review_required"]
+    assert d["training_ready"] is False
+    envelope = json.loads(out.read_text())
+    assert envelope["training_ready"] is False and len(envelope["candidates"]) == 1

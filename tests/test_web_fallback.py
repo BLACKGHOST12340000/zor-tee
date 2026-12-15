@@ -34,8 +34,9 @@ def test_mock_clean_content_passes_guard():
     assert len(r.web_results) == 1
     assert len(r.filtered_results) == 1
     assert r.blocked_count == 0
-    assert r.final_answer is not None
-    assert "Tawhid" in r.final_answer
+    assert r.final_answer is None
+    assert r.statut == "web_non_verifie"
+    assert r.verified_evidence is None
 
 
 def test_mock_shirk_content_blocked():

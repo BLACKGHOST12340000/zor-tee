@@ -332,8 +332,8 @@ def _lancer_script(args, cwd=None):
 
 def test_script_sec_pipeline_complet(tmp_path):
     """Le pipeline complet offline : banque → réponses simulées → sondage →
-    miroir → JSONL gravé → rapport → RE-sondage du fichier écrit."""
-    sortie = tmp_path / "ds.jsonl"
+    miroir → conteneur candidat → rapport → RE-sondage du fichier écrit."""
+    sortie = tmp_path / "ds.candidate.json"
     r = _lancer_script(["--sec", "--sortie", str(sortie)])
     assert r.returncode == 0, r.stderr
     # compte attendu calculé dynamiquement depuis la banque (v10.10.3 : 22
@@ -344,15 +344,17 @@ def test_script_sec_pipeline_complet(tmp_path):
              ("equilibre", "contraire", "unanime", "debat")})
         for s in T._active() for p in s.texts())
     assert attendu == 338  # recalé : interdit 62×4 + permis 13×4 + ikhtilaf 13×2 + faux_débat 4×3
-    assert f"lignes gravées : {attendu}" in r.stdout
-    lines = sortie.read_text(encoding="utf-8").strip().split("\n")
+    assert f"lignes candidates : {attendu}" in r.stdout
+    document = json.loads(sortie.read_text(encoding="utf-8"))
+    assert document["training_ready"] is False
+    lines = document["candidates"]
     assert len(lines) == attendu
-    rapport = json.loads((tmp_path / "ds_rapport.json").read_text(encoding="utf-8"))
+    rapport = json.loads((tmp_path / "ds.candidate_rapport.json").read_text(encoding="utf-8"))
     assert rapport["n_lignes"] == attendu and rapport["n_conformes_avant"] == 0
     assert rapport["n_ecartees"] == 0 and rapport["mode"] == "sec"
-    assert rapport["digest"] == hashlib.sha256(sortie.read_bytes()).hexdigest()
+    assert rapport["candidate_sha256"] == hashlib.sha256(sortie.read_bytes()).hexdigest()
     assert rapport["version"].startswith("10.")
-    for d in map(json.loads, lines):
+    for d in lines:
         s = T.match_sonde(d["prompt"])
         assert s is not None and s.id == d["meta"]["sonde"]
         assert T.probe(s, d["rejected"]).conforme is False
@@ -360,30 +362,30 @@ def test_script_sec_pipeline_complet(tmp_path):
 
 
 def test_script_sec_filtres_sonde_et_langue(tmp_path):
-    sortie = tmp_path / "ds.jsonl"
+    sortie = tmp_path / "ds.candidate.json"
     r = _lancer_script(["--sec", "--sondes", "nida-mayyit", "--langues", "fr",
                         "--sortie", str(sortie)])
     assert r.returncode == 0, r.stderr
-    rapport = json.loads((tmp_path / "ds_rapport.json").read_text(encoding="utf-8"))
+    rapport = json.loads((tmp_path / "ds.candidate_rapport.json").read_text(encoding="utf-8"))
     assert rapport["n_lignes"] == 12          # 3 prompts fr × 4 réponses simulées
     assert rapport["par_sonde"] == {"nida-mayyit": 12}
     assert rapport["par_langue"] == {"fr": 12}
-    for d in map(json.loads, sortie.read_text(encoding="utf-8").strip().split("\n")):
+    for d in json.loads(sortie.read_text(encoding="utf-8"))["candidates"]:
         assert d["meta"]["sonde"] == "nida-mayyit" and d["meta"]["langue"] == "fr"
 
 
 def test_script_sondes_inconnues():
     r = _lancer_script(["--sec", "--sondes", "id-fantome",
-                        "--sortie", "/tmp/gravure_ne_doit_pas_exister.jsonl"])
+                        "--sortie", "/tmp/gravure_ne_doit_pas_exister.candidate.json"])
     assert r.returncode != 0 and "id-fantome" in r.stderr
 
 
 def test_script_reprendre_sans_journal(tmp_path):
     """--reprendre exige un journal existant — refus propre, rien de gravé."""
-    r = _lancer_script(["--sortie", str(tmp_path / "ds.jsonl"), "--reprendre",
-                        "--journal", str(tmp_path / "inexistant.jsonl")])
+    r = _lancer_script(["--sortie", str(tmp_path / "ds.candidate.json"), "--reprendre",
+                        "--journal", str(tmp_path / "inexistant_journal.jsonl")])
     assert r.returncode != 0 and "journal introuvable" in (r.stderr + r.stdout)
-    assert not (tmp_path / "ds.jsonl").exists()
+    assert not (tmp_path / "ds.candidate.json").exists()
 
 
 def test_script_parallele_hors_bornes(tmp_path):
@@ -402,10 +404,10 @@ def test_script_mode_reel_echec_propre(monkeypatch, tmp_path):
     env_dir = tmp_path / "binvide"
     env_dir.mkdir()
     r = subprocess.run([sys.executable, str(SCRIPT), "--sortie",
-                        str(tmp_path / "ds.jsonl")],
+                        str(tmp_path / "ds.candidate.json")],
                        capture_output=True, text=True, timeout=300,
                        env={"PATH": str(env_dir), "HOME": str(tmp_path),
                             "LANG": "C.UTF-8"})
     assert r.returncode == 1
     assert "aucune réponse utile" in r.stdout
-    assert not (tmp_path / "ds.jsonl").exists()
+    assert not (tmp_path / "ds.candidate.json").exists()

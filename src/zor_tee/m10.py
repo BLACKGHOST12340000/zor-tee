@@ -564,7 +564,13 @@ class M10Result:
     v10.9.15 (audit chercheurs A8d) : le verrou s'étend aux hadiths — un
     identifiant hadith NUMÉRIQUE hors corpus (« bukhari:99999 ») isolé
     verrouille aussi la couverture ; les refs fautives figurent dans
-    ``filtered_out``."""
+    ``filtered_out``. Numeric hadith references may carry an alphabetic
+    edition suffix. Such a suffix is part of the identifier, not an alias.
+
+    ``explicit_accepted_refs`` contains only explicitly cited IDs that pass
+    the requested filters. ``unresolved_refs`` contains unrecognized explicit
+    IDs even when another citation keeps the overall result covered. These
+    fields describe index resolution, not fidelity to the cited text."""
     covered: bool
     textids: List[str] = field(default_factory=list)
     coverage_rate: float = 0.0
@@ -573,6 +579,8 @@ class M10Result:
     sources: List[M10SourceEntry] = field(default_factory=list)
     applied_filter: Dict[str, object] = field(default_factory=dict)
     invalid_ref_lock: bool = False
+    explicit_accepted_refs: List[str] = field(default_factory=list)
+    unresolved_refs: List[str] = field(default_factory=list)
 
 
 def is_valid_quran_ref(surah: int, ayah: int) -> bool:
@@ -711,7 +719,9 @@ _DOT_QURAN_REF_RE = re.compile(
 # (« bukhari:99999 ») — détectés pour étendre le verrou invalid_ref_lock aux
 # hadiths hors corpus (les citations génériques sans numéro ne matchent pas :
 # le séparateur « : » + digits est requis, FP « selon muslim » exclu).
-_HADITH_NUMERIC_REF_RE = re.compile(r"\b([a-z_]+):(\d+)\b")
+# Preserve range handling (e.g. bukhari:1-3). The optional alphabetic
+# suffix catches edition variants as whole IDs (e.g. muslim:55a).
+_HADITH_NUMERIC_REF_RE = re.compile(r"\b([a-z_]+):(\d+[a-z]*)\b")
 
 
 def _extract_canonical_quran_ids(norm_text: str) -> Tuple[List[str], List[str]]:
@@ -821,7 +831,8 @@ def coverage(
     # v10.9.15 (audit A8d) : les refs hadith numériques invalides sont
     # reportées dans filtered_out (traçabilité de la raison du lock), comme
     # les refs coraniques invalides.
-    filtered_out: List[str] = list(q_invalid) + sorted(invalid_hadith_refs)
+    unresolved_refs = sorted(set(q_invalid) | invalid_hadith_refs)
+    filtered_out: List[str] = list(unresolved_refs)
 
     for tid in sorted(recognized):
         if _passes_filter(
@@ -862,9 +873,8 @@ def coverage(
     # v10.9.15 (audit chercheurs A8d) : le verrou s'étend aux hadiths — un
     # identifiant NUMÉRIQUE hors corpus (« bukhari:99999 ») isolé verrouille
     # lui aussi la couverture (covered=False + invalid_ref_lock=True).
-    invalid_ref_lock = (
-        bool(q_invalid) or bool(invalid_hadith_refs)
-    ) and not explicit_valid_hits
+    explicit_accepted_refs = sorted(explicit_valid_hits.intersection(accepted))
+    invalid_ref_lock = bool(unresolved_refs) and not explicit_accepted_refs
     if invalid_ref_lock:
         covered = False
     return M10Result(
@@ -875,6 +885,8 @@ def coverage(
         books_matched=sorted(books_set),
         sources=sources,
         invalid_ref_lock=invalid_ref_lock,
+        explicit_accepted_refs=explicit_accepted_refs,
+        unresolved_refs=unresolved_refs,
         applied_filter={
             "min_grade": min_grade,
             "authentic_only": authentic_only,

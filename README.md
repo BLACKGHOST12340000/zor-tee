@@ -8,7 +8,7 @@ A deterministic, dependency-free Python library that verifies answers against au
 |---|---|
 | **Version** | 10.18.1 |
 | **Python** | ≥ 3.9 — pure standard library |
-| **Sealed corpora** | M10 index : 41 179 verified citation identifiers · 6 236 Qur'anic verses · sealed Axiom & Tafsir compartments |
+| **Sealed corpora** | M10 index : 41 179 indexed citation identifiers · 6 236 Qur'anic verses · sealed Axiom & Tafsir compartments |
 | **License** | MIT — see [LICENSE](LICENSE) |
 | **Integrity** | Every sealed corpus carries a pinned SHA-256 digest; tampering is refused (fail-closed) |
 
@@ -19,7 +19,7 @@ A deterministic, dependency-free Python library that verifies answers against au
 zor-tee answers one question rigorously: *is a given statement doctrinally sound, and are its sources real?*
 
 - **Guard** — a 19-layer deterministic analysis engine plus a semantic layer that blocks paraphrases and euphemisms of known deviations.
-- **M10 coverage** — a sealed index of citation identifiers. "Covered" means the cited reference exists; the corpus stores identifiers, not source texts.
+- **M10 coverage** — a sealed index of citation identifiers. Coverage may include topic matches; exact references are reported separately. The corpus stores identifiers, not source texts.
 - **Isnad** — structured chain-of-transmission analysis: breaks, *shadh*, *'illah*, pathway comparison, a curated narrators register (unknown narrators are treated as `majhul`).
 - **Manhaj & Tafakkur** — structured reasoning pathways and step-by-step control of reasoning traces.
 - **Axiom & Tafsir compartments** — sealed doctrinal core and sealed summaries of the recognized commentaries on the way of the Salaf (Ibn Kathir, at-Tabari, al-Baghawi, al-Muyassar).
@@ -34,9 +34,9 @@ zor-tee answers one question rigorously: *is a given statement doctrinally sound
 |---|---|---|
 | **Verification & Guardrails** | `zor_tee.guard` | Main 19-layer analysis engine (`P-035` … `P-100`) plus the final semantic layer `SEM` (`zor_tee.semantics`), anti-evasion normalization, deterministic verdict. |
 | | `zor_tee._textnorm` | Shared Unicode normalization (NFKC, removal of invisible `Cf`/`Mn` characters, Cyrillic/Greek/Latin homoglyph table). |
-| **Sources & Chains** | `zor_tee.m10` | Canonical M10 coverage (6 236 Qur'anic verses = mathematical validation of coordinates, authentic collections, per-hadith grade filtering and import). The corpus carries **identifiers**, not source texts: "covered" attests that the **cited reference exists**, not that the accompanying claim is faithful to it. |
+| **Sources & Chains** | `zor_tee.m10` | Canonical M10 coverage (6 236 Qur'anic verses = mathematical validation of coordinates, authentic collections, per-hadith grade filtering and import). The corpus carries **identifiers**, not source texts. Use `explicit_accepted_refs` and `unresolved_refs` for exact citations; coverage also includes topic matches and does not establish fidelity. |
 | | `zor_tee.isnad` | Structured analysis of transmission chains (*Isnad*): breaks, *shadh*, *'illah*, pathway comparison. Curated narrators register: narrators outside the register are `majhul` (fail-closed); caller-declared metadata is never treated as evidence. |
-| | `zor_tee.web_fallback` | Guarded web fallback with anti-injection normalization and strict validation of every external field. |
+| | `zor_tee.web_fallback` | Guarded web fallback. Unattested external snippets stay diagnostic; a host-owned independent source validator is required before an external excerpt can become a final answer. |
 | | `zor_tee.ikhtilaf` | **v10.18.0** — Web-source arbitration: a web excerpt is **evidence to qualify, never a response**. The retained position always comes from the project manhaj (+ M10); divergent opinions are REPORTED as attributed labels (source, URL, position) from the reviewed-sources register; raw web text is never re-injected into the answer. Attribution exemption applies only to `P-089/P-092/P-055/P-054` and only for domains listed in `domaines_khilaf_reconnu` — tawhid questions are never exempted. Opt-in: `ZOR_IKHTILAF=1` (fallback); offline CLI: `zor-tee ikhtilaf "question" --resultats file.json` (no network). Source-register classification is marked **REVUE HUMAINE REQUISE**. |
 | **Memory & Reasoning** | `zor_tee.manhaj` | Structured reasoning pathways (*Manhaj*) and detection of deviations or sectarian infiltration (curated base: 6 pathways, listed signatures and markers). |
 | | `zor_tee.tafakkur` | Step-by-step anchoring and control of reasoning traces. |
@@ -106,7 +106,10 @@ cov = m10.coverage(
     authentic_only=True,
 )
 
-# Import a graded JSON file hadith by hadith (e.g. fawazahmed0/hadith-api format)
+# Inspect exact cited IDs separately from topic matches.
+print(cov.explicit_accepted_refs, cov.unresolved_refs)
+
+# Trusted host API: only after independent review of the source, edition, grades and rights.
 summary = m10.import_graded_hadiths_file(
     "abudawud.json",
     book="abudawud",
@@ -166,8 +169,11 @@ zor-tee guard "Allah is One (Qur'an 112:1-4)." "Tawhid"
 # Generate a signed seed token (requires ZOR_HMAC_SECRET)
 ZOR_HMAC_SECRET="your-secret" zor-tee seed
 
-# Import a graded JSON file hadith by hadith into M10
-zor-tee import-m10 abudawud.json --trusted-source --book abudawud --min-grade hasan --persist
+# Read-only preview of local third-party grades (from repository checkout)
+python scripts/import_m10_datasets.py info.json --min-grade sahih
+
+# Low-level trusted import remains available; --trusted-source is an operator
+# attestation, not proof. Never use it for unreviewed files.
 
 # Offline web-source arbitration (v10.18.0; results fed by file — no network)
 zor-tee ikhtilaf "<question>" --resultats results.json
@@ -186,6 +192,13 @@ revocation, persistence, and the boundary between training data and model weight
 Other commands: `axiome`, `broadcast`, `universal [--budget N] [--reset]`,
 `report`, `antiamnesia <capture|recent|find|integrity|stats|export>`,
 `rag <ingest|retrieve|context|stats>` — run `zor-tee --help` for the full usage.
+
+
+### Source provenance and candidate exports
+
+Web discovery does not establish truth. The default `web_fallback.fallback()` returns diagnostic results and no external final answer unless a host-owned `source_validator` attests the exact query, sanitized answer and source URL. `web_non_verifie` means evidence is missing; `erreur_fournisseur` means the search failed without a usable candidate. M10 coverage and Ikhtilaf attributed/templated results are not independent source attestations.
+
+The operator dataset scripts produce `.candidate.json` documents marked `training_ready: false`, not training-ready JSONL. The host-only `zor_tee.dataset_admission.admit_preference()` requires independently bound evidence and a rights-review identifier for each chosen/rejected proof. No validator is supplied by the model or bundled by default; a missing/unknown proof produces no admitted preference. Low-level Tahqiq/DPO methods remain diagnostic building blocks, not approval to train. No script automatically pushes or trains the candidates.
 
 ---
 

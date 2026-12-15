@@ -170,7 +170,7 @@ def test_fallback_mode_ikhtilaf(monkeypatch):
     monkeypatch.delenv("ZOR_IKHTILAF")
 
 
-def test_fallback_statut_web_et_aucun_resultat(monkeypatch):
+def test_fallback_statut_aucun_resultat(monkeypatch):
     monkeypatch.delenv("ZOR_IKHTILAF", raising=False)
     # isolation : les backends enregistrés par d'autres tests sont préservés
     # (clear_backends() global polluerait la suite — constaté v10.18.0)
@@ -180,7 +180,8 @@ def test_fallback_statut_web_et_aucun_resultat(monkeypatch):
         res = W.fallback("question hors corpus M10 quelconque xyzzy", "réponse candidate banale")
     finally:
         W._WEB_SEARCH_BACKENDS[:] = _saved
-    assert res.statut in ("web", "aucun_resultat")
+    assert res.statut == "aucun_resultat"
+    assert res.final_answer is None
 
 
 # ---------------------------------------------------------- B13 / O6 / O7

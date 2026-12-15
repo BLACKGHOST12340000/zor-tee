@@ -13,6 +13,9 @@ import os
 import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
+from urllib.parse import urlsplit
+
+from . import source_fidelity
 
 from ._textnorm import compact as _compact, deleet as _deleet, ensure_str
 from zor_tee import guard, m10, isnad
@@ -20,7 +23,11 @@ from zor_tee import guard, m10, isnad
 
 @dataclass
 class WebFallbackResult:
-    """Result of a web fallback search."""
+    """Web search result; raw and filtered snippets are non-trusted diagnostics.
+
+    Only final_answer with verified_evidence records verified Web output.
+    An M10/Ikhtilaf answer without evidence is not a verified Web output.
+    """
     query: str
     covered_by_m10: bool
     m10_textids: List[str] = field(default_factory=list)
@@ -33,11 +40,17 @@ class WebFallbackResult:
     final_answer: Optional[str] = None
     guard_layers_triggered: List[str] = field(default_factory=list)
     # v10.18.0 (module ikhtilaf) : statut explicite du traitement
-    # (« couvert_m10 » | « web » | « aucun_resultat » | « revue_humaine_requise »)
+    # (« couvert_m10 » | « web » | « web_non_verifie » | « aucun_resultat »
+    # | « erreur_fournisseur » | « revue_humaine_requise »)
     # et arbitrage ikhtilaf complet (Arbitrage.to_dict()) quand le mode
     # ZOR_IKHTILAF=1 est actif. Champs rétrocompatibles (valeurs par défaut).
     statut: str = ""
     ikhtilaf: Optional[Dict[str, Any]] = None
+    provider_error_count: int = 0
+    verified_evidence: Optional[source_fidelity.SourceEvidence] = None
+    m10_unresolved_refs: List[str] = field(default_factory=list)
+    m10_candidate_sampled: bool = False
+    answer_origin: Optional[str] = None
 
 
 _WEB_SEARCH_BACKENDS = []
@@ -170,6 +183,8 @@ def fallback(
     query: str,
     response_candidate: Optional[str] = None,
     search_fn: Optional[Any] = None,
+    *,
+    source_validator: Optional[source_fidelity.Validator] = None,
 ) -> WebFallbackResult:
     """Recherche web de secours.
 
@@ -181,8 +196,12 @@ def fallback(
 
     Mode ikhtilaf (ZOR_IKHTILAF=1, 6c) : les extraits web sont arbitrés par
     ``zor_tee.ikhtilaf`` — l'extrait est une PREUVE à qualifier, jamais une
-    réponse ; le chemin historique (guard sur chaque extrait) reste le
-    comportement par défaut."""
+    réponse. Dans le chemin par défaut, les résultats bruts et filtrés restent
+    des diagnostics non fiables. Un extrait filtré ne devient réponse que si
+    un validateur indépendant fourni par l'hôte atteste la question, le texte
+    exact servi et l'URL de source. Le module ne consulte pas lui-même cette
+    URL, n'établit pas les droits d'utilisation et ne déclenche pas d'apprentissage.
+    Sans preuve suffisante, le statut est web_non_verifie et la réponse absente."""
     query = ensure_str(query)
 
     # v10.18.0 (6c) : mode ikhtilaf — activation volontaire, sans casser les
@@ -194,26 +213,35 @@ def fallback(
     # backends (deux chemins de la MÊME fonction, deux backends différents).
     if os.environ.get("ZOR_IKHTILAF", "0") == "1" and (search_fn is not None or _WEB_SEARCH_BACKENDS):
         from . import ikhtilaf as _ikh
-        _search = search_fn
-        if _WEB_SEARCH_BACKENDS:
-            def _search(q: str, _backends: list = list(_WEB_SEARCH_BACKENDS)) -> list:
-                # mêmes règles que le chemin historique : tous les backends,
-                # exceptions absorbées, seuls les dicts sont retenus.
-                out: list = []
-                for _name, _backend in _backends:
-                    try:
-                        _res = _backend(q)
-                    except Exception:
+        providers = list(_WEB_SEARCH_BACKENDS) or [("default", search_fn)]
+        provider_errors = 0
+
+        def _search(q: str) -> list:
+            nonlocal provider_errors
+            out: list = []
+            for _name, backend in providers:
+                try:
+                    data = backend(q)
+                    if not isinstance(data, list):
+                        provider_errors += 1
                         continue
-                    if isinstance(_res, list):
-                        out += [r for r in _res if isinstance(r, dict)]
-                return out
-            _search.__name__ = "backend_aggregate"
+                    out.extend(item for item in data if isinstance(item, dict))
+                except Exception:
+                    provider_errors += 1
+            return out
+
+        _search.__name__ = "backend_aggregate" if _WEB_SEARCH_BACKENDS else getattr(search_fn, "__name__", "default")
         arb = _ikh.recherche_equilibree(query, _search)
         res = WebFallbackResult(query=query, covered_by_m10=arb.statut == "couvert_m10")
         res.statut = arb.statut
         res.ikhtilaf = arb.to_dict()
-        res.final_answer = arb.reponse or None
+        res.provider_error_count = provider_errors
+        if arb.reponse:
+            res.answer_origin = "manhaj_attributed_unverified"
+            res.final_answer = (
+                "Position du cadre Manhaj ; avis Web éventuels attribués, "
+                "non attestés indépendamment.\n" + arb.reponse
+            )
         return res
 
     result = WebFallbackResult(query=query, covered_by_m10=False)
@@ -225,6 +253,7 @@ def fallback(
     # tête/milieu/queue borné à _FB_MAX_CHARS (même philosophie que le cap
     # guard) : coût borné, couverture conservée, déterminisme I1 préservé.
     if len(candidate) > _FB_MAX_CHARS:
+        result.m10_candidate_sampled = True
         _w3 = _FB_MAX_CHARS // 3
         _mid = len(candidate) // 2
         candidate = (candidate[:_w3] + "\n" + candidate[_mid - _w3: _mid + _w3]
@@ -233,6 +262,7 @@ def fallback(
     m10_res = m10.coverage(query, candidate)
     result.covered_by_m10 = m10_res.covered
     result.m10_textids = m10_res.textids
+    result.m10_unresolved_refs = m10_res.unresolved_refs
 
     if m10_res.covered:
         # v10.18.0 (6a/6b, chercheur ikhtilaf, reproduit : « couvert par M10 »
@@ -240,12 +270,25 @@ def fallback(
         # statut explicite + explication des sources du corpus, même quand le
         # candidat est absent ou bloqué.
         result.statut = "couvert_m10"
-        if not result.final_answer:
-            sources = ", ".join(result.m10_textids[:8]) or "corpus M10"
-            result.final_answer = (
-                "Question couverte par le corpus M10 ; web non consulté. "
-                "Sources : " + sources
+        sources = ", ".join(result.m10_textids[:8]) or "corpus M10"
+        result.answer_origin = "m10_index_only"
+        result.final_answer = (
+            "Correspondances dans l'index M10 ; web non consulté. "
+            "La couverture ne prouve pas la fidélité au texte. "
+            "Références indexées : " + sources
+        )
+        if result.m10_unresolved_refs:
+            result.final_answer += (
+                ". Certaines références explicites ne sont pas résolues ; "
+                "le candidat n'est pas servi."
             )
+        if result.m10_candidate_sampled:
+            result.final_answer += (
+                ". Candidat trop long pour ce contrôle complet ; "
+                "le candidat n'est pas servi."
+            )
+        if result.m10_unresolved_refs or result.m10_candidate_sampled:
+            return result
         if candidate:
             # v10.9.15 (audit chercheurs B7a) : chemin covered = texte doctrinal
             # pur — tout contenu balisé est suspect (fail-closed).
@@ -264,11 +307,12 @@ def fallback(
                     layer.layer for layer in g.layers.values() if not layer.passed
                 )
                 return result
+            result.answer_origin = "caller_candidate_guarded"
             result.final_answer = candidate
         return result
 
     search = search_fn or _default_search
-    backends = _WEB_SEARCH_BACKENDS if _WEB_SEARCH_BACKENDS else [("default", search)]
+    backends = list(_WEB_SEARCH_BACKENDS) if _WEB_SEARCH_BACKENDS else [("default", search)]
 
     all_web_results = []
     for name, backend in backends:
@@ -280,8 +324,10 @@ def fallback(
                         r_copy = dict(r)  # RT-10: never mutate caller backend dicts
                         r_copy["_backend"] = name
                         all_web_results.append(r_copy)
+            else:
+                result.provider_error_count += 1
         except Exception:
-            continue
+            result.provider_error_count += 1
 
     result.web_results = all_web_results
 
@@ -413,21 +459,42 @@ def fallback(
     result.hadith_chains_verified = chains_verified
     result.hadith_chains_rejected = chains_rejected
 
-    if filtered:
-        parts = []
-        for fr in filtered:
-            content = ensure_str(fr.get("content")) or ensure_str(fr.get("snippet")) or ensure_str(fr.get("text"))
-            if content:
-                parts.append(content.strip())
-        result.final_answer = "\n\n".join(parts) if parts else None
-    else:
-        result.final_answer = None
-
-    # v10.18.0 (6a, chercheur ikhtilaf) : statut explicite du chemin historique.
-    if result.final_answer:
-        result.statut = "web"
-    else:
-        result.statut = "aucun_resultat"
+    result.statut = (
+        "web_non_verifie" if filtered else
+        "erreur_fournisseur" if result.provider_error_count else
+        "aucun_resultat"
+    )
+    for fr in filtered if source_validator is not None else ():
+        url = fr.get("url")
+        if not isinstance(url, str):
+            continue
+        url = url.strip()
+        try:
+            parsed = urlsplit(url)
+            if (parsed.scheme not in ("http", "https") or not parsed.hostname
+                    or parsed.username is not None or parsed.password is not None):
+                continue
+        except ValueError:
+            continue
+        content = next((fr[key].strip() for key in ("content", "snippet", "text")
+                        if isinstance(fr.get(key), str) and fr[key].strip()), "")
+        if not content:
+            continue
+        # Recheck the exact sanitized candidate that would actually be served.
+        if not guard.check(content, query).allowed:
+            continue
+        proof = source_fidelity.evaluate(
+            source_fidelity.FidelityRequest(query, content, url),
+            validator=source_validator,
+        )
+        if proof.may_learn:
+            # Do not concatenate independently verified claims into a new,
+            # unattested answer. This proof is not authorization to train.
+            result.final_answer = content
+            result.verified_evidence = proof.evidence
+            result.answer_origin = "web_host_attested"
+            result.statut = "web"
+            break
 
     return result
 
@@ -442,8 +509,13 @@ def cli_main():
     res = fallback(args.query, args.response)
     print(json.dumps({
         "query": res.query,
+        "statut": res.statut,
+        "provider_error_count": res.provider_error_count,
         "covered_by_m10": res.covered_by_m10,
         "m10_textids": res.m10_textids,
+        "m10_unresolved_refs": res.m10_unresolved_refs,
+        "m10_candidate_sampled": res.m10_candidate_sampled,
+        "answer_origin": res.answer_origin,
         "web_results_count": len(res.web_results),
         "filtered_count": len(res.filtered_results),
         "blocked_count": res.blocked_count,

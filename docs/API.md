@@ -51,6 +51,8 @@ Détecte la présence de mots-clés et de citations canoniques M10 (6 236 verset
   - `books_matched: List[str]`
   - `sources: List[M10SourceEntry]`
   - `applied_filter: Dict[str, object]`
+  - `explicit_accepted_refs: List[str]` — identifiants explicitement cités et acceptés par le filtre.
+  - `unresolved_refs: List[str]` — identifiants explicites non résolus, même si une autre citation est admise. Une couverture globale peut inclure des correspondances thématiques ; aucune ne valide le sens du texte.
 
 ### `normalize_hadith_grade(raw_grade: str) -> str`
 
@@ -217,10 +219,17 @@ Vérifie la signature `Seed` (mode *fail-closed* si `secret` est fourni), re-val
 
 ## `zor_tee.web_fallback`
 
-### `fallback(query: str, response_candidate: Optional[str] = None, search_fn: Optional[Any] = None) -> WebFallbackResult`
+### `fallback(query: str, response_candidate: Optional[str] = None, search_fn: Optional[Any] = None, *, source_validator=None) -> WebFallbackResult`
 
-Exécute une recherche de repli via un backend enregistré ou `search_fn`, normalise les extraits pour bloquer les injections web et valide la réponse candidate via `guard`.
+Exécute une recherche de repli via un backend enregistré ou `search_fn` et filtre les extraits. Les résultats externes bruts et filtrés sont non fiables. Par défaut, aucune réponse externe n’est servie sans attestation indépendante liée à la question, au contenu filtré exact et à l’URL. Le validateur appartient à l’hôte. `web_non_verifie` : candidat sans attestation ; `erreur_fournisseur` : panne sans candidat ; `provider_error_count` expose les erreurs partielles ; `verified_evidence` contient la preuve liée à un extrait servi. Les chemins locaux M10/Ikhtilaf ne sont pas des attestations de fidélité. `answer_origin` distingue l'index M10, le candidat de l'appelant contrôlé par Guard, le résultat Manhaj attribué et l'extrait attesté par l'hôte. `m10_unresolved_refs` et `m10_candidate_sampled` rendent visibles les motifs d'abstention sur un candidat M10.
 
 ### `register_backend(name: str, fn) -> None`
 
 Enregistre un backend de recherche personnalisé.
+
+
+## `zor_tee.dataset_admission`
+
+Les scripts opérateur produisent des documents candidats `.candidate.json` (schema `zor-tee.dataset-candidates.v1`, `training_ready: false`). Ils ne sont pas des exports DPO/SFT aptes à l'entraînement. Le script `import_m10_datasets.py` est une prévisualisation en quarantaine ; aucune modification de l'index M10.
+
+`admit_preference(question, chosen, rejected, *, chosen_reference, rejected_reference, validator=None, rights_review=None)` est destiné à un hôte de confiance : les références doivent être résolues exactement par M10 avec le filtre sahih strict, et la référence du chosen doit être citée dans sa réponse (pas seulement la question). Le validateur indépendant vérifie les deux affirmations exactes et le callback de revue des droits confirme les preuves précises. Rien n'est écrit ni entraîné automatiquement. Sans preuves suffisantes la fonction renvoie `None`.

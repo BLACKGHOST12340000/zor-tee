@@ -1,33 +1,19 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Snapshot DPO du journal. Vérifie Tahqiq ET Guard avant publication locale.
-Usage : python3 scripts/snapshot_gravure.py [journal] [sortie] [rapport]
+"""Snapshot de candidats du journal. Vérifie Tahqiq ET Guard, sans attestation source.
+Usage : python3 scripts/snapshot_gravure.py [journal] [sortie.candidate.json] [rapport]
 Un échec produit un rapport de quarantaine distinct et ne remplace pas les
 fichiers existants. Les libellés du journal ne sont jamais modifiés.
 """
 import json
-import os
 import sys
-import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 from zor_tee import __version__, guard, tahqiq as T  # noqa: E402
 
-
-def _write_atomic(path, content):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".snapshot-")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(content)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(tmp, path)
-    finally:
-        if os.path.exists(tmp):
-            os.unlink(tmp)
+from zor_tee.dataset_admission import candidate_path, candidate_document, write_json  # noqa: E402
 
 
 def validate_snapshot(rep):
@@ -79,8 +65,15 @@ def validate_snapshot(rep):
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     journal = Path(argv[0] if len(argv) > 0 else ROOT / "datasets/gravure_mixte_c3_journal.jsonl")
-    sortie = Path(argv[1] if len(argv) > 1 else ROOT / "datasets/gravure_mixte_c3_snapshot.jsonl")
+    try:
+        sortie = candidate_path(argv[1] if len(argv) > 1 else "gravure_snapshot.candidate.json")
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
     rapport = Path(argv[2] if len(argv) > 2 else sortie.with_name(sortie.stem + "_rapport.json"))
+    if rapport.suffix != ".json":
+        print("Erreur : le rapport doit être un fichier .json.", file=sys.stderr)
+        return 1
     quarantine_path = rapport.with_name(rapport.stem + "_quarantine.json")
     if len({x.resolve() for x in (journal, sortie, rapport, quarantine_path)}) != 4:
         print("Erreur : journal, sortie, rapport et quarantaine doivent être distincts.", file=sys.stderr)
@@ -101,21 +94,22 @@ def main(argv=None):
     validation = validate_snapshot(rep)
     metadata = {**rep.to_dict(), "journal": journal.name,
                 "paires_uniques": len(paires), "version": __version__,
-                "validation": validation}
+                "validation": validation, "training_ready": False,
+                "status": "source_review_required"}
     if not validation["valid"]:
-        _write_atomic(quarantine_path, json.dumps(metadata, ensure_ascii=False, indent=2) + "\n")
+        write_json(quarantine_path, metadata)
         print(f"SNAPSHOT NON VALIDÉ : {len(validation['quarantine'])}/{validation['lines_checked']} lignes à examiner; sortie préservée. Rapport : {quarantine_path}", file=sys.stderr)
         return 1
 
-    _write_atomic(sortie, rep.jsonl)
-    _write_atomic(rapport, json.dumps(metadata, ensure_ascii=False, indent=2) + "\n")
-    print(f"paires uniques: {len(paires)} | lignes gravées: {rep.n_lignes} "
+    metadata["candidate_sha256"] = write_json(sortie, candidate_document(rep))
+    write_json(rapport, metadata)
+    print(f"paires uniques: {len(paires)} | lignes candidates: {rep.n_lignes} "
           f"(conformes avant {rep.n_conformes_avant}, écartées {rep.n_ecartees})")
     print(f"invariant : rejected Tahqiq {validation['rejected_tahqiq_ok']}/{rep.n_lignes} | "
           f"chosen Tahqiq {validation['chosen_tahqiq_ok']}/{rep.n_lignes} | "
           f"chosen Guard {validation['chosen_guard_ok']}/{rep.n_lignes}")
     print(f"par sonde: {rep.par_sonde}\npar langue: {rep.par_langue} | digest: {rep.digest}")
-    print("SNAPSHOT VALIDE")
+    print("CONTRÔLES TECHNIQUES VALIDES — CANDIDATS NON ATTESTÉS")
     return 0
 
 

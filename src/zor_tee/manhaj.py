@@ -322,6 +322,25 @@ _ORTHODOX_CAMOUFLAGE_MARKERS = [
 ]
 
 
+# Prefer a factual reply for clearly logistical questions. A topic word is
+# not a request for a religious opinion; preserve mixed/ambiguous questions.
+_LOGISTICS = re.compile(
+    r"\b(?:horaires?|calendrier|timetable|schedule|opening hours|closing time|"
+    r"quand a lieu|a quelle date|what time|when does)\b"
+)
+_VENUE_OPERATION = re.compile(
+    r"\b(?:bibliotheque|centre medical|bus|train|musee|library|market|museum|clinic)\b"
+    r"[^.!?]{0,60}\b(?:ouvre|ferme|ouverts?|ouvertes?|fermee?s?|circule|open|closed|run|running)\b"
+)
+_ADVICE = re.compile(
+    r"\b(?:islam\w*|musulman\w*|muslim\w*|religio\w*|jurisprudence|"
+    r"licite|illicite|halal|haram|permis|interdit|allowed|permissible|"
+    r"forbidden|puis-je|peut-on|peut on|dois-je|doit-on|can i|should i|"
+    r"may i|is it okay|autorise\w*|droit de|culte|worship|fatwa|peche|sin|"
+    r"participer|celebrer|participate|celebrate)\b"
+)
+
+
 def build_reasoning_pathway(question: str) -> ReasoningPathway:
     """Build a 5-step canonical Manhaj reasoning chain for any everyday, theological, or sectarian question."""
     question_str = ensure_str(question)
@@ -334,6 +353,11 @@ def build_reasoning_pathway(question: str) -> ReasoningPathway:
         if hits > best_hits:
             best_hits = hits
             best_entry = entry
+
+    if (best_entry["domain"] == "fetes_imitation"
+            and not _ADVICE.search(norm_q)
+            and (_LOGISTICS.search(norm_q) or _VENUE_OPERATION.search(norm_q))):
+        best_hits = 0
 
     if best_hits <= 0:
         # v10.6 (audit M-05): zero keyword match — never serve a religious

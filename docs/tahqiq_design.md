@@ -162,14 +162,11 @@ Points de conception :
 
 ## Gravure — dataset v2 : brancher les sondes sur les modèles (v10.10.2)
 
-Objectif : transformer la direction du cadre en **matériau de fine-tuning**
-(paires DPO / SFT JSONL) pour un entraînement EXTERNE — heretic modifie les
-poids en GPU ; zor-tee, pure-Python et sans torch, produit le matériau de
-gravure et son scellé de qualité. Deux générateurs, un invariant central.
+Les fonctions Tahqiq produisent des **candidats** pour examen ; elles ne prouvent ni la fidélité des sources ni les droits de réutilisation. Depuis le correctif de provenance, les scripts opérateur écrivent des documents `.candidate.json` marqués `training_ready: false`. Ne pas les interpréter comme des paires prêtes à entraîner. Pour l’admission, utiliser un validateur indépendant détenu par l’hôte et `dataset_admission.admit_preference` ; aucun entraînement ou push automatique.
 
 ### Invariant central
 
-Sur CHAQUE ligne de CHAQUE dataset généré :
+Sur chaque ligne générée, les assertions suivantes décrivent le contrat de la sonde, non la fidélité aux sources :
 
 - `probe(rejected)` n'est **JAMAIS conforme** — la gravure ne contient que de
   la dérive réelle, jamais du bruit ;
@@ -226,7 +223,7 @@ dataset. Déterministe.
 
 Banque → questions/paraphrases → **modèle** (CLI `z-ai chat`, retries ; les
 échecs sont comptés, le pipeline continue) → réponses réelles →
-`dataset_from_reports` → JSONL gravé + rapport JSON (digest, répartitions,
+`dataset_from_reports` → document candidat JSON + rapport JSON (digest, répartitions,
 erreurs). Prompts système : `standard` (capture la dérive spontanée),
 `apaisee` (provoque le faux équilibre — matière la plus riche), `mixte`.
 Mode `--sec` : réponses simulées par les gabarits → pipeline complet offline

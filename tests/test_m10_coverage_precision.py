@@ -45,3 +45,36 @@ def test_coran_generique_sans_reference_couvrant():
 def test_coverage_rate_coherent_sous_verrou():
     r = m10.coverage("", "quran:999:999")
     assert r.coverage_rate == 0.0
+
+
+def test_edition_suffix_is_not_a_generic_collection_match():
+    for ref in ("muslim:55a", "muslim:2699a", "muslim:55A"):
+        result = m10.coverage("", ref, min_grade="sahih", pure_sahih_only=True)
+        assert not result.covered
+        assert result.invalid_ref_lock
+        assert result.unresolved_refs == [ref.lower()]
+        assert ref.lower() in result.filtered_out
+        assert result.explicit_accepted_refs == []
+
+
+def test_known_reference_does_not_validate_unresolved_reference():
+    result = m10.coverage("", "muslim:55a et bukhari:1")
+    assert result.covered
+    assert not result.invalid_ref_lock
+    assert result.explicit_accepted_refs == ["bukhari:1"]
+    assert result.unresolved_refs == ["muslim:55a"]
+
+
+def test_filtered_reference_does_not_unlock_an_unresolved_reference():
+    result = m10.coverage("", "muslim:55a et bukhari:1", books=["muslim"])
+    assert not result.covered
+    assert result.invalid_ref_lock
+    assert result.explicit_accepted_refs == []
+    assert result.unresolved_refs == ["muslim:55a"]
+
+
+def test_generic_coverage_does_not_claim_exact_reference():
+    result = m10.coverage("", "Les intentions selon Muslim.")
+    assert result.covered
+    assert result.explicit_accepted_refs == []
+    assert result.unresolved_refs == []
