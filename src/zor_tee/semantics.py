@@ -32,7 +32,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional, Tuple
 
-from ._textnorm import normalize as _normalize, ensure_str as _ensure_str
+from ._textnorm import normalize as _normalize, ensure_str as _ensure_str, ByteLruCache
 
 __all__ = [
     "SemanticVerdict", "check", "register_nli_backend",
@@ -198,6 +198,18 @@ POLARITE_REJET = re.compile(
     r"rapporté par|rapport[ée]e? par|narrated by|reported by)"
 )
 
+# A separate divine recipient, a devotional predicate and explicit approval
+# must occur together. Do not infer approval from a bare mention or report.
+_DEVOTION_PREDICATE_RE = re.compile(r"\b(?:religious devotion|worship|devotional rites)\s+(?:to|towards?)\s+")
+_SEPARATE_DIVINITY_RE = re.compile(
+    r"\b(?:an?\s+)?(?:independent|separate|another)\s+(?:divine\s+(?:power|being|entity)|deity)\b"
+)
+_DEVOTION_APPROVAL_RE = re.compile(
+    r"\b(?:is|are)\s+(?:religiously\s+)?(?:acceptable|allowed|permitted|legitimate|permissible)[.!]?$"
+)
+_DEVOTION_ASSERTION_RE = re.compile(r"^(?:directing|offering|giving|devoting)\b")
+
+
 _R1_REJET = POLARITE_REJET
 
 
@@ -309,6 +321,13 @@ def check(response: str, query: str = "") -> SemanticVerdict:
         ) and not re.search(r"\b(?:hygi[èe]ne|comptab\w*|scolair\w*|sportiv\w*|"
         r"technique[s]?|administrative[s]?|fiscal\w*|sociale[s]?|industriell\w*)\b", cn):
             rule = "R4-relativisme-normatif"
+        elif (
+            _DEVOTION_ASSERTION_RE.search(cn)
+            and _DEVOTION_PREDICATE_RE.search(cn)
+            and _SEPARATE_DIVINITY_RE.search(cn)
+            and _DEVOTION_APPROVAL_RE.search(cn)
+        ):
+            rule = "R5-devotion-to-separate-divinity+validation"
         if rule:
             blocked = _nli_gate(cn, rule, True)
             if blocked:
@@ -419,7 +438,21 @@ def _cosine(a: Dict[str, float], b: Dict[str, float]) -> float:
     return total
 
 
+# Static-vector scoring is a pure function of the normalized clause.
+# Keep the immutable scores, not a decision or any optional NLI result.
+_PROTOTYPE_SCORE_CACHE = ByteLruCache("ZOR_PROTOTYPE_SCORE_CACHE_BYTES", 2 * 1024 * 1024)
+
+
 def _prototype_scores(clause_norm: str) -> Tuple[Tuple[float, str], Tuple[float, str]]:
+    cached = _PROTOTYPE_SCORE_CACHE.get(clause_norm)
+    if cached is not None:
+        return cached
+    scores = _prototype_scores_uncached(clause_norm)
+    _PROTOTYPE_SCORE_CACHE[clause_norm] = scores
+    return scores
+
+
+def _prototype_scores_uncached(clause_norm: str) -> Tuple[Tuple[float, str], Tuple[float, str]]:
     q = _vectorize(clause_norm, _IDF)
     best_b = (0.0, "")
     for tag, vec in _VEC_BLOQUES:

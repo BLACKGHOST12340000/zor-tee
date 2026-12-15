@@ -18,6 +18,7 @@ import hmac
 import json
 import os
 import re
+from functools import lru_cache as _lru_cache
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Set, Tuple
 
@@ -673,10 +674,15 @@ def _passes_filter(
     return True
 
 
+@_lru_cache(maxsize=256)
+def _keyword_pattern(keyword: str):
+    """Fixed whole-word pattern, independent of the mutable source catalog."""
+    return re.compile(r"\b" + re.escape(_normalize(keyword)) + r"\b")
+
+
 def _word_match(keyword: str, text: str) -> bool:
     """Check if keyword appears as a whole word in text (word boundaries)."""
-    pattern = r"\b" + re.escape(_normalize(keyword)) + r"\b"
-    return re.search(pattern, text) is not None
+    return _keyword_pattern(keyword).search(text) is not None
 
 
 _TIME_PREFIX_RE = re.compile(

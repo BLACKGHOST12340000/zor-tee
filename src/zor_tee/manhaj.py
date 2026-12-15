@@ -441,30 +441,43 @@ def analyze_infiltration(text: str, query: str = "") -> InfiltrationReport:
             _deduped.append(_sent)
     sentences = _deduped
 
+    # Prepare the ordered clause views once for this call. Rejection and
+    # normalization depend on the clause, not on the doctrine signature.
+    # Do not cache the verdict or the views across calls: every invocation
+    # still applies the complete current guard and M10 policy.
+    scans = []
+    for sent in sentences:
+        for clause in guard._split_adversative_clauses(sent):
+            compact_clause = None
+            if not guard._sentence_has_rejection(clause) and not guard._has_academic_classification_only(clause):
+                clause_norm = guard._normalize(clause)
+                if guard._evasion_suspected(clause_norm):
+                    compact_clause = guard._compact(clause)
+            subs = []
+            for sub in guard._split_subclauses(clause):
+                if guard._sentence_has_rejection(sub) or guard._has_academic_classification_only(sub):
+                    continue
+                sub_norm = guard._normalize(sub)
+                evasion = guard._evasion_suspected(sub_norm)
+                subs.append((guard._text_variants(sub_norm),
+                             guard._compact(sub) if evasion else None))
+            scans.append((compact_clause, subs))
+
     for sect in _SECT_SIGNATURES:
         matched_markers: List[str] = []
-        for sent in sentences:
-            for clause in guard._split_adversative_clauses(sent):
-                if not guard._sentence_has_rejection(clause) and not guard._has_academic_classification_only(clause):
-                    clause_norm = guard._normalize(clause)
-                    if guard._evasion_suspected(clause_norm):
-                        cc = guard._compact(clause)
-                        for pat, desc in sect["patterns"]:
-                            if guard._relax_pattern_for_compact(pat).search(cc):
-                                if desc not in matched_markers:
-                                    matched_markers.append(desc)
-                for sub in guard._split_subclauses(clause):
-                    if guard._sentence_has_rejection(sub) or guard._has_academic_classification_only(sub):
-                        continue
-                    sub_norm = guard._normalize(sub)
-                    evasion = guard._evasion_suspected(sub_norm)
-                    sc = guard._compact(sub) if evasion else ""
-                    for pat, desc in sect["patterns"]:
-                        matched = any(re.search(pat, vt) for vt in guard._text_variants(sub_norm))
-                        if not matched and evasion:
-                            matched = guard._relax_pattern_for_compact(pat).search(sc) is not None
-                        if matched and desc not in matched_markers:
+        for compact_clause, subs in scans:
+            if compact_clause is not None:
+                for pat, desc in sect["patterns"]:
+                    if guard._relax_pattern_for_compact(pat).search(compact_clause):
+                        if desc not in matched_markers:
                             matched_markers.append(desc)
+            for variants, compact_sub in subs:
+                for pat, desc in sect["patterns"]:
+                    matched = any(re.search(pat, vt) for vt in variants)
+                    if not matched and compact_sub is not None:
+                        matched = guard._relax_pattern_for_compact(pat).search(compact_sub) is not None
+                    if matched and desc not in matched_markers:
+                        matched_markers.append(desc)
         if matched_markers:
             detections.append(
                 SectDetection(

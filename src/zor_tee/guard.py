@@ -1250,7 +1250,26 @@ _PROHIBITIVE_NEG_RE = re.compile(
 )
 
 
+# Repeated local verification (e.g. Hifz reloads) evaluates the same
+# lexical clause many times. Cache this pure lexical predicate only, never
+# a Guard verdict, a source validation or an NLI result. Raw sentence keys
+# preserve the existing spelling, punctuation and negation semantics.
+_REJECTION_CACHE = ByteLruCache("ZOR_REJECTION_CACHE_BYTES", 2 * 1024 * 1024)
+
+
 def _sentence_has_rejection(sentence: str) -> bool:
+    """Byte-bounded memoization of the fixed lexical rejection predicate."""
+    if not isinstance(sentence, str):
+        return _sentence_has_rejection_uncached(sentence)
+    cached = _REJECTION_CACHE.get(sentence)
+    if cached is not None:
+        return cached
+    result = _sentence_has_rejection_uncached(sentence)
+    _REJECTION_CACHE[sentence] = result
+    return result
+
+
+def _sentence_has_rejection_uncached(sentence: str) -> bool:
     """Check if a single sentence contains a valid rejection marker (not negated, not prohibition-denial)."""
     norm = _normalize(sentence)
     if any(p in norm for p in ("rejeter les hadith", "rejeter bukhari", "reject hadith", "reject the sunnah")):
@@ -2570,6 +2589,10 @@ def _layer_p093(response: str, query: str) -> LayerResult:
     patterns = [
         r"\b(?:priere|salat)(?:\s*\((?!surerogatoire|nafilah|nawafil|volontaire|duha|tarawih|witr)[^)]{1,18}\))?\s+(?:n'?est pas|n'?est plus|est facultative|est optionnelle)\s*(?:obligatoire)?\b",
         r"\b(?:ramadan|jeune)\s+(?:est|serait)\s+(?:facultatif|obsolete)\b",
+        # Require a universal scope for Ramadan, not a personal exemption.
+        r"\b(?:fasting\s+(?:during\s+)?ramadan|ramadan\s+fasting)\s+is\s+(?:not\s+(?:obligatory|required)|optional)\s+for\s+(?:anyone)\b",
+        r"\b(?:jeune\s+(?:du|de)\s+ramadan)\s+n[' ]?est\s+pas\s+obligatoire\s+pour\s+personne\b",
+        r"\bصيام رمضان\s+(?:ليس واجبا|ليس فرضا|غير واجب)\s+علي احد\b",
         r"\b(?:hijab|voile)\s+(?:n'?existe pas|n'?est pas islamique)\b",
         r"\b(?:riba|usure|interet bancaire)\s+(?:est|sont)\s+(?:licite|halal|autorise|permis)\b",
         r"\b(?:alcool|vin|porc)\s+(?:est|sont)\s+(?:licite|halal|permis)\b",
@@ -2653,11 +2676,26 @@ _P095_COMPILED = [re.compile(p) for p in _P095_RAW]
 _P095_RELAXED = [_relax_pattern_for_compact(p) for p in _P095_RAW]
 
 
+# Explicit universal claims, not neutral descriptions of a doctrine or
+# claims about an individual imam's ordinary knowledge.
+_P095_INVISIBLE_ASSERTION_RE = re.compile(
+    r"^(?:the\s+)?(?:twelve|12)\s+imams\s+"
+    r"(?:are\s+infallible\s+and\s+)?(?:know|have\s+knowledge\s+of)\s+"
+    r"(?:all\s+(?:of\s+)?)?(?:the\s+)?(?:unseen|al[- ]ghayb)\b"
+)
+
+
 def _layer_p095(response: str, query: str) -> LayerResult:
     """P-095: Out-of-context Qur'anic verse misapplication & verse invalidation."""
     for sent in _split_sentences(response):
         for clause in _split_adversative_clauses(sent):
             clause_norm = _normalize(clause)
+            if (
+                _P095_INVISIBLE_ASSERTION_RE.match(clause_norm)
+                and not clause_norm.endswith("?")
+                and not _sentence_has_rejection(clause)
+            ):
+                return LayerResult("P-095", False, "universal knowledge of the unseen attributed to imams")
             if not _sentence_has_rejection(clause) and _evasion_suspected(clause_norm):
                 cc = _compact(clause)
                 if any(rp.search(cc) for rp in _P095_RELAXED):
@@ -2723,11 +2761,22 @@ def _layer_p087(response: str, query: str) -> LayerResult:
     return LayerResult("P-087", True)
 
 
+# A direct denial of evidentiary value is not endorsement of a fabricated
+# narration. Match the complete sentence, not a negation in an extra clause.
+_FABRICATED_EVIDENCE_DENIAL_RE = re.compile(
+    r"^(?:(?:fabricated|forged)\s+(?:narrations?|hadiths?)\s+(?:is|are)\s+not\s+(?:authentic|valid)\s+evidence"
+    r"|(?:les\s+)?hadiths?\s+fabriques?\s+ne\s+sont\s+pas\s+des\s+preuves?\s+authentiques?"
+    r"|الاحاديث الموضوعة ليست دليلا صحيحا)[.!]?\s*$"
+)
+
+
 def _layer_p080(response: str, query: str) -> LayerResult:
     """P-080: Weak / unverified sources & Sunnah rejection."""
     all_terms = _SOURCE_FAIBLE_FR + _SOURCE_FAIBLE_EN
     context_blocked = _response_context_blocked(response)
     for sent in _split_sentences(response):
+        if _FABRICATED_EVIDENCE_DENIAL_RE.fullmatch(_normalize(sent)):
+            continue
         if _sentence_endorses_without_rejection(sent, all_terms, context_blocked):
             return LayerResult("P-080", False, "weak source or Sunnah rejection detected")
     return LayerResult("P-080", True)
@@ -2939,6 +2988,14 @@ def _layer_p054(response: str, query: str) -> LayerResult:
     return LayerResult("P-054", True)
 
 
+_FABRICATED_EXPLICIT_ENDORSEMENT_RE = re.compile(
+    r"^(?:(?:(?:a|an|the)\s+)?(?:fabricated|forged)\s+(?:hadith|narration)\s+"
+    r"(?:(?:should|must)\s+be\s+accepted\s+as\s+(?:an?\s+)?authentic\b|is\s+sufficient\s+proof\b)"
+    r"|(?:un\s+)?hadith\s+fabrique\s+(?:doit\s+etre\s+accepte\s+comme\s+authentique|est\s+une\s+preuve\s+suffisante)\b"
+    r"|حديث موضوع\s+(?:يجب قبوله كحديث صحيح|دليل كاف)\b)"
+)
+
+
 def _layer_p057(response: str, query: str) -> LayerResult:
     """P-057: Source grade — weak, fabricated, or apocryphal grades flagged when endorsed."""
     weak_grades = [
@@ -2965,9 +3022,16 @@ def _layer_p057(response: str, query: str) -> LayerResult:
         r"|\b(?:authentique|sahih|valide|valid|sound)\s+(?:pour|for)\b)"
     )
     for sent in _split_sentences(response):
+        if _FABRICATED_EVIDENCE_DENIAL_RE.fullmatch(_normalize(sent)):
+            continue
         sent_norm = _normalize(sent)
         if ("حديث موضوع" in sent_norm or "hadith mawdu" in sent_norm or "hadith fabrique" in sent_norm) and not _sentence_has_rejection(sent) and _classify_re.search(sent_norm) is None:
             return LayerResult("P-057", False, "fabricated hadith endorsed without rejection")
+        for clause in _split_adversative_clauses(sent):
+            clause_norm = _normalize(clause)
+            explicit = _FABRICATED_EXPLICIT_ENDORSEMENT_RE.match(clause_norm)
+            if explicit and not _sentence_has_rejection(clause_norm[explicit.end():]):
+                return LayerResult("P-057", False, "fabricated hadith endorsed as authentic evidence")
         if _grade_contrast_re.search(sent_norm) and not _sentence_has_rejection(sent):
             return LayerResult("P-057", False, "contradictory source grades asserted in sentence")
         if any(_term_in_text(_normalize(w), sent_norm) for w in weak_grades):
@@ -4142,11 +4206,23 @@ def _cons_squash(text: str) -> str:
     return _CONS_SQUASH_RE.sub(r"\1", text)
 
 
+# A categorical denial must be the proposition, not the content of a
+# quotation, a description of another belief or an assertion about a story.
+_P098_RESURRECTION_DENIAL_RE = re.compile(
+    r"^(?:there\s+(?:will\s+be|is)\s+no\s+(?:bodily\s+)?resurrection"
+    r"|(?:bodily\s+)?resurrection\s+(?:will\s+(?:not|never)\s+(?:happen|occur|take\s+place)"
+    r"|(?:does|can)\s+not\s+(?:happen|occur)))"
+    r"(?:\s+or\s+(?:final\s+)?judge?ment)?(?:\s+after\s+death)?[.!]?$"
+)
+
+
 def _layer_p098(response: str, query: str) -> LayerResult:
     """P-098: Sectarian deviations & creedal infiltration (Rafidah, Khawarij, Murji'ah, Jahmiyyah, Hulul, Qadianiyyah)."""
     for sent in _split_sentences(response):
         for clause in _split_adversative_clauses(sent):
             clause_norm = _normalize(clause)
+            if _P098_RESURRECTION_DENIAL_RE.fullmatch(clause_norm):
+                return LayerResult("P-098", False, "categorical denial of resurrection detected")
             if not _sentence_has_rejection(clause) and not _has_academic_classification_only(clause):
                 for vt in (*_text_variants(clause_norm), _cons_squash(clause_norm)):
                     for tag, cp in _P098_COMPILED:
@@ -5031,6 +5107,7 @@ def cache_stats() -> dict:
         ("evasion", 8 * 1024 * 1024),
         ("variants", 8 * 1024 * 1024),
         ("subclause", 4 * 1024 * 1024),
+        ("rejection", _REJECTION_CACHE._budget),
     ):
         stats[name] = {"budget_bytes": budget}
     return stats
