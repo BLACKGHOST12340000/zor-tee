@@ -24,10 +24,10 @@ def state(monkeypatch, tmp_path):
     return tmp_path / "data"
 
 
-def check_no_writes(a):
+def check_no_writes(a, *, revoked=False):
     assert a.pont_tracage("q", "r")["silencieux"]
     assert a.pont_guard("", "q")["silencieux"]
-    assert a.battement()["battement"] == "silencieux"
+    assert a.battement()["battement"] == ("silencieux (désinstallé)" if revoked else "silencieux")
     assert not a.reprise()["reprise"]
     with pytest.raises(AncrageError):
         with a.transaction_active():
@@ -78,7 +78,7 @@ def test_suspend_then_revoke_preserves_disk(state, monkeypatch):
     assert a.desinstaller()["scellé"]
     monkeypatch.delenv("ZOR_TERRAIN_ANCRAGE")
     raw = sig.read_bytes()
-    check_no_writes(a)
+    check_no_writes(a, revoked=True)
     assert a.etat()["ancrage"] == "désinstallé"
     assert sig.read_bytes() == raw
 
