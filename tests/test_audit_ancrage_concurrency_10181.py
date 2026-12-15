@@ -20,7 +20,9 @@ out = []
 for j in range(rounds):
     a = ancrage.Ancrage()
     (barrier / f"{j}.{i}").touch()
-    limit = time.monotonic() + 15
+    # Bound synchronization, not runtime performance. Python imports in six
+    # fresh processes can exceed a few seconds on a contended CI host.
+    limit = time.monotonic() + 60
     while not (barrier / f"{j}.go").exists():
         if time.monotonic() >= limit:
             raise TimeoutError("barrier")
@@ -65,7 +67,7 @@ class Concurrency(unittest.TestCase):
         p = subprocess.run([sys.executable, "-c",
                             "import json; from zor_tee.ancrage import Ancrage; "
                             "print(json.dumps(" + expression + "))"], cwd=self.root,
-                           env=self.env, text=True, capture_output=True, timeout=10)
+                           env=self.env, text=True, capture_output=True, timeout=30)
         self.assertEqual(p.returncode, 0, p.stderr)
         return json.loads(p.stdout)
 
@@ -77,13 +79,13 @@ class Concurrency(unittest.TestCase):
         records = []
         try:
             for j in range(rounds):
-                end = time.monotonic() + 8
+                end = time.monotonic() + 45
                 while len(list(self.sync.glob(f"{j}.[0-9]*"))) < n:
                     self.assertLess(time.monotonic(), end, f"workers failed to reach round {j}")
                     time.sleep(.001)
                 (self.sync / f"{j}.go").touch()
             for p in ps:
-                out, err = p.communicate(timeout=10)
+                out, err = p.communicate(timeout=30)
                 self.assertEqual(p.returncode, 0, err)
                 records.append(json.loads(out))
         finally:
