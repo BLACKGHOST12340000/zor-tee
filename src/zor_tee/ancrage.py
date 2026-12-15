@@ -290,15 +290,18 @@ class Ancrage:
     def battement(self, note: str = "") -> Dict[str, Any]:
         """Checkpoint et état scellés ; aucune notification sous verrou."""
         from zor_tee.terrain import TerrainError
-        motif = self._motif_inactif(self._charger_etat())
+        etat = self._charger_etat()
+        motif = self._motif_inactif(etat)
         if motif:
-            return self._refus(motif, battement="silencieux", note=note or None)
+            statut = "silencieux (désinstallé)" if etat and etat.get("desinstalle") else "silencieux"
+            return self._refus(motif, battement=statut, note=note or None)
         try:
             with self._verrou_etat():
                 etat = self._charger_etat()
                 motif = self._motif_inactif(etat)
                 if motif:
-                    return self._refus(motif, battement="silencieux", note=note or None)
+                    statut = "silencieux (désinstallé)" if etat and etat.get("desinstalle") else "silencieux"
+                    return self._refus(motif, battement=statut, note=note or None)
                 maintenant = time.monotonic()
                 if self._dernier_battement is not None and maintenant - self._dernier_battement < _BATT_MIN_S:
                     return {"battement": "throttlé", "note": note or None}

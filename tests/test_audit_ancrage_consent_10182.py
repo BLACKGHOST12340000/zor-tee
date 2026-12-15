@@ -124,7 +124,7 @@ def test_concurrent_install_beats_and_revocation(state):
         assert Ancrage().etat()["battements"] == 9
         results = list(pool.map(invoke, ["battement"] * 4 + ["desinstaller"] + ["battement"] * 3))
         assert results[4]["scellé"]
-        assert all(x["battement"] in ("scellé", "silencieux") for i, x in enumerate(results) if i != 4)
+        assert all(x["battement"] in ("scellé", "silencieux", "silencieux (désinstallé)") for i, x in enumerate(results) if i != 4)
     assert Ancrage().etat()["ancrage"] == "désinstallé"
     assert not list(state.glob(".terrain_ancrage-*"))
     check_no_writes(Ancrage())
