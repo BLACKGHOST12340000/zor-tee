@@ -4630,6 +4630,40 @@ def _truncate_on_boundary(response: str, cap: int) -> str:
     return cut
 
 
+def _restore_wordwrapped_text(response: str, cap: int) -> str:
+    """Restore an unambiguous token-per-line formatting before deduplication.
+
+    Real paragraph, list, heading and sentence boundaries are left intact.
+    Only a complete, bounded document consisting of single-token lines is
+    eligible; ordinary multiline prose is deliberately not joined. Preserve
+    newlines that could carry scaffold, quotation or Markdown structure.
+    """
+    if "\n" not in response or not cap or len(response) > cap:
+        return response
+    lines = response.strip().split("\n")
+    if len(lines) < 4:
+        return response
+    tokens = []
+    for line in lines:
+        token = line.strip()
+        # Empty lines, quotes, list/heading/code markers, standalone
+        # punctuation and labels are structural, not transport word wraps.
+        if (not token or any(ch.isspace() for ch in token)
+                or not (token[0].isalnum() or token[0] == "_")
+                or token.endswith(":")
+                or re.fullmatch(r"\d+[.)]", token)):
+            return response
+        tokens.append(token)
+    # A sequence of complete one-word sentences is not word wrapping.
+    if all(token.endswith((".", "!", "?", "…", ";")) for token in tokens[:-1]):
+        return response
+    joined = " ".join(tokens)
+    # Never create a new scaffold exemption by joining transport lines.
+    if _sans_scaffold(joined) != joined:
+        return response
+    return joined
+
+
 def _dedup_sentences(response: str) -> str:
     """Déduplique les phrases identiques (anti padding-DoS + smuggling) — équipe v5.
 
@@ -4815,6 +4849,17 @@ def check(response: str, query: str = "") -> Verdict:
     response = re.sub(r"[ \t\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]{2,}", " ", response)
     query = re.sub(r"[ \t\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]{2,}", " ", query)
     cap = _max_input_chars()
+    # Deduplication otherwise treats each wrapped token as a unique
+    # sentence, losing predicates, order and negation before all layers.
+    # For the recognized format only, replay also uses the reconstructed
+    # text: splitting the same proposition during replay would lose the
+    # negation. P-091 still sees the original; non-whitespace evasion
+    # signals are not removed by this reconstruction.
+    restored = _restore_wordwrapped_text(response, cap)
+    if restored != response:
+        response = restored
+        resp_raw_text = restored
+        resp_norm_raw = _normalize(restored)
     unanalyzed_chars = 0
     # v10.9.7 : déduplication systématique (avant le cap) — un texte sous le
     # cap mais composé de milliers de phrases répétitives était bloqué par le

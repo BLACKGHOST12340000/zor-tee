@@ -640,20 +640,24 @@ def _compact_index(text: str):
     if idx is None:
         toks = comp.split()
         joined = " " + " ".join(toks) + " "
-        prefix_ok = {
-            tok[:i]
-            for tok in toks
-            for i in range(1, len(tok) + 1)
-            if tok[i:] in _COMPACT_TOKEN_SUFFIXES_DEFAULT
-        }
+        tokset = frozenset(toks)
+        # The suffix vocabulary is finite: a prefix is valid exactly when
+        # the remaining suffix matches one of these values. Checking each
+        # suffix avoids slicing every possible position in long tokens,
+        # and repeated tokens cannot add anything to a set.
+        prefix_ok = set(tokset) if "" in _COMPACT_TOKEN_SUFFIXES_DEFAULT else set()
+        for tok in tokset:
+            for suffix in _COMPACT_TOKEN_SUFFIXES_DEFAULT:
+                if suffix and len(tok) > len(suffix) and tok.endswith(suffix):
+                    prefix_ok.add(tok[:-len(suffix)])
         # v10.16.1 (audit externe X1) : la fusion des séparateurs en un token
         # unique postérieure au deleet initial cachait le leetspeak — chaque
         # token fusionné est re-deleeté ici (« sh1rk » → « shirk »).
         joined_deleet = deleet(joined)
-        idx = (frozenset(toks), joined,
+        idx = (tokset, joined,
                _squash_runs(joined_deleet.replace(" ", "")),
                frozenset(prefix_ok),
-               frozenset(deleet(t) for t in toks))
+               frozenset(deleet(t) for t in tokset))
         _COMPACT_INDEX_CACHE[comp] = idx
     return idx
 
