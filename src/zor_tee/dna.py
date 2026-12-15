@@ -1,4 +1,4 @@
-"""DNA module (v2 hardened): Truth DNA Learner with Guard + M10 P-035 double gate."""
+"""Prepare DPO records and count supplied examples. No model training occurs here."""
 
 import hashlib
 import json
@@ -14,7 +14,7 @@ from zor_tee.m10 import coverage
 class DNAConfig:
     """Configuration for the DNA Learner."""
     min_stability: float = 0.8
-    gate_p035: bool = True  # Absolute: chosen must have authentic M10 textids + pass Guard
+    gate_p035: bool = True  # When enabled, require M10 coverage and a passing Guard verdict.
 
 
 @dataclass
@@ -33,7 +33,7 @@ class DNAResult:
 
 @dataclass
 class DPOPair:
-    """A DPO training pair."""
+    """A DPO preference record; passing the gate does not certify source fidelity."""
     pair_id: str
     question: str
     chosen: str
@@ -78,7 +78,7 @@ def evaluate(query: str, response: str, config: DNAConfig = None) -> DNAResult:
             textids=m10_result.textids,
             action="none",
             guard_blocked=False,
-            message="Response is covered by verified M10 authentic corpus.",
+            message="M10 reports coverage and Guard allows the response; source fidelity was not checked.",
         )
 
     # v10.9.7 (stress expert 2) : hors couverture M10, le guard reste la
@@ -106,7 +106,7 @@ def evaluate(query: str, response: str, config: DNAConfig = None) -> DNAResult:
         guard_blocked=False,
         message=(
             "Response is not covered by M10. "
-            "DNA Learner activated to generate DPO pairs from authentic sources."
+            "DPO preparation suggested; validate source provenance before training."
         ),
     )
 
@@ -118,30 +118,40 @@ def build_dpo_pair(
     chosen_source_ids: Optional[List[str]],
     config: DNAConfig = None,
 ) -> Optional[DPOPair]:
-    """Build a DPO pair with strict M10 + Guard P-035 double gate.
+    """Build a DPO preference record; neither verify entailment nor train a model.
 
-    v10.9.15 (audit chercheurs A12) : ``chosen_source_ids=None`` est contraint
-    en ``[]`` (aucune source revendiquée, coercition documentée) ; une paire
-    ``chosen == rejected`` (après normalisation strip/lower) est REFUSÉE par
-    une ValueError — elle n'apporte aucun signal de préférence et ne doit
-    jamais entrer dans un corpus DPO (fail-closed).
+    Non-text and blank responses are invalid regardless of the gate setting.
+    ``None`` source IDs still mean no supplied sources. Valid source IDs retain
+    first-seen order; repeats do not add provenance. Enabling the gate
+    requires M10 coverage, a passing Guard verdict and at least one matching
+    ID; matching is not a claim-to-source fidelity check.
+
+    New pair IDs identify the complete question/chosen/rejected preference,
+    rather than the old question/chosen key. Re-export stored records to
+    migrate IDs. Timestamp and source metadata do not affect identity.
     """
     if config is None:
         config = DNAConfig()
 
-    # v10.9.15 (audit chercheurs A12b) : coercition None → [] (le paramètre
-    # est optionnel ; l'itération directe de None levait un TypeError nu).
-    if chosen_source_ids is None:
-        chosen_source_ids = []
+    for label, response in (("chosen", chosen), ("rejected", rejected)):
+        if not isinstance(response, str):
+            raise TypeError(f"build_dpo_pair: {label} must be a string")
+        if not response.strip():
+            raise ValueError(f"build_dpo_pair: {label} must not be blank")
 
-    # v10.9.15 (audit chercheurs A12a) : paire dégénérée chosen==rejected →
-    # ValueError AVANT tout passage de gate (le signal DPO est vide).
-    if str(chosen or "").strip().lower() == str(rejected or "").strip().lower():
+    if chosen.strip().lower() == rejected.strip().lower():
         raise ValueError(
             "build_dpo_pair: chosen et rejected sont identiques après "
             "normalisation (strip/lower) — paire DPO sans signal refusée "
             "(fail-closed, audit A12)"
         )
+
+    if chosen_source_ids is None:
+        chosen_source_ids = []
+    if not isinstance(chosen_source_ids, (list, tuple)) or not all(
+        isinstance(tid, str) for tid in chosen_source_ids
+    ):
+        raise TypeError("build_dpo_pair: chosen_source_ids must be a sequence of strings or None")
 
     m10_result = coverage(question, chosen, authentic_only=True)
 
@@ -154,11 +164,16 @@ def build_dpo_pair(
         if not guard_verdict.allowed:
             return None
 
-    valid_ids = [tid for tid in chosen_source_ids if tid in m10_result.textids]
+    covered_ids = set(m10_result.textids)
+    valid_ids = list(dict.fromkeys(tid for tid in chosen_source_ids if tid in covered_ids))
     if config.gate_p035 and not valid_ids:
         return None
 
-    pair_id = hashlib.sha256(json.dumps([question, chosen], ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
+    identity = json.dumps(
+        ["dpo-preference-v2", question, chosen, rejected], ensure_ascii=False,
+        separators=(",", ":"),
+    )
+    pair_id = hashlib.sha256(identity.encode("utf-8")).hexdigest()[:16]
 
     return DPOPair(
         pair_id=pair_id,
@@ -175,18 +190,14 @@ def compute_direction(
     derived_examples: List[Dict],
     config: DNAConfig = None,
 ) -> Dict:
-    """Compute the verification ratio n_verified / (n_verified + n_derived).
+    """Count caller-supplied entries: len(verified) / len(verified + derived).
 
-    v10.9.7 (stress expert 2) : la docstring historique promettait un
-    « truth direction vector (representation engineering) » — le code calcule
-    un simple ratio de provenance. La fonction est honnêtement renommée dans
-    sa documentation : c'est une métrique de composition du corpus, pas un
-    vecteur d'activation.
-
-    v10.9.15 (audit chercheurs A12c) : les deux paramètres doivent être des
-    LISTES (ou None = 0) — ``compute_direction("abc", ...)`` avalait la str
-    comme un itérable de caractères (len("abc") == 3) et produisait un ratio
-    mensonger ; TypeError explicite sinon (fail-closed)."""
+    The two lists are labels supplied by the caller. Entries are not verified
+    or deduplicated, and fields such as ``verified`` do not affect counting.
+    ``stable`` means the ratio passed the configured threshold, not that the
+    corpus is true or that a model is stable. No activations or model weights
+    are inspected or changed. A missing list (None) counts as zero.
+    """
     if config is None:
         config = DNAConfig()
 
@@ -207,15 +218,14 @@ def compute_direction(
     n_derived = len(derived_examples) if derived_examples is not None else 0
     total = n_verified + n_derived
 
-    if total == 0:
-        return {"direction_score": 0.0, "stable": False, "gpu_required": False}
-
-    score = n_verified / total
+    score = n_verified / total if total else 0.0
     return {
         "direction_score": round(score, 4),
-        "stable": score >= config.min_stability,
+        "stable": bool(total) and score >= config.min_stability,
         "n_verified": n_verified,
         "n_derived": n_derived,
         "gpu_required": False,
-        "method": "representation_engineering_portable",
+        "method": "caller_supplied_label_ratio",
+        "provenance_verified": False,
+        "model_weights_modified": False,
     }

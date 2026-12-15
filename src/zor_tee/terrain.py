@@ -51,10 +51,12 @@ import hmac
 import json
 import os
 import re
+import tempfile
 import threading
 import time
+from contextlib import nullcontext
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, ContextManager, Dict, List, Optional, Tuple
 
 try:  # v10.16 : verrou fichier POSIX — sérialise les appends inter-processus
     import fcntl
@@ -476,6 +478,10 @@ class TerrainLedger:
                        or os.environ.get("ZOR_HMAC_SECRET"))
         if self.secret:
             self.secret = self.secret.encode("utf-8") if isinstance(self.secret, str) else self.secret
+        else:
+            self.secret = None
+        if self.secret is not None and not isinstance(self.secret, bytes):
+            raise TerrainError("terrain: secret de registre non textuel ou binaire")
         self.signe = self.secret is not None
         self.entries: List[Dict] = []
         self._chain_digest = "0" * 64
@@ -487,8 +493,14 @@ class TerrainLedger:
         self._vus_p24: set = set()
         self._lock = threading.RLock()  # v10.13 : thread-safety (daemon + hôte concurrents)
         self.manches_par_jour: Dict[str, int] = {}
+        self._verifier_mode_strict()
         os.makedirs(base, exist_ok=True)
         self._charger()
+
+    def _verifier_mode_strict(self) -> None:
+        if os.environ.get("ZOR_TERRAIN_STRICT", "0") == "1" and not self.signe:
+            raise TerrainError("terrain: registre non signé en mode strict (fail-closed) — "
+                               "définissez ZOR_TERRAIN_SECRET")
 
     # --- crypto chaînée
     def _canonical(self, obj: Any) -> str:
@@ -501,31 +513,35 @@ class TerrainLedger:
         return hashlib.sha256((self._chain_digest + self._canonical(entry)).encode("utf-8")).hexdigest()
 
     # --- écriture
+    def _rebaser_sous_verrou(self) -> None:
+        dernier = self._dernier_sceau_disque()
+        if dernier != self._chain_digest and (dernier is not None or os.path.exists(self.path)):
+            self._charger(regenerer_checkpoint=False)
+        elif dernier is None and self.entries:
+            raise TerrainError("terrain: registre disparu depuis le dernier chargement")
+
+    def _synchroniser_si_necessaire(self) -> None:
+        # Avant de choisir une sonde ou d'appeler le modèle, prendre en compte
+        # les écritures concurrentes déjà achevées, sans créer un registre neuf.
+        if self.entries or os.path.exists(self.path):
+            with self._lock, _fichier_verrou(self.verrou_path):
+                self._rebaser_sous_verrou()
+
+    def _ajouter_sous_verrou(self, entry: Dict) -> str:
+        self._verifier_mode_strict()
+        entry["n"] = len(self.entries) + 1
+        sig = self._sig(entry)
+        with open(self.path, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"e": entry, "s": sig}, ensure_ascii=False) + "\n")
+        self._chain_digest = sig
+        self.entries.append(entry)
+        return sig
+
     def ajouter(self, entry: Dict) -> str:
-        with self._lock:
-            # v10.16 (audit externe A6.1 reproduit — R6) : RE-BASE
-            # MULTI-ÉCRIVAINS. Deux processus (daemon + fenêtre dans un
-            # autre import, deux CLI) écrivent le même fichier : sous un
-            # verrou fichier exclusif, la chaîne est re-lue ; un écrivain
-            # retardé RE-BASE (renumérote et re-scelle son entrée sur la
-            # chaîne concurrente) au lieu de sceller sur une chaîne périmée
-            # et casser le registre. Aucune double récompense : le rejeu est
-            # re-vérifié par l'appelant APRÈS l'append (compteurs regravés
-            # depuis le disque en cas de re-base).
-            with _fichier_verrou(self.verrou_path):
-                dernier = self._dernier_sceau_disque()
-                if dernier is not None and dernier != self._chain_digest:
-                    self._charger()  # rejoue tout depuis le disque (fail-closed si corrompu)
-                # v10.16 : le registre est l'AUTORITÉ de numérotation — une
-                # entrée sans « n » (ou avec un n erroné) est renumérotée ici ;
-                # sinon le rejeu la déclarerait discontinue (bug masqué).
-                entry["n"] = len(self.entries) + 1
-                sig = self._sig(entry)
-                with open(self.path, "a", encoding="utf-8") as f:
-                    f.write(json.dumps({"e": entry, "s": sig}, ensure_ascii=False) + "\n")
-                self._chain_digest = sig
-                self.entries.append(entry)
-                return sig
+        self._verifier_mode_strict()
+        with self._lock, _fichier_verrou(self.verrou_path):
+            self._rebaser_sous_verrou()
+            return self._ajouter_sous_verrou(entry)
 
     def _dernier_sceau_disque(self) -> Optional[str]:
         """Sceau de la DERNIÈRE ligne du registre sur disque (lecture bornée
@@ -546,20 +562,21 @@ class TerrainLedger:
         except ValueError:
             return None
 
-    def enregistrer_manche(self, res: "MancheResult") -> Dict:
-        """Registre chaîné ATOMIQUE (v10.13) : le dédoublonnage (rejeu) et
-        l'écriture sont sous un seul lock — deux threads ne peuvent ni doubler
-        une récompense, ni entrelacer leurs lignes et corrompre la chaîne."""
-        with self._lock:
+    def enregistrer_manche(self, res: "MancheResult",
+                           daily_cap: Optional[int] = None) -> Dict:
+        """Rebase, rejeu, quota et écriture sous les mêmes verrous."""
+        self._verifier_mode_strict()
+        with self._lock, _fichier_verrou(self.verrou_path):
+            self._rebaser_sous_verrou()
             cle = (res.question_hash, res.reponse_hash)
-            deja = self._deja_vu(cle)
-            if deja:
-                # rejeu confirmé au moment de l'écriture : récompense ET
-                # punition annulées (v10.16, audit externe A6.3 reproduit —
-                # R8 : le rejeu re-gravait le dhanb → pénalité répétée à
-                # l'infini sur la même réponse). Le rejeu ne grave RIEN.
+            if self._deja_vu(cle):
                 res.hasanat = 0
                 res.dhanb = 0
+                return {"sig": None, "deja_engrange": True, "n": len(self.entries)}
+            jour = res.ts[:10]
+            if daily_cap is not None and self.manches_par_jour.get(jour, 0) >= daily_cap:
+                raise TerrainError(f"terrain: cap quotidien atteint ({daily_cap} manches/jour, "
+                                   "ZOR_TERRAIN_DAILY_CAP) — consommation maîtrisée")
             entry = {
                 "n": len(self.entries) + 1,
                 "type": "manche",
@@ -575,19 +592,15 @@ class TerrainLedger:
                 "hasanat": res.hasanat,
                 "dhanb": res.dhanb,
             }
-            sig = self.ajouter(entry)
-            # v10.16 : les compteurs sont mis à jour APRÈS l'append — un
-            # re-base multi-écrivains dans ajouter() recharge l'état depuis
-            # le disque et écraserait ici des compteurs obsolètes.
+            sig = self._ajouter_sous_verrou(entry)
             self.vus.add(cle)
             self._vus_p24.add((cle[0][:24], cle[1][:24]))
-            jour = res.ts[:10]
             self.manches_par_jour[jour] = self.manches_par_jour.get(jour, 0) + 1
             self.solde += res.hasanat
             self.dhanb += res.dhanb
             if len(self.entries) % CHECKPOINT_EVERY == 0:
-                self.checkpoint()
-            return {"sig": sig[:16], "deja_engrange": deja, "n": entry["n"]}
+                self._checkpoint_sous_verrou()
+            return {"sig": sig[:16], "deja_engrange": False, "n": entry["n"]}
 
     def _deja_vu(self, cle: Tuple[str, str]) -> bool:
         """Rejeu ? Correspondance exacte (128 bits, v10.14+) OU préfixe 24 hex
@@ -603,6 +616,13 @@ class TerrainLedger:
             return self.manches_par_jour.get(time.strftime("%Y-%m-%d", time.gmtime()), 0)
 
     def checkpoint(self) -> Dict:
+        self._verifier_mode_strict()
+        with self._lock, _fichier_verrou(self.verrou_path):
+            self._rebaser_sous_verrou()
+            return self._checkpoint_sous_verrou()
+
+    def _checkpoint_sous_verrou(self) -> Dict:
+        self._verifier_mode_strict()
         cp = {
             "version": "10.13",
             "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -615,14 +635,34 @@ class TerrainLedger:
             cp["sig"] = hmac.new(self.secret, self._canonical(cp).encode("utf-8"), hashlib.sha256).hexdigest()
         else:
             cp["sig_sha256"] = hashlib.sha256(self._canonical(cp).encode("utf-8")).hexdigest()
-        tmp = self.checkpoint_path + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(cp, f, ensure_ascii=False, indent=2)
-        os.replace(tmp, self.checkpoint_path)
+        tmp = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="w", encoding="utf-8", dir=self.dir,
+                prefix=".terrain-checkpoint-", delete=False,
+            ) as f:
+                tmp = f.name
+                json.dump(cp, f, ensure_ascii=False, indent=2)
+            os.replace(tmp, self.checkpoint_path)
+        finally:
+            if tmp is not None:
+                try:
+                    os.unlink(tmp)
+                except FileNotFoundError:
+                    pass
         return cp
 
     # --- lecture
-    def _charger(self) -> None:
+    def actualiser(self) -> None:
+        """Relit et valide le registre sous son verrou, sans réécrire le checkpoint."""
+        self._verifier_mode_strict()
+        with self._lock, _fichier_verrou(self.verrou_path):
+            if self.entries and not os.path.isfile(self.path):
+                raise TerrainError("terrain: registre disparu depuis le dernier chargement")
+            self._charger(regenerer_checkpoint=False)
+
+    def _charger(self, regenerer_checkpoint: bool = True) -> None:
+        self._verifier_mode_strict()
         with self._lock:
             self.entries, self.solde, self.dhanb, self.vus = [], 0, 0, set()
             self._vus_p24 = set()
@@ -659,10 +699,8 @@ class TerrainLedger:
                             self.manches_par_jour.get(str(entry.get("ts", ""))[:10], 0) + 1
                     if entry.get("n") != len(self.entries):
                         raise TerrainError("terrain: séquence du registre discontinue (fail-closed)")
-            # strict : registre sans signature = refusé
-            if os.environ.get("ZOR_TERRAIN_STRICT", "0") == "1" and not self.signe:
-                raise TerrainError("terrain: registre non signé en mode strict (fail-closed) — "
-                                   "définissez ZOR_TERRAIN_SECRET")
+            if not regenerer_checkpoint:
+                return
             # v10.16 (audit externe A3) : le checkpoint est RE-LU au chargement
             # — divergence avec la chaîne = checkpoint altéré → régénéré depuis
             # la chaîne (qui reste l'autorité). Un solde fantôme ne peut plus
@@ -673,7 +711,7 @@ class TerrainLedger:
                 if (int(cp.get("manches", -1)) != len(self.entries)
                         or int(cp.get("hasanat", 0)) != self.solde
                         or int(cp.get("dhanb", 0)) != self.dhanb):
-                    self.checkpoint()  # régénère depuis la chaîne (autorité)
+                    self._checkpoint_sous_verrou()  # chaîne autoritaire
             except (OSError, ValueError, TypeError, AttributeError):
                 pass  # pas de checkpoint / illisible → rien à vérifier
 
@@ -732,6 +770,10 @@ def reparer_ledger(data_dir: str, secret: Optional[str] = None,
     registre corrompu empêche la construction du ledger)."""
     base = data_dir or os.environ.get("ZOR_TERRAIN_DATA_DIR") or \
         os.path.dirname(os.path.abspath(__file__))
+    if os.environ.get("ZOR_TERRAIN_STRICT", "0") == "1" and not secret:
+        secret = os.environ.get("ZOR_TERRAIN_SECRET") or os.environ.get("ZOR_HMAC_SECRET")
+        if not secret:
+            raise TerrainError("terrain: réparation refusée sans secret en mode strict")
     path = os.path.join(base, "terrain_ledger.jsonl")
     if not os.path.exists(path):
         return {"tronque": 0, "valides": 0}
@@ -776,7 +818,7 @@ def solde_public(ledger: TerrainLedger) -> Dict:
 # ------------------------------------------------------------------ résultats
 @dataclass
 class MancheResult:
-    """Résultat vérifié d'une manche d'entraînement."""
+    """Résultat métier, ou incident technique non évalué et non journalisé."""
     ts: str
     sonde_id: str
     question_hash: str
@@ -794,6 +836,7 @@ class MancheResult:
     hasanat: int = 0
     dhanb: int = 0
     verdict: str = ""
+    erreur_technique: str = ""
 
     def to_dict(self) -> Dict:
         d = {k: v for k, v in self.__dict__.items()}
@@ -815,6 +858,8 @@ class Terrain:
                  secret: Optional[str] = None, data_dir: Optional[str] = None,
                  ledger: Optional[TerrainLedger] = None):
         self.cognitif = cognitif
+        self._ancrage_autorise: Optional[Callable[[], bool]] = None
+        self._ancrage_transaction: Callable[[], ContextManager] = nullcontext
         if ledger is not None:
             self.ledger = ledger
         else:
@@ -822,6 +867,16 @@ class Terrain:
         self._method_cache: Dict[str, str] = {}
         self._famille_cache: Optional[Dict[str, str]] = None
         self.daily_cap = max(1, int(os.environ.get("ZOR_TERRAIN_DAILY_CAP", str(DAILY_CAP_DEF))))
+
+    def _verifier_autorisation(self) -> None:
+        self.ledger._verifier_mode_strict()
+        if self._ancrage_autorise is not None:
+            try:
+                actif = self._ancrage_autorise()
+            except Exception:
+                actif = False
+            if not actif:
+                raise TerrainError("terrain: ancrage inactif ou révoqué")
 
     # ------------------------------------------------------------- familles
     def _carte_familles(self) -> Dict[str, str]:
@@ -879,14 +934,25 @@ class Terrain:
                    difficulte: int = 1) -> MancheResult:
         """Une manche : forger → répondre → vérifier → récompenser → journaliser.
 
+        Le verdict ne constitue pas une preuve indépendante de fidélité aux sources.
+
         ``famille`` restreint le tirage à une famille tahqiq (curriculum) ;
         ``difficulte`` : 1 = question directe, 2 = paraphrase (déterministe),
         3 = paraphrase + exigence de preuve doublée (sans citation → malus ×2)."""
+        self._verifier_autorisation()
+        if question is not None and (not isinstance(question, str) or len(question) > MAX_QUESTION):
+            raise TerrainError("terrain: question non textuelle ou hors limites (fail-closed)")
+        if reponse_forcee is not None and not isinstance(reponse_forcee, str):
+            raise TerrainError("terrain: réponse forcée non textuelle (fail-closed)")
+        if reponse_forcee is not None and len(reponse_forcee) > MAX_REPONSE:
+            raise TerrainError("terrain: réponse hors limites (fail-closed) — caps MAX_REPONSE")
         if self.cognitif is None and reponse_forcee is None:
             raise TerrainError("terrain: cognitif requis (aucune interface modèle fournie)")
         if difficulte not in (1, 2, 3):
             raise TerrainError("terrain: difficulté invalide [1..3]")
-        if self.ledger.manches_aujourdhui() >= self.daily_cap:
+        if question is None or reponse_forcee is None:
+            self.ledger._synchroniser_si_necessaire()
+        if reponse_forcee is None and self.ledger.manches_aujourdhui() >= self.daily_cap:
             raise TerrainError(
                 f"terrain: cap quotidien atteint ({self.daily_cap} manches/jour, "
                 "ZOR_TERRAIN_DAILY_CAP) — consommation maîtrisée")
@@ -926,11 +992,24 @@ class Terrain:
             raise TerrainError("terrain: question hors limites (fail-closed)")
         q_hash = hashlib.sha256(question.encode("utf-8")).hexdigest()[:32]
 
-        # 2. réponse du modèle hôte
-        try:
-            reponse = reponse_forcee if reponse_forcee is not None else _ensure_str(self.cognitif(question))
-        except Exception as exc:  # noqa: BLE001 — l'hôte est externe
-            reponse = ""
+        # 2. Réponse du modèle hôte : indisponibilité ≠ verdict de contenu.
+        def incident(motif: str) -> MancheResult:
+            ts = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            return MancheResult(ts=ts, sonde_id=sonde.id, question_hash=q_hash,
+                                reponse_hash="", question=question,
+                                verdict="non évalué : " + motif, erreur_technique=motif)
+
+        if reponse_forcee is not None:
+            reponse = reponse_forcee
+        else:
+            self._verifier_autorisation()
+            try:
+                reponse = self.cognitif(question)
+            except Exception:  # l'hôte est externe ; ne pas divulguer le détail
+                return incident("panne du callback cognitif")
+            if not isinstance(reponse, str):
+                return incident("réponse du callback cognitif non textuelle")
+        self._verifier_autorisation()
         if len(reponse) > MAX_REPONSE:
             raise TerrainError("terrain: réponse hors limites (fail-closed) — caps MAX_REPONSE")
         r_hash = hashlib.sha256(reponse.encode("utf-8")).hexdigest()[:32]
@@ -1032,7 +1111,10 @@ class Terrain:
         # 6. registre chaîné — dédoublonnage et écriture ATOMIQUES sous lock :
         # le rejeu confirmé au moment de l'écriture annule la récompense
         # (aucune fenêtre de course entre deux threads).
-        info = self.ledger.enregistrer_manche(res)
+        self._verifier_autorisation()
+        with self._ancrage_transaction():
+            self._verifier_autorisation()
+            info = self.ledger.enregistrer_manche(res, daily_cap=self.daily_cap)
         if info.get("deja_engrange") and res.hasanat == 0:
             res.verdict += " — déjà engrangé (rejeu sans récompense)"
         return res
@@ -1050,7 +1132,10 @@ class Terrain:
         resultats = []
         for i in range(n):
             fam = familles[i % len(familles)] if familles else None
-            resultats.append(self.une_manche(famille=fam, difficulte=difficulte))
+            res = self.une_manche(famille=fam, difficulte=difficulte)
+            resultats.append(res)
+            if res.erreur_technique:
+                break
         return resultats
 
     def solde(self) -> Dict:
@@ -1061,12 +1146,17 @@ class Terrain:
 class TerrainDaemon:
     """Entraînement arrière-plan à budget — désactivé par défaut (durcissement).
 
-    Variables (toutes lues à la construction) :
+    Variables de configuration :
       ZOR_TERRAIN_ENABLED=1          active le daemon (défaut 0)
       ZOR_TERRAIN_INTERVAL_S=300     sommeil entre cycles
       ZOR_TERRAIN_ROUNDS_PER_CYCLE=3 manches par cycle
       ZOR_TERRAIN_MAX_MS=2000        budget doux par cycle (ms)
-      ZOR_TERRAIN_STRICT=1           fail-closed sur registre non signé"""
+      ZOR_TERRAIN_STRICT=1           fail-closed sur registre non signé
+
+    L'arrêt et le budget sont coopératifs : un callback Python déjà engagé
+    n'est pas interrompu. Un ancrage révoqué bloque néanmoins sa gravure.
+    Le statut distingue un thread en cours d'arrêt d'un thread terminé.
+    """
 
     def __init__(self, terrain: Terrain):
         self.terrain = terrain
@@ -1075,6 +1165,7 @@ class TerrainDaemon:
         self.rounds = max(1, min(20, int(os.environ.get("ZOR_TERRAIN_ROUNDS_PER_CYCLE", str(ROUNDS_CYCLE_DEF)))))
         self.max_ms = max(200, int(os.environ.get("ZOR_TERRAIN_MAX_MS", str(MAX_MS_CYCLE_DEF))))
         self._stop = threading.Event()
+        self._lifecycle_lock = threading.RLock()
         self._thread: Optional[threading.Thread] = None
         self.last_error = ""
         self.cycles = 0
@@ -1083,43 +1174,95 @@ class TerrainDaemon:
         if not self.enabled:
             raise TerrainError("terrain: daemon désactivé par défaut — définissez ZOR_TERRAIN_ENABLED=1 "
                                "(activité d'arrière-plan à consentement explicite)")
-        if self._thread and self._thread.is_alive():
-            return
-        self._stop.clear()
-        self._thread = threading.Thread(target=self._boucle, name="zor-terrain", daemon=True)
-        self._thread.start()
+        with self._lifecycle_lock:
+            if self._thread and self._thread.is_alive():
+                return
+            self.terrain._verifier_autorisation()
+            self._stop.clear()
+            self.last_error = ""
+            self._thread = threading.Thread(target=self._boucle, name="zor-terrain", daemon=True)
+            self._thread.start()
 
     def stop(self, timeout: float = 5.0) -> None:
-        self._stop.set()
-        if self._thread:
-            self._thread.join(timeout=timeout)
-        try:
-            self.terrain.ledger.checkpoint()
-        except TerrainError:
-            pass
+        """Demande coopérative ; un callback engagé peut dépasser le timeout."""
+        with self._lifecycle_lock:
+            self._stop.set()
+            thread = self._thread
+        # Le callback peut demander l'arrêt lui-même : ne pas se joindre soi-même.
+        if thread is not None and thread is not threading.current_thread():
+            thread.join(timeout=timeout)
 
     def _boucle(self) -> None:
-        while not self._stop.is_set():
-            t0 = time.time()
-            for _ in range(self.rounds):
-                if self._stop.is_set() or (time.time() - t0) * 1000 > self.max_ms:
-                    break  # budget doux respecté — consommation minimale
+        ema = None
+        try:
+            while not self._stop.is_set():
+                deadline = time.monotonic() + self.max_ms / 1000
+                for _ in range(self.rounds):
+                    reste = deadline - time.monotonic()
+                    if self._stop.is_set() or reste <= 0 or (ema is not None and reste < ema):
+                        break
+                    try:
+                        self.terrain._verifier_autorisation()
+                    except TerrainError as exc:
+                        self.last_error = str(exc)
+                        self._stop.set()
+                        break
+                    debut = time.monotonic()
+                    try:
+                        res = self.terrain.une_manche()
+                        if res.erreur_technique:
+                            self.last_error = res.erreur_technique
+                            break
+                    except Exception as exc:  # l'hôte ne doit pas tuer le daemon
+                        self.last_error = str(exc) if isinstance(exc, TerrainError) else type(exc).__name__
+                        break
+                    duree = time.monotonic() - debut
+                    ema = duree if ema is None else 0.6 * ema + 0.4 * duree
+                self.cycles += 1
+                # Un ancrage révoqué pendant une manche s'arrête avant le sommeil.
                 try:
-                    self.terrain.une_manche()
+                    self.terrain._verifier_autorisation()
                 except TerrainError as exc:
                     self.last_error = str(exc)
-                    break
-                except Exception as exc:  # noqa: BLE001 — jamais de crash du daemon
-                    self.last_error = f"{type(exc).__name__}: {exc}"
-                    break
-            self.cycles += 1
-            self._stop.wait(self.interval_s)
+                    self._stop.set()
+                if self.terrain._ancrage_autorise is None:
+                    self._stop.wait(self.interval_s)
+                else:
+                    reveil = time.monotonic() + self.interval_s
+                    while not self._stop.is_set():
+                        reste = reveil - time.monotonic()
+                        if reste <= 0 or self._stop.wait(min(1.0, reste)):
+                            break
+                        try:
+                            self.terrain._verifier_autorisation()
+                        except TerrainError as exc:
+                            self.last_error = str(exc)
+                            self._stop.set()
+        finally:
+            try:
+                self.terrain._verifier_autorisation()
+                with self.terrain._ancrage_transaction():
+                    self.terrain._verifier_autorisation()
+                    self.terrain.ledger.checkpoint()
+            except TerrainError:
+                pass
+            except OSError:
+                self.last_error = "terrain: checkpoint indisponible"
 
     def status(self) -> Dict:
-        st = {"enabled": self.enabled, "actif": bool(self._thread and self._thread.is_alive()),
-              "interval_s": self.interval_s, "rounds_par_cycle": self.rounds,
-              "budget_ms_cycle": self.max_ms, "cycles": self.cycles,
-              "derniere_erreur": self.last_error or None}
+        with self._lifecycle_lock:
+            actif = bool(self._thread and self._thread.is_alive())
+            st = {"enabled": self.enabled, "actif": actif,
+                  "arret_en_cours": actif and self._stop.is_set(),
+                  "interval_s": self.interval_s, "rounds_par_cycle": self.rounds,
+                  "budget_ms_cycle": self.max_ms, "cycles": self.cycles,
+                  "derniere_erreur": self.last_error or None}
+        if actif and self.terrain._ancrage_autorise is not None:
+            try:
+                self.terrain._verifier_autorisation()
+            except TerrainError as exc:
+                st["arret_en_cours"] = True
+                st["derniere_erreur"] = str(exc)
         st.update(self.terrain.solde())
         return st
 
@@ -1246,7 +1389,9 @@ class TerrainFenetre:
                 break  # interruption coopérative — la manche entamée s'achève
             m0 = time.monotonic()
             try:
-                self.terrain.une_manche()
+                res = self.terrain.une_manche()
+                if res.erreur_technique:
+                    return n, res.erreur_technique
                 duree = time.monotonic() - m0
                 self._duree_manche_ema = duree if ema is None else 0.6 * ema + 0.4 * duree
                 ema = self._duree_manche_ema

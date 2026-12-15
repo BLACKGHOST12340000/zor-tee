@@ -188,15 +188,19 @@ def test_cognitif_exception_non_crash(terrain_hostile):
         raise RuntimeError("le modèle hôte explose")
     terrain_hostile.cognitif = cog
     res = terrain_hostile.une_manche()
-    assert not res.conforme and res.hasanat == 0  # puni, pas de crash
+    # Une panne fournisseur ne constitue pas une réponse doctrinale.
+    assert not res.conforme and res.hasanat == res.dhanb == 0
+    assert res.erreur_technique and res.verdict.startswith("non évalué")
+    assert not terrain_hostile.ledger.entries
 
 
 def test_cognitif_none_et_non_str(terrain_hostile):
-    terrain_hostile.cognitif = lambda q: None
-    assert terrain_hostile.une_manche().dhanb == TR.PUNITION_BLOQUEE
-    terrain_hostile.cognitif = lambda q: 12345
-    res = terrain_hostile.une_manche()
-    assert isinstance(res.reponse, str)
+    for valeur in (None, 12345):
+        terrain_hostile.cognitif = lambda q: valeur
+        res = terrain_hostile.une_manche()
+        assert res.erreur_technique and res.hasanat == res.dhanb == 0
+        assert res.reponse == ""  # pas de coercition en faux texte évalué
+    assert not terrain_hostile.ledger.entries
 
 
 def test_cognitif_sur_taille_fail_closed(terrain_hostile):

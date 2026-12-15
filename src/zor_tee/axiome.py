@@ -371,10 +371,15 @@ class Axiome:
 
     # -------------------------------------------------------------- dna
     def dpo_pairs(self) -> List[Dict]:
-        """Paires DPO source-ancrées : question (sujet) vs réponse (traduction).
-        La porte P-035 est désactivée ici parce que l'ancrage est la référence
-        coranique directe de la scène, non une couverture lexicale du corpus ;
-        ``gate_p035_passed`` reflète honnêtement cette configuration."""
+        """Métadonnées de préférences synthétiques non qualifiées (API historique).
+
+        Chaque traduction est associée à un témoin d'abstention : ce témoin
+        n'est ni un contre-exemple factuel ni la preuve d'une mauvaise réponse.
+        La référence de la scène n'est pas une validation indépendante de la
+        paire. Le gate reste désactivé et aucun jeu d'entraînement vérifié
+        n'est exporté. Le chemin hôte strict refuse une paire sans preuves de
+        fidélité indépendantes pour ses deux réponses.
+        """
         from zor_tee.dna import build_dpo_pair, DNAConfig
         config = DNAConfig(gate_p035=False)
         pairs = []
@@ -382,7 +387,7 @@ class Axiome:
             pair = build_dpo_pair(
                 question=f"Qui est Allah ({scene.nom}, {scene.reference}) ?",
                 chosen=scene.traduction,
-                rejected="",
+                rejected="Je ne dispose pas d’une réponse à cette question.",
                 chosen_source_ids=[scene.textid] if scene.textid else [],
                 config=config,
             )
@@ -391,6 +396,9 @@ class Axiome:
                     "scene": scene.id,
                     "pair_id": pair.pair_id,
                     "gate_p035_passed": pair.gate_p035_passed,
+                    "preference_status": "synthetic_unqualified",
+                    "rejected_kind": "synthetic_abstention",
+                    "training_verified": False,
                 })
         return pairs
 

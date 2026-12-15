@@ -527,21 +527,18 @@ def main() -> int:
         # v10.16 — ANCRA : intégration permanente du terrain dans le système
         # (install / reprise / état / désinstall). Consentement explicite.
         from zor_tee.ancrage import Ancrage
-        action = sys.argv[2] if len(sys.argv) > 2 else "etat"
-        a = Ancrage()
-        if action == "installer":
-            out = a.installer()
-        elif action == "reprise":
-            out = a.reprise()
-        elif action == "desinstaller":
-            out = a.desinstaller()
-        elif action == "etat":
-            out = a.etat() if a._charger_etat() else \
-                {"ancrage": "non installé — exécutez : zor-tee ancrage installer"}
-        else:
-            print("usage: zor-tee ancrage [installer|reprise|etat|desinstaller]")
+        arguments = sys.argv[2:]
+        action = arguments[0] if arguments else "etat"
+        if len(arguments) > 1 or action not in ("installer", "reprise", "etat", "desinstaller"):
+            print("usage: zor-tee ancrage [installer|reprise|etat|desinstaller]", file=sys.stderr)
             return 1
+        a = Ancrage()
+        out = getattr(a, action)()
         print(json.dumps(out, ensure_ascii=False, indent=1))
+        if action == "reprise":
+            return 0 if out["reprise"] else 1
+        if out.get("ancrage") in ("refusé", "état invalide", "registre invalide"):
+            return 1
         return 0
     else:
         print(f"Unknown command: {cmd}")

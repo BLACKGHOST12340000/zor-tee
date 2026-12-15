@@ -176,6 +176,13 @@ zor-tee ikhtilaf "<question>" --resultats results.json
 zor-tee ancrage installer|reprise|etat|desinstaller
 ```
 
+For deployment with an LLM, installation is explicit; the first host call to
+`get_ancrage()` in each process resumes a valid signed installation. A host
+must supply an independent source-fidelity validator before it treats any
+generated content as verified knowledge. See the [verified host integration
+guide](docs/VERIFIED_HOST.md) for live turns, the optional background callback,
+revocation, persistence, and the boundary between training data and model weights.
+
 Other commands: `axiome`, `broadcast`, `universal [--budget N] [--reset]`,
 `report`, `antiamnesia <capture|recent|find|integrity|stats|export>`,
 `rag <ingest|retrieve|context|stats>` — run `zor-tee --help` for the full usage.

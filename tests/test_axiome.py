@@ -177,11 +177,17 @@ class TestSynchronisation:
         assert res is not None
 
     def test_dpo_pairs_honest_gate(self):
-        pairs = axiome.Axiome().dpo_pairs()
+        core = axiome.Axiome()
+        pairs = core.dpo_pairs()
         assert len(pairs) == 15
         assert all(p["gate_p035_passed"] is False for p in pairs)
+        assert all(p["preference_status"] == "synthetic_unqualified" for p in pairs)
+        assert all(p["rejected_kind"] == "synthetic_abstention" for p in pairs)
+        assert all(p["training_verified"] is False for p in pairs)
+        assert all("chosen" not in p and "rejected" not in p for p in pairs)
         ids = {p["pair_id"] for p in pairs}
         assert len(ids) == 15
+        assert pairs == core.dpo_pairs()
 
     def test_reflection_prompts_built(self):
         prompts = axiome.Axiome().reflection_prompts()
