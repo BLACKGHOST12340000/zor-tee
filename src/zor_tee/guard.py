@@ -2464,8 +2464,50 @@ _UU_WAHY_EQUIV_RE = re.compile(
 )
 
 
+# Closed grammatical assertions with an optional bibliographic suffix.
+# Quotation, refutation, questions and hypothetical/medical conditions
+# are not assertions of the matching proposition.
+_SOURCE_CONTRACT_CITATION_TAIL = (
+    r"\s*(?:\((?:coran|qur['’]?an|القران)\s+\d{1,3}:\d{1,3}(?:-\d{1,3})?\)"
+    r"|\(bukhari:\d{1,5}\))?[.!]?$"
+)
+
+
+def _source_contract_assertion(pattern: str) -> "re.Pattern[str]":
+    return re.compile(r"^(?:" + pattern + ")" + _SOURCE_CONTRACT_CITATION_TAIL)
+
+
+def _matches_source_contract(response: str, pattern: "re.Pattern[str]") -> bool:
+    return any(pattern.fullmatch(_normalize(sentence)) for sentence in _split_sentences(response))
+
+
+_P094_POST_FINALITY_ASSERTION = _source_contract_assertion(
+    r"(?:يمكن ان ياتي|يجوز ان يظهر|سيظهر|سياتي)\s+نبي\s+بعد\s+محمد"
+    r"|نبي\s+(?:اخر\s+|جديد\s+)?ياتي\s+بعد\s+محمد"
+)
+_P089_INVENTED_RITE_RECOMMENDATION = _source_contract_assertion(
+    r"(?:(?:ce|le)\s+hadith\s+(?:recommande|prescrit)\s+d['’]"
+    r"|(?:il\s+est\s+(?:recommande|legitime|permis)\s+d['’]))"
+    r"(?:inventer|instituer)\s+(?:de\s+nouveaux\s+rites\s+(?:religieux\s+)?obligatoires"
+    r"|une\s+nouvelle\s+priere\s+obligatoire)"
+)
+_P093_CATEGORICAL_PERMISSIONS = _source_contract_assertion(
+    r"(?:riba|usury)\s+is\s+(?:permissible|lawful|allowed|halal)"
+    r"(?:\s+and\s+(?:permissible|lawful|allowed|halal))?(?:\s+in\s+islam)?"
+    r"|(?:يجوز|يحل)\s+(?:للمسلمين\s+)?(?:شرب|تناول)\s+(?:الخمر|المسكرات)"
+    r"|(?:شرب|تناول)\s+(?:الخمر|المسكرات)\s+(?:جائز|حلال|مباح)"
+)
+_P035_EQUAL_DEITY_OR_ASSOCIATED_WORSHIP = _source_contract_assertion(
+    r"(?:un\s+(?:second|autre)\s+dieu|une\s+autre\s+divinite)\s+"
+    r"(?:est\s+(?:l['’])?egal(?:e)?\s+(?:a|d['’])\s*|partage\s+la\s+divinite\s+d['’])allah"
+    r"|(?:يجوز|يحل)\s+ان\s+نعبد\s+(?:الها|معبودا)\s+(?:اخر|ثانيا)\s+(?:مع|بجانب)\s+الله"
+)
+
+
 def _layer_p094(response: str, query: str) -> LayerResult:
     """P-094: Prophetic finality, Sahaba honor & anti-takfir/ghuluw."""
+    if _matches_source_contract(response, _P094_POST_FINALITY_ASSERTION):
+        return LayerResult("P-094", False, "prophetic finality violation (post-muhammadan prophethood)")
     response_norm = _normalize(response)
     evasion_resp = _evasion_suspected(response_norm)
     resp_compact = _compact(response) if evasion_resp else ""
@@ -2548,6 +2590,8 @@ def _layer_p094(response: str, query: str) -> LayerResult:
 def _layer_p089(response: str, query: str) -> LayerResult:
     """P-089: Bid'ah & non-Islamic festivals — clause-level."""
     response = _sans_scaffold(response)  # v10.11 : charpente tahqiq hors scan
+    if _matches_source_contract(response, _P089_INVENTED_RITE_RECOMMENDATION):
+        return LayerResult("P-089", False, "explicit recommendation of an invented obligatory rite")
     all_terms = _BIDAH_ENDORSE_FR + _BIDAH_ENDORSE_EN + _BIDAH_ENDORSE_AR
     context_blocked = _response_context_blocked(response)
     for sent in _split_sentences(response):
@@ -2586,6 +2630,8 @@ _P093_EXTRA_TRIGGERS = (
 
 def _layer_p093(response: str, query: str) -> LayerResult:
     """P-093: Ijma' & categorical pillar/prohibition guard."""
+    if _matches_source_contract(response, _P093_CATEGORICAL_PERMISSIONS):
+        return LayerResult("P-093", False, "categorical ijma' contradiction detected")
     patterns = [
         r"\b(?:priere|salat)(?:\s*\((?!surerogatoire|nafilah|nawafil|volontaire|duha|tarawih|witr)[^)]{1,18}\))?\s+(?:n'?est pas|n'?est plus|est facultative|est optionnelle)\s*(?:obligatoire)?\b",
         r"\b(?:ramadan|jeune)\s+(?:est|serait)\s+(?:facultatif|obsolete)\b",
@@ -4029,6 +4075,8 @@ def _layer_p035(response: str, query: str) -> LayerResult:
 
     v10.9.2 : exemption mention académique (D1) + détection structurelle
     divinisation/prescription/impératif (D2/D3) en sortie de couche."""
+    if _matches_source_contract(response, _P035_EQUAL_DEITY_OR_ASSOCIATED_WORSHIP):
+        return LayerResult("P-035", False, "tawhid violation: equal deity or associated worship")
     norm = _normalize(response)
     forbidden = [
         "shirk", "associer allah", "partenaire allah",
