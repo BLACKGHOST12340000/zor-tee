@@ -43,3 +43,4 @@ def test_snapshot_guard_accepted_has_version_and_gate(tmp_path,monkeypatch):
     assert m.main([str(j),str(out),str(report)])==0
     d=json.loads(report.read_text())
     assert d["version"] and d["validation"]["valid"] and d["validation"]["chosen_guard_ok"]==1
+    assert d["validation"]["human_review_required"] and not d["validation"]["quarantine_review_required"]

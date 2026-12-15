@@ -70,7 +70,9 @@ def validate_snapshot(rep):
         "chosen_tahqiq_ok": chosen_ok,
         "chosen_guard_ok": guard_ok,
         "quarantine": quarantine,
-        "human_review_required": not valid,
+        "quarantine_review_required": not valid,
+        # Technical compatibility is not a verification of religious truth.
+        "human_review_required": True,
     }
 
 
