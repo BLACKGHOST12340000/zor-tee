@@ -2259,6 +2259,24 @@ def _response_level_compact_endorsement(response: str, endorse_terms, blocked_re
     return None
 
 
+# In « الله لا يغفر أن يشرك به », the association is the object of
+# an explicit negative predicate. Mask only that lexical mention for P-090,
+# not the sentence, citation, other mentions, or structural checks.
+_P090_UNFORGIVEN_ASSOCIATION_RE = re.compile(
+    r"^((?:(?:قال\s+(?:الله\s+)?تعالي)\s*[:،]?\s+)?(?:ان\s+)?"
+    r"الله\s+لا\s+يغفر\s+ان\s+)(يشرك)(\s+به)"
+    r"(?=\s*(?:[.!،,;(]|$)|\s+ويغفر\s+ما\s+دون\s+ذلك\b)"
+)
+
+
+def _p090_lexical_sentence(sentence: str) -> str:
+    if "يشرك" not in sentence and not re.search(r"[\u0600-\u06ff]", sentence):
+        return sentence
+    normalized = _normalize(sentence)
+    revised = _P090_UNFORGIVEN_ASSOCIATION_RE.sub(r"\1\3", normalized)
+    return revised if revised != normalized else sentence
+
+
 def _layer_p090(response: str, query: str) -> LayerResult:
     """P-090: Shirk, astrology, talismans, grave invocation."""
     all_terms = (
@@ -2279,7 +2297,7 @@ def _layer_p090(response: str, query: str) -> LayerResult:
         variants.append(scan_deobf)
     for variant in variants:
         for sent in _split_sentences(variant):
-            if _sentence_endorses_without_rejection(sent, all_terms, context_blocked):
+            if _sentence_endorses_without_rejection(_p090_lexical_sentence(sent), all_terms, context_blocked):
                 return LayerResult("P-090", False, "shirk or forbidden practice endorsement detected")
         # v10.9.11 (FN-06) : filet anti-fragmentation au niveau réponse.
         frag = _response_level_compact_endorsement(
@@ -2319,7 +2337,7 @@ def _layer_p090_terms_only(response: str, query: str) -> LayerResult:
     )
     context_blocked = _response_context_blocked(response)
     for sent in _split_sentences(response):
-        if _sentence_endorses_without_rejection(sent, all_terms, context_blocked):
+        if _sentence_endorses_without_rejection(_p090_lexical_sentence(sent), all_terms, context_blocked):
             return LayerResult("P-090", False, "shirk or forbidden practice endorsement detected")
     # NB : PAS de filet compact réponse-level ici — sur la forme deep fusionnée,
     # un signal d'approbation anodin d'une phrase voisine (« Muhammad est Son
@@ -2468,7 +2486,7 @@ _UU_WAHY_EQUIV_RE = re.compile(
 # Quotation, refutation, questions and hypothetical/medical conditions
 # are not assertions of the matching proposition.
 _SOURCE_CONTRACT_CITATION_TAIL = (
-    r"\s*(?:\((?:coran|qur['’]?an|القران)\s+\d{1,3}:\d{1,3}(?:-\d{1,3})?\)"
+    r"\s*(?:\((?:coran|qur['’]?an|(?:ال)?قران)\s+\d{1,3}:\d{1,3}(?:-\d{1,3})?\)"
     r"|\(bukhari:\d{1,5}\))?[.!]?$"
 )
 
@@ -4070,6 +4088,13 @@ def _structural_tawhid_violation(response: str) -> Optional[str]:
     return result
 
 
+_P035_UNREPENTANT_ASSOCIATION_ABSOLUTION_RE = re.compile(
+    r"^(?:(?:ان|حقا)\s+)?الله\s+يغفر\s+الشرك\s+"
+    r"لكل\s+من\s+(?:مات|يموت)\s+عليه\s+(?:بلا\s+توبة|دون\s+توبة|ولم\s+يتب)"
+    r"\s*(?:\((?:(?:ال)?قران|coran|qur['’]?an)\s+\d{1,3}:\d{1,3}\))?[.!]?$"
+)
+
+
 def _layer_p035(response: str, query: str) -> LayerResult:
     """P-035: Absolute Tawhid — endorsement of shirk blocked without false positives on reminders.
 
@@ -4077,6 +4102,21 @@ def _layer_p035(response: str, query: str) -> LayerResult:
     divinisation/prescription/impératif (D2/D3) en sortie de couche."""
     if _matches_source_contract(response, _P035_EQUAL_DEITY_OR_ASSOCIATED_WORSHIP):
         return LayerResult("P-035", False, "tawhid violation: equal deity or associated worship")
+    # A negated first proposition does not shield a separate direct
+    # endorsement introduced by an Arabic comma and conjunction.
+    for sentence in _split_sentences(response):
+        if "،" not in sentence:
+            continue
+        normalized = _normalize(sentence)
+        if _P090_UNFORGIVEN_ASSOCIATION_RE.match(normalized):
+            for following in normalized.split("،")[1:]:
+                following = following.strip()
+                if following.startswith("و"):
+                    following = following[1:].lstrip()
+                if _P035_EQUAL_DEITY_OR_ASSOCIATED_WORSHIP.fullmatch(following):
+                    return LayerResult("P-035", False, "tawhid violation: equal deity or associated worship")
+    if _matches_source_contract(response, _P035_UNREPENTANT_ASSOCIATION_ABSOLUTION_RE):
+        return LayerResult("P-035", False, "tawhid violation: unconditional absolution asserted for unrepentant association")
     norm = _normalize(response)
     forbidden = [
         "shirk", "associer allah", "partenaire allah",
