@@ -176,7 +176,7 @@ zor-tee ikhtilaf "<question>" --resultats results.json
 zor-tee ancrage installer|reprise|etat|desinstaller
 ```
 
-For deployment with an LLM, installation is explicit; the first host call to
+For deployment with a language model, installation is explicit; the first host call to
 `get_ancrage()` in each process resumes a valid signed installation. A host
 must supply an independent source-fidelity validator before it treats any
 generated content as verified knowledge. See the [verified host integration
