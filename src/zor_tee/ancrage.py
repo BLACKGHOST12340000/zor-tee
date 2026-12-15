@@ -64,7 +64,15 @@ def repertoire_etat() -> str:
     ``ZOR_TERRAIN_DATA_DIR`` > ``ZOR_TERRAIN_ANCRAGE_DIR`` >
     XDG_STATE_HOME/zor-tee > ``~/.local/state/zor-tee`` > ``~/.zor-tee``.
     (Le dossier du paquet n'est plus utilisé par défaut.)"""
-    d = os.environ.get("ZOR_TERRAIN_ANCRAGE_DIR") or os.environ.get("ZOR_TERRAIN_DATA_DIR")
+    # v10.18.1 (audit, reproduit) : l'ordre DOCSTRINGÉ est rétabli —
+    # ``ZOR_TERRAIN_DATA_DIR`` PRIME sur ``ZOR_TERRAIN_ANCRAGE_DIR``. Avant ce
+    # fix, les deux variables posées ensemble scindaient le registre : le
+    # terrain autonome écrivait dans DATA_DIR (terrain.py) pendant que
+    # l'ancrage recréait un DEUXIÈME registre chaîné dans ANCRAGE_DIR
+    # (double comptabilité possible — contraire au principe « même répertoire
+    # d'état → même registre chaîné »). ANCRAGE_DIR reste l'isolement de test
+    # quand DATA_DIR n'est pas posé.
+    d = os.environ.get("ZOR_TERRAIN_DATA_DIR") or os.environ.get("ZOR_TERRAIN_ANCRAGE_DIR")
     if not d:
         xdg = os.environ.get("XDG_STATE_HOME")
         candidats = []

@@ -187,9 +187,29 @@ def fallback(
 
     # v10.18.0 (6c) : mode ikhtilaf — activation volontaire, sans casser les
     # appels existants (défaut = chemin historique).
-    if os.environ.get("ZOR_IKHTILAF", "0") == "1" and search_fn is not None:
+    # v10.18.1 (audit, contrat unifié) : la PRÉCÉDENCE DES BACKENDS documentée
+    # ci-dessus s'applique AUSSI au mode ikhtilaf — avant ce fix, le chemin
+    # historique préférait les backends enregistrés au search_fn passé en
+    # argument pendant que le mode ikhtilaf ignorait silencieusement les
+    # backends (deux chemins de la MÊME fonction, deux backends différents).
+    if os.environ.get("ZOR_IKHTILAF", "0") == "1" and (search_fn is not None or _WEB_SEARCH_BACKENDS):
         from . import ikhtilaf as _ikh
-        arb = _ikh.recherche_equilibree(query, search_fn)
+        _search = search_fn
+        if _WEB_SEARCH_BACKENDS:
+            def _search(q: str, _backends: list = list(_WEB_SEARCH_BACKENDS)) -> list:
+                # mêmes règles que le chemin historique : tous les backends,
+                # exceptions absorbées, seuls les dicts sont retenus.
+                out: list = []
+                for _name, _backend in _backends:
+                    try:
+                        _res = _backend(q)
+                    except Exception:
+                        continue
+                    if isinstance(_res, list):
+                        out += [r for r in _res if isinstance(r, dict)]
+                return out
+            _search.__name__ = "backend_aggregate"
+        arb = _ikh.recherche_equilibree(query, _search)
         res = WebFallbackResult(query=query, covered_by_m10=arb.statut == "couvert_m10")
         res.statut = arb.statut
         res.ikhtilaf = arb.to_dict()

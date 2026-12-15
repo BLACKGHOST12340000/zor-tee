@@ -7,7 +7,7 @@ documentaire, récupère les fragments pertinents par similarité TF-IDF cosinus
 du modèle avant inférence.
 
 Garanties (fail-closed, cohérentes avec les 18 modules) :
-  - chaque fragment indexé a passé guard.check() (18 couches + SEM) et le
+  - chaque fragment indexé a passé guard.check() (19 couches + SEM) et le
     manhaj à l'ingestion, et porte une SOURCE explicite — un fragment non
     vérifié ou sans source n'est JAMAIS indexé ni réinjecté ;
   - une REQUÊTE hostile (injection de prompt, infiltration, évasion) est

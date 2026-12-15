@@ -319,10 +319,15 @@ def _cmd_rag(args: list) -> int:
 
 def _cmd_help() -> int:
     """v10.9.8 (stress expert 2) : --help/-h doivent retourner 0 avec l'usage,
-    pas « Unknown command » (code 1)."""
-    print("Usage: zor-tee <verify|guard|seed|import-m10|axiome|broadcast|universal|report> [args]")
+    pas « Unknown command » (code 1).
+
+    v10.18.1 (dérive d'aide auditée) : ikhtilaf (v10.18.0) et ancrage
+    (v10.16) sont listés — l'aide doit refléter la surface réelle du CLI,
+    chaque commande doit y apparaître exactement une fois."""
+    print("Usage: zor-tee <verify|guard|seed|import-m10|axiome|broadcast|universal|report"
+          "|antiamnesia|rag|ikhtilaf|ancrage> [args]")
     print("  verify                 run the 8 self-checks (exit 0 if all pass)")
-    print("  guard <response> <query>   18-layer doctrinal verdict (JSON)")
+    print("  guard <response> <query>   19-layer doctrinal verdict + SEM (JSON)")
     print("  seed                   issue a HMAC-signed seed token")
     print("  import-m10 <file.json> --trusted-source [--book B] [--min-grade G]")
     print("  axiome                 verify the axiome core hash + scenes")
@@ -333,6 +338,10 @@ def _cmd_help() -> int:
     print("                         durable knowledge store (strict doctrinal veto, HMAC-sealed)")
     print("  rag <ingest|retrieve|context|stats> [args]")
     print("                         doctrinal RAG index (TF-IDF, sourced re-injection)")
+    print("  ikhtilaf <question> --resultats <results.json>")
+    print("                         offline web-source arbitration (register-fed, no network)")
+    print("  ancrage [installer|reprise|etat|desinstaller]")
+    print("                         persistent terrain anchoring lifecycle (explicit consent)")
     print("  --help, -h             show this help")
     return 0
 
@@ -476,17 +485,26 @@ def main() -> int:
         # registre invalide) : message sur stderr, exit 1 (jamais de traceback).
         question = ""
         resultats_path = ""
+        _attend_fichier = False
         for _a in sys.argv[2:]:
+            # v10.18.1 (audit, reproduit) : « --resultats » CONSOMME le token
+            # suivant comme chemin — avant ce fix, « ikhtilaf --resultats
+            # f.json "question" » échangeait question et chemin (la question
+            # devenait le fichier à ouvrir et vice-versa).
+            if _attend_fichier:
+                resultats_path = _a
+                _attend_fichier = False
+                continue
             if _a.startswith("--resultats="):
                 resultats_path = _a.split("=", 1)[1]
             elif _a == "--resultats":
-                continue
+                _attend_fichier = True
             elif not _a.startswith("--"):
                 if not question:
                     question = _a
-                else:
+                elif not resultats_path:
                     resultats_path = _a
-        if not question or not resultats_path:
+        if _attend_fichier or not question or not resultats_path:
             print("usage: zor-tee ikhtilaf \"question\" --resultats fichier.json", file=sys.stderr)
             return 1
         try:
@@ -498,7 +516,9 @@ def main() -> int:
             with open(resultats_path, encoding="utf-8") as fh:
                 resultats = json.load(fh)
             arb = _ikh.arbitrer(question, resultats)
-        except (OSError, ValueError, _ikh.IkhtilafError) as exc:
+        except (OSError, ValueError, RecursionError, _ikh.IkhtilafError) as exc:
+            # v10.18.1 : RecursionError ajouté — un JSON profondément imbriqué
+            # ne doit pas produire de traceback nu (alignement import-m10).
             print(f"Erreur ikhtilaf: {exc}", file=sys.stderr)
             return 1
         print(json.dumps(arb.to_dict(), ensure_ascii=False, indent=2))

@@ -68,7 +68,7 @@ class TestBootFirst:
 
 
 class TestPresentationFilters:
-    """La présentation passe par nos filtres : guard 18 couches + m10."""
+    """La présentation passe par nos filtres : guard 19 couches + m10."""
 
     @pytest.fixture(scope="class")
     def presentation(self):

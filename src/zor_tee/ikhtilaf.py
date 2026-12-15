@@ -23,7 +23,7 @@ Le module :
 4. Fail-closed (I2) : position manhaj absente ou refusée par le guard →
    statut ``revue_humaine_requise``, rien n'est produit.
 
-REVOI HUMAINE REQUISE (honnêteté I6) : la classification doctrinale des
+REVUE HUMAINE REQUISE (honnêteté I6) : la classification doctrinale des
 institutions du registre (``ikhtilaf_sources.json``, champ ``manhaj``) et la
 liste ``domaines_khilaf_reconnu`` sont volontairement laissées à un comité —
 aucune classification n'est fabriquée ici.
@@ -43,7 +43,10 @@ from dataclasses import asdict, dataclass, field
 from typing import Callable, Dict, List, Optional
 from urllib.parse import urlsplit
 
-from . import guard, manhaj, m10
+from . import guard, manhaj
+# (v10.18.1 : l'import m10 est retiré — il ne servait qu'à la constante morte
+# _ANTI_FABRICATION_NOTE supprimée ; la couverture M10 passe par
+# manhaj.build_reasoning_pathway → voie.m10_covered.)
 from . import web_fallback as _wf
 from ._textnorm import ensure_str
 
@@ -283,8 +286,3 @@ def recherche_equilibree(question: str, search_fn: Callable[[str], List[Dict]],
             # un backend en panne ne doit pas tout faire tomber
             continue
     return arbitrer(q, resultats, registre)
-
-
-# Référence anti-fabrication partagée avec le guard (P-097) : une position
-# retenue est TOUJOURS une chaîne du manhaj, jamais composée depuis le web.
-_ANTI_FABRICATION_NOTE = "les positions proviennent exclusivement de manhaj + M10 (" + m10.__name__ + ")"

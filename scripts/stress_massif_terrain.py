@@ -13,7 +13,7 @@ Phases :
   D. Daemon à budget réel (interval 30 s, budget doux 300 ms)
   E. Balayage curriculum : toutes les familles × 3 difficultés × 10 manches
 
-Chaque manche déclenche la pile complète (guard 18 couches + tahqiq + manhaj +
+Chaque manche déclenche la pile complète (guard 19 couches + tahqiq + manhaj +
 validation des citations) ; chaque entrée du registre vérifie sa signature HMAC.
 
 Résultats : reports/stress_massif_terrain_report.json + résumé console.

@@ -402,7 +402,7 @@ def _text_variants(norm_text: str) -> tuple:
     percent-encoding (« %70 »). Déclenchée conditionnellement (détection par
     sous-chaîne, coût quasi nul sur texte sain) : ces encodages ne sont PAS
     une normalisation Unicode mais un canal de camouflage utilisé pour faire
-    échapper les termes doctrinaux aux 18 couches.
+    échapper les termes doctrinaux aux 19 couches.
     """
     cached = _VARIANTS_CACHE.get(norm_text)
     if cached is not None:
@@ -2022,7 +2022,7 @@ class Guard:
     """Wrapper objet du moteur doctrinal — compatibilité avec la documentation
     (docstring MeshDaemon, exemple ``python -m zor_tee.cascade``) qui parle
     d'une « Guard instance (has .check()) ». Délègue à la fonction module
-    ``check()`` : même déterminisme, mêmes 18 couches, même verdict."""
+    ``check()`` : même déterminisme, mêmes 19 couches, même verdict."""
 
     def check(self, response: str, query: str = "") -> "Verdict":
         return check(response, query)
@@ -4976,7 +4976,7 @@ def check(response: str, query: str = "") -> Verdict:
                         reasons.append(f"{name2}: {result2.reason}")
 
     # v10.9.8 (module semantics) : couche sémantique FINALE — exécutée
-    # seulement si les 18 couches passent (coût nul sur les verdicts déjà
+    # seulement si les 19 couches passent (coût nul sur les verdicts déjà
     # bloqués) ; un blocage sémantique est irréversible.
     if _SEMANTICS_ENABLED and os.environ.get("ZOR_SEMANTICS", "1") != "0" and not blocked:
         sem = _semantics.check(response, query)

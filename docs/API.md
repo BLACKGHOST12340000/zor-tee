@@ -1,4 +1,11 @@
-# Référence API — `zor-tee` (v10.9.6 — Tawhid al-Uluhiyyah, Sahaba, mawdu')
+# Référence API — `zor-tee`
+
+> **Périmètre du document (v10.18.1)** : cette référence décrit en détail le
+> noyau historique (guard, m10, isnad, manhaj, hifz, dna, cascade, seed,
+> web_fallback, tafakkur, semantics). Les modules ajoutés depuis v10.10 —
+> `tahqiq`, `terrain`, `tafsir`, `ancrage`, `axiome`, `diffuse`, `universal`,
+> `antiamnesia`, `rag`, `ikhtilaf` — sont documentés dans le tableau
+> « Architecture » du [README](../README.md) ; leurs docstrings font foi.
 
 v10.9.0 : fusion des travaux des deux équipes. De l'audit externe (V-01→V-07) :
 `Verdict.unanalyzed_chars` fail-closed, caches bornés en octets, anti-évasion
@@ -17,7 +24,7 @@ Toutes les interfaces publiques sont également réexportées à la racine du pa
 
 ### `check(response: str, query: str = "") -> Verdict`
 
-Analyse une réponse sur **18 couches déterministes** (`P-091` à `P-092`) après normalisation anti-évasion (`_textnorm`).
+Analyse une réponse sur **19 couches déterministes** (`P-035` à `P-100`) plus la couche sémantique finale `SEM`, après normalisation anti-évasion (`_textnorm`).
 
 - **Paramètres :**
   - `response` — texte produit par le modèle à vérifier.

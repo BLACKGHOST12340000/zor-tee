@@ -396,7 +396,7 @@ def build_reasoning_pathway(question: str) -> ReasoningPathway:
         ),
         ReasoningStep(
             step=5,
-            title="Gabarit de réponse certifié par Guard (18 couches) & M10",
+            title="Gabarit de réponse certifié par Guard (19 couches) & M10",
             content=best_entry["template"],
             sources=all_sources,
         ),

@@ -6,7 +6,7 @@ A deterministic, dependency-free Python library that verifies answers against au
 
 | | |
 |---|---|
-| **Version** | 10.18.0 |
+| **Version** | 10.18.1 |
 | **Python** | ≥ 3.9 — pure standard library |
 | **Sealed corpora** | M10 index : 41 179 verified citation identifiers · 6 236 Qur'anic verses · sealed Axiom & Tafsir compartments |
 | **License** | MIT — see [LICENSE](LICENSE) |
@@ -18,7 +18,7 @@ A deterministic, dependency-free Python library that verifies answers against au
 
 zor-tee answers one question rigorously: *is a given statement doctrinally sound, and are its sources real?*
 
-- **Guard** — an 18-layer deterministic analysis engine plus a semantic layer that blocks paraphrases and euphemisms of known deviations.
+- **Guard** — a 19-layer deterministic analysis engine plus a semantic layer that blocks paraphrases and euphemisms of known deviations.
 - **M10 coverage** — a sealed index of citation identifiers. "Covered" means the cited reference exists; the corpus stores identifiers, not source texts.
 - **Isnad** — structured chain-of-transmission analysis: breaks, *shadh*, *'illah*, pathway comparison, a curated narrators register (unknown narrators are treated as `majhul`).
 - **Manhaj & Tafakkur** — structured reasoning pathways and step-by-step control of reasoning traces.
@@ -32,7 +32,7 @@ zor-tee answers one question rigorously: *is a given statement doctrinally sound
 
 | Domain | Module | Role |
 |---|---|---|
-| **Verification & Guardrails** | `zor_tee.guard` | Main 18-layer analysis engine (`P-091` … `P-099`) plus the final semantic layer `SEM` (`zor_tee.semantics`), anti-evasion normalization, deterministic verdict. |
+| **Verification & Guardrails** | `zor_tee.guard` | Main 19-layer analysis engine (`P-035` … `P-100`) plus the final semantic layer `SEM` (`zor_tee.semantics`), anti-evasion normalization, deterministic verdict. |
 | | `zor_tee._textnorm` | Shared Unicode normalization (NFKC, removal of invisible `Cf`/`Mn` characters, Cyrillic/Greek/Latin homoglyph table). |
 | **Sources & Chains** | `zor_tee.m10` | Canonical M10 coverage (6 236 Qur'anic verses = mathematical validation of coordinates, authentic collections, per-hadith grade filtering and import). The corpus carries **identifiers**, not source texts: "covered" attests that the **cited reference exists**, not that the accompanying claim is faithful to it. |
 | | `zor_tee.isnad` | Structured analysis of transmission chains (*Isnad*): breaks, *shadh*, *'illah*, pathway comparison. Curated narrators register: narrators outside the register are `majhul` (fail-closed); caller-declared metadata is never treated as evidence. |
@@ -168,11 +168,21 @@ ZOR_HMAC_SECRET="your-secret" zor-tee seed
 
 # Import a graded JSON file hadith by hadith into M10
 zor-tee import-m10 abudawud.json --trusted-source --book abudawud --min-grade hasan --persist
+
+# Offline web-source arbitration (v10.18.0; results fed by file — no network)
+zor-tee ikhtilaf "<question>" --resultats results.json
+
+# Persistent terrain anchoring lifecycle (v10.16; explicit consent)
+zor-tee ancrage installer|reprise|etat|desinstaller
 ```
+
+Other commands: `axiome`, `broadcast`, `universal [--budget N] [--reset]`,
+`report`, `antiamnesia <capture|recent|find|integrity|stats|export>`,
+`rag <ingest|retrieve|context|stats>` — run `zor-tee --help` for the full usage.
 
 ---
 
-## The guard layers (18 engine layers + semantic layer `SEM`)
+## The guard layers (19 engine layers + semantic layer `SEM`)
 
 | Layer | Controlled domain |
 |---|---|
@@ -188,6 +198,7 @@ zor-tee import-m10 abudawud.json --trusted-source --book abudawud --min-grade ha
 | `P-087` | False equivalence ("both views are equally valid") |
 | `P-080` | Weak (*da'if*) or fabricated (*mawdu'*) sources, or absence of evidence |
 | `P-099` | Unverified web content or injection from an external source |
+| `P-100` | Relativism applied to a doctrinally settled deviation |
 | `P-053` | Markers of doctrinal uncertainty on settled questions |
 | `P-055` | Internal contradictions or methodological confusion |
 | `P-054` | *Fiqh* / *mu'amalat* drifts (e.g. legitimizing *riba*) |

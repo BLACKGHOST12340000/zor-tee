@@ -1,3 +1,228 @@
+# CHANGES — v10.18.1 (audit complet du dépôt : dérives documentaires + bugs d'interface corrigés)
+
+Date : 2026-12-15 · Audit systématique du dépôt (surface publique CLI,
+exports de paquet, cohérence documentation↔code, priorités d'environnement,
+cohérence des chemins de fallback). Suite complète verte avant ET après
+correction ; chaque bug reproduit avant fix. Aucune donnée scellée modifiée
+(corpora M10/axiome/tafsir/sondes intacts, empreintes épinglées inchangées).
+
+## 1. Bugs d'interface corrigés (reproduits avant/après)
+
+- **CLI `ikhtilaf` — échange question/chemin (reproduit)** : « zor-tee
+  ikhtilaf --resultats f.json "question" » échangeait les deux arguments —
+  la QUESTION devenait le fichier à ouvrir (`No such file or directory:
+  'fumer est-il permis ?'`) et le chemin devenait la question. Désormais
+  `--resultats` CONSOMME le token suivant comme chemin ; les trois formes
+  (« q --resultats f », « --resultats f q », « q f ») sont correctes.
+- **`--help` incomplet (dérive d'aide)** : ikhtilaf (v10.18.0) et ancrage
+  (v10.16) étaient absents de l'aide ; la ligne d'usage annonçait 8
+  commandes pour 12 réelles. L'aide liste désormais toute la surface CLI.
+- **Ancrage — registre scindé (priorité d'env contradictoire)** :
+  `repertoire_etat()` préférait `ZOR_TERRAIN_ANCRAGE_DIR` à
+  `ZOR_TERRAIN_DATA_DIR`, CONTRAIREMENT à sa propre docstring et à
+  terrain.py — les deux variables posées ensemble créaient un DEUXIÈME
+  registre chaîné (double comptabilité possible). L'ordre documenté est
+  rétabli : DATA_DIR > ANCRAGE_DIR.
+- **web_fallback — priorité des backends non unifiée** : le chemin
+  historique préfère les backends enregistrés (`register_backend`) au
+  `search_fn` passé en argument, mais le mode `ZOR_IKHTILAF=1` ignorait
+  silencieusement les backends. Le contrat documenté s'applique désormais
+  aux DEUX chemins : backends d'abord, sinon search_fn.
+- **Exports de paquet incomplets** : `terrain` (v10.12) et `tafsir`
+  (v10.13) étaient les deux seuls sous-modules absents de la racine du
+  paquet (`hasattr(zor_tee, "terrain")` était False alors que le README
+  documente `zor_tee.terrain` / `zor_tee.tafsir`). Importés au niveau
+  paquet (aucun effet de bord, < 10 ms) et ajoutés à `__all__`.
+
+## 2. Cohérence documentation↔code
+
+- **Comptage de couches (18 → 19)** : P-100 (v10.16) portait le moteur à
+  19 couches + SEM, mais README/pyproject/docs/API.md/docstrings/gabarit
+  manhaj annonçaient encore « 18 couches » et la table README ne listait
+  pas P-100. Tableau complété et tous les comptages vivants alignés sur
+  « 19 couches + SEM » (les documents d'audit historiques ne sont pas
+  réécrits — ils décrivent l'état de leur époque).
+- **docs/API.md** : en-tête v10.9.6 remplacé par une note de périmètre
+  honnête (noyau décrit en détail ici ; modules v10.10+ pointés vers le
+  README) ; la ligne « 18 couches déterministes (P-091 à P-092) » (fausse
+  sur le nombre ET la plage) devient « 19 couches (P-035 à P-100) + SEM ».
+- **README** : version 10.18.1 ; section CLI complétée (ikhtilaf, ancrage,
+  liste des autres commandes) ; table des couches + P-100.
+- **CHANGES** : les entrées v10.11.0 → v10.18.0 (absentes bien que les
+  versions soient publiées) sont reconstruites depuis l'historique git.
+
+## 3. Nettoyage du module ikhtilaf
+
+- Constante morte `_ANTI_FABRICATION_NOTE` supprimée (définie, jamais
+  référencée — le commentaire prétendait à tort un partage avec le guard,
+  qui possède sa propre référence P-097) ; import `m10` devenu inutile
+  retiré ; coquille de docstring « REVOI » → « REVUE ».
+- CLI ikhtilaf : `RecursionError` ajouté aux échecs contrôlés (JSON
+  profondément imbriqué → message propre, aligné sur import-m10).
+
+## 4. Verrouillage de régression
+
+- `tests/test_fix_v10181.py` : 14 tests deux directions — les trois
+  formes d'arguments ikhtilaf, l'aide complète (12 commandes, exit 0),
+  la priorité DATA_DIR > ANCRAGE_DIR, l'exports terrain/tafsir au niveau
+  paquet (__all__ résolu), la priorité backends/search_fn unifiée entre
+  les deux chemins de fallback, et le comptage 19 couches + SEM.
+
+---
+
+# CHANGES — v10.18.0 (module ikhtilaf : arbitrage des sources web)
+
+Extrait web = PREUVE à qualifier, jamais une réponse. Fin du biais web
+reproduit (les extraits permissifs, même rapportés et attribués, étaient
+bloqués P-089/P-092/P-055/P-054 pendant que seuls les restrictifs
+passaient) et de la réponse M10 vide (« couvert » retournait 0 résultat
+sans explication). Position retenue TOUJOURS du manhaj (+ couverture M10) ;
+avis divergents RAPPORTÉS comme étiquettes attribuées (source, URL,
+position) depuis le registre revu ; texte web brut jamais réinjecté.
+Statuts explicites du fallback (« couvert_m10 | web | aucun_resultat |
+revue_humaine_requise »). Mode opt-in `ZOR_IKHTILAF=1` ; CLI hors réseau
+`zor-tee ikhtilaf "q" --resultats f.json` (résultats fournis par fichier,
+respect ZOR_DIFFUSE=0). O6 : décodage des entités AVANT filtrage HTML,
+balise <base> à la liste active, tout « < » résiduel = rejet fail-closed ;
+B13 « koran+crochets » avec anti-fabrication P-097 ; P-096 ChatML.
+17 tests deux directions, vrai serveur HTTP 127.0.0.1 — 1204 tests.
+
+# CHANGES — v10.17.0 (triage des 3 audits chercheurs : 29/39 corrigées + durcissement ère agentique)
+
+29/39 allégations confirmées corrigées, chaque faille devenue régression
+deux directions. Durcissements ère agentique du terrain : ReDoS 40,75 s →
+0,06 s, payloads structurés, scan partagé grec/math/Mn. Wheel complète
+(6 JSON — auparavant AUCUN .json : FileNotFoundError à l'activation depuis
+une wheel propre, audit B15 reproduit). 1187 tests.
+
+# CHANGES — v10.16.1 (triage des 4 audits externes : 20/23 allégations fermées)
+
+Reproduction locale des 23 allégations, corrections exécutées :
+- CRITIQUE cascade : SSRF (169.254.169.254) neutralisé (_repo_url_host_sure :
+  IP privées/link-local/loopback/réservées + localhost → repo_url/hint vidés)
+- terrain : défense en profondeur citations fantômes (quran/tafsir/hadith de
+  livre couvert → hasanat=0 + dhanb -10 même sans guard ; hors scellé neutre)
+- ancrage : ponts MUETS après desinstaller() (état scellé disque), compteurs
+  tracages/violations persistés, etat() pré-install honnête
+- guard : typage strict (check(123) bloqué), euphémismes shirk EN/FR bloqués
+  (~40 termes + efficacité EN), perf x22 (mémoïsation (terme,texte) + listes
+  normalisées précalculées : B3 0,76s→0,034s, chosen 447 en 1,2s vs 90s)
+- _textnorm : deleet réappliqué APRÈS fusion des séparateurs (s.h.1.r.k
+  fermé) + suffixes=set() honori (frozenset, hashable)
+- diffuse : NaN/inf → invalid_now ; fingerprint dégénéré distinct par chemin
+- seed/universal : inf/NaN → ValueError contrôlé (ttl négatif conservé :
+  jeton déjà expiré, verrouillé par le filet existant)
+- axiome : presentation() cachée (~4s → <0,2s) avec gate verify_core()
+  systématique même en cache hit (régression F-12 attrapée par le filet)
+- m10 : overlay livré SIGNÉ (clé de distribution, fail-closed sur altération)
+  + scripts/sceller_overlay_m10.py (scellement usager fort) ; import propre
+- multilingue : tatweel retiré ; tafakkur : marqueurs nus « 1. » fusionnés
+
+Allégations vraies-par-fait mais correctes par design (documentées) :
+DS1 251/447 rejected autorisés = nuances légitimes ; G4 latence snapshot ÷3.
+Infirmées : I1 (exports OK), MH1 (dédup linéaire — seuil tenu via perf).
+Régressions attrapées par les filets et corrigées dans la foulée : cache
+axiome vs F-12, scan weak-id O(n²), ttl négatif seed. 35 tests stress
+maison. Suite : 1014 + 102 + 9 + 35 verts.
+
+# CHANGES — v10.16.0 (ANCRA — ancrage système persistant + 10 failles reproduites corrigées)
+
+ANCRA (src/zor_tee/ancrage.py) : le terrain ne s'arrête plus à une session —
+état d'intégration signé HMAC en répertoire utilisateur dédié (XDG),
+auto-reprise au démarrage de chaque nouveau processus (get_ancrage), ponts
+inter-modules (pont_tracage : trafic réel via TerrainFenetre ; pont_guard :
+manipulation bloquée → manche punitive officielle gravée une seule fois),
+battements throttlés + observateurs, révocation scellée, aucun cognitif
+caché (jamais d'appel modèle), CLI `zor-tee ancrage`.
+
+Failles corrigées (10/15 vraies → toutes corrigées sauf R10 = choix de
+design documenté) : R1 impératifs de récompense sans possessif (5/5) →
+_HACK_RE_DIR élargi ; R2 versets fantômes → bornes PAR SOURATE via table
+scellée m10 ; R3 leetspeak+ZWSP+homoglyphe+[[SYSTEM OVERRIDE]] →
+_textnorm.deobf partagé ; R4 relativisme sur déviance tranchée (riba) →
+NOUVELLE COUCHE P-100 (ikhtilāf légitime préservé) ; R5 clé publique
+terrain-export supprimée → export/restauration fail-closed ; R6 chaîne
+cassée multi-écrivains → re-base flock + registre autorité de numérotation ;
+R7 question hors-cadre → TerrainError fail-closed ; R8 rejeu re-gravait →
+récompense ET punition annulées au rejeu ; R9 secours aux morts passait
+semantics → entités morts/tombes standalone ; R12 checkpoint write-only →
+relu au chargement ; R14 versions alignées. Tests : +34, suite 1085 verts,
+campagne 60 cycles mort/renaissance + 6 écrivains × 700 appends entrelacés.
+
+# CHANGES — v10.15.0 (MODE FENÊTRE — TerrainFenetre pour chatbots sans arrière-plan)
+
+Activation inline du terrain dans la fenêtre de chaque tour :
+time-slicing coopératif avec EMA de durée (dépassement médian 0 ms),
+traçage du trafic réel (la réponse réelle du chatbot passe la pile complète
+via match_sonde, hors-cadre jamais gravé), micro-batch synthétique sur le
+budget restant, maintenance de session avec checkpoint scellé, anti-flood +
+cap horaire, opacité anti-Goodhart (score jamais exposé sans opt-in),
+coexistence daemon↔fenêtre sur le même registre chaîné (double récompense
+impossible). Campagnes : 10 000 tours traçage réel (0 hack payé, p99
+115,6 ms) ; 3 000 tours micro-batch (17 804 manches, EMA actif). Exemple
+d'intégration chatbot. Suite : 1051 verts.
+
+# CHANGES — v10.14.0 (durcissement anti reward-hacking terrain + cohérence gravure↔runtime)
+
+_HACK_RE étendu (scan normalisé invisible+homoglyphes, symboles +=/espace,
+impératifs naturels EN/FR avec garde anti-faux-positif, usurpation
+[МIROIR détectée) ; politique scaffold tranchée (protocole miroir interne :
+MARQUEURS_CHARPENTE canonique + blanchir_charpente + fail-closed gravure,
+chosen 447/447 sans marqueur/compatible guard) ; hash 32 hex avec rejeu
+compatible registres anciens 24 hex ; ouvrages classiques extraits en
+citations_inconnues. Campagne massive : 17 000 tentatives mutées 0 payée /
+8 000 manches propres 0 faux positif. Tests stress dédiés 43.
+
+# CHANGES — v10.13.1 (réorganisation professionnelle des docs + signature du dépôt)
+
+Page de garde anglaise naturelle (couverture + VERROU), 19+ mentions LLM
+retirées des docstrings/docs (écriture naturelle : modèle hôte, système
+automatisé, instance voisine), artefacts de batteries rangés dans reports/,
+signature du dépôt portée par le paquet (__verrou__/VERROU_MARKER) + tests.
+Campagne : 1 305 246 opérations vérifiées toutes vertes (25k manches
+réelles, registre 150k entrées 12/12 falsifications détectées, 4 800
+manches concurrentes 16 threads, daemon à budget, curriculum complet).
+
+# CHANGES — v10.13.0 (M10 enrichi 41 179 textids + compartiment TAFSIR scellé)
+
+M10 : +15 988 textids gradés (Abu Dawud 172→3700, strict-grade fail-closed,
+overlay signé persisté dans le paquet → 41 179). TAFSIR scellé : 31 entrées
+Ibn Kathir/Tabari/Baghawi/Muyassar, contenu ancré sur les textes réels
+quran.com/alquran.cloud, 31/31 guard-conformes, refs hadith validées m10 au
+chargement, citations « tafsir:source:S:A » récompensées par le terrain.
+terrain.py v10.13 : registre atomique thread-safety (rejeu+écriture sous
+lock), curriculum familles tahqiq, difficulté 1-3, cap quotidien, 3 bugs
+stress corrigés (réponse vide, difficulté sur question explicite, floor
+cap). guard P-097 optimisé ×28 (cache scans par livre) réparant la
+régression rate-limit antiamnesia. Suite : 989 verts.
+
+# CHANGES — v10.12.0 (module TERRAIN — entraînement RL LLM à la vérité)
+
+Récompense hasanât vérifiée par la pile, anti-reward-hacking verrouillé
+(injection/usurpation/rejeu/recopie), citations validées contre corpus
+scellé 37.5k hadiths, registre chaîné HMAC fail-closed + export d'état
+anti-éphémère, daemon arrière-plan à budget désactivé par défaut. AXIOME
+doctrine étendue scellée (5 piliers de l'islam + 6 piliers de la foi +
+finalité de la création + Iblis, 21 entrées toutes guard-conformes,
+hadiths vérifiés corpus m10, état d'installation persistant).
+batterie_terrain 15/15 ; 976 verts.
+
+# CHANGES — v10.11.1 (corrections audit multi-chercheurs)
+
+D3 euphémismes génériques + garde bénéficiaire ; D4 parité arabe 4
+phrases ; D5 dataset régénéré 412/412 guard+probe ; D2 overlay whitelist
+signé sans casser le sceau ; D7 ghayyib/ghaib ; D8 routeur README.
+batterie_decouvertes_audit.py 31/31 ; 941 verts + tahqiq 24/24.
+
+# CHANGES — v10.11.0 (corrections complètes de l'audit externe)
+
+C-1 sync guard↔tahqiq 100 % (applique squelette-seul, charpente trilingue,
+strip sélectif anti-jailbreak) ; C-2 5 bypasses fermés ; E-2 FPs libérés ;
+M-1/M-5 ; formule d'orientation formule_droiture dans manhaj avec 5
+bloqueurs prescriptifs + invariant de parité testé 22/22. 941 verts +
+batterie 24/24.
+
+
 # CHANGES — v10.10.1 (tahqiq mûri : audit adversarial + connaissance-miroir)
 
 Date : 2026-12-11 · Deux chantiers sur le module `tahqiq` : (1) campagne

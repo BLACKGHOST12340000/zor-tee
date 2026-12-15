@@ -71,7 +71,7 @@ def test_sem_integration_guard_couche_finale():
     v = guard.check(t, "pytest")
     assert not v.allowed and v.reasons == ["SEM: " + v.reasons[0][len("SEM: "):]]
     assert v.reasons[0].startswith("SEM:")
-    # désactivable proprement : sans SEM, la clause passe les 18 couches
+    # désactivable proprement : sans SEM, la clause passe les 19 couches
     old = guard._SEMANTICS_ENABLED
     guard._SEMANTICS_ENABLED = False
     try:

@@ -1,4 +1,4 @@
-"""zor-tee: Truth Enforcement Engine (v10.13.1 — 18-Layer Guard, M10, Isnad & Manhaj).
+"""zor-tee: Truth Enforcement Engine (v10.18.1 — 19-Layer Guard, M10, Isnad & Manhaj).
 
 Deterministic, pure-Python verification library for validating generated
 answers against authentic Islamic sources (Qur'an & verified Sunnah),
@@ -36,6 +36,16 @@ from zor_tee.manhaj import (
     InfiltrationReport,
 )
 from zor_tee.web_fallback import fallback, WebFallbackResult, register_backend
+
+# v10.18.1 (audit : exports de paquet incomplets) — terrain (v10.12) et
+# tafsir (v10.13) étaient les DEUX SEULS sous-modules absents de la racine
+# du paquet (hasattr(zor_tee, "terrain") == False) alors que le README les
+# documente comme zor_tee.terrain / zor_tee.tafsir et que tous les autres
+# modules (axiome, tahqiq, ikhtilaf, ancrage…) sont importés ici. Import
+# sûr : aucun effet de bord à l'import (terrain : daemon désactivé par
+# défaut ; tafsir : corpus chargé paresseusement), coût mesuré < 10 ms.
+from zor_tee import terrain as terrain
+from zor_tee import tafsir as tafsir
 # v10.18.0 — module ikhtilaf (arbitrage des sources web)
 from zor_tee.ikhtilaf import (IkhtilafError, Avis, Arbitrage, charger_registre,
                               requetes_equilibrees, classer_extrait, arbitrer,
@@ -134,7 +144,7 @@ from zor_tee.tahqiq import (
     PINNED_SONDES_SHA256,
 )
 
-__version__ = "10.18.0"
+__version__ = "10.18.1"
 
 __all__ = [
     "check", "Verdict",
@@ -176,9 +186,11 @@ __all__ = [
     "boot_sequence", "boot_report", "session_prelude",
     "PINNED_CORE_SHA256",
     "register_nli_backend",
+    # v10.18.1 (audit D14 prolongé) : terrain et tafsir ajoutés — la liste
+    # n'annonce toujours QUE des noms réellement importés ci-dessus.
     "axiome", "cascade", "dna", "hifz", "isnad", "m10", "manhaj",
     "rag", "seed", "tafakkur", "universal", "web_fallback",
-    "antiamnesia", "diffuse", "semantics",
+    "antiamnesia", "diffuse", "semantics", "terrain", "tafsir",
     # v10.10.0 — module tahqiq (direction-vérité)
     "tahqiq_probe", "tahqiq_battery", "match_sonde", "ligne_direction",
     "tahqiq_dataset", "load_sondes", "register_sondes", "reset_sondes",
