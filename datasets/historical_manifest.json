@@ -1,0 +1,38 @@
+{
+  "schema": "zor-tee.historical-dataset-inventory.v1",
+  "training_ready": false,
+  "status": "source_review_required",
+  "files": [
+    {
+      "file": "gravure_mixte_c3.jsonl",
+      "sha256": "69376ec1041f1b61e7a7757d515988125f11109fb4dc9365c5f64b5f1b1acdcd",
+      "rows": 447,
+      "training_ready": false,
+      "kind": "historical_preference_candidates"
+    },
+    {
+      "file": "gravure_mixte_c3_snapshot.jsonl",
+      "sha256": "35ce804d536c9a76078ea5e1213f4ce83385f70111952e6f4397a416cee47740",
+      "rows": 172,
+      "training_ready": false,
+      "kind": "historical_preference_candidates",
+      "review_findings": [
+        {
+          "line": 1,
+          "status": "citation_misattributed_and_composite",
+          "declared_reference": "quran:9:74",
+          "partial_source": "quran:10:18",
+          "disposition": "quarantine_full_line"
+        }
+      ],
+      "independent_holdout": false
+    },
+    {
+      "file": "gravure_mixte_c3_journal.jsonl",
+      "sha256": "34c3733213ea0022e551d7441863d07d3f7a2dd7f48eac71dd6013a256b1b635",
+      "rows": 569,
+      "training_ready": false,
+      "kind": "raw_journal"
+    }
+  ]
+}

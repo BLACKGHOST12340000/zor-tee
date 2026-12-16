@@ -616,21 +616,30 @@ def verifier_install_etat(data_dir: Optional[str] = None) -> Dict:
     base = data_dir or os.environ.get("ZOR_TERRAIN_DATA_DIR") \
         or os.environ.get("ZOR_M10_DATA_DIR") or os.path.dirname(os.path.abspath(__file__))
     path = os.path.join(base, "axiome_install_etat.json")
-    if not os.path.exists(path):
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            etat = json.load(f)
+    except FileNotFoundError:
         return {"installe": False, "reason": "aucun état d'installation scellé"}
-    with open(path, "r", encoding="utf-8") as f:
-        etat = json.load(f)
+    except (ValueError, RecursionError):
+        return {"installe": False, "reason": "état d'installation invalide"}
+    except OSError:
+        return {"installe": False, "reason": "état d'installation illisible"}
+    if (not isinstance(etat, dict) or etat.get("axiome") != "install-v1"
+            or not all(isinstance(etat.get(key), str) for key in ("core_digest", "piliers_digest"))):
+        return {"installe": False, "reason": "état d'installation invalide"}
     core_ok = etat.get("core_digest") == core_digest()
     piliers_ok = etat.get("piliers_digest") == piliers_digest()
     sig_ok = True
-    if etat.get("sig"):
+    if "sig" in etat:
+        signature = etat["sig"]
         cle = os.environ.get("ZOR_HMAC_SECRET") or os.environ.get("ZOR_MESH_SECRET")
-        if cle:
+        if cle and isinstance(signature, str) and len(signature) == 64 and signature.isascii():
             import hmac as _hmac
             corps = {k: v for k, v in etat.items() if k != "sig"}
             canonique = json.dumps(corps, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
             sig_ok = _hmac.compare_digest(
-                etat["sig"],
+                signature,
                 _hmac.new(cle.encode("utf-8") if isinstance(cle, str) else cle,
                           canonique.encode("utf-8"), hashlib.sha256).hexdigest())
         else:

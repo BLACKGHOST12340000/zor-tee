@@ -115,7 +115,7 @@ def test_persistance_reload(tmp_path):
         os.environ.pop("ZOR_AMNESIA_SECRET", None)
 
 
-def test_tampering_archive_et_reinitialise(tmp_path):
+def test_fichier_non_verifiable_reste_intact(tmp_path):
     os.environ["ZOR_AMNESIA_SECRET"] = SECRET
     try:
         p = tmp_path / "mem.json"
@@ -124,19 +124,24 @@ def test_tampering_archive_et_reinitialise(tmp_path):
         blob = json.loads(p.read_text(encoding="utf-8"))
         blob["payload"]["records"][0]["content"] = "Contenu altéré par un attaquant."
         p.write_text(json.dumps(blob), encoding="utf-8")
-        s2 = MemoryStore(str(p), secret=SECRET)
-        assert s2.stats()["records"] == 0, "record altéré refusé (fail-closed)"
-        assert Path(str(p) + ".corrupt.bak").exists(), "archive tampering créée"
+        before = p.read_bytes()
+        with pytest.raises(AntiAmnesiaError, match="original conservé"):
+            MemoryStore(str(p), secret=SECRET)
+        assert p.read_bytes() == before
+        assert not Path(str(p) + ".corrupt.bak").exists()
     finally:
         os.environ.pop("ZOR_AMNESIA_SECRET", None)
 
 
-def test_changement_secret_archive(tmp_path):
+def test_changement_secret_preserve_original(tmp_path):
     p = tmp_path / "mem.json"
     s1 = MemoryStore(str(p), secret="a" * 40)
     s1.capture(FACT[0], "fact", source=FACT[1])
-    s2 = MemoryStore(str(p), secret="b" * 40)
-    assert s2.stats()["records"] == 0, "secret changé → scellement invalide → réinitialisé"
+    before = p.read_bytes()
+    with pytest.raises(AntiAmnesiaError, match="original conservé"):
+        MemoryStore(str(p), secret="b" * 40)
+    assert p.read_bytes() == before
+    assert MemoryStore(str(p), secret="a" * 40).stats()["records"] == 1
 
 
 def test_verify_integrity(store):

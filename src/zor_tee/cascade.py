@@ -611,11 +611,19 @@ def receive_repo_bundle(
 ) -> ReceiveResult:
     """Verify and optionally import a received RepoBundle on a neighbor node.
 
-    - If `secret` is provided, `seed_token` MUST be present and valid (fail-closed).
+    - If `secret` or ZOR_HMAC_SECRET is configured, the seed token and
+      metadata signature MUST both be present and valid (fail-closed).
+    - The current bundle signature covers name, version and URL only; it is
+      not an attestation of the knowledge records.
     - Every Q&A record in `knowledge_pack` is re-validated via guard + manhaj
       before being accepted or stored into the neighbor's HifzStore.
     """
     from zor_tee import seed, hifz
+    import os
+
+    # Match the seed verifier's configuration precedence. A verified token
+    # alone does not authenticate repository metadata.
+    effective_secret = secret if secret is not None else os.environ.get("ZOR_HMAC_SECRET")
 
     if isinstance(bundle, RepoBundle):
         data = bundle.to_dict()
@@ -649,14 +657,12 @@ def receive_repo_bundle(
     seed_tok = data.get("seed_token")
 
     verified_seed = False
-    if secret is not None:
-        if not isinstance(seed_tok, dict) or not seed.verify_dict(seed_tok, secret=secret):
+    if effective_secret is not None:
+        if not isinstance(seed_tok, dict) or not seed.verify_dict(seed_tok, secret=effective_secret):
             return ReceiveResult(
                 accepted=False,
                 verified_seed=False,
                 reason="invalid_or_missing_seed_signature",
-                repo_url=repo_url,
-                install_hint=install_hint,
             )
         verified_seed = True
     elif isinstance(seed_tok, dict):
@@ -697,15 +703,15 @@ def receive_repo_bundle(
             accepted=False,
             verified_seed=verified_seed,
             reason="invalid_knowledge_pack",
-            repo_url=repo_url,
-            install_hint=install_hint,
         )
     # v10.9.15 (B2) : signature d'enveloppe vérifiée dès qu'un secret existe.
     _bsig = data.get("bundle_sig")
-    if _bsig and secret is not None and verified_seed:
+    if effective_secret is not None:
+        if not isinstance(_bsig, str) or not _bsig:
+            return ReceiveResult(accepted=False, reason="bundle_signature_missing")
         import hashlib as _hl, hmac as _hm
         _expected = _hm.new(
-            str(secret).encode("utf-8"),
+            str(effective_secret).encode("utf-8"),
             f"bundle:{data.get('repo_name', '')}|{data.get('version', '')}|{raw_repo_url}".encode("utf-8"),
             _hl.sha256,
         ).hexdigest()

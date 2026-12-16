@@ -60,7 +60,7 @@ Normalise un libellé de grade (anglais ou arabe) vers `mutawatir`, `sahih`, `ha
 
 ### `import_graded_hadiths(entries: object, *, book: Optional[str] = None, min_grade: str = "hasan", authentic_only: bool = True, pure_sahih_only: bool = False, persist: bool = False, trusted_source: bool = False) -> Dict`
 
-Importe des hadiths gradés *un par un* (format `fawazahmed0/hadith-api`, dictionnaire `{textid: grade}` ou liste de dictionnaires) en appliquant `_passes_filter()` à chaque entrée. Exige un préfixe de collection connu et un format d'identifiant valide, retient le grade le plus strict en cas d'avis multiples, et suppose une source gradée de confiance (l'existence du numéro hors-ligne n'est pas vérifiée sans dataset externe).
+Importe des hadiths gradés *un par un* (format `fawazahmed0/hadith-api`, dictionnaire `{textid: grade}` ou liste de dictionnaires) en appliquant `_passes_filter()` à chaque entrée. Exige un préfixe de collection connu et un format d'identifiant valide, retient le grade le plus strict en cas d'avis multiples, et suppose une source gradée de confiance (l'existence du numéro hors-ligne n'est pas vérifiée sans dataset externe). Pour `persist=True`, les deux fichiers sont préparés avant remplacement, puis restaurés si une erreur synchrone survient ; la RAM n'est publiée qu'après succès. Un échec rend `persisted=False` et `accepted=0`, avec `disk_rollback_incomplete=True` si une sauvegarde nécessite récupération. Ce contrat ne garantit pas une transaction atomique entre processus ou après arrêt brutal.
 
 ### `import_graded_hadiths_file(json_path: str, *, trusted_source: bool = False, **kwargs) -> Dict`
 
@@ -136,7 +136,7 @@ Ouvre un magasin local *Hifz* (vérification HMAC-SHA256 obligatoire au chargeme
 
 ### `learn(question: str, answer: str, store_path: str = "hifz_store.json") -> Dict` / `learn_many(...)`
 
-Enregistre des paires question/réponse après contrôles locaux (`manhaj` + `guard`). Cela ne constitue pas une attestation indépendante du contenu.
+Enregistre des paires question/réponse après contrôles locaux (`manhaj` + `guard`). Cela ne constitue pas une attestation indépendante du contenu. Lors d'une erreur d'écriture synchrone de `learn_many`, le lot rétablit son état mémoire préalable.
 
 ### `lookup(question: str, store_path: str = "hifz_store.json") -> LookupResult`
 
@@ -184,6 +184,34 @@ anciens comme nouveaux retournent `verified=False`.
 `truncated` et `omitted_fragments` ; le hash et l'identifiant d'un extrait
 tronqué se rapportent à son fragment d'origine, pas au préfixe. Les indications
 de source et d'intégrité ne remplacent pas une vérification indépendante.
+Si un secret est explicitement configuré (dédié ou commun), il doit comporter
+au moins 32 octets UTF-8. Un fichier illisible ou au sceau invérifiable est
+conservé ; l'ouverture échoue avec `RagError` sans réinitialisation silencieuse.
+
+---
+
+## `zor_tee.antiamnesia`
+
+`MemoryStore` utilise un chemin absolu canonique. Sans secret, la clé de
+chemin ne garantit que l'intégrité locale, pas l'authenticité. Si un ancien
+magasin sans secret utilisait un chemin relatif, passer le chemin textuel
+historique exact via `legacy_store_path` ; l'ouverture examine l'ancien sceau
+et ne réécrit pas le magasin. Une écriture ultérieure explicitement demandée
+emploie la forme canonique. Tout fichier illisible ou invérifiable est conservé.
+Si un secret est configuré, minimum 32 octets UTF-8 ; un ancien secret court
+nécessite une procédure de migration séparée (ne pas supprimer le fichier).
+L'ouverture normale, sans fichier existant, ne requiert aucun secret.
+
+## Cohérence des états locaux
+
+- Cascade : un secret explicite ou `ZOR_HMAC_SECRET` exige le jeton et la
+  signature de métadonnées. Le sceau actuel ne couvre pas le contenu du pack.
+  Il ne prouve pas la fidélité, et ne déclenche aucune action nouvelle.
+- Axiome : `verifier_install_etat` signale `installe=False` si le fichier
+  d'état est malformé ou illisible, sans le réécrire.
+- Universal : le dossier parent doit exister. Un défaut de stockage renvoie
+  `verdict=FAIL` et `storage_error` ; les compteurs correspondent au dernier
+  état durable, même si reset a été demandé.
 
 ---
 

@@ -15,8 +15,9 @@ Contrôles :
     généré ne peut pas transporter une injection héritée d'un fragment ;
   - bornes strictes : cardinalité de l'index, taille des fragments, top-k,
     budget de caractères du contexte ; persistance scellée HMAC-SHA256
-    (``ZOR_RAG_SECRET`` puis repli ``ZOR_HMAC_SECRET``), archive
-    ``.corrupt.bak`` en cas de tampering.
+    (``ZOR_RAG_SECRET`` puis repli ``ZOR_HMAC_SECRET``, au moins 32 octets
+    UTF-8 si configuré). Un index illisible ou non vérifiable est refusé
+    sans déplacer ni remplacer son fichier.
 
 Découplé : aucune dépendance externe (TF-IDF cosinus pure Python, même
 mécanique que semantics), aucune opération réseau.
@@ -115,7 +116,7 @@ def _get_rag_secret() -> Optional[bytes]:
         if raw:
             key = raw.encode("utf-8")
             if len(key) < 32:
-                logger.warning("%s fourni mais < 32 octets — scellement affaibli", var)
+                raise RagError(f"{var} doit contenir au moins 32 octets UTF-8")
             return key
     logger.warning(
         "Aucun secret RAG (%s/%s) — index scellé par clé d'intégrité dérivée du chemin.",
@@ -222,6 +223,8 @@ class RagIndex:
         self._secret = (
             _get_rag_secret() if secret in (None, "") else str(secret).encode("utf-8")
         )
+        if self._secret is not None and len(self._secret) < 32:
+            raise RagError("secret RAG : minimum 32 octets UTF-8")
         self.max_fragments = int(max_fragments) if int(max_fragments) > 0 else _INDEX_MAX_FRAGMENTS
         self.top_k = max(1, min(int(top_k), _TOP_K_MAX))
         self.budget_chars = max(200, min(int(budget_chars), _CONTEXT_BUDGET_CHARS))
@@ -307,31 +310,15 @@ class RagIndex:
             blob = json.loads(p.read_text(encoding="utf-8"))
             payload = blob["payload"]
             seal = blob.get("seal", "")
-        except Exception as exc:
-            os.replace(self.index_path, self.index_path + ".corrupt.bak")
-            logger.error("index RAG illisible — archivé .corrupt.bak (%s)", exc)
-            return
+            if not isinstance(payload, dict) or not isinstance(payload.get("fragments"), list):
+                raise ValueError("format d'index invalide")
+        except (OSError, ValueError, KeyError, AttributeError, TypeError) as exc:
+            raise RagError("index RAG illisible ; original conservé") from exc
         if not self._check_seal(payload, seal):
-            # v10.17.0 (miroir du correctif hifz A6b) : le scellement dérivé
-            # du chemin n'est PAS un secret — un écart (chemin relatif,
-            # déplacement du fichier) n'est pas une preuve d'altération. Sans
-            # secret configuré : fichier CONSERVÉ + avertissement (pas
-            # d'archivage silencieux d'un index sain). Avec un secret réel :
-            # écart = altération probable → archivage fail-closed conservé.
-            if self._secret:
-                os.replace(self.index_path, self.index_path + ".corrupt.bak")
-                logger.error("scellement RAG invalide — %s archivé .corrupt.bak (fail-closed).",
-                             self.index_path)
-            else:
-                logger.warning(
-                    "scellement RAG invalide sans secret configuré (clé dérivée du "
-                    "chemin) — fichier conservé, index non chargé (fail-closed)."
-                )
-            return
+            raise RagError("scellement RAG invalide ; original conservé")
         legacy = payload.get("fragment_schema") is None
         if not legacy and payload.get("fragment_schema") != "unattested-v1":
-            logger.warning("format de fragments RAG inconnu — index non chargé")
-            return
+            raise RagError("format de fragments RAG inconnu ; original conservé")
         for fd in payload.get("fragments", []):
             frag = self._revive_fragment(fd, legacy=legacy)
             if frag is None:

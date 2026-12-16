@@ -15,8 +15,10 @@ Garantie centrale (fail-closed) :
   - un contenu dont la citation coranique est hors corpus est rejeté (P-097).
 
 Persistance : JSON scellé HMAC-SHA256 (secret dédié ``ZOR_AMNESIA_SECRET``
-puis repli ``ZOR_HMAC_SECRET``), écriture atomique, archive ``.corrupt.bak``
-en cas de tampering, re-validation guard+manhaj de chaque record au chargement,
+puis repli ``ZOR_HMAC_SECRET``), écritures atomiques et refus de chargement
+sans déplacer ni remplacer un fichier illisible ou non vérifiable. Les secrets
+configurés doivent compter au moins 32 octets UTF-8. Re-validation
+guard+manhaj de chaque record au chargement,
 bornes strictes (cardinalité, taille de champ, rate limit capture).
 
 Sans secret configuré, l'intégrité repose sur le scellement dérivé du chemin
@@ -133,9 +135,7 @@ def _get_amnesia_secret() -> Optional[bytes]:
         if raw:
             key = raw.encode("utf-8")
             if len(key) < 32:
-                logger.warning(
-                    "%s fourni mais < 32 octets — scellement affaibli (fail-soft documenté)", var
-                )
+                raise AntiAmnesiaError(f"{var} doit contenir au moins 32 octets UTF-8")
             return key
     logger.warning(
         "Aucun secret anti-amnésie (%s/%s) — magasin scellé par clé d'intégrité "
@@ -200,38 +200,49 @@ class MemoryStore:
     """
 
     def __init__(self, store_path: Optional[str] = None, secret: Optional[str] = None,
-                 max_records: int = _STORE_MAX_RECORDS):
+                 max_records: int = _STORE_MAX_RECORDS, *,
+                 legacy_store_path: Optional[str] = None):
+        """Ouvrir un magasin, sans écriture au chargement.
+
+        Pour un ancien magasin sans secret, ``legacy_store_path`` est
+        exactement la chaîne de chemin utilisée lors du scellement ancien.
+        Elle ne sert pas à ouvrir un second fichier. Une sauvegarde demandée
+        ultérieurement emploie la clé du chemin absolu canonique.
+        """
         if os.environ.get(_OPTOUT_ENV) == "0":
             raise AntiAmnesiaError("antiamnesia désactivé par ZOR_AMNESIA=0 (opt-out)")
-        self.store_path = str(store_path or os.environ.get(
+        self.store_path = str(Path(store_path or os.environ.get(
             "ZOR_AMNESIA_STORE", "antiamnesia_state.json"
-        ))
+        )).resolve())
         self._secret = (
             _get_amnesia_secret() if secret in (None, "") else str(secret).encode("utf-8")
         )
-        if len(str(secret or "")) >= 1 and secret is not None and len(self._secret) < 32:
-            logger.warning("secret anti-amnésie < 32 octets — scellement affaibli")
+        if self._secret is not None and len(self._secret) < 32:
+            raise AntiAmnesiaError("secret anti-amnésie : minimum 32 octets UTF-8")
+        if legacy_store_path is not None and (self._secret is not None or not legacy_store_path):
+            raise AntiAmnesiaError("chemin de scellement historique invalide ou incompatible avec un secret")
+        self._legacy_key = None
+        legacy_key = _store_integrity_key(legacy_store_path) if legacy_store_path is not None else None
         self.max_records = int(max_records) if int(max_records) > 0 else _STORE_MAX_RECORDS
         self._records: Dict[str, CaptureRecord] = {}
         self._by_hash: Dict[str, str] = {}
         self._rate = _RateLimiter()
-        # v10.9.15 (audit chercheurs B8a) : verrou + répertoire parent + flag
-        # d'archivage réel pour IntegrityReport.archived_corrupt.
+        # L'indicateur public archived_corrupt reste présent par compatibilité.
         self._lock = threading.RLock()
         self._archived_corrupt = False
         _parent = Path(self.store_path).parent
         if str(_parent) not in ("", "."):
             _parent.mkdir(parents=True, exist_ok=True)
-        self._load()
+        self._load(legacy_key=legacy_key)
 
     # ------------------------------------------------------- scellement
-    def _seal_payload(self, payload: Dict) -> str:
+    def _seal_payload(self, payload: Dict, *, key: Optional[bytes] = None) -> str:
         body = json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")
-        key = self._secret if self._secret else _store_integrity_key(self.store_path)
+        key = key or self._secret or _store_integrity_key(self.store_path)
         return hmac.new(key, body, hashlib.sha256).hexdigest()
 
-    def _check_seal(self, payload: Dict, seal: str) -> bool:
-        expected = self._seal_payload(payload)
+    def _check_seal(self, payload: Dict, seal: str, *, key: Optional[bytes] = None) -> bool:
+        expected = self._seal_payload(payload, key=key)
         if not isinstance(seal, str) or not seal.isascii():
             return False
         return hmac.compare_digest(expected, seal)
@@ -255,6 +266,7 @@ class MemoryStore:
                 with os.fdopen(_fd, "wb") as fh:
                     fh.write(blob)
                 os.replace(_tmp, self.store_path)
+                self._legacy_key = None
             except Exception:
                 try:
                     os.unlink(_tmp)
@@ -262,7 +274,7 @@ class MemoryStore:
                     pass
                 raise
 
-    def _load(self) -> None:
+    def _load(self, *, legacy_key: Optional[bytes] = None) -> None:
         """Chargement fail-closed : scellement + re-validation de chaque record."""
         p = Path(self.store_path)
         if not p.exists():
@@ -276,29 +288,25 @@ class MemoryStore:
             blob = json.loads(p.read_text(encoding="utf-8"))
             payload = blob["payload"]
             seal = blob.get("seal", "")
-        except Exception as exc:
-            self._archived_corrupt = True
-            os.replace(self.store_path, self.store_path + ".corrupt.bak")
-            logger.error("magasin anti-amnésie illisible — archivé en .corrupt.bak (%s)", exc)
-            return
+            if not isinstance(payload, dict) or not isinstance(payload.get("records"), list):
+                raise ValueError("format de magasin invalide")
+        except (OSError, ValueError, KeyError, AttributeError, TypeError) as exc:
+            raise AntiAmnesiaError("magasin anti-amnésie illisible ; original conservé") from exc
         if not self._check_seal(payload, seal):
-            self._archived_corrupt = True
-            os.replace(self.store_path, self.store_path + ".corrupt.bak")
-            logger.error(
-                "scellement invalide (tampering ou secret changé) — %s archivé en "
-                ".corrupt.bak, magasin réinitialisé à vide (fail-closed).",
-                self.store_path,
-            )
-            return
-        records = payload.get("records", [])
+            if legacy_key is None or not self._check_seal(payload, seal, key=legacy_key):
+                raise AntiAmnesiaError(
+                    "scellement anti-amnésie invalide ; original conservé. "
+                    "Pour un ancien magasin sans secret, fournir son chemin historique exact."
+                )
+            self._legacy_key = legacy_key
+        records = payload["records"]
         if len(records) > self.max_records:
             raise AntiAmnesiaError(
                 f"magasin %s: {len(records)} records > cap {self.max_records} — refus"
                 % self.store_path
             )
-        kept = 0
         for rd in records:
-            rec = self._revive_record(rd)
+            rec = self._revive_record(rd, key=self._legacy_key)
             if rec is None:
                 continue
             # re-validation doctrinale au chargement (hifz H-02) : un record
@@ -309,13 +317,12 @@ class MemoryStore:
                     "record %s rejeté au chargement (%s) — garde-fou renforcé", rec.record_id, reason
                 )
                 continue
+            if self._legacy_key is not None:
+                rec.sig = self._record_sig(rec)
             self._records[rec.record_id] = rec
             self._by_hash.setdefault(rec.content_hash, rec.record_id)
-            kept += 1
-        if kept < len(records):
-            self._save()
 
-    def _revive_record(self, rd: Dict) -> Optional[CaptureRecord]:
+    def _revive_record(self, rd: Dict, *, key: Optional[bytes] = None) -> Optional[CaptureRecord]:
         try:
             content = _ensure_str(rd.get("content"))
             if not content or len(content) > _MAX_CONTENT_CHARS:
@@ -335,20 +342,20 @@ class MemoryStore:
                       for k, v in dict(rd.get("meta") or {}).items()},
             )
             if (not rec.record_id or rec.kind not in _KINDS or not rec.content_hash
-                    or not rec.ts_utc or rec.sig != self._record_sig(rec, rd.get("_sig_meta", ""))):
+                    or not rec.ts_utc or rec.sig != self._record_sig(rec, rd.get("_sig_meta", ""), key=key)):
                 return None
             return rec
         except Exception:
             return None
 
-    def _record_sig(self, rec: CaptureRecord, sig_meta: str = "") -> str:
+    def _record_sig(self, rec: CaptureRecord, sig_meta: str = "", *, key: Optional[bytes] = None) -> str:
         # le champ sig est EXCLU du HMAC : il ne peut pas sceller lui-même
         # (sinon la re-validation au chargement compare un HMAC à lui-même).
         body = json.dumps(
             {k: v for k, v in rec.to_dict().items() if k != "sig"},
             sort_keys=True, ensure_ascii=False,
         ).encode("utf-8")
-        key = self._secret if self._secret else _store_integrity_key(self.store_path)
+        key = key or self._secret or _store_integrity_key(self.store_path)
         return hmac.new(key, body, hashlib.sha256).hexdigest()
 
     # ------------------------------------------------------- garde-fous
@@ -487,7 +494,10 @@ class MemoryStore:
         seal_ok = True
         try:
             blob = json.loads(Path(self.store_path).read_text(encoding="utf-8"))
-            if not self._check_seal(blob.get("payload", {}), blob.get("seal", "")):
+            payload, seal = blob.get("payload", {}), blob.get("seal", "")
+            if not self._check_seal(payload, seal) and (
+                self._legacy_key is None or not self._check_seal(payload, seal, key=self._legacy_key)
+            ):
                 seal_ok = False
                 invalid.append("store_file:seal_invalid (tampering disque)")
         except FileNotFoundError:

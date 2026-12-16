@@ -157,13 +157,43 @@ def _step_status(proc: Optional[subprocess.CompletedProcess], timeout: bool) -> 
     return "ok", _short_summary("cmd", proc.stdout or "", proc.stderr or "")
 
 
+def _valid_state(state: object) -> bool:
+    """Validate the saved report shape before trusting its completed steps."""
+    if not isinstance(state, dict):
+        return False
+    version, budget, steps = state.get("version"), state.get("budget_s"), state.get("steps")
+    if (not isinstance(version, str) or not version or type(budget) is not int
+            or not isinstance(steps, list)):
+        return False
+    try:
+        if not math.isfinite(budget):
+            return False
+    except OverflowError:
+        return False
+    seen = set()
+    for step in steps:
+        if (not isinstance(step, dict) or not isinstance(step.get("id"), str)
+                or not step["id"] or step["id"] in seen
+                or step.get("status") not in ("ok", "fail", "timeout")):
+            return False
+        seen.add(step["id"])
+    return True
+
+
+def _storage_failure(report: Dict[str, object], reason: str) -> Dict[str, object]:
+    """Keep durable step counts; report a storage failure independently."""
+    return {**report, "verdict": "FAIL", "storage_error": reason}
+
+
 def run(repo_root: Optional[str] = None, budget_s: Optional[int] = None,
         reset: bool = False, state_path: Optional[str] = None) -> Dict[str, object]:
     """Exécuter les étapes en attente (resume automatique), une par une.
 
     Chaque étape réussie est persistée immédiatement : re-lancer la
     fonction reprend là où tout s'est arrêté. ``reset=True`` repart à
-    zéro. Retourne le rapport compact (``compact_report``)."""
+    zéro seulement si l'état existant est lisible. Un défaut de stockage
+    renvoie un rapport FAIL avec ``storage_error``, sans écraser l'état
+    illisible. Le parent de ``state_path`` doit exister."""
     root = Path(repo_root) if repo_root else Path.cwd()
     _b_raw = budget_s if budget_s is not None else os.environ.get("ZOR_UNIVERSAL_BUDGET_S", _DEFAULT_BUDGET)
     # v10.17.0 (audit chercheurs A10) : la valeur d'environnement est une
@@ -184,17 +214,36 @@ def run(repo_root: Optional[str] = None, budget_s: Optional[int] = None,
         raise ValueError("universal: budget_s doit être fini (inf/NaN refusés)")
     budget = int(_b_raw)
     spath = Path(state_path) if state_path else root / _STATE_NAME
-    state: Dict[str, object] = {}
-    if spath.exists() and not reset:
-        try:
-            state = json.loads(spath.read_text(encoding="utf-8"))
-        except (ValueError, OSError):
-            state = {}
-    if not state or state.get("version") != _zor_version():
-        state = {"version": _zor_version(), "budget_s": budget, "steps": []}
+    initial: Dict[str, object] = {"version": _zor_version(), "budget_s": budget, "steps": []}
+    try:
+        if not spath.parent.is_dir():
+            return _storage_failure(compact_report(initial), "state_directory_unavailable")
+        state = json.loads(spath.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        if spath.is_symlink():
+            return _storage_failure(compact_report(initial), "state_unreadable")
+        state = initial
+    except (ValueError, RecursionError):
+        return _storage_failure(compact_report(initial), "state_invalid")
+    except OSError:
+        return _storage_failure(compact_report(initial), "state_unreadable")
+    if not _valid_state(state):
+        return _storage_failure(compact_report(initial), "state_invalid")
+    persisted_report = compact_report(state)
+    if reset or state["version"] != initial["version"]:
+        state = initial
     done = {s["id"]: s for s in state.get("steps", []) if isinstance(s, dict)}
+    steps = plan(budget)
+    # Make sure a fresh temporary file can be created before running any
+    # pending stage. No parent directory or state is created by this probe.
+    if any(done.get(step["id"], {}).get("status") != "ok" for step in steps):
+        try:
+            with tempfile.TemporaryFile(dir=spath.parent):
+                pass
+        except OSError:
+            return _storage_failure(persisted_report, "state_directory_unwritable")
 
-    for step in plan(budget):
+    for step in steps:
         prev = done.get(step["id"])
         if prev and prev.get("status") == "ok":
             continue  # resume : étape déjà verte, ne rejoue pas
@@ -266,23 +315,26 @@ def run(repo_root: Optional[str] = None, budget_s: Optional[int] = None,
             status, detail = "fail", ("error: " + str(exc))[:_DETAIL_MAX]
         rec = {"id": step["id"], "status": status, "detail": detail}
         done[step["id"]] = rec
-        state["steps"] = [done[k] for k in [s["id"] for s in plan(budget)] if k in done]
+        state["steps"] = [done[s["id"]] for s in steps if s["id"] in done]
         state["ts"] = int(time.time())
         # v10.9.15 (audit chercheurs B10a) : écriture ATOMIQUE — un crash ou
         # un kill pendant le write_text laissait un universal_state.json
         # tronqué (json.loads illisible au resume → reprise perdue). Même
         # schéma tmp + os.replace que m10/hifz (audit V-07).
-        _fd, _tmp = tempfile.mkstemp(prefix=".universal_", suffix=".tmp", dir=str(spath.parent))
+        _tmp = None
         try:
+            _fd, _tmp = tempfile.mkstemp(prefix=".universal_", suffix=".tmp", dir=str(spath.parent))
             with os.fdopen(_fd, "w", encoding="utf-8") as _f:
                 json.dump(state, _f, ensure_ascii=False, indent=1)
             os.replace(_tmp, spath)
         except OSError:
-            try:
-                os.unlink(_tmp)
-            except OSError:
-                pass
-            raise
+            if _tmp is not None:
+                try:
+                    os.unlink(_tmp)
+                except OSError:
+                    pass
+            return _storage_failure(persisted_report, "state_write_failed")
+        persisted_report = compact_report(state)
 
     return compact_report(state)
 
@@ -290,11 +342,10 @@ def run(repo_root: Optional[str] = None, budget_s: Optional[int] = None,
 def load_state(state_path: Optional[str] = None) -> Optional[Dict[str, object]]:
     """Charger l'état persistant (None si absent ou illisible)."""
     spath = Path(state_path) if state_path else Path.cwd() / _STATE_NAME
-    if not spath.exists():
-        return None
     try:
-        return json.loads(spath.read_text(encoding="utf-8"))
-    except (ValueError, OSError):
+        state = json.loads(spath.read_text(encoding="utf-8"))
+        return state if _valid_state(state) else None
+    except (ValueError, OSError, RecursionError):
         return None
 
 

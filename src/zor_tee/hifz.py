@@ -834,16 +834,27 @@ class HifzStore:
             return {"attempted": 0, "stored": 0, "duplicates": 0, "rejected": len(items),
                     "results": [], "error": f"lot trop grand (>{_MAX_LEARN_BATCH})"}
         with self._lock, _store_lock(self.store_path):
-            # v10.17.0 (A6) : rechargement SOUS verrou fichier (fusion, cf. learn).
-            self._load()
-            results = []
-            for item in items:
-                if not isinstance(item, (list, tuple)) or len(item) != 2:
-                    results.append({"stored": False, "reasons": ["entrée invalide : paire question/réponse attendue"]})
-                    continue
-                q, a = item
-                results.append(self._learn_one(ensure_str(q), ensure_str(a), origin, tags))
-            self._save()
+            # _load() construit des collections neuves avant la fusion.
+            # Garder les anciennes références évite de copier tous les records
+            # et préserve aussi les consultations non persistées.
+            previous = (self._records, self._index, self._by_hash, self._inv,
+                        self._unsaved_hits, self._load_rejected)
+            try:
+                self._load()
+                results = []
+                for item in items:
+                    if not isinstance(item, (list, tuple)) or len(item) != 2:
+                        results.append({"stored": False, "reasons": ["entrée invalide : paire question/réponse attendue"]})
+                        continue
+                    q, a = item
+                    out = self._learn_one(ensure_str(q), ensure_str(a), origin, tags)
+                    out.pop("_prev_updated_at", None)  # interne, cf. learn()
+                    results.append(out)
+                self._save()
+            except Exception:
+                (self._records, self._index, self._by_hash, self._inv,
+                 self._unsaved_hits, self._load_rejected) = previous
+                raise
         return {
             "attempted": len(results),
             "stored": sum(1 for r in results if r.get("stored")),

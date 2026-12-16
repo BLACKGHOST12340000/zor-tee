@@ -18,6 +18,8 @@ import hmac
 import json
 import os
 import re
+import tempfile
+from threading import Lock
 from functools import lru_cache as _lru_cache
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Set, Tuple
@@ -29,6 +31,7 @@ from ._textnorm import ensure_str, normalize as _normalize  # audit F-02: table 
 _M10_GRADES_DOMAIN = b"zor-tee/m10-grades/v1\x00"
 _M10_MAX_GRADES_BYTES = 50 * 1024 * 1024
 _M10_MAX_JSON_DEPTH = 64
+_M10_IMPORT_LOCK = Lock()
 
 
 def _m10_secret() -> Optional[bytes]:
@@ -623,6 +626,10 @@ def normalize_hadith_grade(raw_grade: str) -> str:
 
 def get_source_grade(textid: str) -> str:
     """Return the authenticity grade of a textid."""
+    return _source_grade(textid, _PER_HADITH_GRADES)
+
+
+def _source_grade(textid: str, grades: Dict[str, str]) -> str:
     tid = ensure_str(textid).strip().lower()
     if tid in _EXCLUDED_WEAK_IDS:
         return _EXCLUDED_WEAK_IDS[tid]
@@ -630,8 +637,8 @@ def get_source_grade(textid: str) -> str:
         return "daif"
     if ":mawdu:" in tid or tid.startswith("mawdu"):
         return "mawdu"
-    if tid in _PER_HADITH_GRADES:
-        return _PER_HADITH_GRADES[tid]
+    if tid in grades:
+        return grades[tid]
     prefix = tid.split(":")[0]
     if prefix in _COLLECTION_CATALOG:
         meta = _COLLECTION_CATALOG[prefix]
@@ -657,6 +664,8 @@ def _passes_filter(
     authentic_only: bool = True,
     pure_sahih_only: bool = False,
     books: Optional[List[str]] = None,
+    *,
+    _staged_grades: Optional[Dict[str, str]] = None,
 ) -> bool:
     prefix = textid.split(":")[0]
     if books is not None and len(books) > 0:
@@ -664,7 +673,8 @@ def _passes_filter(
         if prefix not in allowed_books:
             return False
 
-    grade = get_source_grade(textid)
+    grade = (get_source_grade(textid) if _staged_grades is None
+             else _source_grade(textid, _staged_grades))
     if authentic_only and grade in ("daif", "daif_jiddan", "mawdu"):
         return False
 
@@ -977,6 +987,79 @@ def _extract_strict_grade(entry: Dict) -> str:
     return min(recognized, key=lambda g: _GRADE_RANK.get(g, 0))
 
 
+class _M10RollbackError(OSError):
+    """A write failed and disk rollback could not finish."""
+
+
+def _persist_import(overlay_target: str, overlay: dict, grades_target: str, grades: dict) -> None:
+    """Stage both files, then rollback completed renames on synchronous failure.
+
+    Individual renames are atomic, not the pair. This is not a crash-recovery
+    journal, and does not coordinate writers in different processes.
+    """
+    staged = {}
+    backups = {}
+    replaced = []
+    preserved = set()
+
+    def remove(path):
+        if path is not None:
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+
+    try:
+        for target, payload in ((overlay_target, overlay), (grades_target, grades)):
+            directory = os.path.dirname(target)
+            fd, tmp = tempfile.mkstemp(prefix=".m10_stage_", dir=directory)
+            staged[target] = tmp
+            with os.fdopen(fd, "w", encoding="utf-8") as stream:
+                json.dump(payload, stream, ensure_ascii=False, indent=2)
+                stream.flush()
+                os.fsync(stream.fileno())
+
+            try:
+                os.lstat(target)
+            except FileNotFoundError:
+                backups[target] = None
+            else:
+                # Link the original before replacing it, keeping its inode,
+                # permissions, and contents intact for rollback.
+                fd, backup = tempfile.mkstemp(prefix=".m10_backup_", dir=directory)
+                backups[target] = backup
+                os.close(fd)
+                os.unlink(backup)
+                os.link(target, backup, follow_symlinks=False)
+
+        for target, tmp in staged.items():
+            os.replace(tmp, target)
+            replaced.append(target)
+    except BaseException as exc:
+        rollback_failed = False
+        for target in reversed(replaced):
+            backup = backups[target]
+            try:
+                if backup is None:
+                    os.unlink(target)
+                else:
+                    os.replace(backup, target)
+            except OSError:
+                rollback_failed = True
+                if backup is not None:
+                    preserved.add(backup)
+        if rollback_failed:
+            raise _M10RollbackError(
+                "échec d'écriture M10 et restauration disque incomplète ; "
+                "sauvegardes .m10_backup_ préservées pour récupération"
+            ) from exc
+        raise
+    finally:
+        for path in (*staged.values(), *backups.values()):
+            if path not in preserved:
+                remove(path)
+
+
 def import_graded_hadiths(
     entries: object,
     *,
@@ -992,6 +1075,9 @@ def import_graded_hadiths(
     ``trusted_source=True`` is required before imported grades can alter the
     local verification index. It is an attestation by the local caller, not
     cryptographic proof that the upstream provider or grade is authentic.
+
+    A synchronous persistence error leaves RAM unchanged and attempts disk
+    rollback. The two files are not an atomic crash-recovery unit.
 
     Supports:
     - fawazahmed0/hadith-api JSON dict: {"metadata": {"name": ...}, "hadiths": [{"hadithnumber": 1, "grades": [{"grade": "Sahih"}]}]}
@@ -1063,104 +1149,91 @@ def import_graded_hadiths(
     _tid_format_re = re.compile(r"^[a-z_]+:[a-z0-9_:-]+$")
     _known_prefixes = frozenset(_COLLECTION_CATALOG.keys())
 
-    accepted_ids: List[str] = []
-    rejected_ids: List[str] = []
+    with _M10_IMPORT_LOCK:
+        staged_grades = _PER_HADITH_GRADES.copy()
+        staged_textids = _VALID_TEXTIDS.copy()
+        accepted_ids: List[str] = []
+        rejected_ids: List[str] = []
 
-    for tid, grade in normalized_items:
-        # v10.8 (audit V-07) : un grade méconnu ("unknown") ne doit PAS entrer
-        # dans la table — il déclasserait silencieusement l'entrée.
-        if grade not in _GRADE_RANK:
-            rejected_ids.append(tid)
-            continue
-        if not _tid_format_re.match(tid):
-            rejected_ids.append(tid)
-            continue
-        prefix = tid.split(":")[0]
-        if prefix not in _known_prefixes:
-            rejected_ids.append(tid)
-            continue
-        # External audit V-06: Qur'anic coordinates (114 surahs / 6236 ayat, Hafs)
-        # and Ijma' entries are canonically fixed — a third-party grades file must
-        # NEVER demote them (a demoted verse is silently excluded from coverage,
-        # which flips topics into web_fallback). Demotion of graded hadith books
-        # stays allowed (RT-02 behaviour, covered by the regression suite).
-        if prefix in ("quran", "ijma"):
-            rejected_ids.append(tid)
-            continue
-        _PER_HADITH_GRADES[tid] = grade
-        if _passes_filter(
-            tid,
-            min_grade=min_grade,
-            authentic_only=authentic_only,
-            pure_sahih_only=pure_sahih_only,
-        ):
-            _VALID_TEXTIDS.add(tid)
-            accepted_ids.append(tid)
-        else:
-            # RT-02: never discard existing static corpus entries; grade in _PER_HADITH_GRADES
-            # already causes _passes_filter() to reject them into filtered_out.
-            rejected_ids.append(tid)
-
-    persisted_ok = False
-    if persist:
-        import tempfile as _tempfile
-        # v10.8 (audit V-07) : les grades (vecteur de déclassement) vont dans
-        # ZOR_M10_DATA_DIR et sont SIGNÉS quand un secret est disponible.
-        grades_target = os.path.join(_grades_data_dir(), "m10_grades.json")
-        grades_payload = dict(sorted(_PER_HADITH_GRADES.items()))
-        key = _m10_secret()
-        if key:
-            _canonical = json.dumps(grades_payload, sort_keys=True, ensure_ascii=False)
-            grades_payload["signature"] = hmac.new(
-                key, _M10_GRADES_DOMAIN + _canonical.encode("utf-8"), hashlib.sha256
-            ).hexdigest()
-        # v10.11.1 (audit chercheurs D2) : l'ancien comportement réécrivait
-        # _CORPUS_PATH (fichier scellé du paquet) → SHA-256 épinglé invalide
-        # au rechargement (integrity=unverified, fail-open par défaut). La
-        # whitelist persistée est désormais un OVERLAY SIGNÉ distinct dans le
-        # data dir : le fichier scellé n'est plus jamais touché.
-        overlay_target = os.path.join(_grades_data_dir(), "m10_whitelist_overlay.json")
-        overlay_payload = {
-            "overlay": "whitelist",
-            "textids": sorted(_VALID_TEXTIDS),
-        }
-        _ov_canonical = json.dumps(overlay_payload, sort_keys=True, ensure_ascii=False)
-        key = _m10_secret()
-        if key:
-            overlay_payload["sha256"] = hmac.new(
-                key, _M10_GRADES_DOMAIN + _ov_canonical.encode("utf-8"), hashlib.sha256
-            ).hexdigest()
-        try:
-            for target_path, payload_obj, indent_val in (
-                (overlay_target, overlay_payload, 2),
-                (grades_target, grades_payload, 2),
+        for tid, grade in normalized_items:
+            # v10.8 (audit V-07) : un grade méconnu ("unknown") ne doit PAS entrer
+            # dans la table — il déclasserait silencieusement l'entrée.
+            if grade not in _GRADE_RANK:
+                rejected_ids.append(tid)
+                continue
+            if not _tid_format_re.match(tid):
+                rejected_ids.append(tid)
+                continue
+            prefix = tid.split(":")[0]
+            if prefix not in _known_prefixes:
+                rejected_ids.append(tid)
+                continue
+            # External audit V-06: Qur'anic coordinates (114 surahs / 6236 ayat, Hafs)
+            # and Ijma' entries are canonically fixed — a third-party grades file must
+            # NEVER demote them (a demoted verse is silently excluded from coverage,
+            # which flips topics into web_fallback). Demotion of graded hadith books
+            # stays allowed (RT-02 behaviour, covered by the regression suite).
+            if prefix in ("quran", "ijma"):
+                rejected_ids.append(tid)
+                continue
+            staged_grades[tid] = grade
+            if _passes_filter(
+                tid,
+                min_grade=min_grade,
+                authentic_only=authentic_only,
+                pure_sahih_only=pure_sahih_only,
+                _staged_grades=staged_grades,
             ):
-                d = os.path.dirname(os.path.abspath(target_path)) or "."
-                fd, tmp = _tempfile.mkstemp(prefix=".m10_", suffix=".tmp", dir=d)
-                try:
-                    with os.fdopen(fd, "w", encoding="utf-8") as f:
-                        json.dump(payload_obj, f, ensure_ascii=False, indent=indent_val)
-                    os.replace(tmp, target_path)
-                except OSError:
-                    try:
-                        os.unlink(tmp)
-                    except OSError:
-                        pass
-                    raise
-            persisted_ok = True
-        except OSError:
-            persisted_ok = False
+                staged_textids.add(tid)
+                accepted_ids.append(tid)
+            else:
+                # RT-02: never discard existing static corpus entries; grade in _PER_HADITH_GRADES
+                # already causes _passes_filter() to reject them into filtered_out.
+                rejected_ids.append(tid)
 
-    return {
-        "total_processed": len(normalized_items),
-        "accepted": len(accepted_ids),
-        "rejected": len(rejected_ids),
-        "accepted_ids": accepted_ids,
-        "rejected_ids": rejected_ids,
-        "corpus_size": len(_VALID_TEXTIDS),
-        "grades_count": len(_PER_HADITH_GRADES),
-        "persisted": persisted_ok,
-    }
+        if persist:
+            directory = os.path.abspath(_grades_data_dir())
+            grades_target = os.path.join(directory, "m10_grades.json")
+            overlay_target = os.path.join(directory, "m10_whitelist_overlay.json")
+            grades_payload = dict(sorted(staged_grades.items()))
+            overlay_payload = {"overlay": "whitelist", "textids": sorted(staged_textids)}
+            key = _m10_secret()
+            if key:
+                for payload, field in ((grades_payload, "signature"), (overlay_payload, "sha256")):
+                    canonical = json.dumps(payload, sort_keys=True, ensure_ascii=False)
+                    payload[field] = hmac.new(
+                        key, _M10_GRADES_DOMAIN + canonical.encode("utf-8"), hashlib.sha256
+                    ).hexdigest()
+            try:
+                _persist_import(overlay_target, overlay_payload, grades_target, grades_payload)
+            except OSError as exc:
+                # In-memory state never received the staged changes.
+                incomplete = isinstance(exc, _M10RollbackError)
+                return {
+                    "total_processed": len(normalized_items),
+                    "accepted": 0,
+                    "rejected": len(normalized_items),
+                    "accepted_ids": [],
+                    "rejected_ids": [tid for tid, _ in normalized_items],
+                    "corpus_size": len(_VALID_TEXTIDS),
+                    "grades_count": len(_PER_HADITH_GRADES),
+                    "persisted": False,
+                    "error": str(exc) if incomplete else "échec d'écriture M10 ; import non appliqué",
+                    "disk_rollback_incomplete": incomplete,
+                }
+
+        _PER_HADITH_GRADES.update(staged_grades)
+        _VALID_TEXTIDS.update(staged_textids)
+        return {
+            "total_processed": len(normalized_items),
+            "accepted": len(accepted_ids),
+            "rejected": len(rejected_ids),
+            "accepted_ids": accepted_ids,
+            "rejected_ids": rejected_ids,
+            "corpus_size": len(_VALID_TEXTIDS),
+            "grades_count": len(_PER_HADITH_GRADES),
+            "persisted": persist,
+        }
 
 
 def import_graded_hadiths_file(

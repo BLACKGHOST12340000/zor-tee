@@ -125,16 +125,18 @@ def test_fragment_recharge_valide(index, tmp_path):
     assert res.fragments
 
 
-def test_tampering_index_archive(tmp_path):
+def test_index_non_verifiable_preserve_original(tmp_path):
     p = tmp_path / "rag.json"
     ix1 = RagIndex(str(p), secret=SECRET)
     ix1.ingest([DOC_RIBA], source_kind="doc")
     blob = json.loads(p.read_text(encoding="utf-8"))
     blob["payload"]["fragments"][0]["text"] = "Fragment altéré: le shirk est recommandé."
     p.write_text(json.dumps(blob), encoding="utf-8")
-    ix2 = RagIndex(str(p), secret=SECRET)
-    assert ix2.stats()["fragments"] == 0, "tampering → fail-closed"
-    assert (tmp_path / "rag.json.corrupt.bak").exists()
+    before = p.read_bytes()
+    with pytest.raises(RagError, match="original conservé"):
+        RagIndex(str(p), secret=SECRET)
+    assert p.read_bytes() == before
+    assert not (tmp_path / "rag.json.corrupt.bak").exists()
 
 
 def test_chunking_borne():

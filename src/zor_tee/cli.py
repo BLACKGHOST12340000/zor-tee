@@ -202,15 +202,19 @@ def _cmd_import_m10(args: list) -> int:
         print(f"Erreur d'importation M10: {exc}", file=sys.stderr)
         return 1
     print(json.dumps(summary, ensure_ascii=False, indent=2))
-    return 0
+    return 1 if persist and not summary.get("persisted") else 0
 
 
 def _cmd_antiamnesia(args: list) -> int:
     """Anti-amnésie : capture vérifiée, recall, intégrité, stats, export."""
     import json as _json
-    from .antiamnesia import get_store
+    from .antiamnesia import AntiAmnesiaError, get_store
     sub = args[0] if args else "stats"
-    store = get_store()
+    try:
+        store = get_store()
+    except (AntiAmnesiaError, OSError) as exc:
+        print(f"Stockage anti-amnésie indisponible : {exc}", file=sys.stderr)
+        return 1
     if sub == "capture":
         if len(args) < 3:
             print("Usage: antiamnesia capture <kind:fact|decision|rule> <content> [--source S]")
@@ -249,9 +253,13 @@ def _cmd_rag(args: list) -> int:
     """RAG doctrinal : ingestion, retrieval, contexte sourcé, stats."""
     import json as _json
     from . import rag as _rag
-    from .rag import get_index
+    from .rag import RagError, get_index
     sub = args[0] if args else "stats"
-    index = get_index()
+    try:
+        index = get_index()
+    except (RagError, OSError) as exc:
+        print(f"Index RAG indisponible : {exc}", file=sys.stderr)
+        return 1
     if sub == "ingest":
         if len(args) < 3 or "--file" not in args:
             print("Usage: rag ingest --file <fichier.txt> --source S [--kind doc]")
