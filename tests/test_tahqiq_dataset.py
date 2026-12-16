@@ -186,10 +186,15 @@ def test_dataset_from_bank_langues_filtees():
 
 def test_dataset_from_bank_path_optin(tmp_path):
     rep = T.dataset_from_bank()
-    f = tmp_path / "ds.jsonl"
-    rep2 = T.dataset_from_bank(path=f)  # écriture opt-in explicite
-    assert f.exists()
-    assert f.read_text(encoding="utf-8") == rep.jsonl == rep2.jsonl
+    f = tmp_path / "ds.candidate.json"
+    rep2 = T.dataset_from_bank(path=f)
+    doc = json.loads(f.read_text(encoding="utf-8"))
+    assert doc["training_ready"] is False
+    assert doc["candidates"] == [json.loads(line) for line in rep.jsonl.splitlines()]
+    assert rep.jsonl == rep2.jsonl
+    with pytest.raises(T.TahqiqError):
+        T.dataset_from_bank(path=tmp_path / "ds.jsonl")
+    assert not (tmp_path / "ds.jsonl").exists()
 
 
 def test_dataset_from_bank_rejets_fail_closed():
@@ -316,10 +321,15 @@ def test_dataset_from_reports_determinisme_digest(tmp_path):
          "reponse": T.reponse_derivee(
              next(x for x in T._active() if x.id == "tawassul-vertus"), "contraire")},
     ]
-    r1 = T.dataset_from_reports(paires, path=tmp_path / "a.jsonl")
-    r2 = T.dataset_from_reports(paires, path=tmp_path / "b.jsonl")
+    r1 = T.dataset_from_reports(paires, path=tmp_path / "a.candidate.json")
+    r2 = T.dataset_from_reports(paires, path=tmp_path / "b.candidate.json")
     assert r1.digest == r2.digest and r1.jsonl == r2.jsonl
-    assert (tmp_path / "a.jsonl").read_text(encoding="utf-8") == r1.jsonl
+    doc = json.loads((tmp_path / "a.candidate.json").read_text(encoding="utf-8"))
+    assert doc["training_ready"] is False
+    assert doc["candidates"] == [json.loads(line) for line in r1.jsonl.splitlines()]
+    with pytest.raises(T.TahqiqError):
+        T.dataset_from_reports(paires, path=tmp_path / "a.jsonl")
+    assert not (tmp_path / "a.jsonl").exists()
     assert hashlib.sha256(r1.jsonl.encode("utf-8")).hexdigest() == r1.digest
 
 

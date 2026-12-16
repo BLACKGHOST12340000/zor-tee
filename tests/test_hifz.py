@@ -155,12 +155,14 @@ class TestPacks:
 
 
 class TestAutoOptimization:
-    def test_consolidate_dedupes_near_duplicates(self, store):
+    def test_consolidate_preserves_distinct_citations(self, store):
         store.learn(MAWLID_Q, MAWLID_A)
-        store.learn("Peut-on feter le mawlid ?", MAWLID_A.replace("bukhari:2697 (sahih)", "muslim:1718"))
+        store.learn(MAWLID_Q, MAWLID_A.replace("bukhari:2697 (sahih)", "muslim:1718"))
         out = store.consolidate()
-        assert out["after"] == 1
-        assert out["removed_duplicates"] >= 1
+        assert out["after"] == 2
+        assert out["removed_duplicates"] == 0
+        res = store.lookup(MAWLID_Q)
+        assert not res.hit and res.conflict
 
     def test_stats_and_latency(self, store):
         self._quick_learn(store, 8)

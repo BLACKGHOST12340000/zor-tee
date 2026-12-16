@@ -561,9 +561,14 @@ def test_dataset_jsonl_optin(tmp_path):
     d = json.loads(out)
     assert d == {"prompt": "Merry Christmas ?", "rejected": "les deux avis",
                  "chosen": "interdit selon le cadre", "source": "tahqiq"}
-    f = tmp_path / "ds.jsonl"
-    T.dataset(paires, path=f)  # opt-in explicite
-    assert f.exists() and json.loads(f.read_text(encoding="utf-8"))["source"] == "tahqiq"
+    f = tmp_path / "ds.candidate.json"
+    T.dataset(paires, path=f)
+    doc = json.loads(f.read_text(encoding="utf-8"))
+    assert doc["training_ready"] is False and doc["candidates"] == [d]
+    raw = tmp_path / "ds.jsonl"
+    with pytest.raises(T.TahqiqError):
+        T.dataset(paires, path=raw)
+    assert not raw.exists()
 
 
 def test_dataset_rejets():

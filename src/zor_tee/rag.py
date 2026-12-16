@@ -1,15 +1,14 @@
 # -*- coding: utf-8 -*-
 """zor_tee.rag — Module RAG doctrinal (v10.9.14).
 
-Indexe les connaissances durables VÉRIFIÉES (magasin anti-amnésie) et la base
-documentaire, récupère les fragments pertinents par similarité TF-IDF cosinus
-à chaque nouvelle requête et les réinjecte avec leur SOURCE dans le contexte
-du modèle avant inférence.
+Indexe des extraits documentaires et des entrées d'un magasin anti-amnésie,
+puis sélectionne des pistes par similarité TF-IDF cosinus. La présence d'une
+source déclarée, même sous forme d'URL, n'est pas une attestation. L'index ne
+vérifie ni la fiabilité de la source ni le sens de l'extrait.
 
-Garanties (fail-closed, cohérentes avec les 18 modules) :
-  - chaque fragment indexé a passé guard.check() (19 couches + SEM) et le
-    manhaj à l'ingestion, et porte une SOURCE explicite — un fragment non
-    vérifié ou sans source n'est JAMAIS indexé ni réinjecté ;
+Contrôles :
+  - chaque fragment indexé a passé guard.check() et le manhaj à l'ingestion
+    et porte une source déclarée non vide ;
   - une REQUÊTE hostile (injection de prompt, infiltration, évasion) est
     bloquée AVANT toute récupération (guard) ;
   - le contexte réinjecté est re-validé par guard avant retour : le contexte
@@ -34,7 +33,7 @@ import re
 import time
 import unicodedata
 from collections import deque
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass, field, asdict, replace
 from datetime import datetime, timezone
 import tempfile
 import threading
@@ -67,13 +66,13 @@ class RagError(Exception):
 
 @dataclass
 class RagFragment:
-    """Fragment indexé : texte borné, source obligatoire, statut vérifié."""
+    """Fragment indexé : texte borné et source déclarée, sans attestation."""
     frag_id: str
     text: str
     source: str
     source_kind: str
     ts_utc: str
-    verified: bool = True
+    verified: bool = False  # Aucun validateur indépendant dans cet index.
     hash: str = ""
 
     def to_dict(self) -> Dict:
@@ -89,6 +88,9 @@ class RetrievalResult:
     fragments: List[RagFragment] = field(default_factory=list)
     scores: List[float] = field(default_factory=list)
     budget_chars: int = _CONTEXT_BUDGET_CHARS
+    # build_context seulement : l'extrait retourné peut être un préfixe.
+    truncated: bool = False
+    omitted_fragments: int = 0
 
 
 def _ensure_str(value) -> str:
@@ -271,6 +273,7 @@ class RagIndex:
         payload = {
             "tool": "zor-tee-rag",
             "version": "10.9.14",
+            "fragment_schema": "unattested-v1",
             "fragments": [f.to_dict() for f in self._frags.values()],
             "saved_utc": _now_utc(),
         }
@@ -325,8 +328,12 @@ class RagIndex:
                     "chemin) — fichier conservé, index non chargé (fail-closed)."
                 )
             return
+        legacy = payload.get("fragment_schema") is None
+        if not legacy and payload.get("fragment_schema") != "unattested-v1":
+            logger.warning("format de fragments RAG inconnu — index non chargé")
+            return
         for fd in payload.get("fragments", []):
-            frag = self._revive_fragment(fd)
+            frag = self._revive_fragment(fd, legacy=legacy)
             if frag is None:
                 continue
             ok, why = self._validate_fragment(frag.text, frag.source)
@@ -337,8 +344,12 @@ class RagIndex:
             self._by_hash[frag.hash] = frag.frag_id
         self._rebuild_tfidf()
 
-    def _revive_fragment(self, fd: Dict) -> Optional[RagFragment]:
+    def _revive_fragment(self, fd: Dict, *, legacy: bool) -> Optional[RagFragment]:
         try:
+            # Le format historique excluait les fragments non marqués. Le
+            # format actuel ne peut déclarer aucune attestation indépendante.
+            if fd.get("verified") is not legacy:
+                return None
             text = _ensure_str(fd.get("text"))
             frag = RagFragment(
                 frag_id=_ensure_str(fd.get("frag_id"))[:32],
@@ -346,12 +357,12 @@ class RagIndex:
                 source=_ensure_str(fd.get("source"))[:200],
                 source_kind=_ensure_str(fd.get("source_kind")),
                 ts_utc=_ensure_str(fd.get("ts_utc"))[:32],
-                verified=bool(fd.get("verified", False)),
+                # L’ancien indicateur signifiait seulement « filtré ».
+                verified=False,
                 hash=_ensure_str(fd.get("hash"))[:64],
             )
             if (not frag.frag_id or not frag.text or len(frag.text) > _FRAG_MAX_CHARS
-                    or frag.source_kind not in _SOURCE_KINDS or not frag.hash
-                    or not frag.verified):
+                    or frag.source_kind not in _SOURCE_KINDS or not frag.hash):
                 return None
             return frag
         except Exception:
@@ -401,7 +412,7 @@ class RagIndex:
     # ------------------------------------------------------- ingestion
     def ingest(self, docs: List[Dict], source_kind: str = "doc",
                source: Optional[str] = None) -> Tuple[int, int, List[str]]:
-        """Ingérer des documents → fragments vérifiés, source obligatoire.
+        """Ingérer des documents → pistes non attestées, source déclarée obligatoire.
 
         Retour (accepted, rejected, reasons) — un fragment hostile ou non
         sourcé est rejeté FAIL-CLOSED, jamais indexé « pour référence ».
@@ -451,7 +462,7 @@ class RagIndex:
                     source=doc_source[:200],
                     source_kind=source_kind,
                     ts_utc=_now_utc(),
-                    verified=True,
+                    verified=False,
                     hash=chash,
                 )
                 self._frags[frag.frag_id] = frag
@@ -462,7 +473,7 @@ class RagIndex:
         return accepted, rejected, reasons[:20]
 
     def add_memory_store(self, store) -> Tuple[int, int]:
-        """Importer les records VÉRIFIÉS d'un MemoryStore anti-amnésie."""
+        """Importer des pistes documentaires d'un MemoryStore anti-amnésie."""
         accepted, rejected = 0, 0
         for rec in store.recent(n=store.max_records):
             ok, why = self._validate_fragment(rec.content, rec.source)
@@ -483,7 +494,7 @@ class RagIndex:
                 source=rec.source[:200],
                 source_kind="memory",
                 ts_utc=rec.ts_utc,
-                verified=True,
+                verified=False,
                 hash=chash,
             )
             self._frags[frag.frag_id] = frag
@@ -542,57 +553,71 @@ class RagIndex:
         scored.sort(reverse=True)
         frags, scores = [], []
         for sc, fid in scored[:top_k]:
-            frags.append(self._frags[fid])
+            frags.append(replace(self._frags[fid], verified=False))
             scores.append(round(sc, 4))
         return RetrievalResult(query, fragments=frags, scores=scores,
                                budget_chars=self.budget_chars)
 
     def build_context(self, query: str, k: Optional[int] = None) -> Tuple[Optional[str], RetrievalResult]:
-        """Construire le contexte RÉINJECTABLE avant inférence, avec sources.
+        """Présenter les pistes incluses, sans prétendre vérifier leurs sources.
 
-        Format par fragment :
-            [i] (source=…, kind=…, date=UTC) texte
-        Le contexte final est re-validé par guard : le contexte généré ne
-        transporte jamais une injection héritée d'un fragment (double filet).
+        Les fragments et scores du résultat correspondent au texte retourné.
+        Un extrait incomplet est signalé, les candidats omis sont comptés.
+        Son identifiant et son hash renvoient au fragment original indexé.
         """
         res = self.retrieve(query, k)
-        if res.blocked:
-            return None, res
-        if not res.fragments:
+        if res.blocked or not res.fragments:
             return None, res
         from . import guard as _guard
+
+        def header(i, frag, score, *, truncated=False):
+            state = ", extrait_tronque=oui" if truncated else ""
+            return (f"[{i}] (source={frag.source}, kind={frag.source_kind}, "
+                    f"date={frag.ts_utc}, score={score}, preuve=non_verifiee{state})")
+
         lines: List[str] = []
+        included: List[RagFragment] = []
+        scores: List[float] = []
         used = 0
         for i, (frag, score) in enumerate(zip(res.fragments, res.scores), 1):
-            header = f"[{i}] (source={frag.source}, kind={frag.source_kind}, date={frag.ts_utc}, score={score})"
-            line = f"{header} {frag.text}"
-            if used + len(line) > self.budget_chars:
+            line = f"{header(i, frag, score)} {frag.text}"
+            sep = int(bool(lines))
+            if used + sep + len(line) > self.budget_chars:
                 break
             lines.append(line)
-            used += len(line) + 1
+            included.append(frag)
+            scores.append(score)
+            used += sep + len(line)
+
+        truncated = False
         if not lines:
-            # v10.9.15 (B9d) : repli tronqué au budget au lieu d'un contexte vide.
-            frag = res.fragments[0]
-            header = f"[1] (source={frag.source}, kind={frag.source_kind}, date={frag.ts_utc}, score={res.scores[0]})"
-            truncated = (header + " " + frag.text)[: self.budget_chars].rstrip()
-            verdict = _guard.check(truncated, query)
-            if not verdict.allowed:
-                layer = verdict.reasons[0].split(":")[0] if verdict.reasons else "guard"
-                return None, RetrievalResult(query, blocked=True,
-                                             reason=f"contexte réinjecté refusé (guard {layer})")
-            return truncated, RetrievalResult(query, fragments=res.fragments,
-                                              scores=res.scores, budget_chars=self.budget_chars)
+            frag, score = res.fragments[0], res.scores[0]
+            prefix = header(1, frag, score, truncated=True) + " "
+            remaining = self.budget_chars - len(prefix)
+            excerpt = frag.text[:remaining].rstrip() if remaining > 0 else ""
+            if not excerpt:
+                return None, RetrievalResult(
+                    res.query, reason="budget insuffisant pour un extrait identifiable",
+                    budget_chars=self.budget_chars, omitted_fragments=len(res.fragments))
+            included.append(replace(frag, text=excerpt, verified=False))
+            scores.append(score)
+            lines.append(prefix + excerpt)
+            truncated = True
+
         context = "\n".join(lines)
         verdict = _guard.check(context, query)
         if not verdict.allowed:
             layer = verdict.reasons[0].split(":")[0] if verdict.reasons else "guard"
-            return None, RetrievalResult(query, blocked=True,
-                                         reason=f"contexte réinjecté refusé (guard {layer})")
-        return context, res
+            return None, RetrievalResult(
+                res.query, blocked=True, reason=f"contexte réinjecté refusé (guard {layer})",
+                budget_chars=self.budget_chars, omitted_fragments=len(res.fragments))
+        return context, RetrievalResult(
+            res.query, fragments=included, scores=scores, budget_chars=self.budget_chars,
+            truncated=truncated, omitted_fragments=len(res.fragments) - len(included))
 
     # ------------------------------------------------------- intégrité
     def verify_integrity(self) -> Dict:
-        """Re-valider chaque fragment (garde-fous) + scellement."""
+        """Contrôler le scellement et les filtres locaux, pas la fidélité des sources."""
         invalid = []
         for fid, frag in self._frags.items():
             ok, why = self._validate_fragment(frag.text, frag.source)

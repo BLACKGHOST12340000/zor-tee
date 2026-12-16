@@ -12,12 +12,12 @@ Four capabilities (one module, stdlib only, millisecond latency):
 1. ``install_pack(source)``  — install a downloadable knowledge pack from a
    local path or an HTTP(S) URL. Every record is re-validated by the guard
    before entering the store.
-2. ``learn(question, answer)`` — store a NEW validated answer with real
-   provenance (M10 textids + grades). Blocked answers are rejected.
+2. ``learn(question, answer)`` — store a NEW locally checked answer with
+   M10 references from the question (not proof of the answer).
 3. ``lookup(question)`` — instant answer if the store already knows it
-   (deterministic token-overlap scoring, no network, no external call).
+   (token overlap, no network); abstain on tied distinct answers.
 4. ``consolidate()`` / ``stats()`` — permanent auto-optimization: dedupe,
-   supersede, promote hot entries, rebuild the index, report health.
+   preserve conflicting answers, rebuild the index, report health.
 
 Store format: one JSON file (atomic writes via tmp+rename), UTF-8.
 """
@@ -73,7 +73,7 @@ import time
 import urllib.error
 # v10.9.11 (audit C-05) : import urllib.request supprimé avec _StrictRedirectHandler
 from dataclasses import dataclass, field
-from typing import Callable, Dict, List, Optional
+from typing import Callable, Dict, List, Optional, Tuple
 from urllib.parse import urljoin, urlparse
 
 from ._textnorm import ensure_str
@@ -377,7 +377,7 @@ class KnowledgeRecord:
         v10.9.1 (H-3/H-4) : les métadonnées fournies par l'extérieur sont
         bornées et normalisées — ``origin`` hors liste connue devient "pack",
         ``hits`` est saturé à _MAX_HITS (un compteur géant ne doit jamais peser
-        sur la logique de supersession de consolidate() ni sur stats()),
+        sur les décisions de restitution),
         ``tags``/``sources`` sont tronqués en type comme en cardinalité.
         """
         if not isinstance(d, dict):
@@ -441,6 +441,7 @@ class LookupResult:
     sources: List[Dict[str, str]] = field(default_factory=list)
     record_hash: str = ""
     served_at: float = 0.0
+    conflict: bool = False
 
 
 def _content_hash(question: str, answer: str) -> str:
@@ -871,6 +872,7 @@ class HifzStore:
                     counts[h] = counts.get(h, 0) + 1
             kmin = max(1, -(-self.min_score * len(q_tokens) // 1))  # ceil(min_score * n_q)
             best, best_score = None, 0.0
+            conflict = False
             for h, k in counts.items():
                 if k < kmin:
                     continue
@@ -899,7 +901,17 @@ class HifzStore:
                     continue
                 if score > best_score:
                     best, best_score = rec, score
+                    conflict = False
+                elif best is not None and score == best_score:
+                    # Equal relevance does not establish which answer is true.
+                    # Do not try to infer semantic equivalence from similarity.
+                    conflict = conflict or rec.answer != best.answer
+                    if rec.content_hash < best.content_hash:
+                        best = rec
             if best is not None and best_score >= self.min_score:
+                if conflict:
+                    return LookupResult(hit=False, score=round(best_score, 4),
+                                        served_at=time.time(), conflict=True)
                 best.hits += 1
                 best.updated_at = time.time()
                 self._unsaved_hits += 1
@@ -918,6 +930,7 @@ class HifzStore:
         """Full fluid flow: knowledge first (instant), pipeline fallback, auto-learn.
 
         - hit  -> answer served from the store in ~1 ms (no regression: it stays).
+        - conflict -> abstain; the host can independently verify the answer.
         - miss -> llm_fallback(question) is called, validated by guard+manhaj,
                   then stored so the NEXT identical question is instant.
         v10.6 (audit M-06): a fallback answer blocked by the guard is NOT served —
@@ -929,6 +942,10 @@ class HifzStore:
             # hit counters are flushed in batches by lookup() — no disk write here
             return {"source": "hifz", "answer": res.answer, "score": res.score,
                     "sources": res.sources, "latency_ms": round((time.perf_counter() - t0) * 1000, 2)}
+        if res.conflict:
+            return {"source": "none", "answer": "", "score": res.score,
+                    "conflict": True, "reason": "memory_conflict",
+                    "latency_ms": round((time.perf_counter() - t0) * 1000, 2)}
         if llm_fallback is None:
             return {"source": "none", "answer": "", "score": res.score,
                     "latency_ms": round((time.perf_counter() - t0) * 1000, 2)}
@@ -1097,7 +1114,7 @@ class HifzStore:
 
     # ------------------------------------------------------- auto-optimization
     def consolidate(self, prune_zero_hits_after_days: float = 0.0) -> Dict:
-        """Permanent auto-optimization pass: dedupe, supersede, prune, reindex."""
+        """Permanent auto-optimization pass: dedupe identical answers, prune, reindex."""
         with self._lock:
             return self._consolidate_locked(prune_zero_hits_after_days)
 
@@ -1122,24 +1139,24 @@ class HifzStore:
                 seen[h].hits += rec.hits
             else:
                 seen[h] = rec
-        # 2. supersede near-duplicate questions: keep highest-hit variant
-        by_q: Dict[str, KnowledgeRecord] = {}
+        # 2. Deduplicate reformulations only if the answer is identical.
+        # Distinct answers are retained for review, not ranked by popularity.
+        by_qa: Dict[Tuple[tuple, str], KnowledgeRecord] = {}
         for rec in seen.values():
-            # v10.9.7 (stress expert 1-B) : clé ORDONNÉE — le set trié
-            # historique fusionnait des questions de sens opposé (« La femme
-            # peut-elle voyager sans mahram ? » ≡ « Le mahram peut-il voyager
-            # sans femme ? ») et servait la mauvaise réponse. L'ordre des mots
-            # fait partie du sens : même séquence = même question reformulée.
-            key = " ".join(_token_sequence(rec.question))
-            cur = by_q.get(key)
-            if cur is None or rec.hits > cur.hits:
-                by_q[key] = rec
-        kept = list(by_q.values())
-        # 3. optional pruning of never-used old entries (explicit opt-in via days > 0)
+            key = (_token_sequence(rec.question), rec.answer)
+            cur = by_qa.get(key)
+            if cur is None or rec.content_hash < cur.content_hash:
+                by_qa[key] = rec
+        kept = list(by_qa.values())
+        # 3. Optional pruning must not silently resolve a known conflict by age.
         pruned = 0
         if prune_zero_hits_after_days > 0:
             deadline = now - prune_zero_hits_after_days * 86400
-            kept2 = [r for r in kept if r.hits > 0 or r.updated_at > deadline]
+            question_counts: Dict[tuple, int] = {}
+            for seq, _ in by_qa:
+                question_counts[seq] = question_counts.get(seq, 0) + 1
+            kept2 = [r for (seq, _), r in by_qa.items()
+                     if question_counts[seq] > 1 or r.hits > 0 or r.updated_at > deadline]
             pruned = len(kept) - len(kept2)
             kept = kept2
         self._records, self._by_hash, self._index, self._inv = [], {}, {}, {}

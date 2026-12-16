@@ -196,3 +196,76 @@ def test_scores_tries_decroissants(index):
     index.ingest([DOC_RIBA, DOC_ZAKAT], source_kind="doc")
     res = index.retrieve("riba usure transactions")
     assert res.scores == sorted(res.scores, reverse=True)
+
+
+def test_document_with_declared_url_is_never_independently_verified(tmp_path):
+    p = tmp_path / "index.json"
+    ix = RagIndex(str(p), secret=SECRET)
+    assert ix.ingest([{"text": "Catalogue fictif Atlas, code AZ-202.",
+                       "source": "https://fixture.invalid/atlas"}])[:2] == (1, 0)
+    reopened = RagIndex(str(p), secret=SECRET)
+    ctx, result = reopened.build_context("code catalogue Atlas")
+    assert ctx and "preuve=non_verifiee" in ctx
+    assert len(result.fragments) == 1
+    assert result.fragments[0].verified is False
+    assert reopened.verify_integrity()["file_seal"] == "seal_ok"
+
+
+def test_legacy_index_does_not_promote_local_filter_to_attestation(tmp_path):
+    p = tmp_path / "index.json"
+    ix = RagIndex(str(p), secret=SECRET)
+    assert ix.ingest([{"text": "Catalogue Atlas disponible jeudi.", "source": "doc:atlas"},
+                      {"text": "Catalogue Atlas disponible vendredi.", "source": "doc:archive"}])[:2] == (2, 0)
+    blob = json.loads(p.read_text(encoding="utf-8"))
+    payload = blob["payload"]
+    payload.pop("fragment_schema")
+    payload["fragments"][0]["verified"] = True
+    payload["fragments"][1]["verified"] = False
+    blob["seal"] = ix._seal_payload(payload)
+    p.write_text(json.dumps(blob), encoding="utf-8")
+    reopened = RagIndex(str(p), secret=SECRET)
+    result = reopened.retrieve("catalogue Atlas")
+    assert len(result.fragments) == 1
+    assert result.fragments[0].text == "Catalogue Atlas disponible jeudi."
+    assert result.fragments[0].verified is False
+
+
+def test_build_context_returns_only_included_fragments(tmp_path):
+    ix = RagIndex(str(tmp_path / "index.json"), secret=SECRET, budget_chars=200)
+    ix.ingest([{"text": "Catalogue Atlas disponible jeudi.", "source": "doc:atlas"},
+               {"text": "Catalogue Atlas disponible vendredi.", "source": "doc:archive"}])
+    baseline = ix.retrieve("catalogue Atlas")
+    assert len(baseline.fragments) == 2
+    ctx, result = ix.build_context("catalogue Atlas")
+    assert ctx and len(ctx) <= 200 and not result.truncated
+    assert result.fragments == baseline.fragments[:1]
+    assert result.scores == baseline.scores[:1]
+    assert result.omitted_fragments == 1
+    assert baseline.fragments[1].text not in ctx
+
+
+def test_build_context_labels_exact_truncated_excerpt(tmp_path):
+    ix = RagIndex(str(tmp_path / "index.json"), secret=SECRET, budget_chars=200)
+    text = "Catalogue Atlas : " + "description du matériel disponible en inventaire " * 6
+    ix.ingest([{"text": text, "source": "doc:atlas"}])
+    baseline = ix.retrieve("catalogue Atlas")
+    ctx, result = ix.build_context("catalogue Atlas")
+    assert ctx and len(ctx) <= 200 and "extrait_tronque=oui" in ctx
+    assert result.truncated and len(result.fragments) == 1 and result.omitted_fragments == 0
+    excerpt = result.fragments[0]
+    original = baseline.fragments[0]
+    assert excerpt.frag_id == original.frag_id and excerpt.verified is False
+    assert 0 < len(excerpt.text) < len(original.text) and original.text.startswith(excerpt.text)
+    assert ctx.endswith(excerpt.text)
+    assert ix.retrieve("catalogue Atlas").fragments[0].text == original.text
+
+
+def test_retrieved_piste_does_not_mutate_index(tmp_path):
+    ix = RagIndex(str(tmp_path / "index.json"), secret=SECRET)
+    text = "Catalogue fictif Atlas, code AZ-202."
+    assert ix.ingest([{"text": text, "source": "doc:fixture"}])[:2] == (1, 0)
+    retrieved = ix.retrieve("catalogue Atlas").fragments[0]
+    retrieved.verified = True
+    retrieved.text = "Modified external copy"
+    again = ix.retrieve("catalogue Atlas").fragments[0]
+    assert not again.verified and again.text == text

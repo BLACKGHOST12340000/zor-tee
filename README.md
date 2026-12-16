@@ -24,7 +24,7 @@ zor-tee answers one question rigorously: *is a given statement doctrinally sound
 - **Manhaj & Tafakkur** — structured reasoning pathways and step-by-step control of reasoning traces.
 - **Axiom & Tafsir compartments** — sealed doctrinal core and sealed summaries of the recognized commentaries on the way of the Salaf (Ibn Kathir, at-Tabari, al-Baghawi, al-Muyassar).
 - **Terrain** — a training environment that rewards truthful, well-sourced answers and penalizes errors, with a tamper-evident, hash-chained ledger.
-- **Memory** — signed local knowledge stores (*Hifz*), auto-capture of verified facts (*Anti-Amnesia*), and source-grounded retrieval (*RAG*).
+- **Memory** — local knowledge stores (*Hifz*), local capture (*Anti-Amnesia*), and retrieval of declared-source documentary leads (*RAG*). Local filters and integrity signatures are not independent proof.
 
 ---
 

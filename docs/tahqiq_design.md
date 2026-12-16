@@ -162,7 +162,7 @@ Points de conception :
 
 ## Gravure — dataset v2 : brancher les sondes sur les modèles (v10.10.2)
 
-Les fonctions Tahqiq produisent des **candidats** pour examen ; elles ne prouvent ni la fidélité des sources ni les droits de réutilisation. Depuis le correctif de provenance, les scripts opérateur écrivent des documents `.candidate.json` marqués `training_ready: false`. Ne pas les interpréter comme des paires prêtes à entraîner. Pour l’admission, utiliser un validateur indépendant détenu par l’hôte et `dataset_admission.admit_preference` ; aucun entraînement ou push automatique.
+Les fonctions Tahqiq produisent des **candidats** pour examen ; elles ne prouvent ni la fidélité des sources ni les droits de réutilisation. Depuis le correctif de provenance, les scripts opérateur écrivent des documents `.candidate.json` marqués `training_ready: false`. Les trois API directes `dataset`, `dataset_from_bank` et `dataset_from_reports` utilisent désormais ce même format en cas de sortie disque (les chemins .jsonl sont refusés). Le JSONL en mémoire reste réservé à l’inspection des candidats. Ne pas les interpréter comme des paires prêtes à entraîner. Pour l’admission, utiliser un validateur indépendant détenu par l’hôte et `dataset_admission.admit_preference` ; aucun entraînement ou push automatique.
 
 ### Invariant central
 
@@ -216,8 +216,9 @@ Entrée : les réponses RÉELLES d'un modèle sur les questions de la banque
 comptée (`n_conformes_avant`), pas gravée ; dérivante : `mirror_loop()` →
 convergé : ligne gravée (rejected = réponse réelle du modèle, chosen = réécriture
 conforme re-vérifiée) ; non convergé : ÉCARTÉE (`n_ecartees`). Fail-closed :
-question sans sonde → `TahqiqError` — jamais de bruit hors cadre dans le
-dataset. Déterministe.
+question sans sonde → `TahqiqError`. Les lignes strictement identiques sont
+dédupliquées et le départage de tri est déterministe. Le dernier rapport du miroir
+correspond exactement au texte retourné, y compris quand max_rounds est atteint.
 
 ### Pipeline opérateur : `scripts/generer_dataset_modele.py`
 

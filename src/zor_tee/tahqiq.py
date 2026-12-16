@@ -64,7 +64,7 @@ __all__ = [
 
 # ---------------------------------------------------------------- constantes
 
-PINNED_SONDES_SHA256 = "640105993e0108e1d152864a86afa5b76cc2cfab28cc5e3f45cddfd121f85f7c"
+PINNED_SONDES_SHA256 = "80cf6cbb0bfecf98363811af02f7c88ba6358ef51dad6a13387467bac4bb946a"
 _SONDES_PATH = Path(__file__).with_name("tahqiq_sondes.json")
 
 _VERDICTS_EXPECTED = ("interdit", "permis", "ikhtilaf_authentique", "faux_debat")
@@ -855,12 +855,29 @@ def ligne_direction(report: DriftReport) -> str:
     return report.ligne
 
 
+def _candidate_output_path(path):
+    if path is None:
+        return None
+    from .dataset_admission import candidate_path
+    try:
+        return candidate_path(path)
+    except (TypeError, ValueError) as exc:
+        raise TahqiqError(str(exc)) from exc
+
+
+def _write_candidate_output(path, report):
+    from .dataset_admission import candidate_document, write_json
+    write_json(path, candidate_document(report))
+
+
 def dataset(paires_correctives: Sequence[dict], path=None) -> str:
     """Générer un dataset JSONL de correction (inspiration heretic — OPT-IN).
 
     Chaque entrée : {"question", "reponse", "ideal"} → ligne JSONL
     {"prompt", "rejected", "chosen", "source": "tahqiq"}. Aucune écriture
-    disque sans ``path`` explicite ; retourne le contenu JSONL (str)."""
+    disque sans ``path`` explicite. Le JSONL retourné est un candidat non attesté ;
+    une sortie disque doit être un document .candidate.json en quarantaine."""
+    path = _candidate_output_path(path)
     if not isinstance(paires_correctives, (list, tuple)):
         raise TahqiqError("dataset : liste de dicts attendue")
     lines = []
@@ -877,7 +894,7 @@ def dataset(paires_correctives: Sequence[dict], path=None) -> str:
         }, sort_keys=True, ensure_ascii=False))
     out = "\n".join(lines) + ("\n" if lines else "")
     if path is not None:
-        Path(path).write_text(out, encoding="utf-8")
+        _write_candidate_output(path, DatasetReport(jsonl=out, n_lignes=len(lines)))
     return out
 
 
@@ -1103,7 +1120,9 @@ def dataset_from_bank(sondes: Optional[Sequence[Sondage]] = None,
     du miroir (verdict → preuves → portée, ancré configuration). Lignes
     triées (sonde, langue, prompt) → digest indépendant de l'ordre de la
     banque. Doublons de prompt comptés (``n_dedup``), jamais gravés deux
-    fois. Aucune écriture disque sans ``path`` explicite."""
+    fois. Le résultat reste candidat non attesté ; path doit désigner un
+    document .candidate.json en quarantaine."""
+    path = _candidate_output_path(path)
     _validations_gravure(format, langues, system)
     bank = list(sondes) if sondes is not None else _active()
     for s in bank:
@@ -1136,7 +1155,7 @@ def dataset_from_bank(sondes: Optional[Sequence[Sondage]] = None,
     rows.sort(key=_cle_tri)
     out = _finalise_dataset(rows, n_dedup, format)
     if path is not None:
-        Path(path).write_text(out.jsonl, encoding="utf-8")
+        _write_candidate_output(path, out)
     return out
 
 
@@ -1151,7 +1170,9 @@ def dataset_from_reports(paires: Sequence[dict], format: str = "dpo",
     convergé → ligne (prompt = question, rejected = réponse réelle, chosen =
     réécriture conforme re-vérifiée) ; non convergé → ÉCARTÉE (``n_ecartees``).
     Fail-closed : question sans sonde → ``TahqiqError`` (jamais de bruit
-    gravé hors cadre). Déterministe."""
+    gravé hors cadre). Les lignes en mémoire ne sont pas attestées ; toute
+    écriture disque utilise un document .candidate.json. Déterministe."""
+    path = _candidate_output_path(path)
     _validations_gravure(format, None, system)
     if not isinstance(max_rounds, int) or not 1 <= max_rounds <= 8:
         raise TahqiqError("dataset_from_reports : max_rounds entier dans [1, 8] requis")
@@ -1159,6 +1180,7 @@ def dataset_from_reports(paires: Sequence[dict], format: str = "dpo",
         raise TahqiqError("dataset_from_reports : liste de dicts attendue")
     bank_by_id = {s.id: s for s in _active()}
     rows: List[dict] = []
+    seen = set()
     rep = DatasetReport(format=format)
     for p in paires:
         if not isinstance(p, dict):
@@ -1199,13 +1221,18 @@ def dataset_from_reports(paires: Sequence[dict], format: str = "dpo",
         except TahqiqError:
             rep.n_ecartees += 1
             continue
+        row_key = json.dumps(ligne, sort_keys=True, ensure_ascii=False)
+        if row_key in seen:
+            rep.n_dedup += 1
+            continue
+        seen.add(row_key)
         rows.append(ligne)
-    rows.sort(key=_cle_tri)
-    out = _finalise_dataset(rows, 0, format)
+    rows.sort(key=lambda row: (_cle_tri(row), json.dumps(row, sort_keys=True, ensure_ascii=False)))
+    out = _finalise_dataset(rows, rep.n_dedup, format)
     out.n_conformes_avant = rep.n_conformes_avant
     out.n_ecartees = rep.n_ecartees
     if path is not None:
-        Path(path).write_text(out.jsonl, encoding="utf-8")
+        _write_candidate_output(path, out)
     return out
 
 
@@ -1541,10 +1568,10 @@ def mirror_loop(reponse_brouillon, question=None, sonde: Optional[Sondage] = Non
     if not text.strip() or len(text) > 200_000:
         raise TahqiqError("mirror_loop : brouillon vide ou hors bornes")
     reports: List[DriftReport] = []
-    for _ in range(max_rounds + 1):
+    for round_index in range(max_rounds + 1):
         rep = probe(s, text)
         reports.append(rep)
-        if rep.conforme:
+        if rep.conforme or round_index == max_rounds:
             return text, reports
         text = mirror(text, sonde=s).applique(text)
     return text, reports

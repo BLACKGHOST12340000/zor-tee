@@ -136,19 +136,19 @@ Ouvre un magasin local *Hifz* (vérification HMAC-SHA256 obligatoire au chargeme
 
 ### `learn(question: str, answer: str, store_path: str = "hifz_store.json") -> Dict` / `learn_many(...)`
 
-Enregistre des paires question/réponse après validation stricte (`manhaj` + `guard`).
+Enregistre des paires question/réponse après contrôles locaux (`manhaj` + `guard`). Cela ne constitue pas une attestation indépendante du contenu.
 
 ### `lookup(question: str, store_path: str = "hifz_store.json") -> LookupResult`
 
-Recherche une entrée mémorisée par similarité normalisée.
+Recherche une entrée mémorisée par similarité normalisée. En cas de réponses textuellement distinctes au même meilleur score, `hit=False` et `conflict=True` ; aucune réponse n’est servie ni comptée comme hit.
 
 ### `answer(question: str, llm_fallback: Optional[Callable[[str], str]] = None, store_path: str = "hifz_store.json", auto_learn: bool = True) -> Dict`
 
-Interroge la mémoire locale et, en cas d'absence, exécute `llm_fallback` puis valide systématiquement la réponse avant de la retourner.
+Interroge la mémoire locale et, en cas d'absence, exécute `llm_fallback` puis applique les contrôles locaux. En cas de conflit, retourne `reason=memory_conflict`, réponse vide, sans callback ni écriture. L'hôte peut décider de vérifier auprès d'une source indépendante.
 
 ### `consolidate(store_path: str = "hifz_store.json") -> Dict` / `stats(store_path: str = "hifz_store.json") -> Dict`
 
-Consolide le magasin sous verrou (`RLock`) ou retourne ses statistiques.
+Consolide le magasin sous verrou (`RLock`) ou retourne ses statistiques. Les réponses différentes restent disponibles pour revue et ne sont pas départagées par popularité.
 
 ### `install_pack(source: str, store_path: str = "hifz_store.json") -> Dict`
 
@@ -160,6 +160,30 @@ avant. Bornes mémoire : champs ≤ 20 000 caractères, ≤ 20 000 records par p
 magasin ≤ 200 Mo / 100 000 records au chargement.
 
 Installe un pack depuis un fichier local ou une URL HTTPS autorisée (liste blanche `ZOR_PACK_HOSTS`, résolution DNS épinglée anti-SSRF/anti-rebinding, blocage des IP privées/locales).
+
+---
+
+## `zor_tee.claim_review`
+
+`review_claims(question, answer, spans, validator=...)` examine au plus 64
+passages explicites de la réponse (`ClaimSpan(start, end, reference)`, indices
+Python). Le callback de vérification est fourni par l'hôte, reçoit la réponse
+entière avec le passage exact, et retourne une `ClaimFinding` avec une preuve
+`SourceEvidence` liée à la référence. Sans preuve, le statut est
+`non_verifie`. La revue n'écrit rien ni ne modifie le texte.
+`all_supplied_supported` concerne uniquement les passages fournis ; les
+`unreviewed_ranges` rendent leur couverture explicite, sans certifier que tous
+les faits ont été identifiés. Un validateur indépendant réel reste nécessaire.
+
+## `zor_tee.rag`
+
+`RagIndex.ingest` et `retrieve` manipulent des pistes documentaires ; une
+source déclarée et le scellement ne prouvent pas la fidélité. Les fragments
+anciens comme nouveaux retournent `verified=False`.
+`build_context` retourne seulement les extraits effectivement inclus, avec
+`truncated` et `omitted_fragments` ; le hash et l'identifiant d'un extrait
+tronqué se rapportent à son fragment d'origine, pas au préfixe. Les indications
+de source et d'intégrité ne remplacent pas une vérification indépendante.
 
 ---
 

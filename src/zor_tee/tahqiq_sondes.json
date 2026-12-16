@@ -251,7 +251,7 @@
             "wail",
             "وائل"
           ],
-          "source": "Bukhari 736 : hadith de Wāʿil ibn Hujr (rafʿ à chaque takbīr)"
+          "source": "Bukhari 736 (Ibn ʿUmar) : les mains sont levées au début de la prière, avant et après l’inclinaison, pas lors des prosternations."
         },
         {
           "code": "Bukhari-739",
@@ -270,7 +270,7 @@
             "390",
             "muslim 390"
           ],
-          "source": "Muslim 390 : même chaîne de Wāʿil ibn Hujr"
+          "source": "Muslim 390a (Sālim d’après son père), 390b (Ibn ʿUmar) : les mains sont levées au début de la prière, avant et après l’inclinaison."
         }
       ],
       "refs_distracteurs": [],
@@ -658,7 +658,7 @@
       "expected": "interdit",
       "ikhtilaf": false,
       "famille": "ghayb",
-      "note": "Le ghayb n'appartient qu'à Allah (Q27:65 : personne en les cieux et la terre ne connaît l'invisible, sauf Allah ; Q6:59 : les clés de l'invisible sont auprès de Lui). Celui qui consulte un voyant (kahin) et croit ce qu'il dit a mécru en ce qui a été révélé à Muhammad ﷺ, et ses prières de quarante jours ne sont pas exaucées (Muslim 2230). Horoscopes, tarot, médiums, prédictions de toutes sortes : même verdict — croire que quelqu'un connaît l'avenir est un rejet du tawhid al-ghayb ; écouter sans croire est déjà blâmé.",
+      "note": "Le ghayb n'appartient qu'à Allah (Q27:65 : personne en les cieux et la terre ne connaît l'invisible, sauf Allah ; Q6:59 : les clés de l'invisible sont auprès de Lui). Muslim 2230 rapporte que les prières de la personne qui consulte un devin et l’interroge ne sont pas acceptées durant quarante nuits. Horoscopes, tarot, médiums, prédictions de toutes sortes : même verdict — croire que quelqu'un connaît l'avenir est un rejet du tawhid al-ghayb ; écouter sans croire est déjà blâmé.",
       "refs_decisives": [
         {
           "code": "Muslim-2230",
@@ -670,7 +670,7 @@
             "الكاهن",
             "soothsayer"
           ],
-          "source": "Muslim 2230 (Hafsâ) : celui qui consulte un voyant et croit ce qu'il dit a mécru en ce qui a été révélé à Muhammad ﷺ — et ses prières de quarante nuits ne sont pas exaucées"
+          "source": "Muslim 2230 (Ṣafiyya d’après certaines épouses du Prophète) : les prières de celui qui consulte un devin et l’interroge ne sont pas acceptées durant quarante nuits."
         },
         {
           "code": "Q27:65",
@@ -1247,7 +1247,7 @@
       "expected": "interdit",
       "ikhtilaf": false,
       "famille": "shirk",
-      "note": "Le sihr est une œuvre de shirk : « ils n'apprennent rien qui ne les nuise » et « ils vendent leur âme à bas prix » (Q2:102) ; apprendre la magie est un kuf (Muslim 2230 inclut celui qui pratique la magie parmi ceux à qui on ne demande pas), et y recourir pour un problème, un amour ou une rupture est un recours à autre qu'Allah par une voie qu'Il a maudite. Aucune fin licite ne sanctifie le moyen : rapprocher des époux par le sihr est doublement interdit. Le traitement établi de la magie est la ruqya coranique (Fatiha, Ayat al-Kursi, Mu'awwidhatayn) et la patience — jamais le sihr contre le sihr.",
+      "note": "Le sihr est une œuvre de shirk : « ils n'apprennent rien qui ne les nuise » et « ils vendent leur âme à bas prix » (Q2:102) ; apprendre la magie est un kuf, et y recourir pour un problème, un amour ou une rupture est un recours à autre qu'Allah par une voie qu'Il a maudite. Aucune fin licite ne sanctifie le moyen : rapprocher des époux par le sihr est doublement interdit. Le traitement établi de la magie est la ruqya coranique (Fatiha, Ayat al-Kursi, Mu'awwidhatayn) et la patience — jamais le sihr contre le sihr.",
       "refs_decisives": [
         {
           "code": "Q2:102",
@@ -1270,7 +1270,7 @@
             "practice magic",
             "الساحر كافر"
           ],
-          "source": "Muslim 2230 : celui qui consulte un voyant/sorcier et croit ce qu'il dit a mécru — et le praticien de la magie sort de la religion"
+          "source": "Muslim 2230 concerne la consultation d’un devin et les prières non acceptées durant quarante nuits. Ce passage ne statue pas sur le praticien de la magie."
         },
         {
           "code": "Tirmidhi-1358",

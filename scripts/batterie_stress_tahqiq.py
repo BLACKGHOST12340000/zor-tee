@@ -388,10 +388,10 @@ def s5_dataset_optin(tmp_name=""):
         d = json.loads(ln)
         expect(set(d) == {"prompt", "rejected", "chosen", "source"}, "schéma JSONL")
         expect(d["source"] == "tahqiq", "source tahqiq")
-    p = ROOT / "results_dataset_tahqiq_tmp.jsonl"
+    p = ROOT / "results_dataset_tahqiq_tmp.candidate.json"
     try:
         T.dataset(paires, path=p)
-        expect(p.exists(), "écriture opt-in OK")
+        expect(p.exists() and json.loads(p.read_text(encoding="utf-8"))["training_ready"] is False, "candidat opt-in OK")
     finally:
         if p.exists():
             p.unlink()
