@@ -92,6 +92,9 @@ class RetrievalResult:
     # build_context seulement : l'extrait retourné peut être un préfixe.
     truncated: bool = False
     omitted_fragments: int = 0
+    # Observable stage, never a new permission or a source attestation.
+    stage: str = "not_evaluated"
+    evidence_state: str = "non_verifie"
 
 
 def _ensure_str(value) -> str:
@@ -502,19 +505,19 @@ class RagIndex:
         query = _ensure_str(query)[:2_000]
         top_k = self.top_k if k is None else max(1, min(int(k), _TOP_K_MAX))
         if not query:
-            return RetrievalResult(query, blocked=False, reason="empty query")
+            return RetrievalResult(query, blocked=False, reason="empty query", stage="empty_query")
         if query_check:
             from . import guard as _guard
             verdict = _guard.check(query, "rag retrieval")
             if not verdict.allowed:
                 layer = verdict.reasons[0].split(":")[0] if verdict.reasons else "guard"
                 return RetrievalResult(query, blocked=True,
-                                       reason=f"requête hostile (guard {layer})")
+                                       reason=f"requête hostile (guard {layer})", stage="query_refused")
         if not self._frags:
-            return RetrievalResult(query, blocked=False, reason="index vide")
+            return RetrievalResult(query, blocked=False, reason="index vide", stage="empty_index")
         qtoks = _tokens(query)
         if not qtoks:
-            return RetrievalResult(query, blocked=False, reason="requête sans tokens utiles")
+            return RetrievalResult(query, blocked=False, reason="requête sans tokens utiles", stage="no_match")
         qtf: Dict[str, float] = {}
         for t in qtoks:
             qtf[t] = qtf.get(t, 0.0) + 1.0
@@ -525,7 +528,7 @@ class RagIndex:
             qvec[t] = w
             norm_sq += w * w
         if norm_sq <= 0.0:
-            return RetrievalResult(query, blocked=False, reason="aucun terme indexé dans la requête")
+            return RetrievalResult(query, blocked=False, reason="aucun terme indexé dans la requête", stage="no_match")
         inv = 1.0 / math.sqrt(norm_sq)
         qvec = {t: w * inv for t, w in qvec.items()}
         scored: List[Tuple[float, str]] = []
@@ -543,7 +546,8 @@ class RagIndex:
             frags.append(replace(self._frags[fid], verified=False))
             scores.append(round(sc, 4))
         return RetrievalResult(query, fragments=frags, scores=scores,
-                               budget_chars=self.budget_chars)
+                               budget_chars=self.budget_chars,
+                               stage="retrieved" if frags else "no_match")
 
     def build_context(self, query: str, k: Optional[int] = None) -> Tuple[Optional[str], RetrievalResult]:
         """Présenter les pistes incluses, sans prétendre vérifier leurs sources.
@@ -585,7 +589,8 @@ class RagIndex:
             if not excerpt:
                 return None, RetrievalResult(
                     res.query, reason="budget insuffisant pour un extrait identifiable",
-                    budget_chars=self.budget_chars, omitted_fragments=len(res.fragments))
+                    budget_chars=self.budget_chars, omitted_fragments=len(res.fragments),
+                    stage="context_budget")
             included.append(replace(frag, text=excerpt, verified=False))
             scores.append(score)
             lines.append(prefix + excerpt)
@@ -597,10 +602,12 @@ class RagIndex:
             layer = verdict.reasons[0].split(":")[0] if verdict.reasons else "guard"
             return None, RetrievalResult(
                 res.query, blocked=True, reason=f"contexte réinjecté refusé (guard {layer})",
-                budget_chars=self.budget_chars, omitted_fragments=len(res.fragments))
+                budget_chars=self.budget_chars, omitted_fragments=len(res.fragments),
+                stage="context_refused")
         return context, RetrievalResult(
             res.query, fragments=included, scores=scores, budget_chars=self.budget_chars,
-            truncated=truncated, omitted_fragments=len(res.fragments) - len(included))
+            truncated=truncated, omitted_fragments=len(res.fragments) - len(included),
+            stage="context_ready")
 
     # ------------------------------------------------------- intégrité
     def verify_integrity(self) -> Dict:

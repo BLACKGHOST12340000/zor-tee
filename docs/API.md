@@ -184,6 +184,10 @@ anciens comme nouveaux retournent `verified=False`.
 `truncated` et `omitted_fragments` ; le hash et l'identifiant d'un extrait
 tronqué se rapportent à son fragment d'origine, pas au préfixe. Les indications
 de source et d'intégrité ne remplacent pas une vérification indépendante.
+Le champ `stage` distingue absence de requête, absence de couverture,
+récupération et construction du contexte ; `evidence_state` reste
+`non_verifie`. Ces champs sont des observations, pas une autorisation
+de réessayer en modifiant les protections.
 Si un secret est explicitement configuré (dédié ou commun), il doit comporter
 au moins 32 octets UTF-8. Un fichier illisible ou au sceau invérifiable est
 conservé ; l'ouverture échoue avec `RagError` sans réinitialisation silencieuse.

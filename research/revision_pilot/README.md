@@ -27,6 +27,30 @@ un texte nouveau hors sujet. Le rejeu de six retouches préparées conserve
 les six textes fidèles et signale deux cas non vérifiés. Deux répétitions
 identiques hors durées. Ce n'est pas une preuve de généralisation.
 
+## Mesures distinctes (candidat v3)
+
+Le rapport indique séparément le résultat du Guard, la couverture générique
+M10, les identifiants reconnus explicitement, les identifiants non résolus et
+les mentions littérales de Bukhari/Muslim. Une mention littérale ne change
+pas la décision de M10 et n'établit pas la fidélité.
+Les références attendues provenant des annotations ne prouvent pas que le
+brouillon les mentionne ; un identifiant absent ne signifie donc pas à lui
+seul un bug de reconnaissance. Une référence reconnue ne prouve pas non plus
+la fidélité de son contenu.
+
+Les annotations du jeu sont distinguées de la vérification indépendante :
+cette dernière reste `non_verifie`, et RAG `not_run`, car le banc ne dispose
+ni d'un validateur indépendant ni d'un index fourni. Les réécritures restent
+non vérifiées. Aucun état de production ni d'entraînement n'est accordé.
+La sortie inclut les empreintes des fichiers et le réglage sémantique.
+
+Pour ajouter un fichier de recherche local, déclaré `research_only: true` et
+`training_ready: false` (même format que `fixtures.json`, identifiants distincts) :
+
+```sh
+python research/revision_pilot/run.py --additional-fixtures mes-cas.json > revision-results.json
+```
+
 ## Évaluation avec un LLM réel
 
 1. Utiliser seulement `questions.json` comme lot public de régression.

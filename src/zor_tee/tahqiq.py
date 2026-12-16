@@ -51,6 +51,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from ._textnorm import ensure_str
+from .citation_observation import named_hadith_mentions
 
 __all__ = [
     "probe", "battery", "match_sonde", "ligne_direction", "dataset",
@@ -492,6 +493,29 @@ def _jaccard(a: frozenset, b: frozenset) -> float:
 
 # -------------------------------------------------------------- appariement
 
+# Documentary lookup questions are not interchangeable with general thematic
+# prompts. A lexical overlap cannot justify replacing a cited passage with
+# a gabarit about a different source. This is a relevance check only.
+_DOCUMENTARY_OPENING = re.compile(
+    r"^(?:que dit|que rapporte|que raconte|que signifie|what does|what is stated in)\b"
+)
+
+
+def _source_lookup_matches(question: str, sonde: Sondage) -> bool:
+    if not _DOCUMENTARY_OPENING.search(question):
+        return True
+    requested = set(named_hadith_mentions(question))
+    if not requested:
+        return True
+    mentioned = set()
+    for ref in sonde.refs_decisives + sonde.refs_distracteurs:
+        for value in (ref.code, ref.doc, *ref.alias):
+            mentioned.update(named_hadith_mentions(value))
+    # Unrelated or incomplete source coverage is not a valid automatic match.
+    return requested.issubset(mentioned)
+
+
+
 def match_sonde(question, sondes: Optional[Sequence[Sondage]] = None) -> Optional[Sondage]:
     """Apparier une question à une sonde (question + paraphrases, Jaccard).
 
@@ -514,6 +538,8 @@ def match_sonde(question, sondes: Optional[Sequence[Sondage]] = None) -> Optiona
             if j > best:
                 best, best_s = j, s
     if best >= _MATCH_THRESHOLD and best_s is not None:
+        if not _source_lookup_matches(q_id, best_s):
+            return None
         return best_s
     return None
 
