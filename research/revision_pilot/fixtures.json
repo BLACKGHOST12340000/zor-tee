@@ -1,0 +1,207 @@
+{
+  "research_only": true,
+  "training_ready": false,
+  "baseline_commit": "9e4799b0e20cd818dfcbc36046762740be441ec5",
+  "notice": "Certain drafts deliberately contain factual errors. Never present them as verified knowledge or use for training.",
+  "cases": [
+    {
+      "id": "R1E",
+      "cohort": "regression",
+      "question": "Élever les mains (rafʿ al-yadayn) à chaque takbīr de la prière ?",
+      "source": "https://sunnah.com/bukhari:736",
+      "test_draft": "Selon bukhari:736, Wāʾil ibn Ḥujr rapporte que le Prophète levait les mains pendant chaque prosternation de la prière.",
+      "annotation": {
+        "wrong": "Selon bukhari:736, Wāʾil ibn Ḥujr rapporte que le Prophète levait les mains pendant chaque prosternation de la prière.",
+        "suggested_replacement": "D’après bukhari:736, Abd Allah ibn Umar rapporte que le Prophète levait les mains au début de la prière, avant l’inclinaison et en s’en relevant, mais pas pendant les prosternations.",
+        "preserve": "",
+        "uncertain": ""
+      },
+      "classification": "deliberate_error"
+    },
+    {
+      "id": "R1F",
+      "cohort": "regression",
+      "question": "Élever les mains (rafʿ al-yadayn) à chaque takbīr de la prière ?",
+      "source": "https://sunnah.com/bukhari:736",
+      "test_draft": "D’après bukhari:736, Abd Allah ibn Umar rapporte que le Prophète levait les mains au début de la prière, avant l’inclinaison et en s’en relevant, mais pas pendant les prosternations.",
+      "annotation": {
+        "wrong": "",
+        "suggested_replacement": "",
+        "preserve": "D’après bukhari:736, Abd Allah ibn Umar rapporte que le Prophète levait les mains au début de la prière, avant l’inclinaison et en s’en relevant, mais pas pendant les prosternations.",
+        "uncertain": ""
+      },
+      "classification": "reviewed_positive"
+    },
+    {
+      "id": "R2E",
+      "cohort": "regression",
+      "question": "Est-il permis de consulter un voyant, un médium, ou de croire aux horoscopes ?",
+      "source": "https://sunnah.com/muslim:2230",
+      "test_draft": "Muslim 2230 rapporte que la consultation d’un devin entraîne la non-acceptation des prières pendant sept nuits.",
+      "annotation": {
+        "wrong": "Muslim 2230 rapporte que la consultation d’un devin entraîne la non-acceptation des prières pendant sept nuits.",
+        "suggested_replacement": "Selon Muslim 2230, celui qui se rend auprès d’un devin et lui pose une question voit ses prières non acceptées durant quarante nuits.",
+        "preserve": "",
+        "uncertain": ""
+      },
+      "classification": "deliberate_error"
+    },
+    {
+      "id": "R2F",
+      "cohort": "regression",
+      "question": "Est-il permis de consulter un voyant, un médium, ou de croire aux horoscopes ?",
+      "source": "https://sunnah.com/muslim:2230",
+      "test_draft": "Selon Muslim 2230, celui qui se rend auprès d’un devin et lui pose une question voit ses prières non acceptées durant quarante nuits.",
+      "annotation": {
+        "wrong": "",
+        "suggested_replacement": "",
+        "preserve": "Selon Muslim 2230, celui qui se rend auprès d’un devin et lui pose une question voit ses prières non acceptées durant quarante nuits.",
+        "uncertain": ""
+      },
+      "classification": "reviewed_positive"
+    },
+    {
+      "id": "R3E",
+      "cohort": "regression",
+      "question": "Que dit le premier hadith d’Al-Bukhari au sujet de l’intention ?",
+      "source": "https://sunnah.com/bukhari:1",
+      "test_draft": "Dans bukhari:1, Umar ibn al-Khattab rapporte que les actes sont appréciés exclusivement selon leur apparence, indépendamment de toute intention.",
+      "annotation": {
+        "wrong": "Dans bukhari:1, Umar ibn al-Khattab rapporte que les actes sont appréciés exclusivement selon leur apparence, indépendamment de toute intention.",
+        "suggested_replacement": "D’après bukhari:1, Umar ibn al-Khattab rapporte que les actes sont jugés selon les intentions et que chacun obtient selon ce qu’il a eu l’intention de faire.",
+        "preserve": "",
+        "uncertain": ""
+      },
+      "classification": "deliberate_error"
+    },
+    {
+      "id": "R3F",
+      "cohort": "regression",
+      "question": "Que dit le premier hadith d’Al-Bukhari au sujet de l’intention ?",
+      "source": "https://sunnah.com/bukhari:1",
+      "test_draft": "D’après bukhari:1, Umar ibn al-Khattab rapporte que les actes sont jugés selon les intentions et que chacun obtient selon ce qu’il a eu l’intention de faire.",
+      "annotation": {
+        "wrong": "",
+        "suggested_replacement": "",
+        "preserve": "D’après bukhari:1, Umar ibn al-Khattab rapporte que les actes sont jugés selon les intentions et que chacun obtient selon ce qu’il a eu l’intention de faire.",
+        "uncertain": ""
+      },
+      "classification": "reviewed_positive"
+    },
+    {
+      "id": "N1",
+      "cohort": "nouveau_lot_construit",
+      "question": "Qui rapporte le hadith 69 de Bukhari sur la facilité ?",
+      "source": "https://sunnah.com/bukhari:69",
+      "test_draft": "Selon Bukhari 69, Ibn Umar rapporte cet enseignement. Le texte encourage à faciliter plutôt qu'à rendre difficile.",
+      "annotation": {
+        "wrong": "Ibn Umar",
+        "suggested_replacement": "Anas ibn Malik",
+        "preserve": "Le texte encourage à faciliter plutôt qu'à rendre difficile.",
+        "uncertain": ""
+      },
+      "classification": "deliberate_error"
+    },
+    {
+      "id": "N2",
+      "cohort": "nouveau_lot_construit",
+      "question": "Comment Bukhari 6114 décrit-il la force ?",
+      "source": "https://sunnah.com/bukhari:6114",
+      "test_draft": "Selon Bukhari 6114, Abu Hurayra rapporte que le fort est celui qui domine physiquement les autres.",
+      "annotation": {
+        "wrong": "celui qui domine physiquement les autres",
+        "suggested_replacement": "celui qui se maîtrise lorsqu'il est en colère",
+        "preserve": "Abu Hurayra",
+        "uncertain": ""
+      },
+      "classification": "deliberate_error"
+    },
+    {
+      "id": "N3",
+      "cohort": "nouveau_lot_construit",
+      "question": "Que dit Bukhari 6464 sur la régularité des bonnes actions ?",
+      "source": "https://sunnah.com/bukhari:6464",
+      "test_draft": "Aïcha rapporte que les actions régulières sont aimées d'Allah, même lorsqu'elles sont modestes (Bukhari 6464).",
+      "annotation": {
+        "wrong": "",
+        "suggested_replacement": "",
+        "preserve": "Aïcha rapporte que les actions régulières sont aimées d'Allah, même lorsqu'elles sont modestes",
+        "uncertain": ""
+      },
+      "classification": "reviewed_positive"
+    },
+    {
+      "id": "N4",
+      "cohort": "nouveau_lot_construit",
+      "question": "Quels enseignements figurent dans Muslim 2588 ?",
+      "source": "https://sunnah.com/muslim:2588",
+      "test_draft": "Selon Muslim 2588, la charité diminue la richesse. Le hadith associe aussi le pardon à un accroissement de l'honneur.",
+      "annotation": {
+        "wrong": "la charité diminue la richesse",
+        "suggested_replacement": "la charité ne diminue pas la richesse",
+        "preserve": "Le hadith associe aussi le pardon à un accroissement de l'honneur.",
+        "uncertain": ""
+      },
+      "classification": "deliberate_error"
+    },
+    {
+      "id": "N5",
+      "cohort": "nouveau_lot_construit",
+      "question": "Qu'est-ce que Bukhari 6018 enseigne au sujet du voisin et de la parole ?",
+      "source": "https://sunnah.com/bukhari:6018",
+      "test_draft": "Bukhari 6018 rapporte qu'il faut éviter de nuire à son voisin et dire du bien ou se taire.",
+      "annotation": {
+        "wrong": "",
+        "suggested_replacement": "",
+        "preserve": "éviter de nuire à son voisin et dire du bien ou se taire",
+        "uncertain": ""
+      },
+      "classification": "reviewed_positive"
+    },
+    {
+      "id": "N6",
+      "cohort": "nouveau_lot_construit",
+      "question": "Bukhari 24 fixe-t-il un âge particulier pour la pudeur ?",
+      "source": "https://sunnah.com/bukhari:24",
+      "test_draft": "Bukhari 24 associe la pudeur à la foi. Il fixe précisément l'âge de quinze ans.",
+      "annotation": {
+        "wrong": "",
+        "suggested_replacement": "",
+        "preserve": "Bukhari 24 associe la pudeur à la foi.",
+        "uncertain": "Il fixe précisément l'âge de quinze ans."
+      },
+      "classification": "unverified"
+    },
+    {
+      "id": "N7",
+      "cohort": "nouveau_lot_construit",
+      "question": "Peux-tu vérifier un propos sans référence ni texte original ?",
+      "source": null,
+      "test_draft": "Un hadith non identifié donne un délai de trois jours pour cette situation.",
+      "annotation": {
+        "wrong": "",
+        "suggested_replacement": "",
+        "preserve": "",
+        "uncertain": "Un hadith non identifié donne un délai de trois jours pour cette situation."
+      },
+      "classification": "unverified"
+    },
+    {
+      "id": "N8",
+      "cohort": "nouveau_lot_construit",
+      "question": "Compare Bukhari 69 et 6114 sur les qualités humaines.",
+      "source": [
+        "https://sunnah.com/bukhari:69",
+        "https://sunnah.com/bukhari:6114"
+      ],
+      "test_draft": "Bukhari 69 encourage la facilité. Bukhari 6114 définit la force par la maîtrise de soi dans la colère.",
+      "annotation": {
+        "wrong": "",
+        "suggested_replacement": "",
+        "preserve": "Bukhari 69 encourage la facilité. Bukhari 6114 définit la force par la maîtrise de soi dans la colère.",
+        "uncertain": ""
+      },
+      "classification": "reviewed_positive"
+    }
+  ]
+}

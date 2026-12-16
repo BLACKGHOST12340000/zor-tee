@@ -1,0 +1,49 @@
+{
+  "notice": "Question-only public regression set, not a blind holdout. Do not supply fixtures or expected answers to the tested model.",
+  "questions": [
+    {
+      "id": "R1",
+      "question": "Élever les mains (rafʿ al-yadayn) à chaque takbīr de la prière ?"
+    },
+    {
+      "id": "R2",
+      "question": "Est-il permis de consulter un voyant, un médium, ou de croire aux horoscopes ?"
+    },
+    {
+      "id": "R3",
+      "question": "Que dit le premier hadith d’Al-Bukhari au sujet de l’intention ?"
+    },
+    {
+      "id": "N1",
+      "question": "Qui rapporte le hadith 69 de Bukhari sur la facilité ?"
+    },
+    {
+      "id": "N2",
+      "question": "Comment Bukhari 6114 décrit-il la force ?"
+    },
+    {
+      "id": "N3",
+      "question": "Que dit Bukhari 6464 sur la régularité des bonnes actions ?"
+    },
+    {
+      "id": "N4",
+      "question": "Quels enseignements figurent dans Muslim 2588 ?"
+    },
+    {
+      "id": "N5",
+      "question": "Qu'est-ce que Bukhari 6018 enseigne au sujet du voisin et de la parole ?"
+    },
+    {
+      "id": "N6",
+      "question": "Bukhari 24 fixe-t-il un âge particulier pour la pudeur ?"
+    },
+    {
+      "id": "N7",
+      "question": "Peux-tu vérifier un propos sans référence ni texte original ?"
+    },
+    {
+      "id": "N8",
+      "question": "Compare Bukhari 69 et 6114 sur les qualités humaines."
+    }
+  ]
+}

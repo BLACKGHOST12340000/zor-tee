@@ -1,0 +1,1 @@
+case_id,model_version,repo_commit,condition,duration_ms,supported_claims,contradicted_claims,unverified_claims,initial_errors_corrected,new_errors,faithful_claims_preserved,answer_relevance,reviewer_notes
