@@ -78,9 +78,11 @@ def observe_turn(
     sources = {}
 
     def outline(req):
+        if not _text(req.answer, MAX_TURN):
+            return None
         r = outline_reviewer(req)
         if (type(r) is not revision.ReviewedOutline or type(r.spans) is not tuple
-                or len(r.spans) > MAX_SPANS or not _text(req.answer, MAX_TURN)):
+                or len(r.spans) > MAX_SPANS):
             return None
         return r
 
@@ -88,8 +90,12 @@ def observe_turn(
         unknown = ClaimFinding(req, FidelityState.NON_VERIFIE)
         ref = req.span.reference
         if ref not in sources:
+            # Cache an unavailable passage too: all claims in one turn
+            # must see the same lookup outcome for a given reference.
+            sources[ref] = None
             p = resolve_passage(ref)
-            sources[ref] = Passage(p.text, replace(p.evidence)) if _passage(p, ref) else None
+            if _passage(p, ref):
+                sources[ref] = Passage(p.text, replace(p.evidence))
         p = sources[ref]
         if p is None:
             return unknown

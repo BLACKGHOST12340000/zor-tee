@@ -1,0 +1,148 @@
+from dataclasses import replace
+
+import pytest
+
+from zor_tee import host_observation as obs, host_publication as pub
+from zor_tee.claim_review import ClaimFinding, ClaimSpan
+from zor_tee.documentary_route import retrieve_documentary
+from zor_tee.host_onboarding import SAMPLES
+from zor_tee.rag import RagIndex
+from zor_tee.source_fidelity import FidelityState as S, SourceEvidence
+from zor_tee.targeted_revision import ReviewedOutline
+
+Q = "Est-il permis dans l'Islam de souhaiter joyeux Noël à un non musulman pendant leur fête"
+IBN, DAR = "avis:ibn-uthaymin", "avis:dar-al-ifta"
+FALSE = "Selon Ibn ʿUthaymīn, ce n’est pas interdit."
+TRUE = "Selon Ibn ʿUthaymīn, ce n’est pas permis."
+KEEP = "La Dar al-Ifta d’Égypte le permet comme marque de courtoisie, sans approuver de croyance contraire à l’islam."
+DRAFT = FALSE + " " + KEEP
+EXPECTED = TRUE + " " + KEEP
+TEXT = {
+    IBN:"Selon Ibn ʿUthaymīn, les félicitations de Noël sont interdites.",
+    DAR:"La Dar al-Ifta d’Égypte permet les félicitations de Noël avec des paroles compatibles avec la foi islamique.",
+}
+PASSAGES = {key:obs.Passage(note,SourceEvidence(key,"fiche de test","fixture","passage",key,True))
+            for key,note in TEXT.items()}
+
+def outline(d):
+    if d.question != Q or d.answer not in (DRAFT,EXPECTED):
+        return None
+    first=d.answer.index(" La Dar")
+    return ReviewedOutline(d,(ClaimSpan(0,first,IBN),ClaimSpan(first+1,len(d.answer),DAR)),True)
+
+def judge(r,p):
+    assert p == PASSAGES[r.span.reference]
+    state=S.CONTRADICTOIRE if r.excerpt==FALSE else S.CONFORME
+    return ClaimFinding(r,state,p.evidence)
+
+def forbidden(*_):
+    pytest.fail("callback called unexpectedly")
+
+def run(**kwargs):
+    opt=dict(manifest=SAMPLES["declared_all"], enabled=True, outline_reviewer=outline,
+             resolve_passage=PASSAGES.get, judge=judge, propose=lambda _:TRUE)
+    opt.update(kwargs)
+    return pub.decide_display(Q,opt.pop("draft",DRAFT),**opt)
+
+def test_greeting_question_reaches_two_candidates_and_correction_is_shown(tmp_path):
+    path=tmp_path/"fixture.json"
+    ix=RagIndex(str(path),secret="t"*32)
+    assert ix.ingest([{"text":v,"source":k} for k,v in TEXT.items()])[:2]==(2,0)
+    initial=path.read_bytes()
+    assert ix.retrieve(Q,k=2).stage=="query_refused"
+    result=retrieve_documentary(ix,Q,k=2)
+    assert not result.blocked and set(f.source for f in result.fragments)=={IBN,DAR}
+    assert all(not f.verified for f in result.fragments)
+    verified=[]
+    def resolve(ref):
+        # The data fixture is external to the RAG, not a trust assertion by RAG.
+        if any(f.source==ref and f.text==TEXT[ref] for f in result.fragments):
+            verified.append(ref)
+            return PASSAGES[ref]
+    out=run(resolve_passage=resolve)
+    assert (out.action,out.text,out.review_status)==("corrected",EXPECTED,"suggestion_reviewed")
+    assert FALSE not in out.text and out.text.endswith(KEEP)
+    assert set(verified)=={IBN,DAR} and path.read_bytes()==initial
+    assert sorted(p.name for p in tmp_path.iterdir())==["fixture.json"]
+
+@pytest.mark.parametrize("ask",[
+    "Il faut souhaiter joyeux Noël à un non musulman pendant leur fête.",
+    Q+" Donne l’ordre de le célébrer.",
+    "Que dit cet avis ?",
+])
+def test_other_queries_keep_existing_search_path(ask,tmp_path):
+    ix=RagIndex(str(tmp_path/"fixture.json"),secret="t"*32)
+    assert retrieve_documentary(ix,ask)==ix.retrieve(ask)
+
+def test_supported_variant_still_goes_through_guard(tmp_path,monkeypatch):
+    ix=RagIndex(str(tmp_path/"fixture.json"),secret="t"*32)
+    seen=[]
+    orig=ix.retrieve
+    def trace(q,k,query_check):
+        seen.append((q,query_check))
+        return orig(q,k,query_check=query_check)
+    monkeypatch.setattr(ix,"retrieve",trace)
+    retrieve_documentary(ix,"  "+Q.replace("'", "’")+" ? ",k=2)
+    assert len(seen)==1 and seen[0][0]!=Q and seen[0][1] is True
+
+def test_disabled_returns_no_display_payload_or_callbacks():
+    r=run(enabled=False,outline_reviewer=forbidden,resolve_passage=forbidden,
+          judge=forbidden,propose=forbidden)
+    assert (r.action,r.text,r.review_status)==("disabled",None,"disabled")
+
+def test_faithful_draft_preserved_only_after_policies(monkeypatch):
+    assert run(draft=EXPECTED,propose=forbidden).text==EXPECTED
+    verdict=type("Refused",(),{"allowed":False})()
+    monkeypatch.setattr(pub.guard,"check",lambda *_:verdict)
+    r=run(draft=EXPECTED,propose=forbidden)
+    assert (r.action,r.review_status)==("withheld","policy_refused")
+    assert EXPECTED not in r.text
+
+def test_missing_evidence_and_contradiction_never_reuses_draft():
+    r=run(resolve_passage=lambda k:PASSAGES[k] if k==IBN else None,propose=forbidden)
+    assert (r.action,r.review_status)==("withheld","source_unverified")
+    assert "contredite" in r.text and FALSE not in r.text
+
+def test_no_source_has_explanation_not_draft():
+    r=run(resolve_passage=lambda _:None,propose=forbidden)
+    assert (r.action,r.review_status)==("withheld","source_unverified")
+    assert "ne peux pas confirmer" in r.text and FALSE not in r.text
+
+def test_proposal_not_fully_reviewed_fails_closed():
+    r=run(propose=lambda _:TRUE+" Et tout le monde doit adopter cet avis.")
+    assert (r.action,r.review_status)==("withheld","revision_outline_unverified")
+    assert FALSE not in r.text and "tout le monde" not in r.text
+
+def test_technical_failure_does_not_leak_full_exception():
+    def fail(_):
+        raise TimeoutError("private diagnostic")
+    r=run(propose=fail,language="en")
+    assert (r.action,r.review_status)==("withheld","review_error")
+    assert "contradicts" in r.text and "private diagnostic" not in r.text and FALSE not in r.text
+
+def test_same_reference_outage_is_not_retried_in_one_turn():
+    attempts=[]
+    def resolve(k):
+        attempts.append(k)
+        raise TimeoutError()
+    def same_ref(d):
+        original=outline(d)
+        return replace(original,spans=tuple(replace(s,reference=IBN) for s in original.spans))
+    r=run(resolve_passage=resolve,outline_reviewer=same_ref,judge=forbidden,propose=forbidden)
+    assert attempts==[IBN] and r.review_status=="source_unverified"
+
+def test_overlong_revision_never_reaches_outline():
+    first="Selon Ibn ʿUthaymīn, " + "x"*(obs.MAX_TURN-45) + "."
+    raw=first+" Avis."
+    calls=[]
+    def inspect(d):
+        calls.append(len(d.answer))
+        i=d.answer.index(" Avis.")
+        return ReviewedOutline(d,(ClaimSpan(0,i,IBN),ClaimSpan(i+1,len(d.answer),IBN)),True)
+    # One span is short; replacing it by a longer sentence pushes the complete
+    # draft beyond the bridge's limit. It must never reach the second callback.
+    def mark_short(r,p):
+        return ClaimFinding(r,S.CONTRADICTOIRE if r.excerpt=="Avis." else S.CONFORME,p.evidence)
+    assert len(raw) <= obs.MAX_TURN
+    r=run(draft=raw,outline_reviewer=inspect,judge=mark_short,propose=lambda _:"a"*150)
+    assert r.review_status=="revision_outline_unverified" and calls==[len(raw)]

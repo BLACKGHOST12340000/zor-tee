@@ -102,3 +102,57 @@ une référence déjà attribuée et des évaluateurs de test ; il vérifie les
 contrats, non l’inférence Astra réelle, la découverte autonome de références
 ou la validité générale de la revue documentaire. Aucun adaptateur fournisseur
 n’est enregistré implicitement.
+
+## 6. Mode actif : décider du texte avant l’affichage
+
+Ne branchez ce mode que si votre application peut attendre la réponse entière
+et contrôler l’envoi de **tous** les fragments. Gardez `observe_turn` pour les
+essais sans effet. Une installation ou un manifeste complet ne change pas le
+mode par défaut.
+
+```python
+from zor_tee.host_publication import decide_display
+
+decision = decide_display(
+    question, brouillon,
+    manifest=manifest_de_l_application,
+    enabled=mode_actif_configure_par_l_administrateur,  # booléen, False par défaut
+    language="fr",
+    outline_reviewer=revue_du_decoupage,
+    resolve_passage=registre_documentaire,
+    judge=evaluateur_independant,
+    propose=proposition_du_modele,
+)
+# Dans la route active, afficher uniquement decision.text.
+# Ne jamais retomber sur le brouillon si cette route refuse ou échoue.
+# Pour une désactivation volontaire, rétablir le mode observation séparément.
+```
+
+| Action | Texte public proposé |
+|---|---|
+| `corrected` | La correction d'une contradiction, après relecture indépendante de l'ensemble et accord de Guard et de Minhāj sur le texte exact. |
+| `kept` | Le brouillon entier si la revue et les contrôles de publication le permettent. |
+| `withheld` | Un message explicatif prédéfini, jamais le brouillon contredit ou non vérifié. |
+| `disabled` | Aucun texte fourni et aucun callback appelé. |
+
+Le pilote ne peut pas rappeler des fragments déjà envoyés. Les délais doivent
+être imposés par l'hôte aux fonctions qui appellent un fournisseur. Aucun
+stockage, aucun apprentissage et aucun changement d'état d'ancrage.
+
+### Cas documentaire sur Noël
+
+Dans le résolveur documentaire, appeler
+`zor_tee.documentary_route.retrieve_documentary(index, question, k=2)` pour
+la question couverte. Ce routage reconnaît la formulation testée et de
+petites variantes de ponctuation ; il envoie une requête documentaire fixe
+au **filtre RAG normal**. Les autres questions suivent la recherche existante.
+Les extraits ne sont que des candidats. Exiger toujours l’identifiant
+attesté, l’édition et le passage authentifié avant de rendre une conclusion.
+La question originale reste celle contrôlée avant affichage.
+
+Le pilote ne remplace pas un avis fidèlement attribué juste parce qu'un autre
+avis existe. Pour cette question, garder les avis appuyés clairement attribués
+et distincts d'une recommandation. P‑089 et P‑092 ne sont pas désactivés ; une
+formulation refusée n'est pas publiée. L’essai local utilise deux fiches et
+une revue de test, pas une récupération et vérification de fatwas sur un hôte
+Astra en production.
