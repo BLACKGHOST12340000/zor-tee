@@ -198,3 +198,36 @@ ne sont ni installés ni activés sur un hôte par le paquet seul.
 « est interdit » plus loin dans la phrase. Le correctif porte uniquement
 sur cette portée. Les négations du verdict, comme « n'est pas interdit »,
 restent des négations ; P‑089/P‑092 ne sont pas désactivées.
+
+### Verdict du cadre et attribution finale (Noël, français)
+
+La formule explicite « Dans le cadre doctrinal de ZOR-TEE, souhaiter joyeux
+Noël à un non-musulman est interdit, conformément à l’avis d’Ibn ʿUthaymīn »
+n'est pas une simple opinion rapportée. Sur la seule sonde Noël, Tahqiq
+distingue ce verdict de l'attribution à la fin de la phrase. Cela ne crée
+aucune preuve, ne modifie pas les règles Guard et n'admet pas la formulation
+inverse. La revue indépendante des passages reste obligatoire avant affichage.
+Le traitement des réponses qui rapportent les deux avis est un cas distinct.
+
+### Chercher des passages quand M10 ne fournit qu'un identifiant
+
+L'hôte peut appeler
+`web_fallback.fallback(question, brouillon, search_fn=fournisseur, documentary_only=True)`
+pour obtenir des **pistes**, y compris lorsque `covered_by_m10=True`.
+Le fournisseur ne reçoit que la question. Les contrôles Web existants restent
+actifs ; seul l'extrait filtré avec son URL est remis dans
+`filtered_results`. Ni le brouillon, ni l'extrait, ni un identifiant M10 ne
+devient une réponse finale via ce mode.
+
+L'hôte tente d'abord le passage exact dans ses sources documentaires. S'il
+manque, il ouvre les pistes filtrées, rattache le passage exact à la référence
+et le soumet à la revue indépendante pour chaque affirmation du brouillon.
+Ne pas utiliser les pistes en tant que preuves ni arrêter la recherche parce
+qu'un passage ne couvre qu'une partie du brouillon. Sans preuve complète,
+`decide_display` conserve son comportement de refus. Les accès externes et
+leur budget sont configurés par l'hôte, pas par le modèle.
+
+Ce mode ne modifie pas le comportement historique par défaut. Si
+`ZOR_IKHTILAF=1` est configuré, il rend
+`configuration_documentaire_incompatible` sans effectuer de recherche :
+l'arbitrage ne doit pas être désactivé silencieusement.

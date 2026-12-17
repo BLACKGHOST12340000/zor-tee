@@ -179,12 +179,28 @@ def _extract_hadith_chains(text: str) -> List[List[str]]:
     return chains
 
 
+def _source_url(record: Dict[str, Any]) -> Optional[str]:
+    raw = record.get("url")
+    if not isinstance(raw, str):
+        return None
+    url = raw.strip()
+    try:
+        parsed = urlsplit(url)
+        if (parsed.scheme in ("http", "https") and parsed.hostname
+                and parsed.username is None and parsed.password is None):
+            return url
+    except ValueError:
+        pass
+    return None
+
+
 def fallback(
     query: str,
     response_candidate: Optional[str] = None,
     search_fn: Optional[Any] = None,
     *,
     source_validator: Optional[source_fidelity.Validator] = None,
+    documentary_only: bool = False,
 ) -> WebFallbackResult:
     """Recherche web de secours.
 
@@ -201,8 +217,19 @@ def fallback(
     un validateur indépendant fourni par l'hôte atteste la question, le texte
     exact servi et l'URL de source. Le module ne consulte pas lui-même cette
     URL, n'établit pas les droits d'utilisation et ne déclenche pas d'apprentissage.
-    Sans preuve suffisante, le statut est web_non_verifie et la réponse absente."""
+    Sans preuve suffisante, le statut est web_non_verifie et la réponse absente.
+
+    En mode documentaire opt-in, M10 reste un index et n'arrête pas la
+    recherche. Seuls des candidats filtrés sont remis au résolveur de l'hôte ;
+    ce chemin ne produit ni réponse finale ni attestation. Le résolveur doit
+    récupérer et vérifier le passage exact avant de l'utiliser.
+    """
     query = ensure_str(query)
+    discovery = documentary_only is True
+    if discovery and os.environ.get("ZOR_IKHTILAF", "0") == "1":
+        # Ne pas désactiver silencieusement un arbitrage configuré.
+        return WebFallbackResult(query=query, covered_by_m10=False,
+                                 statut="configuration_documentaire_incompatible")
 
     # v10.18.0 (6c) : mode ikhtilaf — activation volontaire, sans casser les
     # appels existants (défaut = chemin historique).
@@ -264,7 +291,7 @@ def fallback(
     result.m10_textids = m10_res.textids
     result.m10_unresolved_refs = m10_res.unresolved_refs
 
-    if m10_res.covered:
+    if m10_res.covered and not discovery:
         # v10.18.0 (6a/6b, chercheur ikhtilaf, reproduit : « couvert par M10 »
         # renvoyait 0 résultat et un final_answer VIDE sans explication) :
         # statut explicite + explication des sources du corpus, même quand le
@@ -342,10 +369,12 @@ def fallback(
         # 'url': 123}) produisait un repr() non vide et laissait survivre des
         # objets sans contenu.
         content = ""
+        content_key = ""
         for _key in ("content", "snippet", "text"):
             _raw = wr.get(_key)
             if isinstance(_raw, str) and _raw:
                 content = _raw
+                content_key = _key
                 break
         if not content:
             continue
@@ -427,6 +456,21 @@ def fallback(
             continue
 
         g = guard.check(content, query)
+        if g.allowed and discovery:
+            # Un seul extrait, celui qui a été contrôlé. Ne pas remettre au
+            # résolveur les autres champs du fournisseur comme preuves.
+            clean = wr.get(content_key)
+            url = _source_url(wr)
+            if not isinstance(clean, str) or not clean.strip() or url is None:
+                blocked += 1
+                continue
+            clean = clean.strip()
+            if _injection_suspect(clean):
+                injection_suspects += 1
+                continue
+            g = guard.check(clean, query)
+            if g.allowed:
+                wr = {"url": url, "content": clean}
         if g.allowed:
             filtered.append(wr)
         else:
@@ -464,17 +508,14 @@ def fallback(
         "erreur_fournisseur" if result.provider_error_count else
         "aucun_resultat"
     )
+    if discovery:
+        # Les bruts restent confinés, et un candidat ne peut pas être promu
+        # en réponse par ce chemin, même avec un validateur fourni.
+        result.web_results = []
+        return result
     for fr in filtered if source_validator is not None else ():
-        url = fr.get("url")
-        if not isinstance(url, str):
-            continue
-        url = url.strip()
-        try:
-            parsed = urlsplit(url)
-            if (parsed.scheme not in ("http", "https") or not parsed.hostname
-                    or parsed.username is not None or parsed.password is not None):
-                continue
-        except ValueError:
+        url = _source_url(fr)
+        if url is None:
             continue
         content = next((fr[key].strip() for key in ("content", "snippet", "text")
                         if isinstance(fr.get(key), str) and fr[key].strip()), "")
