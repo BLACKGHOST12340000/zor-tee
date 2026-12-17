@@ -156,3 +156,45 @@ et distincts d'une recommandation. P‑089 et P‑092 ne sont pas désactivés ;
 formulation refusée n'est pas publiée. L’essai local utilise deux fiches et
 une revue de test, pas une récupération et vérification de fatwas sur un hôte
 Astra en production.
+
+### Séparer le verdict du cadre et la comparaison des sources
+
+L'option `mode` dans `decide_display` est choisie par l'application, jamais
+par un passage Web ou par le modèle. Le mode historique `review` est conservé
+par défaut.
+
+- **`mode="doctrinal"`** : limité pour l'instant aux formulations françaises
+  reconnues qui demandent le verdict sur les félicitations de Noël. Une fois
+  la revue documentaire et les contrôles de publication passés, Tahqiq
+  doit reconnaître le verdict du cadre configuré dès la première phrase
+  et sur le texte entier. Si ce n'est pas le cas, le pilote rend
+  `doctrinal_scope_unconfirmed`, sans exposer le brouillon. Une formulation
+  documentaire ne vaut pas injonction et la portée du cadre doit rester lisible.
+- **`mode="comparative"`** : les avis correctement attribués peuvent être
+  présentés sans que la sonde doctrinale impose leur ordre. Le responsable
+  du découpage et l'évaluateur vérifient que la réponse reste fidèle aux
+  sources exactes, ne présente pas faussement un consensus et signale toute
+  preuve manquante. Le mode ne neutralise ni Guard ni Minhāj.
+- Ces deux modes explicites exigent un contrôle de langue appartenant à
+  l'hôte, `language_review(question, exact_text, language)`, qui atteste
+  qu'il n'y a qu'une réponse dans la langue demandée (fr, en ou ar pour
+  l'interface actuelle, hors références et citations nécessaires). Il
+  doit renvoyer `True` sur le texte exact, sinon celui-ci n'est pas affiché.
+  Il ne faut pas remplacer cette revue par une réponse constante. Le pilote
+  ne traduit pas et ne découpe pas un tableau multilingue après validation.
+
+La route documentaire reconnaît maintenant quelques familles de
+reformulations, tout en utilisant la **même requête fixe filtrée**. Une
+phrase combinée avec une autre instruction et les autres sujets ne sont pas
+réécrits. Si l'intention est inconnue, conserver la recherche normale ou
+expliquer la limite ; ne pas la déclarer vérifiée. Les exemples de Noël
+dans les tests ne sont pas une certification d'autres sujets, langues ou
+juridictions. Le mode actif, les deux modes de réponse et leurs évaluateurs
+ne sont ni installés ni activés sur un hôte par le paquet seul.
+
+### Régression : négation française
+
+« Non-musulman » est un groupe nominal : son « non » ne doit pas annuler
+« est interdit » plus loin dans la phrase. Le correctif porte uniquement
+sur cette portée. Les négations du verdict, comme « n'est pas interdit »,
+restent des négations ; P‑089/P‑092 ne sont pas désactivées.

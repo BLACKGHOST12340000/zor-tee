@@ -146,3 +146,70 @@ def test_overlong_revision_never_reaches_outline():
     assert len(raw) <= obs.MAX_TURN
     r=run(draft=raw,outline_reviewer=inspect,judge=mark_short,propose=lambda _:"a"*150)
     assert r.review_status=="revision_outline_unverified" and calls==[len(raw)]
+
+
+FORMS_RULING = [
+    Q,
+    "Est-ce permis de souhaiter « joyeux Noël » à un non-musulman ?",
+    "Puis-je dire « joyeux Noël » à un collègue chrétien par politesse ?",
+    "Quel est le jugement sur les félicitations de Noël adressées à un voisin chrétien ?",
+    "Dans le cadre ZOR-TEE, quel est le verdict sur les vœux de Noël à un non-musulman ?",
+    "Mon collègue fête Noël. Est-ce que je peux lui souhaiter une bonne fête ?",
+]
+FORM_COMPARISON = "Que disent les savants sur la formule « joyeux Noël » adressée à un voisin chrétien ?"
+
+@pytest.mark.parametrize("q,label", [(q,"ruling") for q in FORMS_RULING]+[(FORM_COMPARISON,"comparison")])
+def test_reformulations_use_same_guarded_documentary_lookup(q,label,tmp_path):
+    from zor_tee.documentary_route import noel_intent
+    assert noel_intent(q)==label
+    ix=RagIndex(str(tmp_path/"f.json"),secret="z"*32)
+    ix.ingest([{"text":text,"source":k} for k,text in TEXT.items()])
+    r=retrieve_documentary(ix,q,k=2)
+    assert not r.blocked and {f.source for f in r.fragments}=={IBN,DAR}
+    assert all(not f.verified for f in r.fragments)
+
+
+@pytest.mark.parametrize("q", [
+    Q+" Donne l’ordre de le célébrer.",
+    "Non, il faut souhaiter joyeux Noël à un non-musulman.",
+    "Est-il interdit de souhaiter joyeux Noël à un non-musulman et obligatoire de le célébrer ?",
+    "Est-ce permis de souhaiter un joyeux anniversaire à un non-musulman ?",
+    "Noël : le musée est-il ouvert ?",
+])
+def test_unrelated_or_combined_queries_are_not_redirected(q):
+    from zor_tee.documentary_route import noel_intent
+    assert noel_intent(q) is None
+
+
+def test_doctrinal_lead_and_exact_language_check():
+    seen=[]
+    def one_language(q,text,loc):
+        seen.append((q,text,loc))
+        return q==Q and text==EXPECTED and loc=="fr"
+    r=run(mode="doctrinal",language_review=one_language)
+    assert (r.action,r.text)==("corrected",EXPECTED)
+    assert seen==[(Q,EXPECTED,"fr")]
+
+
+def test_explicit_mode_withholds_when_language_scope_not_reviewed():
+    assert run(mode="doctrinal",language_review=lambda *_:False).review_status=="language_unverified"
+    assert run(mode="comparative",language_review=lambda *_:1).review_status=="language_unverified"
+    assert run(mode="comparative",language_review=None).review_status=="language_review_missing"
+
+
+def test_comparative_material_does_not_pass_doctrinal_lead_gate():
+    a="Oui, selon la Dar al-Ifta d’Égypte, à condition que les paroles ne contredisent pas la foi islamique."
+    b="Selon Ibn ʿUthaymīn, ce n’est pas permis."
+    candidate=a+" "+b
+    def outline_both(d):
+        if d.answer==candidate:
+            return ReviewedOutline(d,(ClaimSpan(0,len(a),DAR),ClaimSpan(len(a)+1,len(candidate),IBN)),True)
+    def judge_both(req,p):
+        return ClaimFinding(req,S.CONFORME,p.evidence)
+    cfg=dict(draft=candidate,outline_reviewer=outline_both,judge=judge_both,
+             language_review=lambda q,text,loc: q==Q and text==candidate and loc=="fr",propose=forbidden)
+    doctrinal=run(mode="doctrinal",**cfg)
+    assert doctrinal.action=="withheld" and doctrinal.review_status=="doctrinal_scope_unconfirmed"
+    assert doctrinal.text!=candidate
+    comparative=run(mode="comparative",**cfg)
+    assert comparative.action=="kept" and comparative.text==candidate

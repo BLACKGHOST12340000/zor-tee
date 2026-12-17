@@ -2,7 +2,8 @@
 from dataclasses import dataclass
 from typing import Optional
 
-from . import guard, host_observation, manhaj
+from . import guard, host_observation, manhaj, tahqiq
+from .documentary_route import NOEL_QUESTION, noel_intent
 from .source_fidelity import FidelityState as State
 
 
@@ -36,6 +37,7 @@ _FALLBACKS = {
 
 def decide_display(question: str, draft: str, *, manifest: object,
                    enabled: bool = False, language: str = "fr",
+                   mode: str = "review", language_review=None,
                    outline_reviewer=None, resolve_passage=None,
                    judge=None, propose=None) -> DisplayDecision:
     """Call before sending any bytes; the host sends only this result's text.
@@ -47,6 +49,28 @@ def decide_display(question: str, draft: str, *, manifest: object,
         return DisplayDecision("disabled", None, "disabled")
     loc = language if type(language) is str and language in _FALLBACKS else "fr"
     contradicted, unconfirmed = _FALLBACKS[loc]
+    if type(mode) is not str or mode not in ("review", "doctrinal", "comparative"):
+        return DisplayDecision("withheld", unconfirmed, "mode_invalid")
+    if mode == "doctrinal" and noel_intent(question) != "ruling":
+        return DisplayDecision("withheld", unconfirmed, "doctrinal_scope_unconfirmed")
+    if mode != "review" and (
+        type(language) is not str or language not in _FALLBACKS or not callable(language_review)
+    ):
+        return DisplayDecision("withheld", unconfirmed, "language_review_missing")
+
+    def approved(action, text, status):
+        # These checks only tighten the existing independent review and policies.
+        if mode != "review" and language_review(question, text, loc) is not True:
+            return DisplayDecision("withheld", unconfirmed, "language_unverified")
+        if mode == "doctrinal":
+            pieces = guard._split_sentences(text)
+            if not pieces or not all(
+                tahqiq.mirror(candidate, NOEL_QUESTION).conforme_avant
+                for candidate in (pieces[0], text)
+            ):
+                return DisplayDecision("withheld", unconfirmed, "doctrinal_scope_unconfirmed")
+        return DisplayDecision(action, text, status)
+
     try:
         observation = host_observation.observe_turn(
             question, draft, manifest=manifest, enabled=True,
@@ -60,11 +84,11 @@ def decide_display(question: str, draft: str, *, manifest: object,
         if (review.status == "suggestion_reviewed" and review.suggestion is not None
                 and review.after and all(s is State.CONFORME for s in review.after)):
             # Native review_once already ran Guard and Minhāj on these exact bytes.
-            return DisplayDecision("corrected", review.suggestion, review.status)
+            return approved("corrected", review.suggestion, review.status)
         if review.status == "unchanged" and review.before and all(s is State.CONFORME for s in review.before):
             # Native observation does not apply these policy checks to unchanged text.
             if guard.check(draft, question).allowed and manhaj.analyze_infiltration(draft, question).orthodox_aligned:
-                return DisplayDecision("kept", draft, review.status)
+                return approved("kept", draft, review.status)
             return DisplayDecision("withheld", fallback, "policy_refused")
         return DisplayDecision("withheld", fallback, review.status)
     except Exception:

@@ -1208,6 +1208,10 @@ _PROHIBITION_DENIAL_PATTERNS = [
 ]
 
 
+# French nominal modifier, not the negation of a later predicate.
+_NOMINAL_NON_MUSULMAN_RE = re.compile(r"\bnon(?=(?:[ \t]+|[-\u2010-\u2013])musulman(?:e)?s?\b)")
+
+
 def _is_negated(text: str, term: str) -> bool:
     """Check if ALL occurrences of a rejection term are negated in FR / EN / AR."""
     norm = _normalize(text)
@@ -1229,6 +1233,7 @@ def _is_negated(text: str, term: str) -> bool:
         clause_start = max(before.rfind(","), before.rfind(";"), before.rfind("."),
                            before.rfind("\u060c"), before.rfind("\u061b"))
         clause_before = before[clause_start + 1:].strip()
+        clause_before = _NOMINAL_NON_MUSULMAN_RE.sub("", clause_before)
 
         if term_norm in ("permis", "permitted") and re.search(r"\b(?:non|n'est pas|not)\b", clause_before):
             return False
