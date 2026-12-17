@@ -50,3 +50,7 @@ Un vrai catalogue de textes et éditions, un validateur indépendant compétent 
 Pour préparer une correction ciblée sans trace ni mise en mémoire, voir
 [Révision documentaire ciblée](REVISION_CIBLEE.md). Cette étape facultative
 est séparée de `VerifiedHost.trace_turn`, et n'est pas branchée automatiquement.
+
+Pour distinguer avant branchement ce que l'hôte expose et ce qui manque, voir
+[Diagnostic d’intégration hôte](INTEGRATION_HOTE.md). Il ne lance ni ancrage
+ni activité Terrain et ne valide pas l’activation.

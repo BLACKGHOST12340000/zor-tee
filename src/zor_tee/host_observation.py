@@ -1,0 +1,114 @@
+"""Opt-in, single-turn observation bridge. No automatic public rewrite or storage.
+
+Hooks are selected by the host administrator, not by prompts. Resolver and
+reviewers belong to the independent evidence boundary. Only the proposer
+may be a generative model; its text is re-reviewed before becoming a suggestion.
+"""
+from dataclasses import dataclass, replace
+from typing import Callable, Optional
+
+from . import host_onboarding, targeted_revision as revision
+from .claim_review import ClaimFinding, ClaimRequest
+from .source_fidelity import FidelityState, SourceEvidence, _valid_evidence
+
+MAX_TURN = 24_000
+MAX_PASSAGE = 12_000
+MAX_SPANS = 16
+MAX_LABEL = 2_000
+
+
+@dataclass(frozen=True)
+class Passage:
+    text: str
+    evidence: SourceEvidence
+
+
+@dataclass(frozen=True)
+class ProposalInput:
+    question: str
+    contradicted: str
+    passage: Passage
+
+
+@dataclass(frozen=True)
+class Observation:
+    status: str
+    diagnostic: Optional[revision.RevisionResult] = None
+
+
+def _text(value, limit):
+    return type(value) is str and 0 < len(value) <= limit and bool(value.strip())
+
+
+def _passage(p: object, ref: str) -> bool:
+    return (type(p) is Passage and _text(p.text, MAX_PASSAGE)
+            and _valid_evidence(p.evidence, ref)
+            and all(_text(field, MAX_LABEL) for field in (
+                p.evidence.source_id, p.evidence.edition, p.evidence.locator,
+                p.evidence.evidence_id)))
+
+
+def observe_turn(
+    question: str,
+    draft: str,
+    *,
+    manifest: object,
+    enabled: bool = False,
+    outline_reviewer: Optional[revision.OutlineReviewer] = None,
+    resolve_passage: Optional[Callable[[str], Optional[Passage]]] = None,
+    judge: Optional[Callable[[ClaimRequest, Passage], ClaimFinding]] = None,
+    propose: Optional[Callable[[ProposalInput], Optional[str]]] = None,
+) -> Observation:
+    """Return diagnostic-only evidence for a completed draft, never a public answer.
+
+    Resolve only references from a complete, host-reviewed outline. Resolve each
+    reference once per turn; use the same passage before and after revision.
+    Treat resolver, reviewer and proposer exceptions as non-promoting. Hooks
+    must provide their own transport deadlines; this function starts no threads.
+    """
+    if enabled is not True:
+        return Observation("disabled")
+    if host_onboarding.plan(manifest)["status"] != "observation_candidate":
+        return Observation("integration_gaps")
+    if not all(callable(x) for x in (outline_reviewer, resolve_passage, judge, propose)):
+        return Observation("hooks_missing")
+    if not _text(question, MAX_TURN) or not _text(draft, MAX_TURN):
+        return Observation("invalid_input")
+
+    sources = {}
+
+    def outline(req):
+        r = outline_reviewer(req)
+        if (type(r) is not revision.ReviewedOutline or type(r.spans) is not tuple
+                or len(r.spans) > MAX_SPANS or not _text(req.answer, MAX_TURN)):
+            return None
+        return r
+
+    def review(req):
+        unknown = ClaimFinding(req, FidelityState.NON_VERIFIE)
+        ref = req.span.reference
+        if ref not in sources:
+            p = resolve_passage(ref)
+            sources[ref] = Passage(p.text, replace(p.evidence)) if _passage(p, ref) else None
+        p = sources[ref]
+        if p is None:
+            return unknown
+        # Supply copies so an accidental mutation by a callback cannot alter
+        # the source which binds the independent comparison.
+        r = judge(ClaimRequest(req.question, req.answer, replace(req.span)),
+                  Passage(p.text, replace(p.evidence)))
+        if (type(r) is not ClaimFinding or not _valid_evidence(r.evidence, ref)
+                or r.evidence != p.evidence):
+            return unknown
+        return ClaimFinding(r.request, r.state, replace(p.evidence))
+
+    def replacement(finding):
+        p = sources.get(finding.request.span.reference)
+        if p is None or finding.evidence != p.evidence:
+            return None
+        return propose(ProposalInput(question, finding.request.excerpt,
+                                     Passage(p.text, replace(p.evidence))))
+
+    result = revision.review_once(question, draft, outline_reviewer=outline,
+                                  claim_reviewer=review, replacement_provider=replacement)
+    return Observation(result.status, result)

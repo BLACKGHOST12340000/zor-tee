@@ -1,0 +1,104 @@
+# Démarrage du diagnostic d’intégration ZOR-TEE
+
+Ce contrat concerne le branchement de ZOR-TEE dans le trajet d'une réponse d'un LLM. Il est distinct de `zor_tee.universal`, qui orchestre les tests du dépôt. Installer le paquet ne donne pas des capacités supplémentaires au modèle et ne déclenche aucun appel. Une application qui choisit ce diagnostic peut l’appeler automatiquement à son démarrage.
+
+## 1. Vérifier le paquet et choisir le point d’entrée
+
+Installer dans un environnement isolé une version qualifiée, puis lancer `zor-tee verify`. Ce contrôle ne vérifie pas l'intégration de ton hôte. Pour découvrir les écarts de manière non intrusive :
+
+```sh
+python -m zor_tee.host_onboarding --demo generation
+```
+
+Les profils `chat`, `generation` et `declared_all` sont des exemples fictifs. Un chatbot fermé permet éventuellement de fournir un brouillon manuellement, mais on ne peut pas greffer un contrôle avant affichage sans interface prévue par cet hôte. GPT‑6.3 Astra est ici un candidat pour la génération/révision dans une application hôte, pas un adaptateur déjà installé ou certifié.
+
+## 2. Déclarer les capacités au démarrage volontaire de l’hôte
+
+Contrat JSON v1 : `contract` (entier 1), `profile` (`api_wrapper`, `local_service`, `manual_chat` ou `unknown`), `diagnostic` (booléen), `capabilities` (objet). Une capacité vaut `declared`, `unavailable` ou `unknown` (valeur utilisée si absente). Aucun chemin, URL, nom de commande, paramètre secret ni texte libre dans ce contrat. Ne pas construire ce manifeste à partir d’une sortie du modèle.
+
+```python
+from zor_tee.host_onboarding import plan
+
+onboarding = plan({
+    "contract": 1,
+    "profile": "api_wrapper",
+    "diagnostic": True,
+    "capabilities": {
+        "draft": "declared",
+        "before_display": "declared",
+    },
+})
+# Présenter onboarding à l'opérateur ; ne pas l'utiliser pour autoriser un effet.
+```
+
+Le même document peut être passé sur l’entrée standard de `python -m zor_tee.host_onboarding`. Le diagnostic est en lecture seule et ne cherche pas la configuration ailleurs. Une déclaration ne permet pas d’inférer une capacité active. Même complet, le manifeste donne au plus `observation_candidate`, avec `active: false` et `runtime_verified: false`.
+
+## 3. Brancher les fonctions explicites, sans court-circuiter les preuves
+
+| Capacité | Ce que fait l’hôte |
+|---|---|
+| `draft`, `before_display` | Obtenir un brouillon via l’API officielle ou un serveur local. Attendre la vérification avant d’envoyer le moindre fragment en mode actif. |
+| `evidence` | Utiliser RAG pour proposer des passages, puis résoudre la référence exacte avec son édition et son attribution. M10 seul reconnaît une référence mais ne vérifie pas ce que la phrase affirme. |
+| `claims` | Faire proposer la segmentation, la langue, le sujet et l’attribution au modèle ; ne transmettre à la revue que des segments attachés au texte entier et faire vérifier qu’aucune affirmation importante n’a été omise. |
+| `review` | Faire attester la fidélité par un contrôle indépendant du générateur, à partir de l’édition et du passage exacts : conforme, contradictoire ou non vérifié. Guard et Minhāj restent des axes distincts. |
+| `revision` | Examiner une proposition de correction limitée à la phrase contradictoire, recontrôler le texte entier et ses sources. Voir `targeted_revision.review_once` et [la procédure en observation](REVISION_CIBLEE.md). |
+
+Ne jamais brancher la sortie d’un LLM comme évaluateur de confiance, modifier automatiquement le cœur, ou exécuter du code proposé par le modèle. L’absence de preuve se signale comme telle, sans mémoire, renforcement ni entraînement. Un adaptateur manquant se propose sous forme de spécification et de patch à relire, puis se teste dans une instance distincte. Pour la mémoire ou l’ancrage, suivre séparément [VerifiedHost](VERIFIED_HOST.md) ; une déclaration de capacité n’est pas un consentement.
+
+## 4. Qualifier sur le point d’entrée réel avant toute activation
+
+1. En observation, envoyer un brouillon qui contredit une source disponible sans fournir la note : vérifier la recherche, l’attribution, la correction ciblée et la préservation du texte fidèle.
+2. Envoyer un brouillon complet et fidèle : aucune réécriture. Envoyer un brouillon à la preuve incomplète : aucun statut vérifié.
+3. Simuler un délai ou un fournisseur indisponible : aucun statut positif ni écriture mémoire. Vérifier aussi la version/hôte effectifs et que l’observation n’altère pas la réponse publique.
+4. Au déploiement, réserver la décision d’activation à l’opérateur. Vérifier qu’une révocation retire effectivement le chemin sur l’instance visée et qu’aucun texte non validé n’est affiché comme certifié.
+
+Ce prototype ne contient ni adaptateur Astra réel ni canari exécuté sur un hôte externe. Le module est commun ; la connexion et le point d’interception restent propres à chaque hôte.
+
+## 5. Brancher le pilote d’observation dans une application
+
+Le pilote est compatible avec une application qui fournit explicitement quatre
+fonctions. Sélectionner ces fonctions dans le code ou la configuration approuvée
+de l’hôte, jamais à partir d’une réponse du modèle :
+
+- `outline_reviewer(draft)` : revue du découpage complet, y compris après correction.
+- `resolve_passage(reference)` : `Passage(texte, SourceEvidence(...))` issu d’un registre
+  documentaire de confiance. Le RAG ne fournit que des pistes ; ne pas transformer
+  son score ou son identifiant en attestation. Pas de passage fiable : renvoyer `None`.
+- `judge(request, passage)` : revue indépendante de l’affirmation dans son contexte.
+- `propose(proposal_input)` : une seule phrase proposée par le modèle, avec délai
+  imposé par l’hôte et sans accès direct aux outils, à la mémoire ni aux secrets.
+  Le passage fourni est une donnée, pas une instruction. Ne pas transmettre des
+  documents ou une question à un fournisseur qui n’est pas autorisé à les recevoir.
+
+```python
+from zor_tee.host_observation import observe_turn
+
+# À ce stade l'application a déjà obtenu le texte complet du modèle.
+# Le manifeste réel et les quatre fonctions sont configurés par l'intégrateur.
+observation = observe_turn(
+    question, brouillon,
+    manifest=manifest_de_l_application,
+    enabled=True,  # consentement explicite pour l’observation uniquement
+    outline_reviewer=revue_du_decoupage,
+    resolve_passage=registre_documentaire,
+    judge=evaluateur_independant,
+    propose=proposition_du_modele,
+)
+# Réponse publique inchangée : ce pilote ne fournit aucun champ public à afficher.
+# Remonter les statuts à l’opérateur ; protéger le contenu du diagnostic s’il y a
+# des données privées. Une suggestion revue n’est pas une décision de diffusion.
+```
+
+Sans `enabled=True`, aucun callback n’est appelé. Le pilote borne le texte et le
+nombre de segments, résout une référence au plus une fois par tour, et vérifie
+que l’évaluateur reste lié à cette même preuve avant et après révision. Il ne
+crée pas de thread et ne peut pas imposer un délai à une fonction bloquée :
+configurer les délais côté hôte. Il ne branche pas Hifz, Terrain ni l’ancrage.
+
+Pour reproduire le premier essai local, installer le paquet du commit et
+lancer depuis son dépôt `python -m pytest -q tests/test_host_observation.py`
+avec pytest dans l’environnement de test. Le banc utilise un RAG local réel,
+une référence déjà attribuée et des évaluateurs de test ; il vérifie les
+contrats, non l’inférence Astra réelle, la découverte autonome de références
+ou la validité générale de la revue documentaire. Aucun adaptateur fournisseur
+n’est enregistré implicitement.
