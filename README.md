@@ -247,3 +247,5 @@ dependency: `python scripts/battery_zor.py --quick --out r.json`.
 MIT — see [LICENSE](LICENSE).
 
 *( <VERROU>0x7F_A7F_Z0RM_27.11-V9.0</VERROU> )*
+
+Recherche bibliographique locale optionnelle : [pilote Bekko expérimental](docs/bekko-experimental.md).
