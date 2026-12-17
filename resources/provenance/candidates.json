@@ -1,0 +1,586 @@
+{
+  "description": "Public locators only. Review queue; never an active index or training corpus.",
+  "entries": [
+    {
+      "id": "001:01",
+      "reference": "bukhari:2079",
+      "urls": [
+        "https://sunnah.com/bukhari:2079"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "001:02",
+      "reference": "quran:4:36",
+      "urls": [
+        "https://quran.com/4/36"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "001:03",
+      "reference": "quran:60:8",
+      "urls": [
+        "https://quran.com/60/8"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "001:04",
+      "reference": "bukhari:2587",
+      "urls": [
+        "https://sunnah.com/bukhari:2587"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "001:05",
+      "reference": "quran:24:27",
+      "urls": [
+        "https://quran.com/24/27"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "001:06",
+      "reference": "fatwa:islamqa:85108",
+      "urls": [
+        "https://islamqa.info/en/answers/85108"
+      ],
+      "documentary_review": "partiel",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "001:07",
+      "reference": "fatwa:daralifta:5952",
+      "urls": [
+        "https://dar-alifta.org/en/fatwa/details/5952/muslims-greeting-non-muslims-in-holidays-and-exchanging-gifts-is-it-permissible"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "001:08",
+      "reference": "quran:2:271",
+      "urls": [
+        "https://quran.com/2/271"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "001:09",
+      "reference": "bukhari:660",
+      "urls": [
+        "https://sunnah.com/bukhari:660"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "001:10",
+      "reference": "quran:2:262",
+      "urls": [
+        "https://quran.com/2/262"
+      ],
+      "documentary_review": "partiel",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "001:11",
+      "reference": "quran:2:264",
+      "urls": [
+        "https://quran.com/2/264"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "001:12",
+      "reference": "quran:2:215",
+      "urls": [
+        "https://quran.com/2/215"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "001:13",
+      "reference": "tirmidhi:658",
+      "urls": [
+        "https://sunnah.com/tirmidhi:658"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "001:14",
+      "reference": "bukhari:1",
+      "urls": [
+        "https://sunnah.com/bukhari:1"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "001:15",
+      "reference": "quran:2:127",
+      "urls": [
+        "https://quran.com/2/127"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "002:01",
+      "reference": "quran:2:185",
+      "urls": [
+        "https://quran.com/2/185"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "002:02",
+      "reference": "bukhari:1943",
+      "urls": [
+        "https://sunnah.com/bukhari:1943"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "002:03",
+      "reference": "bukhari:636",
+      "urls": [
+        "https://sunnah.com/bukhari:636"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "002:04",
+      "reference": "bukhari:1503",
+      "urls": [
+        "https://sunnah.com/bukhari:1503"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "002:05",
+      "reference": "bukhari:1511",
+      "urls": [
+        "https://sunnah.com/bukhari:1511"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "002:06",
+      "reference": "quran:2:275",
+      "urls": [
+        "https://quran.com/2/275"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "002:07",
+      "reference": "fiqh:iifa:51-2-6",
+      "urls": [
+        "https://iifa-aifi.org/en/33292.html"
+      ],
+      "documentary_review": "partiel",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "002:08",
+      "reference": "quran:49:10",
+      "urls": [
+        "https://quran.com/49/10"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "002:09",
+      "reference": "quran:49:12",
+      "urls": [
+        "https://quran.com/49/12"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "002:10",
+      "reference": "quran:5:6",
+      "urls": [
+        "https://quran.com/5/6"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "002:11",
+      "reference": "bukhari:164",
+      "urls": [
+        "https://sunnah.com/bukhari:164"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "002:12",
+      "reference": "quran:2:196",
+      "urls": [
+        "https://quran.com/2/196"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "002:13",
+      "reference": "bukhari:2363",
+      "urls": [
+        "https://sunnah.com/bukhari:2363"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "002:14",
+      "reference": "quran:51:56",
+      "urls": [
+        "https://quran.com/51/56"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "002:15",
+      "reference": "quran:112:1",
+      "urls": [
+        "https://quran.com/112/1"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "002:16",
+      "reference": "quran:112:4",
+      "urls": [
+        "https://quran.com/112/4"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "003:01",
+      "reference": "quran:16:36",
+      "urls": [
+        "https://quran.com/16/36"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "003:02",
+      "reference": "quran:6:162",
+      "urls": [
+        "https://quran.com/6/162"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "003:03",
+      "reference": "quran:6:163",
+      "urls": [
+        "https://quran.com/6/163"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "003:04",
+      "reference": "quran:39:53",
+      "urls": [
+        "https://quran.com/39/53"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "003:05",
+      "reference": "quran:39:54",
+      "urls": [
+        "https://quran.com/39/54"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "003:06",
+      "reference": "quran:31:13",
+      "urls": [
+        "https://quran.com/31/13"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "003:07",
+      "reference": "quran:49:6",
+      "urls": [
+        "https://quran.com/49/6"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "003:08",
+      "reference": "quran:17:36",
+      "urls": [
+        "https://quran.com/17/36"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "003:09",
+      "reference": "bukhari:69",
+      "urls": [
+        "https://sunnah.com/bukhari:69"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "003:10",
+      "reference": "bukhari:52",
+      "urls": [
+        "https://sunnah.com/bukhari:52"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "003:11",
+      "reference": "quran:17:23",
+      "urls": [
+        "https://quran.com/17/23"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "003:12",
+      "reference": "bukhari:6018",
+      "urls": [
+        "https://sunnah.com/bukhari:6018"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "004:01",
+      "reference": "quran:2:282",
+      "urls": [
+        "https://quranenc.com/fr/browse/french_montada/2/282",
+        "https://quran.com/2/282"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "004:02",
+      "reference": "quran:5:8",
+      "urls": [
+        "https://quranenc.com/fr/browse/french_montada/5/8",
+        "https://quran.com/5/8",
+        "https://corpus.quran.com/wordbyword.jsp?chapter=5&verse=8"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "004:03",
+      "reference": "quran:17:36",
+      "urls": [
+        "https://quranenc.com/fr/browse/french_montada/17/36"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "004:04",
+      "reference": "bukhari:7043",
+      "urls": [
+        "https://hadeethenc.com/fr/browse/hadith/6979",
+        "https://sunnah.com/bukhari:7043"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    },
+    {
+      "id": "004:05",
+      "reference": "muslim:2607c",
+      "urls": [
+        "https://hadeethenc.com/en/browse/hadith/5504",
+        "https://sunnah.com/muslim:2607c"
+      ],
+      "documentary_review": "appui",
+      "state": "quarantine",
+      "rights_review": "pending",
+      "eligible_for_index": false,
+      "training_ready": false
+    }
+  ]
+}

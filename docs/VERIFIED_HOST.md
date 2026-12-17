@@ -44,3 +44,9 @@ Une panne du modèle, un échec de source ou de journal d'attestation, ou un ver
 ## Limites et critères de qualification
 
 Un vrai catalogue de textes et éditions, un validateur indépendant compétent (avec gestion du doute, citations et contradictions), un journal de provenance durable, un mécanisme de contrôle des modifications et un hôte LLM réel restent nécessaires. Les tests synthétiques portent sur le respect de ce contrat, pas sur toute affirmation dans le Coran ou la Sunna. Un réentraînement des poids demande encore un pipeline d'entraînement et d'évaluation séparé, versionné et autorisé. Ne pas assimiler la réutilisation d'une mémoire Hifz ou un score Terrain à une amélioration des poids du modèle.
+
+## Révision ponctuelle en mode observation
+
+Pour préparer une correction ciblée sans trace ni mise en mémoire, voir
+[Révision documentaire ciblée](REVISION_CIBLEE.md). Cette étape facultative
+est séparée de `VerifiedHost.trace_turn`, et n'est pas branchée automatiquement.
