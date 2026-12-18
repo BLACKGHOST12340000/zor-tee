@@ -4,17 +4,34 @@ Hooks are selected by the host administrator, not by prompts. Resolver and
 reviewers belong to the independent evidence boundary. Only the proposer
 may be a generative model; its text is re-reviewed before becoming a suggestion.
 """
+import re
 from dataclasses import dataclass, replace
 from typing import Callable, Optional
 
 from . import host_onboarding, targeted_revision as revision
-from .claim_review import ClaimFinding, ClaimRequest
+from .claim_review import ClaimFinding, ClaimRequest, ClaimSpan
 from .source_fidelity import FidelityState, SourceEvidence, _valid_evidence
 
 MAX_TURN = 24_000
 MAX_PASSAGE = 12_000
 MAX_SPANS = 16
 MAX_LABEL = 2_000
+
+# Only a complete label already selected by the trusted outline reviewer.
+# Collection names may vary in case; the number and suffix are never folded.
+_HADITH_LABEL = re.compile(
+    r"(?:(?i:sah[iī]h)[   ]+)?"
+    r"(?:(?P<muslim>(?i:muslim))|(?i:(?:al-)?bukh[aā]r[iī]))"
+    r"(?:[   ]+|:)(?P<number>[1-9][0-9]{0,5}[a-z]?)"
+)
+
+
+def _canonical_review_reference(reference: str) -> str:
+    match = _HADITH_LABEL.fullmatch(reference)
+    if match is None:
+        return reference
+    collection = "muslim" if match.group("muslim") else "bukhari"
+    return f"{collection}:{match.group('number')}"
 
 
 @dataclass(frozen=True)
@@ -61,6 +78,7 @@ def observe_turn(
     *,
     manifest: object,
     enabled: bool = False,
+    normalize_hadith_labels: bool = False,
     outline_reviewer: Optional[revision.OutlineReviewer] = None,
     resolve_passage: Optional[Callable[[str], Optional[Passage]]] = None,
     judge: Optional[Callable[[ClaimRequest, Passage], ClaimFinding]] = None,
@@ -70,11 +88,14 @@ def observe_turn(
 
     Resolve only references from a complete, host-reviewed outline. Resolve each
     reference once per turn; use the same passage before and after revision.
-    Treat resolver, reviewer and proposer exceptions as non-promoting. Hooks
+    Explicitly opt in to the canonical label space only for a compatible
+    host catalogue. Treat resolver, reviewer and proposer exceptions as non-promoting. Hooks
     must provide their own transport deadlines; this function starts no threads.
     """
     if enabled is not True:
         return Observation("disabled")
+    if type(normalize_hadith_labels) is not bool:
+        return Observation("reference_config_invalid")
     setup_status = host_onboarding.plan(manifest)["status"]
     if setup_status != "observation_candidate":
         return Observation("integration_gaps", integration_reason=setup_status)
@@ -92,7 +113,15 @@ def observe_turn(
         if (type(r) is not revision.ReviewedOutline or type(r.spans) is not tuple
                 or len(r.spans) > MAX_SPANS):
             return None
-        return r
+        if not normalize_hadith_labels:
+            return r
+        if any(type(s) is not ClaimSpan or not _text(s.reference, MAX_LABEL) for s in r.spans):
+            return None
+        # Canonicalise the plan before resolution and before the second-pass
+        # comparison. Do not alter draft text, offsets, or edition attestation.
+        return replace(r, spans=tuple(
+            replace(s, reference=_canonical_review_reference(s.reference)) for s in r.spans
+        ))
 
     def review(req):
         unknown = ClaimFinding(req, FidelityState.NON_VERIFIE)

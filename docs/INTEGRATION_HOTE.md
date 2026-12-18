@@ -242,6 +242,14 @@ exact, conservé à l’identique), `source_id`, `edition`, `locator`.
 Les doublons sont refusés. Une variante absente n'est pas rabattue vers la
 version sans suffixe ni vers une autre collection.
 
+Si l’hôte choisit `normalize_hadith_labels=True` dans `decide_display`
+(ou `observe_turn`), le pilote ramène, dans un segment fourni par le relecteur indépendant, un libellé explicite comme `Muslim 2699a` ou `Al-Bukhārī 6114` à la
+clé exacte avant la résolution. Le résolveur direct reste strict. Le pilote
+ne cherche pas de citations dans la prose, ne modifie ni le texte ni les
+découpages et ne devine pas de suffixe. La clé ne prouve pas la compatibilité
+des numérotations : l’hôte doit sélectionner et attester l’édition appropriée.
+Sans cette option, les résolveurs hôtes gardent leurs identifiants littéraux.
+
 ```python
 from zor_tee.local_hadith import open_reviewed_hadith
 

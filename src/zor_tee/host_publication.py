@@ -40,7 +40,7 @@ def decide_display(question: str, draft: str, *, manifest: object,
                    mode: str = "review", language_review=None,
                    outline_reviewer=None, resolve_passage=None,
                    judge=None, propose=None, require_coverage: bool = False,
-                   coverage_review=None) -> DisplayDecision:
+                   coverage_review=None, normalize_hadith_labels: bool = False) -> DisplayDecision:
     """Call before sending any bytes; the host sends only this result's text.
 
     Never return the draft on refusal, unavailable evidence or policy failure.
@@ -90,7 +90,7 @@ def decide_display(question: str, draft: str, *, manifest: object,
         observation = host_observation.observe_turn(
             question, draft, manifest=manifest, enabled=True,
             outline_reviewer=outline_reviewer, resolve_passage=resolve_passage,
-            judge=judge, propose=propose,
+            judge=judge, propose=propose, normalize_hadith_labels=normalize_hadith_labels,
         )
         review = observation.diagnostic
         if review is None:

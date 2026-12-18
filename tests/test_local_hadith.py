@@ -91,7 +91,7 @@ def test_duplicate_json_keys_are_rejected(tmp_path):
         open_reviewed_hadith(path, expected_sha256=hashlib.sha256(data).hexdigest())
 
 
-def pilot(case, resolve, *, draft=None, events=None, coverage_review=None):
+def pilot(case, resolve, *, draft=None, events=None, coverage_review=None, alias=None, revision_ref=None):
     ref, question, bad, good, keep, key = case
     if events is None:
         events = []
@@ -99,7 +99,8 @@ def pilot(case, resolve, *, draft=None, events=None, coverage_review=None):
         if d.answer not in (bad + keep, good + keep):
             return None
         end = len(d.answer) - len(keep)
-        spans = (ClaimSpan(0, end, ref),)
+        label = (alias or ref) if d.answer == bad + keep else (revision_ref or ref)
+        spans = (ClaimSpan(0, end, label),)
         if keep:
             spans += (ClaimSpan(end+1, len(d.answer), ref),)
         return ReviewedOutline(d, spans, True)
@@ -119,7 +120,7 @@ def pilot(case, resolve, *, draft=None, events=None, coverage_review=None):
                           manifest=SAMPLES["declared_all"], outline_reviewer=outline,
                           resolve_passage=resolve, judge=judge, propose=propose,
                           require_coverage=coverage_review is not None,
-                          coverage_review=coverage_review)
+                          coverage_review=coverage_review, normalize_hadith_labels=alias is not None)
 
 
 @pytest.mark.parametrize("case", CASES)
@@ -152,9 +153,14 @@ def test_http_sends_only_decision_text(tmp_path):
     path, digest = write_catalogue(tmp_path)
     resolver = open_reviewed_hadith(path, expected_sha256=digest)
     recorded = []
+    attempts = []
+    def resolve(ref):
+        attempts.append(ref)
+        return resolver(ref)
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
-            result = pilot(CASES[1], resolver if self.path == "/present" else lambda _: None)
+            result = pilot(CASES[1], resolve if self.path == "/present" else lambda _: None,
+                           alias="Muslim 2699a")
             recorded.append(("decision", result))
             body = result.text.encode()
             recorded.append(("first_send", self.path))
@@ -182,6 +188,7 @@ def test_http_sends_only_decision_text(tmp_path):
     assert [recorded[i][1].action for i in (0, 2)] == ["withheld", "corrected"]
     assert output == [recorded[i][1].text.encode() for i in (0, 2)]
     assert all(CASES[1][2].encode() not in body for body in output)
+    assert attempts == [M]  # Both labels and both passes share the same exact passage.'"
 
 
 def test_muslim_conforming_revision_without_the_assembly_is_incomplete(tmp_path):
@@ -195,3 +202,83 @@ def test_muslim_conforming_revision_without_the_assembly_is_incomplete(tmp_path)
     assert (incomplete.action, incomplete.review_status) == ("withheld", "coverage_unconfirmed")
     assert good not in incomplete.text
     assert (complete.action, complete.text) == ("corrected", good + keep)
+
+
+@pytest.mark.parametrize(("label", "expected"), [
+    ("Muslim 2699a", M), ("Sahih Muslim 2699a", M),
+    ("Muslim\u00a02699a", M), ("Muslim:2699a", M),
+    ("Al-Bukhārī 6114", B), ("Sahih al-Bukhari 6114", B),
+    ("Muslim 2699", None), ("Muslim 2699b", None),
+    ("Muslim 2699A", None), ("Bukhari 2699a", None),
+    ("Muslim 02699a", None), ("Muslim 2699a ou 2699b", None),
+    ("Muslim\n2699a", None), ("12:34", None), ("Il est 12:34", None),
+])
+def test_review_binds_unambiguous_hadith_label_without_rewriting_draft(tmp_path, label, expected):
+    path, digest = write_catalogue(tmp_path)
+    exact = open_reviewed_hadith(path, expected_sha256=digest)
+    original = path.read_bytes()
+    assert exact("Muslim 2699a") is None
+    question = "Que dit le passage cité ?"
+    draft = ("Al-Bukhārī 6114 décrit la maîtrise de soi dans la colère." if expected == B else
+             "Muslim 2699a indique qu’Allah facilite un chemin vers le Paradis à qui cherche le savoir.")
+    calls = []
+
+    def resolve(ref):
+        calls.append(("resolve", ref))
+        return exact(ref)
+
+    def judge(request, passage):
+        calls.append(("judge", request.span.reference))
+        assert request.answer == draft and request.excerpt == draft
+        assert passage == exact(expected)
+        return ClaimFinding(request, FidelityState.CONFORME, passage.evidence)
+
+    out = decide_display(question, draft, manifest=SAMPLES["declared_all"], enabled=True,
+        outline_reviewer=lambda d: ReviewedOutline(d, (ClaimSpan(0, len(d.answer), label),), True),
+        resolve_passage=resolve, judge=judge, propose=lambda _: pytest.fail("no rewrite expected"),
+        normalize_hadith_labels=True, require_coverage=True, coverage_review=lambda q, text: q == question and text == draft)
+    if expected:
+        assert (out.action, out.review_status, out.text) == ("kept", "unchanged", draft)
+        assert calls == [("resolve", expected), ("judge", expected)]
+    else:
+        assert (out.action, out.review_status) == ("withheld", "source_unverified")
+        assert all(step != "judge" for step, _ in calls)
+        assert draft not in out.text
+    assert path.read_bytes() == original
+
+
+def test_custom_host_reference_namespace_unchanged_by_default(tmp_path):
+    from dataclasses import replace
+    path, digest = write_catalogue(tmp_path)
+    exact = open_reviewed_hadith(path, expected_sha256=digest)
+    canonical = exact(M)
+    literal = "Muslim 2699a"
+    custom = replace(canonical, evidence=replace(canonical.evidence, reference=literal,
+                                                edition="Autre édition du banc"))
+    _, question, _, good, keep, _ = CASES[1]
+    draft = good + keep
+    seen = []
+    def resolver(ref):
+        seen.append(ref)
+        return {literal: custom, M: canonical}.get(ref)
+    def judge(req, p):
+        assert req.span.reference == literal and p == custom
+        return ClaimFinding(req, FidelityState.CONFORME, p.evidence)
+    out = decide_display(question, draft, enabled=True, manifest=SAMPLES["declared_all"],
+        outline_reviewer=lambda d: ReviewedOutline(d, (ClaimSpan(0, len(draft), literal),), True),
+        resolve_passage=resolver, judge=judge, propose=lambda _: pytest.fail("no rewrite expected"))
+    assert (out.action, out.review_status, out.text) == ("kept", "unchanged", draft)
+    assert seen == [literal]
+
+
+def test_second_review_cannot_switch_hadith_variant(tmp_path):
+    path, digest = write_catalogue(tmp_path)
+    exact = open_reviewed_hadith(path, expected_sha256=digest)
+    attempted = []
+    def resolve(ref):
+        attempted.append(ref)
+        return exact(ref)
+    out = pilot(CASES[1], resolve, alias="Muslim 2699a", revision_ref="Muslim 2699b")
+    assert (out.action, out.review_status) == ("withheld", "revision_outline_unverified")
+    assert attempted == [M]
+    assert CASES[1][2] not in out.text
