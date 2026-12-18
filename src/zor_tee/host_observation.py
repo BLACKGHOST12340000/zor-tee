@@ -34,10 +34,17 @@ class ProposalInput:
 class Observation:
     status: str
     diagnostic: Optional[revision.RevisionResult] = None
+    integration_reason: Optional[str] = None
 
 
 def _text(value, limit):
-    return type(value) is str and 0 < len(value) <= limit and bool(value.strip())
+    if type(value) is not str or not 0 < len(value) <= limit or not value.strip():
+        return False
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
 
 
 def _passage(p: object, ref: str) -> bool:
@@ -68,8 +75,9 @@ def observe_turn(
     """
     if enabled is not True:
         return Observation("disabled")
-    if host_onboarding.plan(manifest)["status"] != "observation_candidate":
-        return Observation("integration_gaps")
+    setup_status = host_onboarding.plan(manifest)["status"]
+    if setup_status != "observation_candidate":
+        return Observation("integration_gaps", integration_reason=setup_status)
     if not all(callable(x) for x in (outline_reviewer, resolve_passage, judge, propose)):
         return Observation("hooks_missing")
     if not _text(question, MAX_TURN) or not _text(draft, MAX_TURN):

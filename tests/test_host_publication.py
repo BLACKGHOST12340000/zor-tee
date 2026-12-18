@@ -213,3 +213,44 @@ def test_comparative_material_does_not_pass_doctrinal_lead_gate():
     assert doctrinal.text!=candidate
     comparative=run(mode="comparative",**cfg)
     assert comparative.action=="kept" and comparative.text==candidate
+
+
+def test_coverage_review_sees_only_final_text_and_both_expected_points():
+    seen = []
+    def review(question, text):
+        seen.append((question, text))
+        return text == EXPECTED
+    assert run(require_coverage=True, coverage_review=review).action == "corrected"
+    assert run(draft=EXPECTED, require_coverage=True, coverage_review=review).action == "kept"
+    assert seen == [(Q, EXPECTED), (Q, EXPECTED)]
+
+
+@pytest.mark.parametrize("result", [False, None, 1, "true"])
+def test_coverage_unconfirmed_never_releases_faithful_but_incomplete_text(result):
+    for draft in (DRAFT, EXPECTED):
+        out = run(draft=draft, require_coverage=True, coverage_review=lambda *_: result)
+        assert (out.action, out.review_status) == ("withheld", "coverage_unconfirmed")
+        assert FALSE not in out.text and EXPECTED not in out.text
+
+
+def test_coverage_reviewer_missing_or_unavailable():
+    def unavailable(*_):
+        raise TimeoutError("private diagnostic")
+    assert run(require_coverage=True).review_status == "coverage_review_missing"
+    out = run(require_coverage=True, coverage_review=unavailable)
+    assert (out.action, out.review_status) == ("withheld", "coverage_review_error")
+    assert "private diagnostic" not in out.text and EXPECTED not in out.text
+
+
+def test_final_text_must_be_encodable_without_altering_arabic():
+    faithful = "يُتْلَى الْقُرْآنُ — ʿilm."
+    assert obs._text(faithful, 100)
+    assert not obs._text("texte incomplet" + chr(0xD800), 100)
+
+
+def test_observation_preserves_setup_reason_without_changing_public_status():
+    observation = obs.observe_turn(Q, EXPECTED, enabled=True, manifest=None)
+    assert observation.status == "integration_gaps"
+    assert observation.integration_reason == "invalid_manifest"
+    result = run(manifest=None)
+    assert (result.action, result.review_status) == ("withheld", "integration_gaps")

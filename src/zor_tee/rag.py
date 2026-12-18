@@ -25,6 +25,7 @@ mécanique que semantics), aucune opération réseau.
 from __future__ import annotations
 
 import hashlib
+import heapq
 import hmac
 import json
 import logging
@@ -174,6 +175,8 @@ def _tokens(text: str) -> List[str]:
 
 def _split_into_fragments(text: str, frag_chars: int = _FRAG_MAX_CHARS) -> List[str]:
     """Chunking borné : phrases regroupées, jamais > frag_chars."""
+    if frag_chars <= 0:
+        raise ValueError("frag_chars doit être positif")
     text = _ensure_str(text).strip()
     if not text:
         return []
@@ -189,14 +192,20 @@ def _split_into_fragments(text: str, frag_chars: int = _FRAG_MAX_CHARS) -> List[
                 frags.append(cur)
                 cur = ""
             # fragment surdimensionné : découpe dure sur frontières de mots
-            for i in range(0, len(sent), frag_chars):
-                piece = sent[i:i + frag_chars]
-                if i + frag_chars < len(sent):
-                    cut = piece.rfind(" ")
-                    if cut > frag_chars // 2:
-                        piece = piece[:cut]
-                if piece.strip():
-                    frags.append(piece.strip())
+            start = 0
+            while start < len(sent):
+                end = min(start + frag_chars, len(sent))
+                if end < len(sent):
+                    cut = sent.rfind(" ", start, end + 1)
+                    if cut > start + frag_chars // 2:
+                        end = cut
+                piece = sent[start:end].strip()
+                if piece:
+                    frags.append(piece)
+                # Reprendre là où le morceau précédent s’arrête réellement.
+                start = end
+                while start < len(sent) and sent[start].isspace():
+                    start += 1
             continue
         if len(cur) + len(sent) + 1 > frag_chars:
             frags.append(cur)
@@ -275,12 +284,12 @@ class RagIndex:
         return False
 
     # ------------------------------------------------------- persistance
-    def _save(self) -> None:
+    def _save(self, fragments: Dict[str, RagFragment]) -> None:
         payload = {
             "tool": "zor-tee-rag",
             "version": "10.9.14",
             "fragment_schema": "unattested-v1",
-            "fragments": [f.to_dict() for f in self._frags.values()],
+            "fragments": [f.to_dict() for f in fragments.values()],
             "saved_utc": _now_utc(),
         }
         seal = self._seal_payload(payload)
@@ -300,7 +309,17 @@ class RagIndex:
                 except OSError:
                     pass
                 raise
-        self._rebuild_tfidf()
+
+    def _commit_fragments(self, pending: Dict[str, RagFragment]) -> None:
+        # Called with the writer lock. Prepare everything before durable replace
+        # and publish in memory only if that write succeeds.
+        if not pending:
+            return
+        merged = {**self._frags, **pending}
+        hashes = {**self._by_hash, **{f.hash: f.frag_id for f in pending.values()}}
+        idf, tfidf = self._build_tfidf(merged)
+        self._save(merged)
+        self._frags, self._by_hash, self._idf, self._tfidf = merged, hashes, idf, tfidf
 
     def _load(self) -> None:
         p = Path(self.index_path)
@@ -359,17 +378,21 @@ class RagIndex:
             return None
 
     def _rebuild_tfidf(self) -> None:
+        self._idf, self._tfidf = self._build_tfidf(self._frags)
+
+    @staticmethod
+    def _build_tfidf(fragments: Dict[str, RagFragment]) -> Tuple[Dict, Dict]:
         """TF-IDF cosinus : idf = log(N / df), vecteurs sparses L2-normés."""
         doc_tokens: Dict[str, List[str]] = {}
         df: Dict[str, int] = {}
-        for fid, frag in self._frags.items():
+        for fid, frag in fragments.items():
             toks = _tokens(frag.text)
             doc_tokens[fid] = toks
             for t in set(toks):
                 df[t] = df.get(t, 0) + 1
-        n = len(self._frags)
-        self._idf = {t: (math.log(n / c) + 0.1) for t, c in df.items()} if n else {}
-        self._tfidf = {}
+        n = len(fragments)
+        idf = {t: (math.log(n / c) + 0.1) for t, c in df.items()} if n else {}
+        tfidf = {}
         for fid, toks in doc_tokens.items():
             tf: Dict[str, float] = {}
             for t in toks:
@@ -377,12 +400,13 @@ class RagIndex:
             vec: Dict[str, float] = {}
             norm_sq = 0.0
             for t, c in tf.items():
-                w = (1.0 + math.log(c)) * self._idf.get(t, 0.0)
+                w = (1.0 + math.log(c)) * idf.get(t, 0.0)
                 vec[t] = w
                 norm_sq += w * w
             if norm_sq > 0.0:
                 inv = 1.0 / math.sqrt(norm_sq)
-                self._tfidf[fid] = {t: w * inv for t, w in vec.items()}
+                tfidf[fid] = {t: w * inv for t, w in vec.items()}
+        return idf, tfidf
 
     # ------------------------------------------------------- garde-fous
     def _validate_fragment(self, text: str, source: str) -> Tuple[bool, str]:
@@ -407,11 +431,17 @@ class RagIndex:
         Retour (accepted, rejected, reasons) — un fragment hostile ou non
         sourcé est rejeté FAIL-CLOSED, jamais indexé « pour référence ».
         """
+        with self._lock:
+            return self._ingest(docs, source_kind, source)
+
+    def _ingest(self, docs, source_kind, source):
         if not isinstance(docs, list) or len(docs) > _INGEST_MAX_DOCS:
             return 0, 0, ["docs invalides ou trop nombreux"]
         if source_kind not in _SOURCE_KINDS:
             return 0, 0, [f"source_kind invalide (attendus: {_SOURCE_KINDS})"]
         accepted, rejected, reasons = 0, 0, []
+        pending = {}
+        hashes = set()
         for doc in docs:
             text = _ensure_str(doc.get("text") if isinstance(doc, dict) else doc)
             doc_source = _ensure_str(doc.get("source") if isinstance(doc, dict) else "") or source or ""
@@ -440,9 +470,9 @@ class RagIndex:
                 chash = hashlib.sha256(
                     f"{source_kind}\x1f{_normalize(chunk)}\x1f{doc_source}".encode("utf-8")
                 ).hexdigest()
-                if chash in self._by_hash:
+                if chash in self._by_hash or chash in hashes:
                     continue  # dédup silencieuse (même contenu + même source)
-                if len(self._frags) >= self.max_fragments:
+                if len(self._frags) + len(pending) >= self.max_fragments:
                     rejected += 1
                     reasons.append("cap fragments atteint")
                     continue
@@ -455,16 +485,21 @@ class RagIndex:
                     verified=False,
                     hash=chash,
                 )
-                self._frags[frag.frag_id] = frag
-                self._by_hash[chash] = frag.frag_id
+                pending[frag.frag_id] = frag
+                hashes.add(chash)
                 accepted += 1
-        if accepted:
-            self._save()
+        self._commit_fragments(pending)
         return accepted, rejected, reasons[:20]
 
     def add_memory_store(self, store) -> Tuple[int, int]:
         """Importer des pistes documentaires d'un MemoryStore anti-amnésie."""
+        with self._lock:
+            return self._add_memory_store(store)
+
+    def _add_memory_store(self, store):
         accepted, rejected = 0, 0
+        pending = {}
+        hashes = set()
         for rec in store.recent(n=store.max_records):
             ok, why = self._validate_fragment(rec.content, rec.source)
             if not ok:
@@ -473,9 +508,9 @@ class RagIndex:
             chash = hashlib.sha256(
                 f"memory\x1f{_normalize(rec.content)}\x1f{rec.source}".encode("utf-8")
             ).hexdigest()
-            if chash in self._by_hash:
+            if chash in self._by_hash or chash in hashes:
                 continue
-            if len(self._frags) >= self.max_fragments:
+            if len(self._frags) + len(pending) >= self.max_fragments:
                 rejected += 1
                 continue
             frag = RagFragment(
@@ -487,11 +522,10 @@ class RagIndex:
                 verified=False,
                 hash=chash,
             )
-            self._frags[frag.frag_id] = frag
-            self._by_hash[chash] = frag.frag_id
+            pending[frag.frag_id] = frag
+            hashes.add(chash)
             accepted += 1
-        if accepted:
-            self._save()
+        self._commit_fragments(pending)
         return accepted, rejected
 
     # ------------------------------------------------------- récupération
@@ -513,7 +547,9 @@ class RagIndex:
                 layer = verdict.reasons[0].split(":")[0] if verdict.reasons else "guard"
                 return RetrievalResult(query, blocked=True,
                                        reason=f"requête hostile (guard {layer})", stage="query_refused")
-        if not self._frags:
+        with self._lock:
+            fragments, idf, tfidf = self._frags, self._idf, self._tfidf
+        if not fragments:
             return RetrievalResult(query, blocked=False, reason="index vide", stage="empty_index")
         qtoks = _tokens(query)
         if not qtoks:
@@ -524,26 +560,33 @@ class RagIndex:
         qvec: Dict[str, float] = {}
         norm_sq = 0.0
         for t, c in qtf.items():
-            w = (1.0 + math.log(c)) * self._idf.get(t, 0.0)
+            if t not in idf:
+                continue
+            w = (1.0 + math.log(c)) * idf[t]
             qvec[t] = w
             norm_sq += w * w
         if norm_sq <= 0.0:
             return RetrievalResult(query, blocked=False, reason="aucun terme indexé dans la requête", stage="no_match")
         inv = 1.0 / math.sqrt(norm_sq)
         qvec = {t: w * inv for t, w in qvec.items()}
-        scored: List[Tuple[float, str]] = []
-        for fid, fvec in self._tfidf.items():
-            dot = 0.0
-            for t, w in qvec.items():
-                fw = fvec.get(t)
-                if fw:
-                    dot += w * fw
-            if dot > 0.0:
-                scored.append((dot, fid))
-        scored.sort(reverse=True)
+        terms = tuple(qvec.items())
+
+        def scores_for_matches():
+            for fid, fvec in tfidf.items():
+                dot = 0.0
+                get_weight = fvec.get
+                for t, w in terms:
+                    fw = get_weight(t)
+                    if fw:
+                        dot += w * fw
+                if dot > 0.0:
+                    yield dot, fid
+
+        # Rank by the same (score, fragment_id) tuple as the former full sort,
+        # but hold only the best top_k matches.
         frags, scores = [], []
-        for sc, fid in scored[:top_k]:
-            frags.append(replace(self._frags[fid], verified=False))
+        for sc, fid in heapq.nlargest(top_k, scores_for_matches()):
+            frags.append(replace(fragments[fid], verified=False))
             scores.append(round(sc, 4))
         return RetrievalResult(query, fragments=frags, scores=scores,
                                budget_chars=self.budget_chars,
@@ -570,11 +613,11 @@ class RagIndex:
         included: List[RagFragment] = []
         scores: List[float] = []
         used = 0
-        for i, (frag, score) in enumerate(zip(res.fragments, res.scores), 1):
-            line = f"{header(i, frag, score)} {frag.text}"
+        for frag, score in zip(res.fragments, res.scores):
+            line = f"{header(len(lines) + 1, frag, score)} {frag.text}"
             sep = int(bool(lines))
             if used + sep + len(line) > self.budget_chars:
-                break
+                continue
             lines.append(line)
             included.append(frag)
             scores.append(score)
@@ -627,11 +670,12 @@ class RagIndex:
             pass
         except Exception:
             file_seal = "unreadable"
+        valid_fragments = len(self._frags) - len(invalid)
         if file_seal in ("seal_invalid", "unreadable"):
             invalid.insert(0, f"index_file:{file_seal}")
         return {
             "fragments": len(self._frags),
-            "valid": len(self._frags) - len(invalid),
+            "valid": valid_fragments,
             "invalid": invalid[:20],
             "sealed": self._secret is not None,
             "file_seal": file_seal,

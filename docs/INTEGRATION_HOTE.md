@@ -231,3 +231,48 @@ Ce mode ne modifie pas le comportement historique par défaut. Si
 `ZOR_IKHTILAF=1` est configuré, il rend
 `configuration_documentaire_incompatible` sans effectuer de recherche :
 l'arbitrage ne doit pas être désactivé silencieusement.
+
+## Résoudre les hadiths exacts dans un petit registre local (facultatif)
+
+L’hôte peut fournir `zor_tee.local_hadith.open_reviewed_hadith` comme
+implémentation de `resolve_passage` pour al-Bukhārī et Muslim. Le registre UTF-8
+a les deux champs `version: 1` et `passages` (liste non vide). Chaque entrée a
+exactement cinq champs : `reference` (ex. `muslim:2699a`), `text` (passage
+exact, conservé à l’identique), `source_id`, `edition`, `locator`.
+Les doublons sont refusés. Une variante absente n'est pas rabattue vers la
+version sans suffixe ni vers une autre collection.
+
+```python
+from zor_tee.local_hadith import open_reviewed_hadith
+
+# Ces deux valeurs sont fixées par l'administrateur après revue de l'édition,
+# des références et des droits ; ni M10, ni le Web, ni le LLM ne les fixent.
+hadith_resolver = open_reviewed_hadith(config.hadith_catalogue,
+                                       expected_sha256=config.reviewed_sha256)
+
+def resolve_passage(reference):
+    if reference.startswith(("bukhari:", "muslim:")):
+        return hadith_resolver(reference)  # None reste non vérifié.
+    return other_reviewed_resolver(reference)
+```
+
+L’empreinte vérifie les octets, pas l’authenticité religieuse ni l’exactitude
+du passage. L’hôte atteste le registre avant de l'épingler. Le juge indépendant
+doit encore confirmer chaque affirmation ; Guard et Minhāj restent inchangés.
+N’épinglez pas automatiquement un téléchargement ou une piste Web. Aucun
+corpus de hadiths n’est embarqué par cet adaptateur, et rien n’est activé à
+l’installation. Un registre absent ou invalide est une erreur de configuration
+à signaler ; l’hôte ne doit ni improviser une preuve ni publier le brouillon.
+
+### Faire contrôler aussi la couverture de la question
+
+Pour un hôte qui exige une réponse complète, passer `require_coverage=True`
+et `coverage_review(question, texte_final)` à `decide_display`. Ce relecteur
+indépendant examine le texte exact à publier, qu’il ait été corrigé ou conservé.
+Il ne renvoie le booléen `True` que si tous les points importants demandés
+sont traités, sans contredire la preuve et sans substituer un autre sujet.
+Une réponse qui signale une preuve manquante ne devient pas complète par défaut.
+L’hôte définit les critères de couverture hors du générateur. Un jugement
+manquant, indéterminé ou en erreur ne publie que le message de repli.
+Sans ce réglage ni relecteur, la fidélité ne constitue toujours pas une preuve
+de complétude. Cette option ne modifie ni Guard ni Minhāj.

@@ -109,7 +109,7 @@ def review_once(question: str, answer: str, *,
         replacement = replacement_provider(first[i])
         if (not _text(replacement) or len(replacement) > _MAX_REPLACEMENT
                 or replacement != replacement.strip(_WHITE) or replacement == answer[s.start:s.end]
-                or any(unicodedata.category(ch) in ('Cc', 'Cf') for ch in replacement)):
+                or any(unicodedata.category(ch) in ('Cc', 'Cf', 'Cs') for ch in replacement)):
             return stop("invalid_replacement")
         candidate = answer[:s.start] + replacement + answer[s.end:]
         if len(candidate) > _MAX_TEXT:

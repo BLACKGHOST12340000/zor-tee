@@ -271,3 +271,74 @@ def test_retrieved_piste_does_not_mutate_index(tmp_path):
     retrieved.text = "Modified external copy"
     again = ix.retrieve("catalogue Atlas").fragments[0]
     assert not again.verified and again.text == text
+
+
+def test_long_fragment_keeps_every_nonspace_character_in_order():
+    text = " ".join(f"mot{i:03d}" for i in range(400))
+    pieces = _split_into_fragments(text, frag_chars=83)
+    assert all(0 < len(x) <= 83 for x in pieces)
+    assert " ".join(pieces) == text
+    assert "".join(_split_into_fragments("x"*1000, 83)) == "x"*1000
+
+
+@pytest.mark.parametrize("via_memory", [False, True])
+def test_failed_rag_write_leaves_live_index_unchanged_and_allows_retry(tmp_path, monkeypatch, via_memory):
+    from types import SimpleNamespace
+    path = tmp_path / "index.json"
+    ix = RagIndex(path, secret=SECRET)
+    assert ix.ingest([DOC_RIBA])[:2] == (1, 0)
+    before = path.read_bytes()
+    stats = ix.stats()
+    record = SimpleNamespace(content=DOC_ZAKAT["text"], source=DOC_ZAKAT["source"], ts_utc="2026-01-01")
+    store = SimpleNamespace(max_records=3, recent=lambda **_: [record, record])
+    def submit():
+        return ix.add_memory_store(store) if via_memory else ix.ingest([DOC_ZAKAT, DOC_ZAKAT])
+    def fail(*_):
+        raise OSError("write unavailable")
+    with monkeypatch.context() as patch:
+        patch.setattr(rag.os, "replace", fail)
+        with pytest.raises(OSError, match="unavailable"):
+            submit()
+    assert path.read_bytes() == before and ix.stats() == stats
+    assert not list(tmp_path.glob("*.tmp"))
+    assert submit()[:2] == (1, 0) and submit()[:2] == (0, 0)
+    assert RagIndex(path, secret=SECRET).stats() == ix.stats()
+
+
+def test_disk_status_does_not_change_valid_fragment_count(tmp_path, monkeypatch):
+    ix = RagIndex(tmp_path / "index.json", secret=SECRET)
+    assert ix.ingest([DOC_RIBA])[:2] == (1, 0)
+    def unreadable(*args, **kwargs):
+        raise OSError("storage unavailable")
+    monkeypatch.setattr(rag.Path, "read_text", unreadable)
+    report = ix.verify_integrity()
+    assert report["file_seal"] == "unreadable" and report["valid"] == 1
+    assert report["invalid"] == ["index_file:unreadable"]
+
+
+def test_context_can_keep_short_complete_passage_after_oversized_one(tmp_path, monkeypatch):
+    from dataclasses import replace
+    ix = RagIndex(tmp_path / "index.json", secret=SECRET, budget_chars=200)
+    ix.ingest([{"text": "Catalogue Atlas disponible jeudi.", "source": "doc:atlas"},
+               {"text": "Catalogue Atlas disponible vendredi.", "source": "doc:archive"}])
+    baseline = ix.retrieve("catalogue Atlas")
+    long = replace(baseline.fragments[0], text=" ".join(["Catalogue"] * 50))
+    monkeypatch.setattr(ix, "retrieve", lambda *_: replace(baseline, fragments=[long, baseline.fragments[1]]))
+    ctx, result = ix.build_context("catalogue Atlas")
+    assert ctx and ctx.startswith("[1]") and len(ctx) <= ix.budget_chars
+    assert not result.truncated and result.omitted_fragments == 1
+    assert result.fragments == baseline.fragments[1:]
+
+
+def test_rag_top_k_keeps_exact_order_when_many_scores_tie(tmp_path):
+    ix = RagIndex(tmp_path / "index.json", secret=SECRET)
+    text = "Le catalogue Atlas présente les mêmes outils."
+    documents = [{"text": text, "source": f"doc:atlas{i}"} for i in range(12)]
+    assert ix.ingest(documents)[:2] == (12, 0)
+    all_ids = sorted(ix._frags, reverse=True)
+    for count in (1, 4, 8):
+        regular = ix.retrieve("catalogue Atlas", k=count)
+        noisy = ix.retrieve("catalogue Atlas orchidée trombone", k=count)
+        assert [x.frag_id for x in regular.fragments] == all_ids[:count]
+        assert regular.fragments == noisy.fragments and regular.scores == noisy.scores
+    assert ix.retrieve("orchidée trombone").stage == "no_match"

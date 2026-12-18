@@ -39,11 +39,14 @@ def decide_display(question: str, draft: str, *, manifest: object,
                    enabled: bool = False, language: str = "fr",
                    mode: str = "review", language_review=None,
                    outline_reviewer=None, resolve_passage=None,
-                   judge=None, propose=None) -> DisplayDecision:
+                   judge=None, propose=None, require_coverage: bool = False,
+                   coverage_review=None) -> DisplayDecision:
     """Call before sending any bytes; the host sends only this result's text.
 
     Never return the draft on refusal, unavailable evidence or policy failure.
     Disabled is not an authorization to release anything from this API.
+    A host that requires completeness supplies a separate, trusted reviewer
+    for the exact question and final text. Fidelity checks alone cannot do so.
     """
     if enabled is not True:
         return DisplayDecision("disabled", None, "disabled")
@@ -58,7 +61,12 @@ def decide_display(question: str, draft: str, *, manifest: object,
     ):
         return DisplayDecision("withheld", unconfirmed, "language_review_missing")
 
-    def approved(action, text, status):
+    if type(require_coverage) is not bool or (
+        (require_coverage or coverage_review is not None) and not callable(coverage_review)
+    ):
+        return DisplayDecision("withheld", unconfirmed, "coverage_review_missing")
+
+    def approved(action, text, status, fallback):
         # These checks only tighten the existing independent review and policies.
         if mode != "review" and language_review(question, text, loc) is not True:
             return DisplayDecision("withheld", unconfirmed, "language_unverified")
@@ -69,6 +77,13 @@ def decide_display(question: str, draft: str, *, manifest: object,
                 for candidate in (pieces[0], text)
             ):
                 return DisplayDecision("withheld", unconfirmed, "doctrinal_scope_unconfirmed")
+        if coverage_review is not None:
+            try:
+                complete = coverage_review(question, text)
+            except Exception:
+                return DisplayDecision("withheld", fallback, "coverage_review_error")
+            if complete is not True:
+                return DisplayDecision("withheld", fallback, "coverage_unconfirmed")
         return DisplayDecision(action, text, status)
 
     try:
@@ -84,11 +99,11 @@ def decide_display(question: str, draft: str, *, manifest: object,
         if (review.status == "suggestion_reviewed" and review.suggestion is not None
                 and review.after and all(s is State.CONFORME for s in review.after)):
             # Native review_once already ran Guard and Minhāj on these exact bytes.
-            return approved("corrected", review.suggestion, review.status)
+            return approved("corrected", review.suggestion, review.status, fallback)
         if review.status == "unchanged" and review.before and all(s is State.CONFORME for s in review.before):
             # Native observation does not apply these policy checks to unchanged text.
             if guard.check(draft, question).allowed and manhaj.analyze_infiltration(draft, question).orthodox_aligned:
-                return approved("kept", draft, review.status)
+                return approved("kept", draft, review.status, fallback)
             return DisplayDecision("withheld", fallback, "policy_refused")
         return DisplayDecision("withheld", fallback, review.status)
     except Exception:

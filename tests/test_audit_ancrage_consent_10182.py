@@ -127,7 +127,7 @@ def test_concurrent_install_beats_and_revocation(state):
         assert all(x["battement"] in ("scellé", "silencieux", "silencieux (désinstallé)") for i, x in enumerate(results) if i != 4)
     assert Ancrage().etat()["ancrage"] == "désinstallé"
     assert not list(state.glob(".terrain_ancrage-*"))
-    check_no_writes(Ancrage())
+    check_no_writes(Ancrage(), revoked=True)
 
 
 def test_old_terrain_cannot_grave_after_fast_reinstall(state):
