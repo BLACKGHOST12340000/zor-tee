@@ -102,7 +102,7 @@ def decide_display(question: str, draft: str, *, manifest: object,
             return approved("corrected", review.suggestion, review.status, fallback)
         if review.status == "unchanged" and review.before and all(s is State.CONFORME for s in review.before):
             # Native observation does not apply these policy checks to unchanged text.
-            if guard.check(draft, question).allowed and manhaj.analyze_infiltration(draft, question).orthodox_aligned:
+            if manhaj._publication_aligned(draft, question):
                 return approved("kept", draft, review.status, fallback)
             return DisplayDecision("withheld", fallback, "policy_refused")
         return DisplayDecision("withheld", fallback, review.status)

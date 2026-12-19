@@ -114,7 +114,7 @@ def test_source_reference_not_interchangeable():
 def test_guard_on_final_text_not_replaced_by_reviewer(monkeypatch):
     class Refused:
         allowed = False
-    monkeypatch.setattr(tr.guard, "check", lambda *_: Refused())
+    monkeypatch.setattr(tr.manhaj.guard, "check", lambda *_: Refused())
     assert run().status == "policy_refused"
 
 def test_unavailable_review():

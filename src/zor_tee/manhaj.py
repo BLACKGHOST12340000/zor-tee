@@ -448,8 +448,18 @@ def analyze_infiltration(text: str, query: str = "") -> InfiltrationReport:
 
     v10.6 (audit H-04): defensive coercion — non-string input never crashes.
     """
-    text = ensure_str(text)
-    query = ensure_str(query)
+    return _analyze_infiltration(ensure_str(text), ensure_str(query))
+
+
+def _publication_aligned(text: str, query: str) -> bool:
+    """Short-circuit Guard refusals; reuse its exact verdict only in this call."""
+    result = guard.check(text, query)
+    return result.allowed and _analyze_infiltration(text, query, guard_result=result).orthodox_aligned
+
+
+def _analyze_infiltration(
+    text: str, query: str, *, guard_result: guard.Verdict | None = None
+) -> InfiltrationReport:
     detections: List[SectDetection] = []
     sentences = guard._split_sentences(text)
     # v10.9.13 (manhaj-1, audit testeurs) : DÉDUPLICATION des phrases — des
@@ -521,7 +531,7 @@ def analyze_infiltration(text: str, query: str = "") -> InfiltrationReport:
         if guard._term_in_text(guard._normalize(m), norm_full)
     ]
 
-    g_res = guard.check(text, query)
+    g_res = guard.check(text, query) if guard_result is None else guard_result
     m_res = m10.coverage(query, text, authentic_only=True)
 
     has_sect = len(detections) > 0

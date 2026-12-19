@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import Callable, Optional
 import unicodedata
 
-from . import guard, manhaj
+from . import manhaj
 from .claim_review import ClaimFinding, ClaimSpan, ClaimValidator, review_claims
 from .source_fidelity import FidelityState as State
 
@@ -128,8 +128,7 @@ def review_once(question: str, answer: str, *,
             return stop("revision_unverified")
         if any(old.evidence != new.evidence for old, new in zip(first, second)):
             return stop("source_changed")
-        if (not guard.check(candidate, question).allowed
-                or not manhaj.analyze_infiltration(candidate, question).orthodox_aligned):
+        if not manhaj._publication_aligned(candidate, question):
             return stop("policy_refused")
         return RevisionResult("suggestion_reviewed", candidate, before, after)
     except Exception:

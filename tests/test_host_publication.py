@@ -254,3 +254,68 @@ def test_observation_preserves_setup_reason_without_changing_public_status():
     assert observation.integration_reason == "invalid_manifest"
     result = run(manifest=None)
     assert (result.action, result.review_status) == ("withheld", "integration_gaps")
+
+
+@pytest.mark.parametrize(("draft","action"), [(EXPECTED, "kept"), (DRAFT, "corrected")])
+def test_publication_checks_exact_guard_once_per_turn(monkeypatch, draft, action):
+    guard_calls = []
+    manhaj_calls = []
+    original_guard = pub.guard.check
+    original_manhaj = pub.manhaj._analyze_infiltration
+
+    def count_guard(text, query):
+        verdict = original_guard(text, query)
+        guard_calls.append((text, query, verdict))
+        return verdict
+
+    def count_manhaj(text, query, *, guard_result=None):
+        manhaj_calls.append((text, query, guard_result))
+        return original_manhaj(text, query, guard_result=guard_result)
+
+    monkeypatch.setattr(pub.guard, "check", count_guard)
+    monkeypatch.setattr(pub.manhaj, "_analyze_infiltration", count_manhaj)
+    for expected_count in (1, 2):
+        out = run(draft=draft)
+        assert (out.action, out.text) == (action, EXPECTED)
+        assert len(guard_calls) == len(manhaj_calls) == expected_count
+        assert guard_calls[-1][:2] == (EXPECTED, Q)
+        assert manhaj_calls[-1][2] is guard_calls[-1][2]
+
+
+@pytest.mark.parametrize("draft", [EXPECTED, DRAFT])
+def test_publication_does_not_skip_manhaj_after_guard_approval(monkeypatch, draft):
+    reports = []
+    original = pub.manhaj._analyze_infiltration
+
+    def reject(text, query, *, guard_result=None):
+        assert guard_result.allowed and text == EXPECTED and query == Q
+        report = original(text, query, guard_result=guard_result)
+        reports.append(report)
+        return replace(report, orthodox_aligned=False)
+
+    monkeypatch.setattr(pub.manhaj, "_analyze_infiltration", reject)
+    out = run(draft=draft)
+    assert (out.action, out.review_status) == ("withheld", "policy_refused")
+    assert len(reports) == 1 and EXPECTED not in out.text
+
+
+def test_guard_refusal_short_circuits_manhaj_and_standalone_still_checks(monkeypatch):
+    calls = []
+    original = pub.guard.check
+    refusal = replace(original(EXPECTED, Q), allowed=False)
+    def refuse(text, query):
+        calls.append((text, query))
+        return refusal
+    with monkeypatch.context() as m:
+        m.setattr(pub.guard, "check", refuse)
+        m.setattr(pub.manhaj, "_analyze_infiltration", forbidden)
+        assert run(draft=EXPECTED).review_status == "policy_refused"
+        assert calls == [(EXPECTED, Q)]
+
+    def count(text, query):
+        calls.append((text, query))
+        return original(text, query)
+    monkeypatch.setattr(pub.guard, "check", count)
+    report = pub.manhaj.analyze_infiltration(EXPECTED, Q)
+    assert report.orthodox_aligned
+    assert calls == [(EXPECTED, Q), (EXPECTED, Q)]
