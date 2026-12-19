@@ -248,6 +248,45 @@ sélection par défaut. Si
 `configuration_documentaire_incompatible` sans effectuer de recherche :
 l'arbitrage ne doit pas être désactivé silencieusement.
 
+### Brancher le parcours Web complet sur l’affichage
+
+Pour un hôte qui offre une recherche Web, utiliser
+`host_publication.decide_web_display` à la place d’un appel direct à
+`fallback.final_answer`. Cette entrée est opt-in et ne modifie pas les
+autres usages de `decide_display` ou de la CLI.
+
+```python
+decision = decide_web_display(
+    question, brouillon_prive,
+    manifest=manifest, enabled=True, search_fn=fournisseur_web,
+    outline_reviewer=decouper_les_affirmations,
+    resolve_passage=lire_le_registre_local,
+    resolve_web_passage=ouvrir_et_attester_le_passage,
+    judge=comparer_exactement, propose=proposer_une_correction,
+    coverage_review=verifier_les_points_demandes,
+)
+# Ne jamais envoyer le brouillon, même si la décision est un refus.
+return_to_client(decision.text)
+```
+
+Le parcours tente le registre local d’abord. Au premier passage absent, il
+cherche une fois par tour en mode documentaire, en envoyant uniquement la
+question. `resolve_web_passage(reference, leads)` reçoit un tuple de pistes
+`WebLead(url, excerpt)` sans doublons exacts. Il doit ouvrir chaque document
+nécessaire et ne renvoyer un `Passage` que si le passage exact, son origine,
+son édition et son emplacement sont attestés selon le contrat du résolveur.
+Deux URL qui republient un même document ne sont pas deux attestations
+indépendantes. Un extrait de recherche ou un identifiant M10 ne suffit pas.
+
+Le pilote exige ensuite une revue indépendante de la fidélité et de la
+couverture du texte final. Un point omis produit `coverage_unconfirmed` ;
+un passage introuvable, `source_unverified`. Si le Web est nécessaire mais
+incompatible avec `ZOR_IKHTILAF=1`, le pilote renvoie
+`configuration_documentaire_incompatible` sans changer la configuration.
+Aucun accès Web si tous les passages sont disponibles localement, ou si le
+pilote est désactivé. Pas de changement de Guard, Minhāj ni des modes
+doctrinaux ; aucun stockage ou apprentissage activé par cet appel.
+
 ## Résoudre les hadiths exacts dans un petit registre local (facultatif)
 
 L’hôte peut fournir `zor_tee.local_hadith.open_reviewed_hadith` comme

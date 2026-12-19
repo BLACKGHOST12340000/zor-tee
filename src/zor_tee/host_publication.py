@@ -108,3 +108,65 @@ def decide_display(question: str, draft: str, *, manifest: object,
         return DisplayDecision("withheld", fallback, review.status)
     except Exception:
         return DisplayDecision("withheld", unconfirmed, "review_error")
+
+
+@dataclass(frozen=True)
+class WebLead:
+    """Discovery data only; this is not a passage or an attestation."""
+    url: str
+    excerpt: str
+
+
+def decide_web_display(question: str, draft: str, *, manifest: object,
+                       coverage_review, resolve_web_passage,
+                       enabled: bool = False, language: str = "fr",
+                       mode: str = "review", language_review=None,
+                       outline_reviewer=None, resolve_passage=None, search_fn=None,
+                       judge=None, propose=None,
+                       normalize_hadith_labels: bool = False) -> DisplayDecision:
+    """Review a draft for a host, with documentary Web search on local misses.
+
+    The trusted host's resolve_web_passage(reference, leads) opens and
+    independently attests the exact passage; it must not attest a snippet.
+    The independent coverage reviewer is mandatory. Serve only decision.text.
+    """
+    if enabled is not True:
+        return DisplayDecision("disabled", None, "disabled")
+
+    loc = language if type(language) is str and language in _FALLBACKS else "fr"
+    if not callable(coverage_review):
+        return DisplayDecision("withheld", _FALLBACKS[loc][1], "coverage_review_missing")
+    if not callable(resolve_web_passage) or (resolve_passage is not None and not callable(resolve_passage)):
+        return DisplayDecision("withheld", _FALLBACKS[loc][1], "documentary_resolver_missing")
+
+    leads = None
+    incompatible = False
+
+    def resolve(ref):
+        nonlocal leads, incompatible
+        passage = resolve_passage(ref) if resolve_passage is not None else None
+        if passage is not None:
+            return passage
+
+        if leads is None:
+            from . import web_fallback
+
+            # No private draft or validator goes to the discovery layer.
+            # Cache the absence as well as success, for this decision only.
+            leads = ()
+            result = web_fallback.fallback(question, search_fn=search_fn, documentary_only=True)
+            incompatible = result.statut == "configuration_documentaire_incompatible"
+            leads = tuple(dict.fromkeys(
+                WebLead(hit["url"], hit["content"]) for hit in result.filtered_results
+            ))
+        return resolve_web_passage(ref, leads) if leads else None
+
+    decision = decide_display(
+        question, draft, manifest=manifest, enabled=True, language=language,
+        mode=mode, language_review=language_review, outline_reviewer=outline_reviewer,
+        resolve_passage=resolve, judge=judge, propose=propose, require_coverage=True,
+        coverage_review=coverage_review, normalize_hadith_labels=normalize_hadith_labels,
+    )
+    if incompatible and decision.action == "withheld" and decision.review_status == "source_unverified":
+        return DisplayDecision(decision.action, decision.text, "configuration_documentaire_incompatible")
+    return decision
