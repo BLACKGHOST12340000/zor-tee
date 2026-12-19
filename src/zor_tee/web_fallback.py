@@ -55,6 +55,21 @@ class WebFallbackResult:
 
 _WEB_SEARCH_BACKENDS = []
 
+# These short codes describe language, not natural-language claims. Longer
+# locale labels keep the normal validation path. Free-form fields never use
+# this exception.
+_SHORT_LANGUAGE_CODES = frozenset({"ar", "en", "es", "fr", "id", "pt", "tr", "zh"})
+_SHORT_BACKEND_NAME_RE = re.compile(r"[A-Za-z0-9]{1,2}")
+
+
+def _allows_short_metadata(key: str, value: str) -> bool:
+    if key in ("title", "source"):
+        return True  # historical exception
+    if key in ("lang", "language"):
+        return len(value) == 2 and value.isascii() and value.lower() in _SHORT_LANGUAGE_CODES
+    # The collector overwrites this field with the locally registered name.
+    return key == "_backend" and _SHORT_BACKEND_NAME_RE.fullmatch(value) is not None
+
 # audit M-01: register_backend() previously appended unconditionally — the global
 # list grew forever, could not be cleaned up, and polluted every later fallback()
 # call (it even broke the project's own test suite). Same name now replaces the
@@ -422,14 +437,11 @@ def fallback(
                     try:
                         gv = guard.check(v, query)
                         if not gv.allowed:
-                            # v10.11 (audit externe E-1) : les métadonnées
-                            # courtes légitimes (title, source) échouent au
-                            # seuil de longueur minimale P-091 sans être
-                            # suspectes — échec P-091 SEUL exempté ; tout
-                            # autre échec reste une injection suspecte.
+                            # Structured short metadata may only fail the
+                            # minimum response length check, never another rule.
                             _failed = [l.layer for l in gv.layers.values() if not l.passed]
-                            if not (k in ("title", "source") and _failed
-                                    and all(f == "P-091" for f in _failed)):
+                            if not (_failed and all(f == "P-091" for f in _failed)
+                                    and _allows_short_metadata(k, v)):
                                 title_injected = True
                                 break
                     except Exception:

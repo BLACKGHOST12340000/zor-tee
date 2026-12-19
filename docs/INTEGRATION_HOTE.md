@@ -227,7 +227,23 @@ qu'un passage ne couvre qu'une partie du brouillon. Sans preuve complète,
 `decide_display` conserve son comportement de refus. Les accès externes et
 leur budget sont configurés par l'hôte, pas par le modèle.
 
-Ce mode ne modifie pas le comportement historique par défaut. Si
+Les champs structurés `lang` et `language` acceptent les codes courts connus
+(`ar`, `en`, `es`, `fr`, `id`, `pt`, `tr`, `zh`), sans distinction de
+casse. Ces codes et les identifiants courts fournis par le registre local des
+moteurs restent soumis à tous les contrôles sauf la longueur minimale d'une
+réponse. L'exception ne s'applique ni aux extraits ni aux champs libres tels
+que `provider` ou `id`. Ces métadonnées ne constituent pas une preuve.
+
+Pour une question à plusieurs points, ne publiez pas directement
+`fallback.final_answer` : le mode historique peut s'arrêter au premier
+extrait attesté, même s'il ne couvre qu'un point. Associez chaque point demandé
+au passage exact, traitez les reprises du même document comme une seule
+origine, puis appelez `decide_display(require_coverage=True, coverage_review=…)`.
+Le relecteur vérifie les points effectivement demandés, pas un nombre minimal
+d'auteurs. L'hôte n'affiche que `decision.text`.
+
+Le choix du mode documentaire ne modifie pas le comportement historique de
+sélection par défaut. Si
 `ZOR_IKHTILAF=1` est configuré, il rend
 `configuration_documentaire_incompatible` sans effectuer de recherche :
 l'arbitrage ne doit pas être désactivé silencieusement.

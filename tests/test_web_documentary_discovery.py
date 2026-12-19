@@ -98,3 +98,119 @@ def test_only_an_independently_attested_passage_can_reach_publication(draft, sta
     assert (d.action, d.review_status) == (action, status)
     assert WRONG not in d.text
     assert (d.text == GOOD) == (state is S.CONFORME)
+
+
+@pytest.mark.parametrize("field", ["lang", "language"])
+@pytest.mark.parametrize("code", ["fr", "EN", "ar", "pt", "zh"])
+@pytest.mark.parametrize("documentary", [True, False])
+def test_short_language_tags_are_not_text_claims(field, code, documentary):
+    question = "Quels sont les horaires de la bibliothèque de quartier ?"
+    hit = {"url": "https://ville.example/bibliotheque",
+           "content": "La bibliothèque du quartier ouvre du mardi au samedi."}
+    record = {**hit, field: code}
+    result = web_fallback.fallback(question, search_fn=lambda _: [record],
+                                   documentary_only=documentary)
+    assert result.statut == "web_non_verifie"
+    assert result.injection_suspect_count == result.blocked_count == 0
+    assert result.filtered_results == ([hit] if documentary else [{**record, "_backend": "default"}])
+    assert result.final_answer is None and result.verified_evidence is None
+    assert record == {**hit, field: code}
+
+
+@pytest.mark.parametrize("order", [(0, 1), (1, 0)])
+def test_short_registered_name_does_not_drop_either_documentary_lead(order):
+    hits = [
+        {"url": "https://ville.example/atlas", "content": "La bibliothèque Atlas ouvre le mardi."},
+        {"url": "https://ville.example/horizon", "content": "La bibliothèque Horizon ouvre le jeudi."},
+    ]
+    names = ["fr", "local"]
+    records = [{**hits[0], "lang": "fr", "_backend": "untrusted"}, {**hits[1], "lang": "fr-FR"}]
+    for i in order:
+        web_fallback.register_backend(names[i], lambda _, i=i: [records[i]])
+    result = web_fallback.fallback("Quels sont les horaires des deux bibliothèques ?",
+                                   documentary_only=True)
+    assert result.filtered_results == [hits[i] for i in order]
+    assert not result.web_results
+    assert result.injection_suspect_count == result.blocked_count == 0
+    assert result.final_answer is None and result.verified_evidence is None
+
+
+@pytest.mark.parametrize("field, value", [("lang", "zz"), ("language", "00"),
+                                         ("provider", "fr"), ("id", "ar")])
+def test_unrecognized_short_metadata_still_gets_filtered(field, value):
+    result = web_fallback.fallback(Q, search_fn=lambda _: [{**HIT, field: value}],
+                                   documentary_only=True)
+    assert result.statut == "aucun_resultat"
+    assert result.injection_suspect_count == 1
+    assert not result.filtered_results
+
+
+def test_short_language_tag_does_not_relax_the_minimum_excerpt_length():
+    result = web_fallback.fallback(Q, search_fn=lambda _: [{**HIT, "lang": "fr", "content": "ar"}],
+                                   documentary_only=True)
+    assert not result.filtered_results
+    assert result.blocked_count == 1 and result.injection_suspect_count == 0
+    assert "P-091" in result.guard_layers_triggered
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("complete", [False, True])
+def test_documentary_leads_do_not_replace_question_coverage(reverse, complete):
+    question = "Quels sont les horaires des bibliothèques Atlas et Horizon ?"
+    claims = {
+        "agenda:atlas": "La bibliothèque Atlas ouvre le mardi.",
+        "agenda:horizon": "La bibliothèque Horizon ouvre le jeudi.",
+    }
+    urls = {ref: f"https://ville.example/{ref.split(':')[1]}" for ref in claims}
+    hits = [{"url": urls[ref], "content": text, "lang": tag}
+            for (ref, text), tag in zip(claims.items(), ("fr", "fr-FR"))]
+    if reverse:
+        hits.reverse()
+    result = web_fallback.fallback(question, search_fn=lambda _: hits, documentary_only=True)
+    assert [hit["url"] for hit in result.filtered_results] == [hit["url"] for hit in hits]
+    assert result.final_answer is None and result.verified_evidence is None
+
+    refs = tuple(reversed(claims)) if reverse else tuple(claims)
+    if not complete:
+        refs = refs[:1]
+    draft = " ".join(claims[ref] for ref in refs)
+    evidence = {ref: SourceEvidence(ref, "Agenda municipal fictif", "fixture",
+                                    ref, urls[ref], True) for ref in claims}
+
+    def outline(request):
+        spans = []
+        offset = 0
+        for ref in refs:
+            end = offset + len(claims[ref])
+            spans.append(ClaimSpan(offset, end, ref))
+            offset = end + 1
+        return ReviewedOutline(request, tuple(spans), True)
+
+    def resolve(ref):
+        # Fixture du registre indépendant : la piste indique où chercher.
+        # La preuve ci-dessous provient du registre, pas de l'extrait Web.
+        if any(hit["url"] == urls[ref] for hit in result.filtered_results):
+            return Passage(claims[ref], evidence[ref])
+
+    def judge(request, passage):
+        assert passage.text == request.excerpt
+        return ClaimFinding(request, S.CONFORME, passage.evidence)
+
+    def coverage(query, text):
+        assert query == question
+        return all(claim in text for claim in claims.values())
+
+    def propose(_):
+        pytest.fail("a faithful draft does not need correction")
+
+    decision = host_publication.decide_display(
+        question, draft, enabled=True, manifest=SAMPLES["declared_all"],
+        outline_reviewer=outline, resolve_passage=resolve, judge=judge,
+        propose=propose, require_coverage=True, coverage_review=coverage,
+    )
+    if complete:
+        assert (decision.action, decision.review_status) == ("kept", "unchanged")
+        assert decision.text == draft
+    else:
+        assert (decision.action, decision.review_status) == ("withheld", "coverage_unconfirmed")
+        assert draft not in decision.text
