@@ -10,11 +10,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from zor_tee import cascade, multilingue  # noqa: E402
 
 
-def test_b1_bundle_valide_accepte_secret_none():
+def test_b1_bundle_valide_accepte_secret_none(monkeypatch):
+    # None uses the receiver's environment if configured. This test exercises
+    # an unconfigured receiver; acceptance is not a verified attestation.
+    monkeypatch.delenv("ZOR_HMAC_SECRET", raising=False)
     b = cascade.build_repo_bundle(node_id="o", secret="s" * 40, ttl_seconds=86400,
-                                  knowledge_records=[{"question": "q1", "answer": "a1"}])
+                                  knowledge_records=[{"question": "Question de test n° 1",
+                                                      "answer": "Réponse de test n° 1."}])
     r = cascade.receive_repo_bundle(b, secret=None)
     assert r.accepted and r.reason == "ok"
+    assert r.verified_seed is False
+    assert not r.install_hint
 
 
 def test_b2_repo_url_falsifie_refuse():

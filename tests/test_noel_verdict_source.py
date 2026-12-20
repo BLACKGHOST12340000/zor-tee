@@ -79,6 +79,7 @@ def test_publication_requires_documentary_review(draft, evidence, repair, action
         manifest=SAMPLES["declared_all"], outline_reviewer=outline,
         resolve_passage=lambda ref: evidence if ref == REF else None,
         judge=judge, propose=propose,
+        coverage_review=lambda q, text: (q, text) == (NOEL_QUESTION, VERDICT),
         language_review=lambda q, text, lang: (q, text, lang) == (NOEL_QUESTION, VERDICT, "fr"),
     )
     assert (decision.action, decision.review_status) == (action, status)

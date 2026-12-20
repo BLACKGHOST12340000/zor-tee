@@ -23,6 +23,7 @@ import copy
 import hashlib
 import json
 import os
+import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
@@ -57,6 +58,27 @@ class Scene:
     attributs: List[str] = field(default_factory=list)
     sujet: str = ""
     textid: str = ""
+
+
+# Des mots de liaison tels que « des » ne désignent pas une scène.
+_TOPIC_TOKEN_RE = re.compile(r"[^\W_]+(?:[:-][^\W_]+)*")
+_TOPIC_STOPWORDS = frozenset(
+    "aux avec dans des donc dont elle elles entre est eux ils les leur leurs "
+    "mais non notre nous ont par pas pour que quel quelle quels quelles "
+    "sans ses son sont sous tout tous une vers votre vous".split()
+)
+_GUARD_CODE_RE = re.compile(r"P-\d{3}|SEM")
+
+
+def _topic_tokens(text: str) -> set[str]:
+    return {word for word in _TOPIC_TOKEN_RE.findall(text.lower())
+            if len(word) >= 3 and word not in _TOPIC_STOPWORDS}
+
+
+def _guard_reason_codes(reasons: List[str]) -> List[str]:
+    """Expose the rejecting layer without returning a text-bearing diagnostic."""
+    return [code for reason in reasons
+            if _GUARD_CODE_RE.fullmatch(code := reason.partition(":")[0])]
 
 
 def _load_core_raw() -> Dict:
@@ -210,24 +232,23 @@ class Axiome:
 
     def scenes(self, sujet: Any = None) -> List[Scene]:
         """Scènes du noyau ; si un sujet (str) est fourni, filtre par mots-clés
-        (nom, sujet, attributs, imagerie). Sujet invalide ou non string ->
-        aucune sélection textuelle (retourne le noyau complet, jamais
-        d'exception)."""
+        (nom, sujet, référence, attributs, imagerie). Un sujet non textuel
+        conserve le noyau complet. Un sujet textuel vide ou sans mot-clé
+        ne sélectionne aucune scène."""
         self._require_core_integrity()
         all_scenes = [_scene_from_block(b) for b in self.core()["noyau_creation"]["versets"]]
         if not isinstance(sujet, str):
             return all_scenes
-        query = sujet.strip().lower()
-        if not query:
-            return all_scenes
-        words = [w for w in query.split() if len(w) >= 3]
+        words = _topic_tokens(sujet)
+        if not words:
+            return []
         picked = []
         for scene in all_scenes:
             haystack = " ".join(
                 [scene.nom, scene.sujet, scene.reference, scene.imagerie,
                  " ".join(scene.attributs)]
-            ).lower()
-            if any(w in haystack for w in words):
+            )
+            if words.intersection(_topic_tokens(haystack)):
                 picked.append(scene)
         return picked
 
@@ -235,11 +256,13 @@ class Axiome:
     def presentation(self, sujet: Any = None, with_guard: bool = True) -> Dict:
         """Présentation d'Allah « comme si on la voyait en images ».
 
-        Chaque scène porte le verset (arabe + traduction), l'image mentale
+        Chaque scène autorisée porte le verset (arabe + traduction), l'image mentale
         (imagerie ancrée dans le verset lui-même), les Noms d'Allah présents,
         et passe par les filtres du dépôt : guard.check sur la traduction et
         vérification m10 de la référence (les textids quran:* sont protégés
-        contre toute rétrogradation par ZOR-2026-002).
+        contre toute rétrogradation par ZOR-2026-002). Les scènes refusées
+        conservent leurs métadonnées sans contenu. Une sélection vide ou un
+        appel sans Guard n'est jamais un contrôle réussi.
 
         v10.16.1 (audit externe A1 reproduit : 3,9-4,5 s par appel, timeout
         au-delà de ~25 appels concurrents) : le résultat est DÉTERMINISTE
@@ -247,7 +270,7 @@ class Axiome:
         (sujet, with_guard, génération d'environnement guard). Une copie est
         renvoyée pour que l'appelant ne mute jamais le cache.
         """
-        cle = ("" if sujet is None else _ensure_str(sujet), bool(with_guard),
+        cle = (isinstance(sujet, str), _ensure_str(sujet), bool(with_guard),
                os.environ.get("ZOR_SEMANTICS", "1"),
                os.environ.get("ZOR_GUARD_MAX_CLAUSES", ""))
         # v10.16.1 (régression attrapée par test_battery_hardening_v111 F-12) :
@@ -262,28 +285,39 @@ class Axiome:
         from zor_tee import m10 as _m10
 
         scenes_out = []
-        all_passed = True
+        guard_refused = 0
         for scene in self.scenes(sujet):
             entry: Dict = {
                 "id": scene.id,
                 "nom": scene.nom,
                 "reference": scene.reference,
                 "textid": scene.textid,
-                "sujet": scene.sujet,
-                "imagerie": scene.imagerie,
-                "attributs": scene.attributs,
-                "arabe": scene.arabe,
-                "traduction": scene.traduction,
             }
             if with_guard:
                 verdict = _guard.check(scene.traduction, query=f"présentation d'Allah : {scene.nom}")
                 entry["guard_allowed"] = bool(verdict.allowed)
-                entry["guard_reasons"] = list(verdict.reasons)
-                all_passed = all_passed and verdict.allowed
+                entry["guard_status"] = "passed" if entry["guard_allowed"] else "refused"
+                entry["guard_reasons"] = _guard_reason_codes(verdict.reasons)
+                guard_refused += int(not entry["guard_allowed"])
+            else:
+                entry["guard_status"] = "disabled"
+            if not with_guard or entry["guard_allowed"]:
+                entry.update(sujet=scene.sujet, imagerie=scene.imagerie,
+                             attributs=scene.attributs, arabe=scene.arabe,
+                             traduction=scene.traduction)
             if scene.textid:
                 entry["m10_grade"] = _m10.get_source_grade(scene.textid)
             scenes_out.append(entry)
 
+        guard_checked = len(scenes_out) if with_guard else 0
+        if not scenes_out:
+            guard_status = "no_scenes"
+        elif not with_guard:
+            guard_status = "disabled"
+        elif guard_refused:
+            guard_status = "refused"
+        else:
+            guard_status = "passed"
         out = {
             "module": "axiome",
             "usage": "présentation d'Allah — noyau fixe scellé",
@@ -291,7 +325,11 @@ class Axiome:
             "core_verified": verify_core(),
             "sujet": _ensure_str(sujet),
             "scenes": scenes_out,
-            "all_guard_passed": all_passed,
+            "guard_status": guard_status,
+            "guard_enabled": bool(with_guard),
+            "guard_checked": guard_checked,
+            "guard_refused": guard_refused,
+            "all_guard_passed": guard_status == "passed",
         }
         if len(_PRESENTATION_CACHE) >= 64:
             _PRESENTATION_CACHE.clear()
@@ -435,17 +473,19 @@ def session_prelude(modules: Optional[List[str]] = None) -> Dict:
     first_block = core["noyau_creation"]["versets"][0]
     scene = _scene_from_block(first_block)
     verdict = _guard.check(scene.traduction, query="prélude axiome")
+    allowed = bool(verdict.allowed)
     return {
         "axiome_first": True,
+        "guard_status": "passed" if allowed else "refused",
         "sequence": boot_sequence(modules),
         "core_verified": verify_core(),
         "core_digest": core_digest(),
         "ouverture": {
             "nom": scene.nom,
             "reference": scene.reference,
-            "arabe": scene.arabe,
-            "traduction": scene.traduction,
-            "guard_allowed": bool(verdict.allowed),
+            "arabe": scene.arabe if allowed else None,
+            "traduction": scene.traduction if allowed else None,
+            "guard_allowed": allowed,
         },
     }
 

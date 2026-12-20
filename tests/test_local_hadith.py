@@ -119,8 +119,8 @@ def pilot(case, resolve, *, draft=None, events=None, coverage_review=None, alias
     return decide_display(question, draft if draft is not None else bad+keep, enabled=True,
                           manifest=SAMPLES["declared_all"], outline_reviewer=outline,
                           resolve_passage=resolve, judge=judge, propose=propose,
-                          require_coverage=coverage_review is not None,
-                          coverage_review=coverage_review, normalize_hadith_labels=alias is not None)
+                          coverage_review=coverage_review if coverage_review is not None else
+                          (lambda q, text: (q, text) == (question, good + keep)), normalize_hadith_labels=alias is not None)
 
 
 @pytest.mark.parametrize("case", CASES)
@@ -266,7 +266,8 @@ def test_custom_host_reference_namespace_unchanged_by_default(tmp_path):
         return ClaimFinding(req, FidelityState.CONFORME, p.evidence)
     out = decide_display(question, draft, enabled=True, manifest=SAMPLES["declared_all"],
         outline_reviewer=lambda d: ReviewedOutline(d, (ClaimSpan(0, len(draft), literal),), True),
-        resolve_passage=resolver, judge=judge, propose=lambda _: pytest.fail("no rewrite expected"))
+        resolve_passage=resolver, judge=judge, propose=lambda _: pytest.fail("no rewrite expected"),
+        coverage_review=lambda q, text: (q, text) == (question, draft))
     assert (out.action, out.review_status, out.text) == ("kept", "unchanged", draft)
     assert seen == [literal]
 

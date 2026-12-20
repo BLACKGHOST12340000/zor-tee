@@ -219,7 +219,9 @@ class TestRepoBundleUrlHardening:
         assert res.repo_url == ""
         assert res.install_hint == ""
 
-    def test_clean_repo_url_kept(self):
+    def test_clean_repo_url_kept(self, monkeypatch):
+        # Ce témoin exclut le mode signé, même si d'autres tests configurent le secret.
+        monkeypatch.delenv("ZOR_HMAC_SECRET", raising=False)
         # v10.9.13+ (cascade-2 fail-closed, confirmé v10.9.15) : sans seed
         # vérifié, l'install_hint n'est JAMAIS construit (display-only refuse
         # la propagation d'une consigne d'installation non vérifiée) ; l'URL

@@ -1,12 +1,15 @@
-"""Isnad module (Mustalah al-Hadith):
-Classical Sunni Science of Hadith Chain Verification and Comparison.
+"""Isnad module: structural diagnostics for declared transmission chains.
+
+The registry supplies narrator profiles, not authenticated transmissions.
+This module does not receive or certify a hadith's text, edition or source.
+Its ranks and comparison labels are diagnostic, never textual evidence.
 
 Evaluates chains against the 5 Shurut al-Sahih (Ibn al-Salah):
 1. Ittisal al-Sanad (continuity, detecting Mursal, Munqati', Mu'dal, Mu'allaq, Tadlis)
 2. 'Adalat al-Ruwat (integrity: Sahabi, Thiqah, Saduq, Majhul, Matruk, Kadhdhab)
 3. Dabt al-Ruwat (precision: Sahih vs Hasan vs Da'if)
-4. 'Adam al-Shudhudh (no contradiction against stronger/more reliable chains)
-5. 'Adam al-'Illah (no hidden chronological or transmission defects)
+4. 'Adam al-Shudhudh (externally supplied flag for a contrary stronger account)
+5. 'Adam al-'Illah (known structural defects and externally supplied flag)
 
 Supports comparing two hadiths/chains for:
 - Mutaba'ah (same Sahabi, parallel supporting chain)
@@ -69,6 +72,22 @@ IMPLICIT_WORDINGS = {"'an", "an", "qala", "عن", "قال"}
 BREAK_WORDINGS = {"balaghani", "munqati", "inqiṭa", "ruwiya", "يذكر", "يروى", "بلا"}
 
 
+def _wording(value: str) -> str:
+    # Canonicalize the spelling of the supplied word only. Missing hearing
+    # remains missing; no new word or transmission is inferred.
+    text = unicodedata.normalize("NFD", value.strip().casefold())
+    return "".join(char for char in text if not unicodedata.combining(char)).replace("’", "'")
+
+
+_EXPLICIT_HEARING = frozenset(_wording(word) for word in EXPLICIT_HEARING_WORDS)
+_BREAK_WORDING = frozenset(_wording(word) for word in BREAK_WORDINGS)
+_NO_AUTOMATIC_ELEVATION = frozenset({
+    "NO_ISNAD", "CHAIN_TOO_LONG", "MUALLAQ_SINGLE_LINK", "NARRATEUR_DUPLIQUE_CIRCULAIRE",
+    "MUALLAQ_MUDAL", "MUDAL_GAP", "MUNQATI_GAP", "MURSAL", "CHRONO_IMPOSSIBLE",
+    "TABAQAH_INVERSION", "MAJHUL", "TADLIS_ANANAH", "INQITA_WORDING",
+})
+
+
 @dataclass
 class NarratorProfile:
     name: str
@@ -104,22 +123,28 @@ class ChainAnalysis:
     sahabi: Optional[str] = None
     narrators: List[Dict] = field(default_factory=list)
     elevatable: bool = False
-    acceptable_as_proof: bool = False
+    # Legacy field retained in reports; only an external source attestation
+    # could establish proof. An Isnad rank must not set it to true.
+    acceptable_as_proof: bool = field(default=False, init=False)
+    chain_structurally_acceptable: bool = False
+    text_attested: bool = field(default=False, init=False)
 
 
 @dataclass
 class ComparisonResult:
     hadith_a: ChainAnalysis
     hadith_b: ChainAnalysis
-    relationship: str  # mutabaah | shahid | shadh_vs_mahfuz | munkar_vs_maruf | distinct_topics | both_rejected
+    relationship: str  # structural relation, or unassessed / distinct_topics
     relationship_label_fr: str
-    winner: str  # A | B | both_authentic | mutually_elevated | both_rejected | independent
+    winner: str  # A | B | both_structurally_acceptable | mutually_elevated | both_rejected | independent
     effective_grade_a: str
     effective_grade_b: str
     shared_sahabi: Optional[str]
     common_narrators: List[str]
     verdict_fr: str
     rationale: List[str] = field(default_factory=list)
+    content_scope_confirmed: bool = False  # Scope supplied by the caller, not verified by this module.
+    text_attested: bool = field(default=False, init=False)
 
 
 # Curated Classical Rijal Registry (sample spanning Sahaba -> Muhaddithun + defect profiles)
@@ -318,7 +343,6 @@ def analyze_chain(
             },
             defects=["Chaîne vide (aucun rapporteur fourni — attribution sans isnad)."],
             defect_codes=["NO_ISNAD"],
-            acceptable_as_proof=False,
         )
 
     # v10.9.11 (audit zor-tee externe, R-02) : borne de longueur. La boucle
@@ -346,7 +370,6 @@ def analyze_chain(
             defects=["Chaîne trop longue (%d maillons > %d — fail-closed, audit R-02)."
                      % (len(links), MAX_CHAIN_LINKS)],
             defect_codes=["CHAIN_TOO_LONG"],
-            acceptable_as_proof=False,
         )
 
     profiles = [resolve_narrator(lnk) for lnk in links]
@@ -445,7 +468,7 @@ def analyze_chain(
     narrator_details: List[Dict] = []
     for i, (lnk, prof) in enumerate(zip(links, profiles)):
         w_raw = ensure_str(lnk.wording)
-        w_norm = w_raw.strip().lower()
+        w_norm = _wording(w_raw)
         score = NARRATOR_GRADE_SCORE.get(prof.grade, 2)
         if i in declared_unverified:
             # v10.9.3 (B1) : grade déclaré sur un inconnu du registre — le
@@ -482,15 +505,14 @@ def analyze_chain(
             defect_codes.append("DABT_WEAK")
             defects.append(f"Défaut de mémorisation / précision ({prof.grade}) chez {prof.name}.")
 
-        if w_norm in BREAK_WORDINGS:
+        if w_norm in _BREAK_WORDING:
             ittisal = False
             defect_codes.append("INQITA_WORDING")
             defects.append(f"Formule de rupture ('{w_raw}') avant {prof.name}.")
 
         # Tadlis check: Mudallis tier >= 3 without explicit hearing wording (empty/implicit 'an both fail)
-        if prof.is_mudallis and prof.tadlis_tier >= 3 and i > 0 and (
-            not w_norm or w_norm in IMPLICIT_WORDINGS or w_norm not in EXPLICIT_HEARING_WORDS
-        ) and w_norm not in BREAK_WORDINGS:
+        if (prof.is_mudallis and prof.tadlis_tier >= 3 and i > 0
+                and w_norm not in _EXPLICIT_HEARING and w_norm not in _BREAK_WORDING):
             ittisal = False
             adam_illah = False
             defect_codes.append("TADLIS_ANANAH")
@@ -548,19 +570,14 @@ def analyze_chain(
     else:
         final_grade = "sahih"
 
-    # Mild Da'if (e.g., Mursal/layyin without kadhdhab/matruk/shadh/hidden illah) can be elevated
+    # Structural eligibility for a host-reviewed comparison only. The
+    # register cannot repair an absent, circular or unestablished route.
     elevatable = (
         final_grade in ("hasan", "daif")
-        and not has_kadhdhab
-        and not has_matruk
+        and sahabi is not None
         and not shadh_flag
         and not illah_flag
-        and "CHRONO_IMPOSSIBLE" not in defect_codes
-        and "TABAQAH_INVERSION" not in defect_codes
-        # v10.9.3 (audit externe) : une rupture générationnelle ou un grade
-        # déclaré non vérifié ne sont pas des défauts « légers » élévables.
-        and "MUALLAQ_MUDAL" not in defect_codes
-        and "MUNQATI_GAP" not in defect_codes
+        and not _NO_AUTOMATIC_ELEVATION.intersection(defect_codes)
         and not declared_unverified
         and not sahabi_mismatch
     )
@@ -583,8 +600,12 @@ def analyze_chain(
         sahabi=sahabi,
         narrators=narrator_details,
         elevatable=elevatable,
-        acceptable_as_proof=GRADE_RANK[final_grade] >= GRADE_RANK["hasan_li_ghayrihi"],
+        chain_structurally_acceptable=GRADE_RANK[final_grade] >= GRADE_RANK["hasan"],
     )
+
+
+def _comparison_label(value: str) -> str:
+    return value.strip().casefold() if isinstance(value, str) else ""
 
 
 def compare_hadiths(
@@ -599,189 +620,114 @@ def compare_hadiths(
     title_b: str = "Voie B",
     topic_b: str = "general",
     polarity_b: str = "prohibits",
+    content_scope_confirmed: bool = False,
 ) -> ComparisonResult:
-    """Compare two hadith chains (Mutaba'ah, Shahid, Elevation, Shadh/Munkar resolution)."""
+    """Compare two declared chains; never certify their texts.
+
+    A trusted host may request corroboration only after independently
+    reviewing the exact material being compared. The scope flag expresses
+    that review, not a proof verified by Isnad. Ordinary topic labels alone
+    cannot establish corroboration or a textual opposition.
+    """
     a = analyze_chain(links_a, hadith_id=id_a, title=title_a)
     b = analyze_chain(links_b, hadith_id=id_b, title=title_b)
 
-    names_a = {n["name"] for n in a.narrators}
-    names_b = {n["name"] for n in b.narrators}
-    common = sorted(names_a & names_b)
-    shared_sahabi = a.sahabi if (a.sahabi and a.sahabi == b.sahabi) else None
-
-    # v10.9.15 (audit chercheurs B13c) : l'élévation mutuelle exige des voies
-    # RÉELLEMENT indépendantes. Échec d'indépendance si :
-    #   - common_narrators contient >= 2 narrateurs (les deux voies dérivent
-    #     du même tronc : la « corroboration » est une seule voie comptée
-    #     deux fois — cas reproduit : 4/5 narrateurs partagés), OU
-    #   - l'un des narrateurs communs est enregistré daif/maqlub/mudraj dans
-    #     le registre Rijal (ex. Sayf ibn Umar, daif enregistré) — la
-    #     faiblesse partagée ne se lève pas par croisement des voies.
-    common_defective: List[str] = []
-    for _cn in common:
-        _prof = resolve_narrator(ChainLinkInput(_cn))
-        _notes = ensure_str(_prof.notes).lower()
-        if (
-            _prof.grade in ("daif", "maqlub", "mudraj")
-            or "maqlub" in _notes
-            or "mudraj" in _notes
-        ):
-            common_defective.append(_cn)
-    chains_independent = not (len(common) >= 2 or common_defective)
-
-    same_topic = topic_a.strip().lower() == topic_b.strip().lower()
-    contradictory = same_topic and (polarity_a != polarity_b)
-
-    eff_a = a.grade
-    eff_b = b.grade
+    names_a = {n["name"]: n["grade"] for n in a.narrators}
+    names_b = {n["name"]: n["grade"] for n in b.narrators}
+    common = sorted(names_a.keys() & names_b.keys())
+    shared_sahabi = a.sahabi if a.sahabi and a.sahabi == b.sahabi else None
+    # Even one common limiting narrator can account for both lower ranks.
+    # Saduq is a received grade in the registry, not a claim of discredit;
+    # sharing the same limitation does not provide independent support.
+    limiting_grades = {"daif", "maqlub", "mudraj", "saduq", "saduq_yahim", "layyin",
+                       "majhul_hal", "majhul_ayn", "matruk", "muttaham", "kadhdhab"}
+    common_limiting = [n for n in common if {names_a[n], names_b[n]} & limiting_grades]
+    # A lack of known shared names alone cannot establish independence.
+    # These are conservative structural prerequisites, not a proof of all
+    # transmission links or of the independence of actual witnesses.
+    known_companions = bool(a.sahabi and b.sahabi)
+    chains_independent = (
+        known_companions and shared_sahabi is None
+        and len(common) < 2 and not common_limiting
+    )
+    topic_a_norm, topic_b_norm = map(_comparison_label, (topic_a, topic_b))
+    polarity_a_norm, polarity_b_norm = map(_comparison_label, (polarity_a, polarity_b))
+    same_topic = bool(topic_a_norm and topic_a_norm == topic_b_norm)
+    scope_confirmed = content_scope_confirmed is True
+    eff_a, eff_b = a.grade, b.grade
+    ok_a, ok_b = a.chain_structurally_acceptable, b.chain_structurally_acceptable
+    if ok_a and ok_b:
+        structural_winner = ("A" if a.score > b.score else "B" if b.score > a.score
+                             else "both_structurally_acceptable")
+    else:
+        structural_winner = "A" if ok_a else "B" if ok_b else "both_rejected"
+    winner = structural_winner
     rationale: List[str] = []
 
-    if contradictory:
-        # Contradictory texts on the same ruling: compare chain strength (Tarjih)
-        if a.score > b.score:
-            if b.grade in ("sahih", "hasan"):
-                rel = "shadh_vs_mahfuz"
-                rel_fr = "Shadh vs Mahfuz (A l'emporte)"
-                rationale.append(
-                    f"Les deux chaînes sont apparemment acceptables mais se contredisent sur '{topic_a}'. "
-                    f"La voie B ({b.grade}) s'oppose à la voie A plus solide ({a.grade}) : B est classé Shadh (isolé) et A prévaut comme Mahfuz."
-                )
-            else:
-                rel = "munkar_vs_maruf"
-                rel_fr = "Munkar vs Ma'ruf (A l'emporte)"
-                rationale.append(
-                    f"La voie B ({b.grade}) est faible et contredit la voie authentique A ({a.grade}) : B est rejeté comme Munkar et A est retenu comme Ma'ruf."
-                )
-            winner = "A"
-            verdict_fr = f"{id_a} prévaut ({a.grade_label}) ; {id_b} est écarté ({rel_fr})."
-        elif b.score > a.score:
-            if a.grade in ("sahih", "hasan"):
-                rel = "shadh_vs_mahfuz"
-                rel_fr = "Shadh vs Mahfuz (B l'emporte)"
-                rationale.append(
-                    f"La voie A ({a.grade}) contredit la voie B plus établie ({b.grade}) : A est Shadh et B prévaut comme Mahfuz."
-                )
-            else:
-                rel = "munkar_vs_maruf"
-                rel_fr = "Munkar vs Ma'ruf (B l'emporte)"
-                rationale.append(
-                    f"La voie faible A ({a.grade}) contredit la voie authentique B ({b.grade}) : A est rejeté comme Munkar."
-                )
-            winner = "B"
-            verdict_fr = f"{id_b} prévaut ({b.grade_label}) ; {id_a} est écarté ({rel_fr})."
+    if not same_topic:
+        rel = "distinct_topics" if topic_a_norm and topic_b_norm else "unassessed"
+        rel_fr = "Sujets distincts ou non renseignés"
+        verdict_fr = "Pas de corroboration : les deux chaînes n'ont pas un sujet établi en commun."
+        if winner == "both_structurally_acceptable":
+            winner = "independent"
+    elif not scope_confirmed or not (polarity_a_norm and polarity_b_norm):
+        rel = "unassessed"
+        rel_fr = "Portée du texte non confirmée"
+        verdict_fr = "Comparaison des chaînes seulement : aucun rapprochement du texte attesté."
+        if ok_a and ok_b:
+            winner = "independent"
+    elif (a.grade == "invalide" or b.grade == "invalide"
+          or not known_companions or (set(a.defect_codes) | set(b.defect_codes)) & _NO_AUTOMATIC_ELEVATION):
+        rel = "unassessed"
+        rel_fr = "Voies non comparables"
+        verdict_fr = "Chaîne incomplète ou défectueuse : aucune corroboration automatique."
+    elif polarity_a_norm != polarity_b_norm:
+        if not (ok_a or ok_b):
+            rel, rel_fr = "both_rejected", "Deux voies non recevables structurellement"
+            verdict_fr = "Aucune voie acceptable pour départager les énoncés."
+        elif a.score == b.score:
+            rel, rel_fr, winner = "unresolved_conflict", "Opposition sans prépondérance", "independent"
+            verdict_fr = "Rangs structurels égaux : examen indépendant requis."
         else:
-            rel = "both_rejected" if a.score < GRADE_RANK["hasan"] else "shadh_vs_mahfuz"
-            rel_fr = "Conflit à force égale — Examen approfondi requis"
-            winner = "both_rejected" if a.score < GRADE_RANK["hasan"] else "independent"
-            verdict_fr = "Opposition directe à grade égal ; aucune prépondérance automatique sans tariq supplémentaire."
-            rationale.append("Les deux chaînes ont le même rang mais des énoncés opposés (tarjih complémentaire requis).")
-    elif not same_topic:
-        rel = "distinct_topics"
-        rel_fr = "Sujets distincts (comparaison de solidité pure)"
-        winner = "A" if a.score > b.score else ("B" if b.score > a.score else "both_authentic")
-        verdict_fr = f"Sujets différents ; chaîne la plus solide : {id_a if a.score >= b.score else id_b}."
-        rationale.append("Aucune contradiction ni corroboration directe car les thèmes diffèrent.")
+            rel = "shadh_vs_mahfuz" if ok_a and ok_b else "munkar_vs_maruf"
+            rel_fr = "Comparaison structurelle d’énoncés signalés comme opposés"
+            verdict_fr = "La voie %s est mieux classée structurellement ; aucun texte n'est attesté." % winner
     else:
-        # Compatible matn on same topic: check Mutaba'ah vs Shahid & elevation rules!
-        is_mutabaah = shared_sahabi is not None
-        rel = "mutabaah" if is_mutabaah else "shahid"
-        rel_fr = (
-            f"Mutaba'ah (même Compagnon : {shared_sahabi})"
-            if is_mutabaah
-            else "Shahid (témoin via un autre Compagnon)"
-        )
-
-        # Cannot elevate if either chain is Mawdu' or Da'if Jiddan!
-        if a.grade in ("mawdu", "daif_jiddan") or b.grade in ("mawdu", "daif_jiddan"):
-            rationale.append(
-                "Règle d'or du Mustalah : une chaîne contenant un menteur (Mawdu') ou un rapporteur délaissé (Da'if Jiddan / Matruk) ne renforce jamais et n'est jamais renforcée (La yataqawwa)."
-            )
-            if a.score >= GRADE_RANK["hasan"]:
-                winner = "A"
-                verdict_fr = f"Seul {id_a} ({a.grade}) est retenu ; {id_b} ({b.grade}) reste rejeté sans valeur de renforcement."
-            elif b.score >= GRADE_RANK["hasan"]:
-                winner = "B"
-                verdict_fr = f"Seul {id_b} ({b.grade}) est retenu ; {id_a} ({a.grade}) reste rejeté sans valeur de renforcement."
-            else:
-                winner = "both_rejected"
-                verdict_fr = "Les deux chaînes restent irrecevables (présence de Matruk / Kadhdhab)."
-        elif a.grade == "daif" and b.grade == "daif" and a.elevatable and b.elevatable and not is_mutabaah and chains_independent:
-            # Independent Shahid mild Da'if -> Hasan li-ghayrihi!
-            eff_a = "hasan_li_ghayrihi"
-            eff_b = "hasan_li_ghayrihi"
+        identical_route = [n["name"] for n in a.narrators] == [n["name"] for n in b.narrators]
+        rel = "same_chain" if identical_route else "mutabaah" if shared_sahabi else "shahid"
+        rel_fr = ("Même voie déclarée" if identical_route else
+                  f"Mutaba'ah (même Compagnon : {shared_sahabi})" if shared_sahabi else
+                  "Shahid (deux Compagnons distincts déclarés)")
+        if not chains_independent:
+            verdict_fr = "Aucune élévation : l'indépendance des voies n'est pas établie."
+            if common:
+                rationale.append("Narrateurs communs : " + ", ".join(common))
+            if common_limiting:
+                rationale.append("Maillon limitant partagé : " + ", ".join(common_limiting))
+        elif a.elevatable and b.elevatable and a.grade == b.grade == "daif":
+            eff_a = eff_b = "hasan_li_ghayrihi"
             winner = "mutually_elevated"
-            verdict_fr = "Corroboration réussie (Shahid) : deux voies faiblement défaillantes indépendantes s'élèvent mutuellement au rang de Hasan li-ghayrihi."
-            rationale.append("Deux chaînes indépendantes sans menteur ni défaut grave confirment l'origine commune du sens.")
-        elif a.grade == "daif" and b.grade == "daif" and a.elevatable and b.elevatable and not is_mutabaah:
-            # v10.9.15 (audit chercheurs B13c) : élévation mutuelle REFUSÉE —
-            # les voies ne sont pas réellement indépendantes (narrateurs
-            # communs / narrateur commun daif-maqlub-mudraj enregistré).
-            # Fail-closed : winner vide (aucun verdict d'élévation), les
-            # effective_grades RESTENT daif, avertissement dans le rapport.
-            winner = ""
-            verdict_fr = (
-                "Élévation refusée : les deux voies daif ne sont pas réellement indépendantes "
-                "(narrateurs communs) — elles restent daif (audit chercheurs B13c)."
-            )
-            rationale.append(
-                "Indépendance insuffisante pour l'élévation mutuelle : %d narrateur(s) commun(s) (%s)."
-                % (len(common), ", ".join(common) if common else "aucun")
-            )
-            if common_defective:
-                rationale.append("common_daif_narrator: " + ", ".join(common_defective))
-        elif a.grade == "daif" and a.elevatable and b.grade in ("hasan", "sahih") and not is_mutabaah:
+            verdict_fr = "Renforcement structurel conditionnel des deux voies (Hasan li-ghayrihi)."
+        elif a.elevatable and b.elevatable and a.grade == b.grade == "hasan":
+            eff_a = eff_b = "sahih_li_ghayrihi"
+            winner = "mutually_elevated"
+            verdict_fr = "Renforcement structurel conditionnel des deux voies (Sahih li-ghayrihi)."
+        elif a.grade == "daif" and a.elevatable and ok_b:
             eff_a = "hasan_li_ghayrihi"
             winner = "B"
-            verdict_fr = f"{id_b} ({b.grade}) prévaut et élève {id_a} au rang de Hasan li-ghayrihi."
-            rationale.append(f"La voie authentique {id_b} sert de Shahid solide à {id_a}.")
-        elif b.grade == "daif" and b.elevatable and a.grade in ("hasan", "sahih") and not is_mutabaah:
+            verdict_fr = "Renforcement structurel conditionnel de la voie A (Hasan li-ghayrihi)."
+        elif b.grade == "daif" and b.elevatable and ok_a:
             eff_b = "hasan_li_ghayrihi"
             winner = "A"
-            verdict_fr = f"{id_a} ({a.grade}) prévaut et élève {id_b} au rang de Hasan li-ghayrihi."
-            rationale.append(f"La voie authentique {id_a} sert de Shahid solide à {id_b}.")
-        elif a.grade == "hasan" and b.grade == "hasan" and not is_mutabaah and chains_independent:
-            eff_a = "sahih_li_ghayrihi"
-            eff_b = "sahih_li_ghayrihi"
-            winner = "mutually_elevated"
-            verdict_fr = "Deux chaînes Hasan indépendantes s'élèvent mutuellement au rang de Sahih li-ghayrihi."
-            rationale.append("Convergence indépendante de deux voies de grade Hasan -> Sahih li-ghayrihi.")
-        elif a.grade == "hasan" and b.grade == "hasan" and not is_mutabaah:
-            # v10.9.15 (audit chercheurs B13c) : même règle d'indépendance
-            # réelle pour l'élévation mutuelle hasan -> saih li-ghayrihi.
-            winner = ""
-            verdict_fr = (
-                "Élévation mutuelle refusée : les deux voies hasan partagent des narrateurs "
-                "(indépendance réelle non établie) — elles restent hasan (audit chercheurs B13c)."
-            )
-            rationale.append(
-                "Indépendance insuffisante pour l'élévation mutuelle : %d narrateur(s) commun(s) (%s)."
-                % (len(common), ", ".join(common) if common else "aucun")
-            )
-            if common_defective:
-                rationale.append("common_daif_narrator: " + ", ".join(common_defective))
-        elif a.score >= GRADE_RANK["hasan"] and b.score >= GRADE_RANK["hasan"]:
-            winner = "both_authentic"
-            verdict_fr = f"Les deux voies sont authentiques et se confirment ({rel_fr})."
-            rationale.append("Les deux chaînes remplissent les 5 conditions de recevabilité.")
+            verdict_fr = "Renforcement structurel conditionnel de la voie B (Hasan li-ghayrihi)."
         else:
-            winner = "A" if a.score > b.score else ("B" if b.score > a.score else "both_rejected")
-            verdict_fr = (
-                f"Aucune élévation possible via un même pivot/défaut partagé ; avantage à {id_a if a.score >= b.score else id_b}."
-            )
-            rationale.append("Les défauts de continuité ou d'unicité du Compagnon empêchent l'élévation automatique.")
+            verdict_fr = "Les rangs structurels restent inchangés."
 
     return ComparisonResult(
-        hadith_a=a,
-        hadith_b=b,
-        relationship=rel,
-        relationship_label_fr=rel_fr,
-        winner=winner,
-        effective_grade_a=eff_a,
-        effective_grade_b=eff_b,
-        shared_sahabi=shared_sahabi,
-        common_narrators=common,
-        verdict_fr=verdict_fr,
-        rationale=rationale,
+        hadith_a=a, hadith_b=b, relationship=rel, relationship_label_fr=rel_fr,
+        winner=winner, effective_grade_a=eff_a, effective_grade_b=eff_b,
+        shared_sahabi=shared_sahabi, common_narrators=common, verdict_fr=verdict_fr,
+        rationale=rationale, content_scope_confirmed=scope_confirmed,
     )
 
 

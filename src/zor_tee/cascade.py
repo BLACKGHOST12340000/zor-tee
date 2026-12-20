@@ -80,6 +80,8 @@ def _eligible_neighbors(
     registry: Dict[str, MeshNode],
     visited: Set[str],
     config: PropagationConfig,
+    *,
+    ignore_interval: bool = False,
 ) -> List[str]:
     """Select neighbors eligible for propagation, breadth-limited.
 
@@ -88,7 +90,7 @@ def _eligible_neighbors(
     """
     now = time.monotonic()
     eligible: List[str] = []
-    for nid in node.neighbors:
+    for nid in dict.fromkeys(node.neighbors):
         if nid in visited:
             continue
         neighbor = registry.get(nid)
@@ -96,7 +98,7 @@ def _eligible_neighbors(
             continue
         if neighbor.state in (NodeState.SATURATED, NodeState.BLOCKED):
             continue
-        if config.min_interval > 0 and neighbor.last_propagation is not None:
+        if not ignore_interval and config.min_interval > 0 and neighbor.last_propagation is not None:
             if now - neighbor.last_propagation < config.min_interval:
                 continue
         eligible.append(nid)
@@ -201,8 +203,11 @@ def propagate_mesh(
 
             node.state = NodeState.IDLE
 
-            # If a node fanned out to nothing useful, mark it saturated
-            if not neighbors:
+            # A cooldown can expire; do not mark that source permanently saturated.
+            if not neighbors and not (
+                config.min_interval > 0
+                and _eligible_neighbors(node, registry, visited, config, ignore_interval=True)
+            ):
                 node.state = NodeState.SATURATED
 
         hops += 1
@@ -238,7 +243,7 @@ def propagate_chain_mesh(
     start_nodes: List[str],
     neighbors_fn: Callable[[str], List[str]],
     config: PropagationConfig = None,
-    max_ttl: int = 3,
+    max_ttl: Optional[int] = None,
     budget: int = None,
 ) -> CascadeResult:
     """Chain propagation using a caller-provided neighbors function.
@@ -269,13 +274,13 @@ def propagate_chain_mesh(
     hard_cap = max(1, min(int(effective_budget) * 4, 100_000))
     discovered = set(start_nodes)
     frontier = list(start_nodes)
-    max_ttl = max(0, int(max_ttl))
+    max_ttl = max(0, int(config.max_ttl if max_ttl is None else max_ttl))
     for _ in range(max_ttl):
         next_frontier = []
         for n in frontier:
             if len(discovered) >= hard_cap:
                 break
-            for nb in list(neighbors_fn(n))[: config.max_breadth]:
+            for nb in list(dict.fromkeys(neighbors_fn(n)))[: config.max_breadth]:
                 if nb in discovered:
                     continue
                 discovered.add(nb)

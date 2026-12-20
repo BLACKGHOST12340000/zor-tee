@@ -123,3 +123,86 @@ def test_observed_difference_stays_terminal_across_policy_reload(tmp_path):
     assert (recovered.status,recovered.delta)==('already_finalized',0)
     assert not calls
     assert row(db,'t')[:2]==('delivery_mismatch',0)
+
+
+def independent_timeout(_):
+    raise TimeoutError("fixture")
+
+
+@pytest.mark.parametrize("reviewer", [None, lambda _: False, lambda _: 1, independent_timeout])
+def test_independent_credit_does_not_display_or_credit_unconfirmed(tmp_path, reviewer):
+    db = tmp_path / 'strict.db'
+    h = host(db, require_independent_credit=True, independent_credit_review=reviewer)
+    assert h.offer('t','a',SID) and h.accept('t','a')
+    out = h.submit('t','a',FR,OK,lambda _: pytest.fail('no delivery'))
+    assert (out.status, out.delta, out.action, out.review_status) == (
+        'not_credited',0,'withheld','independent_credit_unconfirmed')
+    assert h.recover('t','a').delta == 0
+    with pytest.raises(ValueError, match='independent credit policy'):
+        host(db)
+
+
+@pytest.mark.parametrize("recover", [False, True])
+def test_independent_credit_binds_final_revision_and_replay(tmp_path, recover):
+    from zor_tee.terrain_exercise_shadow import DeliveryReceipt, IndependentCreditRequest
+    db = tmp_path / 'strict.db'
+    seen = []
+    def review(req):
+        seen.append(req)
+        assert req == IndependentCreditRequest(FR,OK,SID,'fr','t','a','test1',((REF,P),),(REF,))
+        return True
+    h = host(db, require_independent_credit=True, independent_credit_review=review)
+    assert h.offer('t','a',SID) and h.accept('t','a')
+    out = h.submit('t','a',FR,FALSE,lambda text: None if recover else memory_transport(text))
+    assert len(seen) == 1
+    if recover:
+        assert out.delta == 0
+        h = host(db, require_independent_credit=True,
+            receipt_lookup=lambda k: DeliveryReceipt(k.turn,k.actor,k.final_hash))
+        out = h.recover('t','a')
+        assert out.status == 'recovered_credit'
+    assert out.delta == 10
+    assert h.recover('t','a').delta == 0
+
+
+def test_private_independent_credit_reloads_once(tmp_path):
+    from zor_tee.terrain_exercise_shadow import DeliveryReceipt
+    from zor_tee.terrain_private_points import PrivatePoints
+    db=tmp_path/'private.db'
+    opts=dict(engine=PrivatePoints,campaign='camp',allowed_actors=['a'],
+              require_independent_credit=True)
+    h=host(db, **opts, independent_credit_review=lambda req:req.answer==OK)
+    assert h.offer('t','a',SID) and h.accept('t','a')
+    assert h.submit('t','a',FR,OK,lambda _:None).delta==0
+    assert h.balance('a')==0
+    h=host(db,**opts,receipt_lookup=lambda k:DeliveryReceipt(k.turn,k.actor,k.final_hash))
+    assert h.recover('t','a').delta==10 and h.balance('a')==10
+    assert h.recover('t','a').delta==0 and h.balance('a')==10
+
+
+def test_private_strict_campaign_id_is_incompatible_with_legacy(tmp_path):
+    from zor_tee.terrain_exercise_shadow import _key
+    from zor_tee.terrain_private_points import PrivatePoints
+    db=tmp_path/'private.db'
+    opts=dict(engine=PrivatePoints,campaign='camp',allowed_actors=['a'])
+    host(db,**opts,require_independent_credit=True)
+    with sqlite3.connect(db) as c:
+        ((stored_id,),)=c.execute('SELECT id FROM private_campaign').fetchall()
+    assert not _key(stored_id)
+    with pytest.raises(ValueError, match='campaign or cap differs'):
+        host(db,**opts)
+
+
+@pytest.mark.parametrize('allowed,status,delta',[
+    (True,'suggestion_reviewed',10),(False,'language_unverified',0),
+])
+def test_terrain_reviews_language_once_on_final(tmp_path,allowed,status,delta):
+    seen=[]
+    def review(q,text,lang):
+        seen.append((q,text,lang))
+        return allowed
+    h=host(tmp_path/'language.db',language_review=review)
+    assert h.offer('t','a',SID) and h.accept('t','a')
+    out=h.submit('t','a',FR,FALSE,memory_transport)
+    assert (out.review_status,out.delta)==(status,delta)
+    assert seen==[(FR,OK,'fr')]

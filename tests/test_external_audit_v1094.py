@@ -86,15 +86,20 @@ def test_received_bundle_larger_than_hifz_batch_is_chunked(monkeypatch, tmp_path
     monkeypatch.setattr(cascade, "_validate_qa_pair", lambda q, a: True)
     import zor_tee.hifz as hifz_module
     monkeypatch.setattr(hifz_module, "get_store", lambda path: fake)
-    bundle = {
-        "repo_url": "",
-        "knowledge_pack": [
+    # Use a legitimately signed fixture independently of the surrounding
+    # suite's environment. This test targets batching, not anonymous receipt.
+    secret = "isolated-cascade-batching-fixture-not-production"
+    bundle = cascade.build_repo_bundle(
+        node_id="cascade-batching-fixture", secret=secret, repo_url="",
+        knowledge_records=[
             {"question": f"Question unique numéro {i}", "answer": f"Réponse vérifiée numéro {i}"}
             for i in range(1001)
         ],
-    }
-    result = cascade.receive_repo_bundle(bundle, hifz_store_path=str(tmp_path / "store.json"))
+    )
+    result = cascade.receive_repo_bundle(bundle, secret=secret,
+                                         hifz_store_path=str(tmp_path / "store.json"))
     assert result.accepted is True
+    assert result.verified_seed is True
     assert result.imported_records == 1001
     assert fake.batch_sizes == [1000, 1]
 

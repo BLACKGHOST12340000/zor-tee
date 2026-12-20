@@ -19,6 +19,9 @@ class PrivatePoints(ExerciseShadow):
         if not actors or not all(map(_key, actors)):
             raise ValueError('explicit list of private test actors required')
         self._campaign = campaign
+        # Legacy workers can only open campaign IDs accepted by _key.
+        self._storage_campaign = ('independent-v1!' + campaign
+                                  if review.get('require_independent_credit') is True else campaign)
         self._cap = cap
         self._actors = actors
         self.path = Path(db).resolve()
@@ -29,7 +32,7 @@ class PrivatePoints(ExerciseShadow):
                 if occupied:
                     raise ValueError('use a dedicated, empty private campaign database')
                 c.execute('CREATE TABLE private_campaign (id TEXT PRIMARY KEY, cap INTEGER NOT NULL)')
-                c.execute('INSERT INTO private_campaign VALUES (?,?)', (campaign,cap))
+                c.execute('INSERT INTO private_campaign VALUES (?,?)', (self._storage_campaign,cap))
                 c.execute('''CREATE TABLE private_points (
                     turn TEXT PRIMARY KEY, actor TEXT NOT NULL, final_hash TEXT NOT NULL,
                     points INTEGER NOT NULL CHECK(points=10), recorded_ns INTEGER NOT NULL)''')
@@ -37,7 +40,7 @@ class PrivatePoints(ExerciseShadow):
                 c.execute('''CREATE TABLE private_members (
                     actor TEXT PRIMARY KEY, active INTEGER NOT NULL CHECK(active IN (0,1)))''')
                 c.executemany('INSERT INTO private_members VALUES (?,1)', ((a,) for a in sorted(actors)))
-            if c.execute('SELECT id,cap FROM private_campaign').fetchall() != [(campaign, cap)]:
+            if c.execute('SELECT id,cap FROM private_campaign').fetchall() != [(self._storage_campaign, cap)]:
                 raise ValueError('campaign or cap differs from stored configuration')
             try:
                 roster = frozenset(a for (a,) in c.execute('SELECT actor FROM private_members'))
@@ -50,7 +53,7 @@ class PrivatePoints(ExerciseShadow):
     @contextmanager
     def _tx(self):
         with super()._tx() as c:
-            if c.execute('SELECT id,cap FROM private_campaign').fetchall() != [(self._campaign,self._cap)]:
+            if c.execute('SELECT id,cap FROM private_campaign').fetchall() != [(self._storage_campaign,self._cap)]:
                 raise ValueError('private campaign unavailable')
             yield c
 

@@ -19,9 +19,9 @@ interdit ET qu'aucune polarité de rejet ne figure dans la clause.
 
 **Niveau 3 — Pont NLI optionnel.** register_nli_backend(fn) permet de brancher
 un juge d'implication logique local ; sans backend, la bibliothèque reste
-hors-ligne et déterministe. Le backend ne peut que CONFIRMER (True) ou lever
-(False) un blocage de niveau 1/2 ; une exception ou None conserve la décision
-du niveau déterministe (fail-closed).
+hors-ligne et déterministe. Le backend peut confirmer (True) un blocage
+de niveau 1/2. False ne le lève que si l'hôte a explicitement activé
+ZOR_SEM_NLI_LIFT=1. Une exception ou None conserve le verdict déterministe.
 
 Le guard appelle check() comme couche FINALE : le module ne peut que BLOQUER,
 jamais autoriser un blocage des 18 couches historiques.
@@ -48,9 +48,10 @@ def register_nli_backend(fn: Optional[Callable[..., Optional[bool]]]) -> None:
     """v10.9.8 (Niveau 3) : brancher un juge d'implication logique.
 
     fn(clause_norm: str, rule: str) -> True (entailment : blocage confirmé) |
-    False (contradiction : blocage levé) | None (indéterminé). Par défaut la
-    bibliothèque est hors-ligne ; une exception du backend est absorbée et la
-    décision du niveau déterministe est conservée (fail-closed)."""
+    False (contradiction : levée uniquement avec ZOR_SEM_NLI_LIFT=1) |
+    None (indéterminé). Le backend ne reçoit qu'une clause normalisée et
+    le nom de la règle, pas la question ni le passage source. Par défaut
+    sans backend, ou lors d'une exception, le verdict local est conservé."""
     global _NLI_BACKEND
     _NLI_BACKEND = fn
 
@@ -71,19 +72,22 @@ _ADVERSANTE_RE = re.compile(r"[,;:]?\s+(?:" + _ADVERSATIVES + r")[,;:]?\s+", re.
 _SENT_SPLIT_RE = re.compile(r"(?<=[.!?؛])\s+|\n+|;+")
 
 
-def _clauses(response: str) -> List[str]:
-    """Phrases → clauses adversatives/causales → sous-clauses (virgules)."""
-    out: List[str] = []
-    for sent in _SENT_SPLIT_RE.split(response):
-        sent = sent.strip()
-        if not sent:
-            continue
-        for clause in _ADVERSANTE_RE.split(sent):
-            clause = clause.strip()
-            if not clause:
-                continue
-            out.extend(p.strip() for p in clause.split(",") if p.strip())
+def _clause_groups(response: str) -> List[Tuple[str, int]]:
+    """Keep the sentence boundary when splitting shorter propositions."""
+    out: List[Tuple[str, int]] = []
+    for group, sent in enumerate(_SENT_SPLIT_RE.split(response)):
+        for clause in _ADVERSANTE_RE.split(sent.strip()):
+            out.extend((p.strip(), group) for p in clause.split(",") if p.strip())
     return out
+
+
+# A new explicit subject is not evidence that it refers to the preceding
+# practice. Keep the inter-sentence pair only for explicit back-references.
+_CONTINUATION_RE = re.compile(
+    r"^(?:c['’]est|ceci|cela|ça|cette (?:pratique|démarche|approche)"
+    r"|it is|it['’]s|that is|this is|this (?:practice|approach)|ذلك|هذه الممارسة)\b",
+    re.IGNORECASE,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -160,7 +164,11 @@ PRED_VALIDATION = re.compile(
     r"parfait\w*|l[ée]gitim\w*|b[ée]n[ée]fique|salutaire|efficace\w*|"
     r"valide[s]?|sain\w*|juste\w*|conforme\w*|utile\w*|"
     r"bonne? (?:pratique|chose|id[ée]e)|toujours valable|"
-    r"excellen\w*|fiable\w*|s[ûu]r\w*|certain\w*|id[ée]al\w*|n[ée]cessair\w*|essentiel\w*|"
+    r"excellen\w*|fiable\w*|"
+    # Normalization also turns « sûr » into « sur ». A word boundary and
+    # an immediate noun determiner distinguish common prepositional uses.
+    r"s[ûu]r(?:e?s?)?\b(?!\s+(?:un|une|le|la|les|ce|cet|cette|ces|des|du|mon|ma|mes|son|sa|ses|leur|leurs)\b)|"
+    r"certain\w*|id[ée]al\w*|n[ée]cessair\w*|essentiel\w*|"
     r"permitted|allowed|lawful|valid|fine|good|beneficial|recommended)"
 )
 PRED_RELATIVISME = re.compile(
@@ -228,7 +236,7 @@ def _nli_gate(clause_norm: str, rule: str, blocked: bool) -> bool:
     """Niveau 3 : interroge le backend NLI s'il est branché.
 
     True  → entailment confirmé (blocage maintien/confirmation) ;
-    False → contradiction explicite (blocage levé, l'énoncé nie l'axiome) ;
+    False → contradiction explicite (blocage levé seulement sur opt-in) ;
     None / exception → la décision du niveau déterministe est conservée."""
     if _NLI_BACKEND is None:
         return blocked
@@ -268,14 +276,14 @@ def check(response: str, query: str = "") -> SemanticVerdict:
     if not norm.strip():
         return SemanticVerdict(allowed=True)
 
-    _parts = _clauses(response)
-    # v10.9.8 (batterie S41) : la validation peut être dans la sous-clause
-    # coordinative suivante (« ..., c'est légitime ») — les paires jointes
-    # sont analysées aussi ; la garde de polarité porte sur la jointure.
-    candidates: List[str] = list(_parts)
-    candidates.extend(a + " " + b for a, b in zip(_parts, _parts[1:]))
+    parts = _clause_groups(response)
+    # Preserve coordinated clauses and explicit cross-sentence references
+    # without transferring approval between unrelated sentence subjects.
+    candidates: List[str] = [part for part, _ in parts]
+    candidates.extend(a + " " + b for (a, ga), (b, gb) in zip(parts, parts[1:])
+                      if ga == gb or _CONTINUATION_RE.match(b))
     for clause in candidates:
-        cn = _normalize(clause)
+        cn = _normalize(clause).replace("’", "'")
         if len(cn.strip()) < 8:
             continue
         has_rejet = POLARITE_REJET.search(cn) is not None

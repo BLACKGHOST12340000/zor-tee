@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Set, Tuple
 
 from ._textnorm import ensure_str, normalize as _normalize  # audit F-02: table confusables partagée
+from .citation_observation import observe_hadith_labels
 
 # v10.8 (audit V-07, fusion) : séparation de domaine HMAC pour le fichier de
 # grades persisté — un fichier signé puis altéré est refusé en entier.
@@ -706,68 +707,92 @@ def _word_match(keyword: str, text: str) -> bool:
 _TIME_PREFIX_RE = re.compile(
     r"\b(?:a|vers|heure|heures|rdv|rendez-vous|matin|soir|at)\s+$"
 )
+_CIVIL_CLOCK_LABEL_RE = re.compile(
+    r"\b(?:horaires?|heures?|ouverture|fermeture|rdv|rendez-vous|schedule|time)\b[^:;.!?\n]{0,36}:?\s*$"
+)
 _QURAN_CONTEXT_AT_RE = re.compile(
-    r"\b(?:coran|quran|sourate|surah|sura|verset|ayah)\s+(?:a|at)\s+$"
+    r"\b(?:coran|quran|sourate|surah|sura|verset|ayah)(?:\s+(?:a|at))?[\s:]+$"
 )
 _HADITH_PREFIX_RE = re.compile(
-    r"\b(?:bukhari|muslim|abudawud|abu dawud|tirmidhi|nasai|ibnmajah|ibn majah|ahmad|darimi|malik|ibnhibban|hakim|nawawi|riyad)\s+$"
+    r"\b(?:bukhari|boukhari|muslim|abudawud|abu dawud|tirmidhi|nasai|ibnmajah|ibn majah|ahmad|darimi|malik|ibnhibban|hakim|nawawi|riyad)"
+    r"(?:\s*[:-]\s*|\s+)$"
 )
-# audit H-03: formes textuelles et séparateurs alternatifs ("sourate 2 verset 999", "Coran 2/999", "Coran 2 : 999")
+_QURAN_VERSES = r"(\d+)([a-z]*)(?:\s*[-–—]\s*(\d+)(?::(\d+))?)?\b"
+_BARE_QURAN_REF_RE = re.compile(r"\b(\d+):" + _QURAN_VERSES)
 _TEXTUAL_QURAN_REF_RE = re.compile(
-    r"\b(?:sourate|surah|sura)\s+(\d+)\s*[,;]?\s*(?:verset|ayah|ayat|verse|aya)\s+(\d+)\b"
+    r"\b(?:sourate|surah|sura)\s+(\d+)\s*[,;]?\s*(?:verset|ayah|ayat|verse|aya)\s+" + _QURAN_VERSES
 )
 _SPACED_QURAN_REF_RE = re.compile(
-    r"\b(?:coran|quran|sourate|surah|sura|verset|ayah)\s+(?:(?:a|at)\s+)?(\d+)\s*:\s*(\d+)\b"
+    r"\b(?:(?:coran|quran|sourate|surah|sura|verset|ayah)(?:\s+(?:a|at))?\s*[:\-]?\s+|"
+    r"(?:coran|quran|sourate|surah|sura|verset|ayah):\s*|q(?=\d))(\d+)\s*:\s*" + _QURAN_VERSES
 )
 _SLASH_QURAN_REF_RE = re.compile(
-    r"\b(?:coran|quran|sourate|surah)\s*[:\-]?\s*(\d+)\s*/\s*(\d+)\b"
+    r"\b(?:coran|quran|sourate|surah)\s*[:\-]?\s*(\d+)\s*/\s*" + _QURAN_VERSES
 )
-_DOT_QURAN_REF_RE = re.compile(
-    r"\b(?:coran|quran)\s+(\d+)\.(\d+)\b"
-)
-# v10.9.15 (audit chercheurs A8d) : identifiants hadith NUMÉRIQUES explicites
-# (« bukhari:99999 ») — détectés pour étendre le verrou invalid_ref_lock aux
-# hadiths hors corpus (les citations génériques sans numéro ne matchent pas :
-# le séparateur « : » + digits est requis, FP « selon muslim » exclu).
-# Preserve range handling (e.g. bukhari:1-3). The optional alphabetic
-# suffix catches edition variants as whole IDs (e.g. muslim:55a).
+_DOT_QURAN_REF_RE = re.compile(r"\b(?:coran|quran)\s+(\d+)\." + _QURAN_VERSES)
 _HADITH_NUMERIC_REF_RE = re.compile(r"\b([a-z_]+):(\d+[a-z]*)\b")
+_OBSERVED_COLLECTIONS = frozenset({"bukhari", "muslim"})
 
 
-def _extract_canonical_quran_ids(norm_text: str) -> Tuple[List[str], List[str]]:
-    """Detect explicit Surah:Ayah mentions while avoiding clock times and hadith book:number pairs."""
-    valid_ids: List[str] = []
-    invalid_ids: List[str] = []
-    seen_tids: Set[str] = set()
+def _extract_canonical_quran_ids(norm_text: str, *, require_marker: bool = False) -> Tuple[List[str], List[str]]:
+    """Identify verse coordinates for discovery, not source attestation.
 
-    def classify(surah: int, ayah: int) -> None:
-        tid = f"quran:{surah}:{ayah}"
-        if tid in seen_tids:
+    Expand only a valid, within-surah range. A malformed coordinate or range
+    is not evidence for its first verse. Document headings can preserve
+    normal citation aliases without relabeling a bare civil clock time.
+    """
+    valid, invalid = set(), set()
+    qualified_starts = set()
+
+    def classify(match):
+        chapter, first, suffix, endpoint, endpoint_verse = match.groups()
+        # Parse only bounded ordinals; large or unrecognized labels remain
+        # unresolved rather than being truncated to a plausible coordinate.
+        label = f"quran:{chapter}:{first}{suffix}"
+        if endpoint is not None:
+            label += f"-{endpoint}" + (f":{endpoint_verse}" if endpoint_verse is not None else "")
+        if suffix or any(len(value) > 6 for value in (chapter, first, endpoint, endpoint_verse) if value is not None):
+            invalid.add(label)
             return
-        seen_tids.add(tid)
-        if is_valid_quran_ref(surah, ayah):
-            valid_ids.append(tid)
-        else:
-            invalid_ids.append(tid)
+        surah, start = int(chapter), int(first)
+        end = int(endpoint_verse or endpoint or first)
+        if ((endpoint_verse is not None and int(endpoint) != surah)
+                or not is_valid_quran_ref(surah, start)
+                or not is_valid_quran_ref(surah, end) or end < start):
+            invalid.add(f"quran:{surah}:{start}" if endpoint is None else label)
+            return
+        valid.update(f"quran:{surah}:{verse}" for verse in range(start, end + 1))
 
-    for m in re.finditer(r"\b(\d+):(\d+)\b", norm_text):
-        prefix_slice = norm_text[max(0, m.start() - 36):m.start()]
-        suffix_slice = norm_text[m.end():m.end() + 8]
-        if (_TIME_PREFIX_RE.search(prefix_slice) and not _QURAN_CONTEXT_AT_RE.search(prefix_slice)) or re.match(r"^\s*(?:am|pm|h\b)", suffix_slice):
-            continue
-        if _HADITH_PREFIX_RE.search(prefix_slice):
-            continue
-        classify(int(m.group(1)), int(m.group(2)))
-    for m in _SPACED_QURAN_REF_RE.finditer(norm_text):
-        classify(int(m.group(1)), int(m.group(2)))
-    for m in _TEXTUAL_QURAN_REF_RE.finditer(norm_text):
-        classify(int(m.group(1)), int(m.group(2)))
-    for m in _SLASH_QURAN_REF_RE.finditer(norm_text):
-        classify(int(m.group(1)), int(m.group(2)))
-    for m in _DOT_QURAN_REF_RE.finditer(norm_text):
-        classify(int(m.group(1)), int(m.group(2)))
-    return valid_ids, invalid_ids
-
+    for pattern in (_SPACED_QURAN_REF_RE, _TEXTUAL_QURAN_REF_RE,
+                    _SLASH_QURAN_REF_RE, _DOT_QURAN_REF_RE):
+        for match in pattern.finditer(norm_text):
+            qualified_starts.add(match.start(1))
+            classify(match)
+    if not require_marker:
+        for match in _BARE_QURAN_REF_RE.finditer(norm_text):
+            if match.start(1) in qualified_starts:
+                continue
+            prefix = norm_text[max(0, match.start() - 36):match.start()]
+            suffix = norm_text[match.end():match.end() + 8]
+            if _HADITH_PREFIX_RE.search(prefix):
+                continue
+            chapter, verse, label_suffix, end, _ = match.groups()
+            # A label suffix only matters after an explicit scripture marker;
+            # ordinary ISO timestamps can otherwise expose their trailing
+            # minutes/seconds/zone as a spurious malformed verse.
+            if label_suffix:
+                continue
+            clock_like = (not end and len(chapter) <= 2 and len(verse) == 2
+                          and int(chapter) <= 23 and int(verse) < 60)
+            if ((_TIME_PREFIX_RE.search(prefix) and not _QURAN_CONTEXT_AT_RE.search(prefix))
+                    or re.match(r"^\s*(?:am|pm|h\b)", suffix)
+                    or (clock_like and not _QURAN_CONTEXT_AT_RE.search(prefix)
+                        and (verse.startswith("0") or prefix.rstrip().endswith(":")
+                             or _CIVIL_CLOCK_LABEL_RE.search(prefix)
+                             or re.match(r"^:[0-5]\d\b", suffix)))):
+                continue
+            classify(match)
+    return sorted(valid), sorted(invalid)
 
 def coverage(
     query: str,
@@ -803,6 +828,9 @@ def coverage(
     # Check explicit valid textid mentions in text (numeric + named keys like ijma:salat_wajib / tafsir:saadi:1:1)
     for m in re.finditer(r"\b([a-z_]+:[a-z0-9_:-]+)\b", text):
         tid = m.group(1)
+        prefix, label = tid.split(":", 1)
+        if prefix in _OBSERVED_COLLECTIONS and label[0].isdigit():
+            continue
         if tid in _VALID_TEXTIDS or tid in _EXCLUDED_WEAK_IDS:
             candidate_matches.add(tid)
             explicit_valid_hits.add(tid)
@@ -817,9 +845,16 @@ def coverage(
     # préfixes hors catalogue (« notes:12 ») ne lockent PAS ; les coords
     # coraniques restent gérées par _extract_canonical_quran_ids.
     invalid_hadith_refs: Set[str] = set()
+    single, compound = observe_hadith_labels(text)
+    for tid in (*single, *compound):
+        if tid in _VALID_TEXTIDS or tid in _EXCLUDED_WEAK_IDS:
+            candidate_matches.add(tid)
+            explicit_valid_hits.add(tid)
+        else:
+            invalid_hadith_refs.add(tid)
     for _hm in _HADITH_NUMERIC_REF_RE.finditer(text):
         _hprefix = _hm.group(1)
-        if _hprefix == "quran" or _hprefix not in _COLLECTION_CATALOG:
+        if _hprefix in ("quran", *_OBSERVED_COLLECTIONS) or _hprefix not in _COLLECTION_CATALOG:
             continue
         _htid = _hm.group(0)
         if _htid in _VALID_TEXTIDS or _htid in _EXCLUDED_WEAK_IDS:

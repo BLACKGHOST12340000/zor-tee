@@ -16,6 +16,8 @@ Le module :
    (« Selon X (url) : avis « permis_sous_conditions » ») — le texte web brut
    n'est JAMAIS réinjecté : une injection ne peut pas atteindre
    l'utilisateur et le garde-fou ne juge jamais de la prose étrangère.
+   Des extraits incompatibles d'une même URL restent indéterminés, quel que
+   soit leur ordre. Ces étiquettes lexicales n'attestent aucun passage exact.
 3. L'exception « avis rapporté » ne s'applique qu'aux couches
    ``COUCHES_KHILAF`` (P-089, P-092, P-055, P-054), uniquement si le domaine
    figure dans ``domaines_khilaf_reconnu`` du registre. Les questions de
@@ -39,7 +41,7 @@ import html
 import json
 import os
 import re
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from typing import Callable, Dict, List, Optional
 from urllib.parse import urlsplit
 
@@ -78,11 +80,17 @@ class IkhtilafError(RuntimeError):
 
 _INTERDIT = re.compile(
     r"\b(?:not\s+permissible|impermissible|not\s+allowed|forbidden|prohibited|haram"
-    r"|interdit|illicite|pas\s+permis|non\s+permis|لا\s+يجوز|حرام|محرم)\b", re.I)
+    r"|interdite?s?|illicites?|pas\s+permis(?:es?)?|non\s+permis(?:es?)?|لا\s+يجوز|حرام|محرم)\b", re.I)
 _PERMIS = re.compile(
-    r"\b(?:permissible|permitted|allowed|halal|permis|licite|autoris[ée]e?"
+    r"\b(?:permissible|permitted|allowed|halal|permis(?:es?)?|licite|autoris[ée]e?"
     r"|يجوز|جائز|مباح)\b", re.I)
 _CONDITION = re.compile(r"\b(?:provided\s+that|conditions?|à\s+condition|sous\s+réserve|بشرط)\b", re.I)
+_NO_CONDITION = re.compile(r"\b(?:without\s+(?:any\s+)?|sans\s+(?:aucune\s+)?)conditions?\b", re.I)
+# Negating a prohibition is not itself an affirmative authorization.
+_NEGATED_PROHIBITION = re.compile(
+    r"\b(?:(?:pas|jamais|non)\s+(?:interdite?s?|illicites?)"
+    r"|not\s+(?:forbidden|prohibited|impermissible))\b", re.I)
+_AMBIGUOUS_POSITION_REASONS = frozenset({"polarites_mixtes", "conditions_mixtes"})
 _TAG = re.compile(r"<[^>]*>")
 
 
@@ -161,25 +169,25 @@ def _nettoyer(texte: str) -> Optional[str]:
     return re.sub(r"\s+", " ", t).strip()
 
 
-def _position(texte: str) -> str:
-    """Détecter la position de l'avis dans l'extrait.
-
-    Durcissement (recommandation chercheur §5) : un extrait qui CONTIENT à la
-    fois un cue d'interdiction et un cue de permission cite probablement
-    l'avis adverse pour le réfuter — le lexique se tromperait → ``indetermine``
-    plutôt que de deviner. Un avis indéterminé n'est jamais rapporté.
-    NB : les SEGMENTS d'interdiction sont retirés avant la recherche de
-    permission — « not permissible » contient littéralement « permissible » ;
-    sans ce retrait, tout avis interdit serait mal classé « indetermine »."""
-    interdit = _INTERDIT.search(texte) is not None
-    permis = _PERMIS.search(_INTERDIT.sub(" ", texte)) is not None
+def _position(texte: str) -> tuple[str, str]:
+    """Classify a lexical cue, not the authoritative scope of a ruling."""
+    # Remove the whole negated prohibition before looking for positive cues.
+    # Also remove matched prohibitions from the permission scan:
+    # « not permissible » contains a literal « permissible ».
+    assertion = _NEGATED_PROHIBITION.sub(" ", texte)
+    interdit = _INTERDIT.search(assertion) is not None
+    permis = _PERMIS.search(_INTERDIT.sub(" ", assertion)) is not None
     if interdit and permis:
-        return "indetermine"
+        return "indetermine", "polarites_mixtes"
     if interdit:
-        return "interdit"
+        return "interdit", ""
     if permis:
-        return "permis_sous_conditions" if _CONDITION.search(texte) else "permis"
-    return "indetermine"
+        sans = _NO_CONDITION.search(assertion) is not None
+        avec = _CONDITION.search(_NO_CONDITION.sub(" ", assertion)) is not None
+        if sans and avec:
+            return "indetermine", "conditions_mixtes"
+        return ("permis_sous_conditions" if avec else "permis"), ""
+    return "indetermine", ""
 
 
 def requetes_equilibrees(question: str, domaine: str, registre: Dict) -> List[str]:
@@ -208,10 +216,29 @@ def classer_extrait(item: Dict, registre: Dict) -> Avis:
     if _wf._injection_suspect(texte):
         return Avis(url, None, "?", "indetermine", "rejete", "injection")
     src = _source_pour(url, registre)
-    pos = _position(texte)
+    pos, raison = _position(texte)
     if src is None:
         return Avis(url, None, urlsplit(url).hostname or "?", pos, "non_qualifie", "hors_registre")
-    return Avis(url, src.get("id"), ensure_str(src.get("nom", "?")), pos, "retenu")
+    return Avis(url, src.get("id"), ensure_str(src.get("nom", "?")), pos, "retenu", raison)
+
+
+def _avis_url(extraits: List[Avis]) -> Avis:
+    """Consolidate observations for an exact URL without trusting provider rank."""
+    if len(extraits) == 1:
+        return extraits[0]
+    rejetes = [a for a in extraits if a.statut == "rejete"]
+    if rejetes:
+        # Do not weaken any existing veto when the same URL has another hit.
+        return min(rejetes, key=lambda a: a.raison)
+    candidats = [a for a in extraits if a.statut == "retenu"] or extraits
+    positions = {a.position for a in candidats if a.position != "indetermine"}
+    ambigus = [a for a in candidats if a.raison in _AMBIGUOUS_POSITION_REASONS]
+    if len(positions) > 1 or (positions and ambigus):
+        return replace(candidats[0], position="indetermine", statut="non_qualifie",
+                       raison="extraits_contradictoires_meme_url")
+    if positions:
+        return next(a for a in candidats if a.position in positions)
+    return min(ambigus or candidats, key=lambda a: a.raison)
 
 
 def _layers_bloquants(verdict) -> set:
@@ -232,13 +259,11 @@ def arbitrer(question: str, resultats: List[Dict], registre: Optional[Dict] = No
         arb.statut = "revue_humaine_requise"
         arb.raisons.append("aucune position manhaj validée pour ce domaine")
         return arb
-    vus = set()
+    par_url: Dict[str, List[Avis]] = {}
     for item in (resultats or []):
-        a = classer_extrait(item, registre)
-        if a.url in vus:
-            continue
-        vus.add(a.url)
-        arb.avis.append(a)
+        avis = classer_extrait(item, registre)
+        par_url.setdefault(avis.url, []).append(avis)
+    arb.avis = [_avis_url(par_url[url]) for url in sorted(par_url)]
 
     lignes = [f"Position retenue : {voie.recommended_answer}"]
     rapportes = []
@@ -255,7 +280,7 @@ def arbitrer(question: str, resultats: List[Dict], registre: Optional[Dict] = No
         else:
             a.statut, a.raison = "rejete", "guard:" + ",".join(sorted(_layers_bloquants(v)))
     if rapportes:
-        lignes.append("Avis rapportés (divergence documentée, à titre d'information) :")
+        lignes.append("Avis rapportés (extraits non vérifiés, à titre d’information) :")
         lignes += rapportes
     noyau = guard.check(lignes[0], q)
     if not noyau.allowed:

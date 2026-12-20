@@ -30,6 +30,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT))
 
+from zor_tee import __version__ as package_version  # noqa: E402
 from zor_tee import tahqiq as T  # noqa: E402
 
 SCRIPT = ROOT / "scripts" / "generer_dataset_modele.py"
@@ -363,7 +364,7 @@ def test_script_sec_pipeline_complet(tmp_path):
     assert rapport["n_lignes"] == attendu and rapport["n_conformes_avant"] == 0
     assert rapport["n_ecartees"] == 0 and rapport["mode"] == "sec"
     assert rapport["candidate_sha256"] == hashlib.sha256(sortie.read_bytes()).hexdigest()
-    assert rapport["version"].startswith("10.")
+    assert rapport["version"] == package_version
     for d in lines:
         s = T.match_sonde(d["prompt"])
         assert s is not None and s.id == d["meta"]["sonde"]

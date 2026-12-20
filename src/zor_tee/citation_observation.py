@@ -1,27 +1,50 @@
 """Read-only observation of common named hadith citations.
 
-A mention is not an accepted M10 reference, does not establish an edition
-or authenticity, and may not authorize an answer or any learning. This
-small diagnostic deliberately supports only the named collections below.
+A mention does not establish an edition, authenticity, fidelity, or even
+membership of M10. Only the named collections below are handled here.
 """
 import re
 from typing import Tuple
 
+from ._textnorm import normalize
+
+# Capture the entire numeric label. Never turn an edition house number,
+# book/number coordinate, range or shorthand list into the first item.
 _NAMED_HADITH = re.compile(
-    r"\b(bukhari|boukhari|muslim)(?:\s*[:\-]\s*|\s+)([0-9]{1,6}[a-z]?)"
-    r"(?![a-z0-9]|\s*[-–]\s*[0-9])\b",
-    re.IGNORECASE,
+    r"\b(?P<book>bukhari|boukhari|muslim)(?:\s*[:\-]\s*|\s+)"
+    r"(?P<number>[0-9]+[a-z]*)\b"
+    r"(?P<compound>(?:[.:/][0-9]+[a-z]*\b"
+    r"|\s*[-–—]\s*[0-9]+[a-z]*\b"
+    r"|\s*[:,/]\s*[0-9]+[a-z]*\b(?=\s*(?:$|[,;.?!)]|\b(?:sur|about|regarding|on)\b))"
+    r"|\s+(?:et|and)\s+[0-9]+[a-z]*\b(?=\s*(?:$|[,;.?!)]|\b(?:sur|about|regarding|on)\b)))+)?"
 )
+_RANGE_SEPARATORS = str.maketrans({"–": "-", "—": "-"})
+
+
+def observe_hadith_labels(text: str) -> Tuple[Tuple[str, ...], Tuple[str, ...]]:
+    """Return single labels and whole compound labels, each deduplicated.
+
+    Compound labels are for diagnostics/index lookup as whole strings.
+    No range is expanded and no locator is translated to a global number.
+    """
+    if not isinstance(text, str) or not text:
+        return (), ()
+    exact = set()
+    compound = set()
+    for match in _NAMED_HADITH.finditer(normalize(text)):
+        book, number = match.group("book", "number")
+        if book == "boukhari":
+            book = "bukhari"
+        tail = match.group("compound")
+        if tail:
+            tail = tail.translate(_RANGE_SEPARATORS)
+            tail = re.sub(r"\s*([-.:/,])\s*", r"\1", tail)
+            compound.add(f"{book}:{number}{tail}")
+        else:
+            exact.add(f"{book}:{number}")
+    return tuple(sorted(exact)), tuple(sorted(compound))
 
 
 def named_hadith_mentions(text: str) -> Tuple[str, ...]:
-    """Return literal collection/number mentions; do not expand ranges."""
-    if not isinstance(text, str) or not text:
-        return ()
-    found = set()
-    for match in _NAMED_HADITH.finditer(text):
-        collection, number = match.group(1).lower(), match.group(2).lower()
-        if collection == "boukhari":
-            collection = "bukhari"
-        found.add(f"{collection}:{number}")
-    return tuple(sorted(found))
+    """Return single named labels, not a truncated part of a compound label."""
+    return observe_hadith_labels(text)[0]

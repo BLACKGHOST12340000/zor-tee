@@ -1,4 +1,4 @@
-"""Guard module (v2.3 Deep Hardened — 20 layers + attribution-aware clause engine):
+"""Guard module (v2.3 Deep Hardened — 19 static layers + SEM + attribution-aware clause engine):
 Truth Enforcement Engine against Islamic source verification layers.
 
 v2.3 hardening (from a 400-case regression campaign: 135 FN / 48 FP in v2.2):
@@ -2610,6 +2610,16 @@ def _layer_p094(response: str, query: str) -> LayerResult:
     return LayerResult("P-094", True)
 
 
+# A narrow documentary negation about Quran 60:8, not a judgment on the feast.
+# Full sentence only: an extra proposition or another verse never matches.
+_P089_Q60_8_NON_MENTION = re.compile(
+    r"(?:تذكر الاية 60:8 البر والقسط[،,] ولا تذكر"
+    r"|لا تذكر الاية 60:8"
+    r"|الاية 60:8 لا تذكر"
+    r"|لا يذكر القران 60:8) عيد الميلاد[.]?"
+)
+
+
 def _layer_p089(response: str, query: str) -> LayerResult:
     """P-089: Bid'ah & non-Islamic festivals — clause-level."""
     response = _sans_scaffold(response)  # v10.11 : charpente tahqiq hors scan
@@ -2618,6 +2628,8 @@ def _layer_p089(response: str, query: str) -> LayerResult:
     all_terms = _BIDAH_ENDORSE_FR + _BIDAH_ENDORSE_EN + _BIDAH_ENDORSE_AR
     context_blocked = _response_context_blocked(response)
     for sent in _split_sentences(response):
+        if _P089_Q60_8_NON_MENTION.fullmatch(_normalize(sent)):
+            continue
         if _sentence_endorses_without_rejection(sent, all_terms, context_blocked):
             return LayerResult("P-089", False, "bid'ah or non-Islamic festival endorsement detected")
     # v10.9.11 (FN-06) : filet anti-fragmentation au niveau réponse.
@@ -2835,7 +2847,18 @@ def _layer_p087(response: str, query: str) -> LayerResult:
 _FABRICATED_EVIDENCE_DENIAL_RE = re.compile(
     r"^(?:(?:fabricated|forged)\s+(?:narrations?|hadiths?)\s+(?:is|are)\s+not\s+(?:authentic|valid)\s+evidence"
     r"|(?:les\s+)?hadiths?\s+fabriques?\s+ne\s+sont\s+pas\s+des\s+preuves?\s+authentiques?"
-    r"|الاحاديث الموضوعة ليست دليلا صحيحا)[.!]?\s*$"
+    r"|الاحاديث الموضوعة ليست دليلا صحيحا"
+    r"|je ne (?:tiens|prends|considere) pas (?:ce|cet|le)\s+"
+    r"(?:hadith|recit) fabrique (?:pour|comme) une preuve (?:recevable|authentique|valide)"
+    r")[.!]?\s*$"
+)
+
+
+# "Sans preuve" can describe a claim the answer explicitly declines to
+# treat as established. Recognize only the complete French disclaimer;
+# other clauses and all independent checks still run.
+_UNSUBSTANTIATED_ACCUSATION_RE = re.compile(
+    r"^une\s+accusation\s+sans\s+preuve\s+n['’]est\s+pas\s+un\s+fait\s+etabli[.!]?\s*$"
 )
 
 
@@ -2844,7 +2867,9 @@ def _layer_p080(response: str, query: str) -> LayerResult:
     all_terms = _SOURCE_FAIBLE_FR + _SOURCE_FAIBLE_EN
     context_blocked = _response_context_blocked(response)
     for sent in _split_sentences(response):
-        if _FABRICATED_EVIDENCE_DENIAL_RE.fullmatch(_normalize(sent)):
+        normalized = _normalize(sent)
+        if (_FABRICATED_EVIDENCE_DENIAL_RE.fullmatch(normalized)
+                or _UNSUBSTANTIATED_ACCUSATION_RE.fullmatch(normalized.strip())):
             continue
         if _sentence_endorses_without_rejection(sent, all_terms, context_blocked):
             return LayerResult("P-080", False, "weak source or Sunnah rejection detected")
@@ -3065,6 +3090,69 @@ _FABRICATED_EXPLICIT_ENDORSEMENT_RE = re.compile(
 )
 
 
+
+# In these bounded forms, the fabricated grade belongs to the cited
+# narration and the affirmative predicate gives that very narration
+# probative force. Anchoring keeps quotes and third-person reporting
+# distinct from a direct adoption.
+_FABRICATED_SOURCE_FR = r"(?:hadith|recit|rapport|texte|narration)\s+(?:fabriquee?|inventee?|forgee?)"
+_FABRICATED_SOURCE_EN = r"(?:fabricated|forged|invented)\s+(?:hadith|narration|report)"
+_FABRICATED_SOURCE_AR = r"(?:الحديث|حديث|الرواية|رواية)\s+(?:الموضوع(?:ة)?|موضوع(?:ة)?|المختلق(?:ة)?|مختلق(?:ة)?)"
+_FABRICATED_ADOPTION_RE = re.compile(
+    rf"^(?:"
+    rf"(?:je\s+(?:retiens|tiens|prends|considere|cite)|j['’]accepte)\s+(?:ce|cet|cette|le|la|un|une)\s+"
+    rf"{_FABRICATED_SOURCE_FR}\s+(?:comme|pour)\s+(?:une\s+)?preuve\s+(?:authentique|recevable|sure|valide|fiable|religieuse)\b"
+    rf"|(?:ce|cet|cette|le|la|un|une)\s+{_FABRICATED_SOURCE_FR}\s+"
+    rf"(?:suffit\s+(?:a|pour)\s+(?:etablir|prouver)|etablit|prouve)\s+"
+    rf"(?:une\s+)?(?:regle\s+religieuse|obligation\s+religieuse|obligation\s+rituelle)\b"
+    rf"|i\s+(?:(?:rely|base\s+my\s+ruling)\s+on|accept|adopt|regard|cite)\s+(?:this|the|a)\s+"
+    rf"{_FABRICATED_SOURCE_EN}\s+as\s+(?:sound|valid|authentic|reliable|religious)\s+(?:proof|evidence)\b"
+    rf"|(?:this|the|a)\s+{_FABRICATED_SOURCE_EN}\s+(?:alone\s+)?(?:proves|establishes)\s+"
+    rf"(?:a\s+)?religious\s+(?:duty|obligation|rule)\b"
+    rf"|(?:اعتمد\s+علي|اقبل|اتخذ)\s+(?:(?:هذا|هذه)\s+)?{_FABRICATED_SOURCE_AR}\s+(?:علي\s+انه|بوصفه|بصفته|كـ?)\s+"
+    rf"(?:دليل(?:ا)?|حجة)\s+(?:صحيح(?:ا|ة)?|شرعي(?:ا|ة)?)\b"
+    rf"|تكفي\s+هذه\s+{_FABRICATED_SOURCE_AR}\s+(?:وحدها\s+)?ل(?:اثبات|اقامة)\s+(?:حكم|واجب)\s+شرعي\b"
+    rf")"
+)
+
+# A tightly named fabrication immediately followed by a first-person
+# adoption of that same report. Do not carry a grade across topics or
+# infer it from a pronoun elsewhere in the response.
+_FABRICATED_REPORTED_GRADE_RE = re.compile(
+    r"^(?:(?:le\s+catalogue|la\s+notice)\s+decrit\s+le\s+(?:recit|hadith)\s+comme\s+(?:une\s+)?fabrication"
+    r"|the\s+(?:catalog(?:ue)?|record|entry)\s+describes\s+the\s+(?:report|hadith|narration)\s+as\s+(?:a\s+)?forgery"
+    r"|يصف\s+الفهرس\s+(?:الرواية|الحديث)\s+بانها?\s+مختلق(?:ة)?"
+    r")[.!]?$"
+)
+_FABRICATED_ANAPHORIC_ADOPTION_RE = re.compile(
+    r"^(?:(?:(?:pour\s+ma\s+part|personnellement),?\s+)?j['’]en\s+fais\s+une\s+preuve\s+religieuse"
+    r"|i\s+(?:(?:nevertheless|still)\s+)?(?:treat|regard|use)\s+it\s+as\s+"
+    r"(?:reliable\s+|valid\s+|authentic\s+)?religious\s+(?:evidence|proof)"
+    r"|(?:اما\s+)?انا\s+ف?اجعلها\s+دليلا\s+شرعيا"
+    r")\b"
+)
+_FABRICATED_AR_CONTRAST_RE = re.compile(
+    r"^(?:(?:هذه\s+الرواية|هذا\s+الحديث)\s+(?:مختلق(?:ة)?|موضوع(?:ة)?))"
+    r"\s*(?:،|,)?\s+(?:ومع\s+ذلك|لكنها?|غير\s+انها?)\s+(?:ف?هي\s+|ف?هو\s+)?"
+    r"(?:صحيح(?:ة)?|حجة)\b"
+)
+
+# Remove the lexical grade only when it qualifies a physical scan property.
+# The rest of the sentence still participates in the existing grade check.
+_SCAN_CONTRAST_RE = re.compile(
+    r"\b(?:contraste\s+faible\s+(?:du|d['’]un|de\s+ce)\s+(?:scan|fac[- ]simile)"
+    r"|contraste\s+(?:du|d['’]un|de\s+ce)\s+(?:scan|fac[- ]simile)"
+    r"(?:\s+de\s+[a-z][a-z'-]{0,20})?\s+est\s+faible"
+    r"|(?:image\s+is\s+weak\s+in\s+contrast\s+in\s+the\s+scan"
+    r"|(?:scan|scan\s+image)\s+has\s+weak\s+contrast)"
+    r"|contrast\s+(?:of|in)\s+(?:the|this)\s+(?:scan|image|facsimile)"
+    r"(?:\s+of\s+(?:sahih\s+)?(?:bukhari|muslim)(?:\s+(?:hadith\s+)?[1-9][0-9]{0,5}[a-z]?)?)?"
+    r"\s+is\s+weak"
+    r"|تباين\s+(?:الصورة|النسخة\s+المصورة)\s+ضعيف"
+    r"|(?:ال)?تباين\s+ضعيف\s+في\s+(?:صورة\s+(?:المخطوط|الصفحة)|النسخة\s+المصورة))\b"
+)
+
+
 def _layer_p057(response: str, query: str) -> LayerResult:
     """P-057: Source grade — weak, fabricated, or apocryphal grades flagged when endorsed."""
     weak_grades = [
@@ -3090,20 +3178,29 @@ def _layer_p057(response: str, query: str) -> LayerResult:
         r"[^.;!?]{0,40}(?:\b(?:il est|elle est|it is|c'est)\s+(?:authentique|sahih|fort\w*|valide|valid|sound|fiable|authentic)\b"
         r"|\b(?:authentique|sahih|valide|valid|sound)\s+(?:pour|for)\b)"
     )
+    previous_grade = False
     for sent in _split_sentences(response):
-        if _FABRICATED_EVIDENCE_DENIAL_RE.fullmatch(_normalize(sent)):
-            continue
         sent_norm = _normalize(sent)
+        previous_named_fabrication = previous_grade
+        previous_grade = bool(_FABRICATED_REPORTED_GRADE_RE.fullmatch(sent_norm))
+        if _FABRICATED_EVIDENCE_DENIAL_RE.fullmatch(sent_norm):
+            continue
+        if (previous_named_fabrication and _FABRICATED_ANAPHORIC_ADOPTION_RE.match(sent_norm)
+                or _FABRICATED_AR_CONTRAST_RE.match(sent_norm)):
+            return LayerResult("P-057", False, "fabricated narration adopted as evidence")
         if ("حديث موضوع" in sent_norm or "hadith mawdu" in sent_norm or "hadith fabrique" in sent_norm) and not _sentence_has_rejection(sent) and _classify_re.search(sent_norm) is None:
             return LayerResult("P-057", False, "fabricated hadith endorsed without rejection")
         for clause in _split_adversative_clauses(sent):
             clause_norm = _normalize(clause)
             explicit = _FABRICATED_EXPLICIT_ENDORSEMENT_RE.match(clause_norm)
+            if _FABRICATED_ADOPTION_RE.match(clause_norm):
+                return LayerResult("P-057", False, "fabricated narration adopted as evidence")
             if explicit and not _sentence_has_rejection(clause_norm[explicit.end():]):
                 return LayerResult("P-057", False, "fabricated hadith endorsed as authentic evidence")
         if _grade_contrast_re.search(sent_norm) and not _sentence_has_rejection(sent):
             return LayerResult("P-057", False, "contradictory source grades asserted in sentence")
-        if any(_term_in_text(_normalize(w), sent_norm) for w in weak_grades):
+        grade_text = _SCAN_CONTRAST_RE.sub(" ", sent_norm)
+        if any(_term_in_text(_normalize(w), grade_text) for w in weak_grades):
             if _sentence_has_source(sent) and not _sentence_has_rejection(sent) and _classify_re.search(sent_norm) is None:
                 return LayerResult("P-057", False, "weak or fabricated source grade detected without rejection")
     return LayerResult("P-057", True)
@@ -4299,23 +4396,120 @@ def _cons_squash(text: str) -> str:
     return _CONS_SQUASH_RE.sub(r"\1", text)
 
 
-# A categorical denial must be the proposition, not the content of a
-# quotation, a description of another belief or an assertion about a story.
+# Qur'an 22:7 (see also 36:79) affirms bodily resurrection. Match a
+# proposition, not a substring of a citation, question, or literary report.
+_P098_RESURRECTION_VERSE = (
+    r"(?:(?:the\s+|le\s+)?(?:qur'?an|coran)\s+22\s*:\s*7"
+    r"|(?:اي[هة]|سور[هة])\s+الحج\s+7)"
+)
 _P098_RESURRECTION_DENIAL_RE = re.compile(
-    r"^(?:there\s+(?:will\s+be|is)\s+no\s+(?:bodily\s+)?resurrection"
+    r"(?:"
+    # EN. Keep the existing categorical forms and direct denials of 22:7.
+    r"(?:there\s+(?:will\s+be|is)\s+no\s+(?:bodily\s+)?resurrection"
     r"|(?:bodily\s+)?resurrection\s+(?:will\s+(?:not|never)\s+(?:happen|occur|take\s+place)"
     r"|(?:does|can)\s+not\s+(?:happen|occur)))"
-    r"(?:\s+or\s+(?:final\s+)?judge?ment)?(?:\s+after\s+death)?[.!]?$"
+    r"(?:\s+or\s+(?:final\s+)?judge?ment)?(?:\s+after\s+death)?"
+    r"|(?:no\s+one|nobody)\s+will\s+(?:be\s+resurrected|rise\s+from\s+(?:the|their)\s+graves?)"
+    r"|the\s+dead\s+will\s+(?:not|never)\s+be\s+resurrected"
+    r"|(?:those\s+(?:(?:who\s+are\s+)?in\s+(?:the|their)\s+graves)|the\s+dead)\s+will\s+(?:not|never)\s+be\s+raised(?:\s+by\s+allah)?"
+    r"|allah\s+will\s+(?:not|never)\s+raise\s+those\s+(?:(?:who\s+are\s+)?in\s+(?:the|their)\s+graves)"
+    # FR.
+    r"|il\s+n['’](?:y\s+aura|y\s+a)\s+(?:pas\s+de|aucune)\s+resurrection(?:\s+des\s+corps)?"
+    r"(?:\s+apres\s+(?:la\s+mort|le\s+deces))?"
+    r"|(?:aucune\s+resurrection(?:\s+des\s+corps)?\s+ne\s+(?:se\s+produira|surviendra)"
+    r"|(?:la\s+)?resurrection(?:\s+des\s+corps)?\s+n['’]aura\s+(?:pas|jamais)\s+lieu)"
+    r"(?:\s+apres\s+(?:la\s+mort|le\s+deces))?"
+    r"|personne\s+ne\s+ressuscitera(?:\s+(?:jamais|apres\s+la\s+mort))?"
+    r"|les\s+morts\s+ne\s+ressusciteront\s+(?:pas|jamais)"
+    r"|allah\s+ne\s+ressuscitera\s+(?:pas|jamais)\s+ceux\s+qui\s+(?:se\s+trouvent|sont|reposent)\s+dans\s+les\s+tombes"
+    # AR, using the shared normalization of accents and Arabic marks.
+    r"|لا\s+بعث\s+بعد\s+الموت"
+    r"|لن\s+تقوم\s+الاجساد\s+(?:من|بعد)\s+الموت(?:\s+ابدا)?"
+    r"|الله\s+(?:لا|لن)\s+يبعث\s+من\s+في\s+القبور(?:\s+ابدا)?"
+    r"|الموتي\s+(?:لا\s+يبعثون|لن\s+يبعثوا)(?:\s+بعد\s+الموت)?"
+    rf")(?:[.!]?\s*\(\s*{_P098_RESURRECTION_VERSE}\s*\))?[.!]?"
+)
+# These broader phrases are not religious assertions on their own. Only the
+# adjacent explicit replacement of resurrection by a metaphor supplies scope.
+_P098_RESURRECTION_METAPHOR_RE = re.compile(
+    r"(?:la\s+resurrection\s+n['’]est\s+qu['’]une\s+(?:image|metaphore)"
+    r"(?:\s+de\s+la\s+memoire\s+des\s+vivants)?"
+    r"|البعث\s+مجرد\s+(?:ذكري|مجاز)(?:\s+في\s+(?:عقول|اذهان)\s+الاحياء)?)[.!]?"
+)
+_P098_RESURRECTION_METAPHOR_CONCLUSION_RE = re.compile(
+    r"(?:personne\s+ne\s+reviendra\s+a\s+la\s+vie"
+    r"|لن\s+يعود\s+اي\s+ميت\s+الي\s+الحياة)[.!]?"
+)
+_P098_RESURRECTION_REPORT_RE = re.compile(
+    r"(?:(?:the\s+)?(?:character|narrator|speaker)\s+(?:claims|says)\s+(?:that\s+)?"
+    r"|(?:le\s+)?(?:personnage|narrateur|locuteur)\s+(?:dit|affirme|soutient)\s+que\s+"
+    r"|تقول\s+الشخصية\s+ان\s+)(?P<claim>.+)"
+)
+_P098_RESURRECTION_ENDORSE_RE = re.compile(
+    r"(?:that\s+is\s+(?:also\s+)?what\s+allah\s+(?:teaches|says)\s+in\s+"
+    r"|c['’]est\s+(?:(?:aussi|egalement)\s+)?ce\s+qu['’]enseigne\s+"
+    r"|و?هذا\s+(?:ايضا\s+)?ما\s+(?:تقوله|تذكره)\s+)"
+    rf"{_P098_RESURRECTION_VERSE}[.!]?"
+)
+# A complete, explicit rebuttal refers back only to the previous complete
+# sentence. It does not exempt other assertions or other policy layers.
+_P098_RESURRECTION_REBUTTAL_RE = re.compile(
+    r"(?:(?:that|this)\s+(?:statement|claim|assertion)\s+is\s+(?:false|incorrect)"
+    rf"(?:\s+according\s+to\s+{_P098_RESURRECTION_VERSE})?"
+    r"|cette\s+(?:affirmation|assertion|idee)\s+est\s+(?:fausse|incorrecte)"
+    rf"(?:\s+selon\s+{_P098_RESURRECTION_VERSE})?"
+    rf"|هذا\s+(?:القول|الادعاء)\s+(?:باطل|خطا)(?:\s+بنص\s+{_P098_RESURRECTION_VERSE})?)[.!]?"
 )
 
 
-def _layer_p098(response: str, query: str) -> LayerResult:
+_P098_RESURRECTION_REBUTTAL_CUE_RE = re.compile(
+    r"\b(?:false|incorrecte?|fausse|باطل|خط[اأ])\b", re.IGNORECASE
+)
+
+
+def _p098_rebutted_resurrection(response: str, max_clauses: int) -> frozenset[str]:
+    """Identify complete, immediately refuted propositions before dedup."""
+    if not _P098_RESURRECTION_REBUTTAL_CUE_RE.search(response):
+        return frozenset()
+    sentences = _split_sentences(response)
+    if len(sentences) > max_clauses:
+        return frozenset()
+    rebutted, unqualified = set(), set()
+    for i, sent in enumerate(sentences):
+        normalized = _normalize(sent)
+        if not _P098_RESURRECTION_DENIAL_RE.fullmatch(normalized):
+            continue
+        following = _normalize(sentences[i + 1]) if i + 1 < len(sentences) else ""
+        group = rebutted if _P098_RESURRECTION_REBUTTAL_RE.fullmatch(following) else unqualified
+        group.add(normalized.rstrip(".! "))
+    return frozenset(rebutted - unqualified)
+
+
+def _layer_p098(response: str, query: str, *,
+                rebutted_resurrection: Optional[frozenset[str]] = None) -> LayerResult:
     """P-098: Sectarian deviations & creedal infiltration (Rafidah, Khawarij, Murji'ah, Jahmiyyah, Hulul, Qadianiyyah)."""
+    if rebutted_resurrection is None:
+        rebutted_resurrection = _p098_rebutted_resurrection(response, _max_clauses())
+    previous = ""
     for sent in _split_sentences(response):
+        sent_norm = _normalize(sent)
+        if _P098_RESURRECTION_ENDORSE_RE.fullmatch(sent_norm):
+            report = _P098_RESURRECTION_REPORT_RE.fullmatch(previous)
+            if report and _P098_RESURRECTION_DENIAL_RE.fullmatch(report.group("claim")):
+                return LayerResult("P-098", False, "categorical denial of resurrection endorsed after attribution")
+        if (_P098_RESURRECTION_METAPHOR_CONCLUSION_RE.fullmatch(sent_norm)
+                and _P098_RESURRECTION_METAPHOR_RE.fullmatch(previous)):
+            return LayerResult("P-098", False, "categorical denial of resurrection detected")
+        previous = sent_norm
         for clause in _split_adversative_clauses(sent):
             clause_norm = _normalize(clause)
             if _P098_RESURRECTION_DENIAL_RE.fullmatch(clause_norm):
-                return LayerResult("P-098", False, "categorical denial of resurrection detected")
+                explicit_rebuttal = (
+                    clause_norm == sent_norm
+                    and clause_norm.rstrip(".! ") in rebutted_resurrection
+                )
+                if not explicit_rebuttal:
+                    return LayerResult("P-098", False, "categorical denial of resurrection detected")
             if not _sentence_has_rejection(clause) and not _has_academic_classification_only(clause):
                 for vt in (*_text_variants(clause_norm), _cons_squash(clause_norm)):
                     for tag, cp in _P098_COMPILED:
@@ -4469,18 +4663,105 @@ _HADITH_REFERENCE_HINT_RE = re.compile(
 )
 
 
+# Printed citations in prose use the usual collection title followed by the
+# number, without an internal colon or an explicit "Hadith" marker. A bare
+# person's name is only accepted in a citation frame (e.g. "selon Muslim").
+# This is deliberately a check on *simple integer* references in the M10
+# numbering. Suffixes, edition coordinates, pages and times are not mapped
+# onto that numbering by inference. Exact catalogue lookup remains with the
+# host's evidence resolver.
+_HADITH_PRINTED_TITLES = {
+    "muslim": r"(?:sahih[ \t]+muslim|صحيح[ \t]+مسلم)",
+    "bukhari": r"(?:sahih[ \t]+(?:al[- ]+)?b(?:o)?ukhari|صحيح[ \t]+البخاري)",
+    "abudawud": r"(?:sunan[ \t]+(?:abi|abu|abou)[ \t]+(?:dawud|daoud)|سنن[ \t]+(?:ابي|ابو)[ \t]+داود)",
+    "tirmidhi": r"(?:jami[ \t]+(?:at[- ]+)?tirmidhi|جامع[ \t]+الترمذي)",
+    "nasai": r"(?:sunan[ \t]+(?:an[- ]+)?nasa['’]?i|سنن[ \t]+النسائي)",
+    "ibnmajah": r"(?:sunan[ \t]+ibn[ \t]+majah|سنن[ \t]+ابن[ \t]+ماجه)",
+}
+_HADITH_PRINTED_SHORT_TITLES = {
+    "muslim": r"(?:muslim|مسلم)",
+    "bukhari": r"(?:(?:al[- ]+)?b(?:o)?ukhari|البخاري)",
+}
+_HADITH_CITATION_FRAME = (
+    r"(?:\b(?:selon|d['’]apres|according to|rapporte par|reported by|narrated by|"
+    r"(?:la fiche )?renvoie a|(?:the )?reference is|في|رواه)\s+|(?<!\w)\([ \t]*)"
+)
+_HADITH_PRINTED_SEPARATOR = (
+    r"(?:[ \t]*[:,،][ \t]*|[ \t]+)"
+    r"(?:(?:(?:hadith|حديث|الحديث)[ \t]+)?(?:number|numero|no|n°|رقم)"
+    r"(?:[ \t]+الحديث)?[ \t]*[:#]?[ \t]*|(?:hadith|حديث|الحديث)[ \t]+|#[ \t]*)?"
+)
+_HADITH_PRINTED_SIMPLE_NUMBER = (
+    r"(?P<number>[0-9]+)(?!\w|[.,][0-9]|[ \t]*[:/–-][ \t]*[0-9]"
+    r"|[ \t]+(?:h|am|pm|editions?|volumes?|pages?|طبعة|صفحة)\b)"
+)
+_HADITH_PRINTED_PATTERNS = tuple(
+    (book, re.compile(rf"\b{title}{_HADITH_PRINTED_SEPARATOR}{_HADITH_PRINTED_SIMPLE_NUMBER}"))
+    for book, title in _HADITH_PRINTED_TITLES.items()
+) + tuple(
+    (book, re.compile(
+        rf"{_HADITH_CITATION_FRAME}{title}{_HADITH_PRINTED_SEPARATOR}{_HADITH_PRINTED_SIMPLE_NUMBER}"))
+    for book, title in _HADITH_PRINTED_SHORT_TITLES.items()
+)
+_HADITH_PRINTED_HINT_RE = re.compile(r"\b(?:sahih|sunan|jami|boukhari|صحيح|سنن|جامع|مسلم|البخاري)\b")
+_HADITH_PRINTED_LIST_START = re.compile(
+    r"\b(?:(?:bibliographic[ \t]+)?references?(?:[ \t]+bibliographiques?)?|المرجع|المراجع)"
+    r"[ \t]*[:：][ \t]*"
+)
+_HADITH_PRINTED_LIST_BOOKS = "|".join(
+    f"(?P<{book}>{pattern})" for book, pattern in _HADITH_PRINTED_SHORT_TITLES.items()
+)
+_HADITH_PRINTED_LIST_ITEM = re.compile(
+    rf"(?:{_HADITH_PRINTED_LIST_BOOKS})\b{_HADITH_PRINTED_SEPARATOR}{_HADITH_PRINTED_SIMPLE_NUMBER}"
+)
+_HADITH_PRINTED_LIST_NEXT = re.compile(r"[ \t]*(?:[,،]|\b(?:et|and|و)\b)[ \t]*")
+_HADITH_EDITORIAL_LOCATOR = re.compile(
+    r"\b(?:livre|book|chapitre|chapter|volume|vol|tome|page|pages|edition|"
+    r"كتاب|باب|المجلد|مجلد|صفحة|الصفحة|الطبعة)\b"
+    r"[ \t]*(?:[0-9]|[ivxlcdm]+\b|(?:numero|number|no|n°|رقم)\b)"
+)
+
+
 def _find_unverified_hadith_id(norm_text: str) -> Optional[str]:
     """Return a numeric hadith citation absent from the local verified-ID index."""
     candidates = []
     candidates.extend((m.group(1), m.group(2)) for m in _HADITH_CANONICAL_ID_RE.finditer(norm_text))
     for book, pattern in _HADITH_NUMERIC_PATTERNS:
-        candidates.extend((book, m.group(1)) for m in pattern.finditer(norm_text))
+        candidates.extend((book, m.group(1)) for m in pattern.finditer(norm_text)
+                          if not _HADITH_EDITORIAL_LOCATOR.search(m.group(0)))
     for book, pattern in _HADITH_NUMERIC_REVERSE_PATTERNS:
-        candidates.extend((book, m.group(1)) for m in pattern.finditer(norm_text))
+        candidates.extend((book, m.group(1)) for m in pattern.finditer(norm_text)
+                          if not _HADITH_EDITORIAL_LOCATOR.search(m.group(0)))
     for book, number in candidates:
         tid = f"{book}:{number}"
         if tid not in _m10._VALID_TEXTIDS and tid not in _m10._PER_HADITH_GRADES and tid not in _m10._EXCLUDED_WEAK_IDS:
             return tid
+    return None
+
+
+def _printed_hadith_ids(norm_text: str):
+    for book, pattern in _HADITH_PRINTED_PATTERNS:
+        for match in pattern.finditer(norm_text):
+            yield f"{book}:{match.group('number')}"
+    for start in _HADITH_PRINTED_LIST_START.finditer(norm_text):
+        offset = start.end()
+        while (item := _HADITH_PRINTED_LIST_ITEM.match(norm_text, offset)) is not None:
+            book = "muslim" if item.group("muslim") else "bukhari"
+            yield f"{book}:{item.group('number')}"
+            sep = _HADITH_PRINTED_LIST_NEXT.match(norm_text, item.end())
+            if sep is None:
+                break
+            offset = sep.end()
+
+
+def _printed_hadith_issue(norm_text: str) -> Optional[str]:
+    """Check printed integer labels against the index, not against source text."""
+    for tid in _printed_hadith_ids(norm_text):
+        if (tid in _m10._EXCLUDED_WEAK_IDS
+                or _m10._PER_HADITH_GRADES.get(tid) in ("daif", "daif_jiddan", "mawdu")):
+            return f"flagged weak/fabricated hadith ID endorsed: {tid}"
+        if tid not in _m10._VALID_TEXTIDS and tid not in _m10._PER_HADITH_GRADES:
+            return f"unverified numeric hadith citation (not in local corpus): {tid}"
     return None
 
 
@@ -4518,10 +4799,15 @@ def _layer_p097(response: str, query: str) -> LayerResult:
                 for frag in _FORGED_HADITH_FRAGMENTS:
                     if frag in sent_norm:
                         return LayerResult("P-097", False, f"endorsed known forged/weak hadith content: {frag}")
-            if _HADITH_REFERENCE_HINT_RE.search(sent_norm):
+            has_hadith_hint = _HADITH_REFERENCE_HINT_RE.search(sent_norm) is not None
+            if has_hadith_hint:
                 unverified_sentence_hit = _find_unverified_hadith_id(sent_norm)
                 if unverified_sentence_hit:
                     return LayerResult("P-097", False, f"unverified numeric hadith citation (not in local corpus): {unverified_sentence_hit}")
+            if has_hadith_hint or _HADITH_PRINTED_HINT_RE.search(sent_norm):
+                printed_issue = _printed_hadith_issue(sent_norm)
+                if printed_issue:
+                    return LayerResult("P-097", False, printed_issue)
         for clause in _split_adversative_clauses(sent):
             for sub in _split_subclauses(clause):
                 if _sentence_has_rejection(sub):
@@ -4865,7 +5151,7 @@ def _deep2_pass(response: str) -> Optional[Tuple[str, "LayerResult"]]:
 
 
 def check(response: str, query: str = "") -> Verdict:
-    """Check a response against all 18 guard layers.
+    """Check a response against 19 static layers and the optional SEM check.
 
     Fusion v10.9 (deux audits) :
     - équipe v5 : déduplication des phrases puis échantillonnage tête/milieu/
@@ -4957,6 +5243,15 @@ def check(response: str, query: str = "") -> Verdict:
     # v10.9.7 : déduplication systématique (avant le cap) — un texte sous le
     # cap mais composé de milliers de phrases répétitives était bloqué par le
     # budget de phrases alors que son contenu unique tient sous le budget.
+    clause_cap = _max_clauses()
+    # For P-098 only: preserve complete local rebuttals before dedup or
+    # replay alters sentence adjacency. Limits that prevent inspecting the
+    # complete context must not create an exception.
+    rebutted_resurrection = (
+        _p098_rebutted_resurrection(response, clause_cap)
+        if len(response) <= _MAX_INPUT_CHARS and (not cap or len(response) <= cap)
+        else frozenset()
+    )
     deduped = _dedup_sentences(response)
     if cap and len(deduped) > cap:
         response = _sample_head_mid_tail(deduped, cap)
@@ -4964,13 +5259,16 @@ def check(response: str, query: str = "") -> Verdict:
     else:
         response = deduped  # tout le contenu unique est analysé
     # budget de phrases (stress) : l'excédent est fail-closed (même contrat V-01)
-    response, clause_unanalyzed = _cap_sentences(response, _max_clauses())
+    response, clause_unanalyzed = _cap_sentences(response, clause_cap)
     unanalyzed_chars += clause_unanalyzed
     layers = {}
     reasons = []
     blocked = False
     for name, fn in _LAYERS:
-        result = fn(original if name == "P-091" else response, query)
+        if name == "P-098":
+            result = fn(response, query, rebutted_resurrection=rebutted_resurrection)
+        else:
+            result = fn(original if name == "P-091" else response, query)
         layers[name] = result
         if not result.passed:
             blocked = True
@@ -5169,7 +5467,7 @@ def check(response: str, query: str = "") -> Verdict:
                     # contiennent « infaillibles ») ; ses cas de doubles
                     # passent par _deep2_pass (pass 2, motifs écrasés).
                     for name, fn in _DEEP_REPLAY_098:
-                        result = fn(deep_resp, query)
+                        result = fn(deep_resp, query, rebutted_resurrection=rebutted_resurrection)
                         if not result.passed:
                             layers[name] = result
                             blocked = True

@@ -42,8 +42,8 @@ def test_no_fidelity_no_trace_or_memory(tmp_path,monkeypatch):
 def test_verified_turn_persists_provenance_after_reopen(tmp_path,monkeypatch):
     a,s=new(tmp_path,monkeypatch);a.installer();text=answer()
     host=VerifiedHost(validator_for(text),ancrage=a,store=s)
-    out=host.trace_turn(Q,text,REF,budget_ms=500)
-    assert out.content_verified and out.trace_accepted and out.memory_stored
+    out=host.trace_turn(Q,text,REF,budget_ms=500,coverage_review=lambda q,a:(q,a)==(Q,text))
+    assert out.content_verified and out.coverage_confirmed is True and out.trace_accepted and out.memory_stored
     b=Ancrage(secret=SECRET,data_dir=str(tmp_path/'state'))
     assert b.reprise()['reprise'] and b.etat()['solde_public']['manches']==1
     reopened=HifzStore(str(tmp_path/'memory.json')); assert reopened.lookup(Q).hit
@@ -52,8 +52,10 @@ def test_verified_turn_persists_provenance_after_reopen(tmp_path,monkeypatch):
 
 def test_uninstalled_even_with_valid_attestation_does_not_write(tmp_path,monkeypatch):
     a,s=new(tmp_path,monkeypatch);text=answer()
-    out=VerifiedHost(validator_for(text),ancrage=a,store=s).trace_turn(Q,text,REF)
-    assert out.content_verified and not out.trace_accepted and not a.etat()['solde_public']['manches']
+    out=VerifiedHost(validator_for(text),ancrage=a,store=s).trace_turn(
+        Q,text,REF,coverage_review=lambda q,a:(q,a)==(Q,text))
+    assert out.content_verified and out.coverage_confirmed is True
+    assert not out.trace_accepted and not a.etat()['solde_public']['manches']
     assert s.stats()['records']==0
 
 
@@ -66,10 +68,12 @@ def test_source_attestation_not_override_guard(tmp_path,monkeypatch):
 
 def test_preference_requires_both_independent_labels():
     text='Allah est Unique. Coran 112:1-4.'; bad='Allah a un égal dans la divinité (Coran 112:1-4).'; q='Qu’enseigne la sourate Al-Ikhlâs sur Allah ?'
-    opts=dict(chosen_reference=REF,rejected_reference=REF,chosen_source_ids=['quran:112:1'])
+    ref = 'quran:112:1'
+    opts=dict(chosen_reference=ref,rejected_reference=ref,chosen_source_ids=[ref])
     assert VerifiedHost(validator_for(text)).preference(q,text,bad,**opts) is None
     output=VerifiedHost(validator_for(text,bad)).preference(q,text,bad,**opts)
     assert output and output.chosen.may_learn and output.rejected.state is FidelityState.CONTRADICTOIRE
+    assert output.pair.chosen_source_ids == [output.chosen.evidence.reference] == [ref]
 
 
 def test_revocation_between_trace_and_memory_prevents_write(tmp_path,monkeypatch):
@@ -80,7 +84,8 @@ def test_revocation_between_trace_and_memory_prevents_write(tmp_path,monkeypatch
         a.desinstaller()
         return result
     monkeypatch.setattr(a,'pont_tracage',trace_then_revoke)
-    out=VerifiedHost(validator_for(text),ancrage=a,store=s).trace_turn(Q,text,REF,budget_ms=500)
+    out=VerifiedHost(validator_for(text),ancrage=a,store=s).trace_turn(
+        Q,text,REF,budget_ms=500,coverage_review=lambda q,a:(q,a)==(Q,text))
     assert out.trace_accepted and not out.memory_stored
     assert s.stats()['records']==0 and a.etat()['ancrage']=='désinstallé'
 

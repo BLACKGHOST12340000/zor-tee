@@ -94,7 +94,8 @@ def test_only_an_independently_attested_passage_can_reach_publication(draft, sta
 
     d = host_publication.decide_display(Q, draft, enabled=True, manifest=SAMPLES["declared_all"],
                                          outline_reviewer=outline, resolve_passage=resolve,
-                                         judge=judge, propose=lambda _: GOOD)
+                                         judge=judge, propose=lambda _: GOOD,
+                                         coverage_review=lambda q, text: (q, text) == (Q, GOOD))
     assert (d.action, d.review_status) == (action, status)
     assert WRONG not in d.text
     assert (d.text == GOOD) == (state is S.CONFORME)

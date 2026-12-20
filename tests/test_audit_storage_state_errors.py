@@ -66,15 +66,17 @@ def test_universal_preserves_malformed_state_even_with_reset(tmp_path, monkeypat
 @pytest.mark.parametrize("reset", [False, True])
 def test_universal_preserves_last_save_on_replacement_error(tmp_path, monkeypatch, reset):
     state = tmp_path / "resume.json"
+    monkeypatch.setattr(universal, "_revision", lambda *_: "1"*40)
     original = {
         "version": universal._zor_version(),
         "budget_s": 90,
         "steps": [{"id": "first", "status": "ok"}],
     }
-    initial = json.dumps(original).encode()
-    state.write_bytes(initial)
     mini_plan = [{"id": key, "kind": "cmd", "cmd": [key], "timeout": 1}
                  for key in ("first", "second", "third")]
+    original["context"] = universal._context(tmp_path, state, mini_plan)
+    initial = json.dumps(original).encode()
+    state.write_bytes(initial)
     calls = []
 
     def complete(cmd, **kwargs):

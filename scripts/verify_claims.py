@@ -153,7 +153,7 @@ def c_universal2():
 def c_isnad1():
     ch = isnad.parse_chain_text("Al-Bukhari <- Malik ibn Anas <- Malik ibn Anas <- Nafi Mawla Ibn Umar <- Abdullah ibn Umar")
     res = isnad.analyze_chain(ch, hadith_id="CIRC-1")
-    if res.grade == "sahih" and res.acceptable_as_proof:
+    if res.grade == "sahih" and res.chain_structurally_acceptable:
         return "CONFIRME", f"grade={res.grade} (narrateur dupliqué non détecté)"
     return "DEJA-CORRIGE", f"grade={res.grade} {res.defect_codes[:2]}"
 

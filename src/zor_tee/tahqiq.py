@@ -51,7 +51,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from ._textnorm import ensure_str
-from .citation_observation import named_hadith_mentions
+from .citation_observation import observe_hadith_labels
 
 __all__ = [
     "probe", "battery", "match_sonde", "ligne_direction", "dataset",
@@ -497,23 +497,39 @@ def _jaccard(a: frozenset, b: frozenset) -> float:
 # prompts. A lexical overlap cannot justify replacing a cited passage with
 # a gabarit about a different source. This is a relevance check only.
 _DOCUMENTARY_OPENING = re.compile(
-    r"^(?:que dit|que rapporte|que raconte|que signifie|what does|what is stated in)\b"
+    r"^(?:(?:question|demande|request)\s*:\s*)?"
+    r"(?:que\s+(?:dit|rapporte|raconte|signifie|transmet|mentionne|precise|decrit|enseigne)"
+    r"|qu['’](?:indique|affirme|enseigne|explique)"
+    r"|(?:veuillez\s+)?expliquer|explique(?:z)?"
+    r"|what\s+(?:does|is\s+(?:stated|reported)\s+in)|(?:please\s+)?explain"
+    r"|selon|d['’]apres|according\s+to"
+    r"|ماذا\s+(?:يقول|يذكر|ورد)|ما\s+(?:معني|مضمون))\b"
 )
 
 
 def _source_lookup_matches(question: str, sonde: Sondage) -> bool:
     if not _DOCUMENTARY_OPENING.search(question):
         return True
-    requested = set(named_hadith_mentions(question))
+    # Use the index's coordinate grammar only. No coverage/grade flags or
+    # inferred topic hits authorize a passage or a doctrinal response.
+    from .m10 import _extract_canonical_quran_ids
+
+    hadith, compound = observe_hadith_labels(question)
+    quran, invalid_quran = _extract_canonical_quran_ids(question)
+    requested = set((*hadith, *compound, *quran))
+    if invalid_quran:
+        return False
     if not requested:
         return True
     mentioned = set()
     for ref in sonde.refs_decisives + sonde.refs_distracteurs:
         for value in (ref.code, ref.doc, *ref.alias):
-            mentioned.update(named_hadith_mentions(value))
-    # Unrelated or incomplete source coverage is not a valid automatic match.
+            labels, compounds = observe_hadith_labels(value)
+            verses, _ = _extract_canonical_quran_ids(_norm(value), require_marker=True)
+            mentioned.update((*labels, *compounds, *verses))
+    # Keep the lexical candidate only when every requested anchor is present.
+    # Do not fall through to a different neighboring sondage.
     return requested.issubset(mentioned)
-
 
 
 def match_sonde(question, sondes: Optional[Sequence[Sondage]] = None) -> Optional[Sondage]:

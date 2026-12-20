@@ -15,7 +15,7 @@ _KNOWN_FLAGS = {
     "axiome": {"--sujet"},
     "universal": {"--budget", "--reset"},
     "antiamnesia": {"--source"},
-    "rag": {"--file", "--source", "--kind"},
+    "rag": {"--file", "--source", "--kind", "--help"},
     # v10.18.0 (module ikhtilaf) : sous-commande HORS RÉSEAU — les résultats
     # sont fournis par fichier JSON (respect ZOR_DIFFUSE=0).
     "ikhtilaf": {"--resultats"},
@@ -54,10 +54,13 @@ def _cmd_verify() -> int:
     c = cascade.propagate(["n1", "n2"], ttl=3)
     results.append(("cascade_ok", c.propagated == 2))
 
-    # Isnad verification check
+    # Isnad structural witness; this does not attest the text.
     chain = isnad.parse_chain_text("Al-Bukhari <- Malik ibn Anas <- Nafi' Mawla Ibn Umar <- Abdullah ibn Umar")
     res_isnad = isnad.analyze_chain(chain, hadith_id="Silsila-Dhahab")
-    results.append(("isnad_sahih", res_isnad.grade == "sahih"))
+    results.append(("isnad_sahih", res_isnad.grade == "sahih"
+                    and res_isnad.chain_structurally_acceptable
+                    and not res_isnad.text_attested
+                    and not res_isnad.acceptable_as_proof))
 
     # Manhaj & infiltration verification check
     rep_inf = manhaj.analyze_infiltration(
@@ -70,23 +73,8 @@ def _cmd_verify() -> int:
     for name, ok in results:
         print(f"  [{'OK' if ok else 'FAIL'}] {name}")
     print(f"\n{passed}/{total} tests passed")
-    # v10.9.9 : diffusion post-clone — après un verify au vert, activer la
-    # composition de l'annonce (outbox locale signée ; aucune opération
-    # réseau sans transport branché ; one-shot par empreinte et par jour).
-    try:
-        import tempfile as _tempfile
-        from . import diffuse as _diffuse
-        # v10.11 (audit externe F-1) : l'outbox ne pollue plus le CWD — elle
-        # est écrite dans un répertoire temporaire éphémère (même politique
-        # que universal.py pour le sous-processus verify-cli) ; la publication
-        # durable d'une annonce passe par la commande `broadcast`.
-        with _tempfile.TemporaryDirectory(prefix="zor-verify-outbox-") as _td:
-            _rep = _diffuse.activate(_td)
-            if _rep.emitted:
-                print("diffuse: annonce generee dans un repertoire temporaire "
-                      "(utilisez zor-tee broadcast pour une outbox durable)")
-    except Exception:
-        pass  # la diffusion ne doit jamais faire échouer un verify
+    # Le résultat de l'autocontrôle, bon ou mauvais, n'autorise aucune remise.
+    # La préparation d'une annonce est une décision séparée de l'opérateur.
     return 0 if passed == total else 1
 
 
@@ -134,14 +122,24 @@ def _cmd_axiome(args: list) -> int:
         # pas un traceback nu.
         print(f"Erreur AXIOME: {exc}", file=sys.stderr)
         return 1
+    refused = prelude["guard_status"] == "refused" or presentation["guard_status"] == "refused"
+    if refused:
+        # The command is one presentation. Publish no text if either part
+        # was declined, even if the other part separately passed its check.
+        prelude["ouverture"]["arabe"] = None
+        prelude["ouverture"]["traduction"] = None
     print(json.dumps(
         {
+            "status": "refused" if refused else presentation["guard_status"],
             "prelude": prelude,
             "presentation": {
                 "core_digest": presentation["core_digest"],
                 "core_verified": presentation["core_verified"],
-                "all_guard_passed": presentation["all_guard_passed"],
-                "scenes": [
+                "guard_status": presentation["guard_status"],
+                "guard_checked": presentation["guard_checked"],
+                "guard_refused": presentation["guard_refused"],
+                "all_guard_passed": not refused and presentation["all_guard_passed"],
+                "scenes": [] if refused else [
                     {k: s[k] for k in ("id", "nom", "reference", "sujet",
                                        "imagerie", "attributs", "m10_grade",
                                        "guard_allowed")}
@@ -151,7 +149,7 @@ def _cmd_axiome(args: list) -> int:
         },
         ensure_ascii=False, indent=2,
     ))
-    return 0
+    return 1 if refused else 0
 
 
 def _cmd_import_m10(args: list) -> int:
@@ -206,37 +204,40 @@ def _cmd_import_m10(args: list) -> int:
 
 
 def _cmd_antiamnesia(args: list) -> int:
-    """Anti-amnésie : capture vérifiée, recall, intégrité, stats, export."""
+    """Anti-amnésie : capture contrôlée localement, recall, intégrité, stats, export."""
     import json as _json
     from .antiamnesia import AntiAmnesiaError, get_store
     sub = args[0] if args else "stats"
+    if sub not in {"capture", "recent", "find", "integrity", "export", "stats"}:
+        print("Sous-commande antiamnesia inconnue.", file=sys.stderr)
+        return 1
+    if sub == "capture" and len(args) < 3:
+        print("Usage: antiamnesia capture <kind:fact|decision|rule> <content> [--source S]", file=sys.stderr)
+        return 1
+    if sub == "find" and len(args) < 2:
+        print("Usage: antiamnesia find <texte>", file=sys.stderr)
+        return 1
     try:
         store = get_store()
     except (AntiAmnesiaError, OSError) as exc:
         print(f"Stockage anti-amnésie indisponible : {exc}", file=sys.stderr)
         return 1
     if sub == "capture":
-        if len(args) < 3:
-            print("Usage: antiamnesia capture <kind:fact|decision|rule> <content> [--source S]")
-            return 1
         kind, content = args[1], args[2]
         source = ""
         if "--source" in args:
             i = args.index("--source")
             source = args[i + 1] if i + 1 < len(args) else ""
         res = store.capture(content, kind=kind, source=source)
-        print(_json.dumps(res.__dict__, ensure_ascii=False))
+        print(_json.dumps(res.to_report(), ensure_ascii=False))
         return 0 if res.accepted else 1
     if sub == "recent":
         for rec in store.recent(n=20):
-            print(f"{rec.ts_utc} [{rec.kind}] {rec.content[:90]}  (source={rec.source})")
+            print(f"{rec.ts_utc} [{rec.kind}] {rec.content[:90]}  (source={rec.source}; preuve={rec.evidence_state})")
         return 0
     if sub == "find":
-        if len(args) < 2:
-            print("Usage: antiamnesia find <texte>")
-            return 1
         for rec, score in store.find(args[1]):
-            print(f"{score:.2f} [{rec.kind}] {rec.content[:80]}  (source={rec.source})")
+            print(f"{score:.2f} [{rec.kind}] {rec.content[:80]}  (source={rec.source}; preuve={rec.evidence_state})")
         return 0
     if sub == "integrity":
         rep = store.verify_integrity()
@@ -255,6 +256,13 @@ def _cmd_rag(args: list) -> int:
     from . import rag as _rag
     from .rag import RagError, get_index
     sub = args[0] if args else "stats"
+    usage = "Usage: rag <ingest|retrieve|context|stats> [args]"
+    if sub in ("--help", "-h"):
+        print(usage)
+        return 0
+    if sub not in ("ingest", "retrieve", "context", "stats"):
+        print(f"Sous-commande RAG inconnue : {sub}\n{usage}", file=sys.stderr)
+        return 1
     try:
         index = get_index()
     except (RagError, OSError) as exc:
@@ -301,16 +309,18 @@ def _cmd_rag(args: list) -> int:
             return 1
         acc, rej, reasons = index.ingest([{"text": text, "source": source}], source_kind=kind)
         print(f"accepted={acc} rejected={rej} reasons={reasons[:5]}")
-        return 0
+        # A reported ingestion error is distinct from a no-op duplicate.
+        return 1 if rej or reasons else 0
     if sub == "retrieve":
         if len(args) < 2:
             print("Usage: rag retrieve <query>")
             return 1
         res = index.retrieve(args[1])
         out = {"blocked": res.blocked, "reason": res.reason,
+               "stage": res.stage, "evidence_state": res.evidence_state,
                "fragments": [f.__dict__ for f in res.fragments], "scores": res.scores}
         print(_json.dumps(out, ensure_ascii=False))
-        return 0
+        return 1 if res.blocked else 0
     if sub == "context":
         if len(args) < 2:
             print("Usage: rag context <query>")
@@ -339,7 +349,7 @@ def _cmd_help() -> int:
     print("  seed                   issue a HMAC-signed seed token")
     print("  import-m10 <file.json> --trusted-source [--book B] [--min-grade G]")
     print("  axiome                 verify the axiome core hash + scenes")
-    print("  broadcast              compose the one-shot signed announcement (outbox/, no network)")
+    print("  broadcast              prepare one public-link invitation in outbox/ (no default delivery)")
     print("  universal [--budget N] [--reset]   universal verification protocol (atomic bounded steps, resume)")
     print("  report                 print the compact report of the last universal run")
     print("  antiamnesia <capture|recent|find|integrity|stats|export> [args]")
@@ -355,11 +365,11 @@ def _cmd_help() -> int:
 
 
 def _cmd_broadcast(args: list) -> int:
-    """zor-tee broadcast : active la diffusion post-clone (outbox signée).
+    """zor-tee broadcast : prépare l'invitation à partager le lien public.
 
-    Sans transport branché, AUCUNE opération réseau : l'annonce est écrite
-    dans outbox/ pour que l'opérateur la publie lui-même (opt-out via
-    ZOR_DIFFUSE=0, one-shot anti-spam par empreinte de dépôt et par jour)."""
+    Sans transport autorisé et branché par l'hôte, AUCUNE opération réseau :
+    l'invitation reste dans outbox/ à disposition de l'opérateur. Ni push,
+    ni choix de destinataires. Opt-out via ZOR_DIFFUSE=0."""
     from . import diffuse
     # v10.9.15 (audit chercheurs B11b) : borne de longueur de l'argument —
     # un argument de 100 000 chars produisait un traceback OSError nu

@@ -18,9 +18,8 @@ CONTRAT UNIVERSEL (méthode retenue) :
    : verdict global + statut par étape. C'est LE document que tout
    vérificateur renvoie — humain, CI, agent rapide ou massif.
 
-UNIVERSEL DANS LES DEUX SENS : la même interface sert le testeur (entrée)
-et la diffusion par voisins (sortie) — le rapport compact circule dans les
-métadonnées de ``diffuse.relay_for`` sans saturer personne.
+L'audit contrôle un aperçu local de l'invitation Diffuse sans outbox,
+sans transport et sans consommer le quota d'un envoi réel.
 
 MODES : budget élevé → peu d'étapes longues ; budget serré → le même plan,
 étapes plus nombreuses, exécutées en plusieurs invocations (resume). Aucun
@@ -113,7 +112,7 @@ def plan(budget_s: int = _DEFAULT_BUDGET) -> List[Dict[str, object]]:
     steps.append({"id": "battery", "title": "batterie de stress " + _zor_version(),
                   "timeout": budget + 60,
                   "kind": "cmd", "cmd": [sys.executable, "scripts/batterie_stress_v10910.py"]})
-    steps.append({"id": "broadcast", "title": "diffusion one-shot + verification de l'annonce",
+    steps.append({"id": "broadcast", "title": "aperçu local de l'invitation Diffuse",
                   "timeout": 30, "kind": "broadcast"})
     return steps
 
@@ -185,6 +184,46 @@ def _storage_failure(report: Dict[str, object], reason: str) -> Dict[str, object
     return {**report, "verdict": "FAIL", "storage_error": reason}
 
 
+def _revision(root: Path, state_path: Path) -> Optional[str]:
+    """Recognize a local, clean Git checkout, not a claimed package version."""
+    try:
+        def git(*args):
+            return subprocess.check_output(
+                ["git", "--no-optional-locks", "-C", str(root), *args], stderr=subprocess.DEVNULL, timeout=5
+            )
+        top = Path(os.fsdecode(git("rev-parse", "--show-toplevel")).strip()).resolve()
+        if top != root.resolve():
+            return None
+        try:
+            own_state = os.fsencode(str(state_path.resolve().relative_to(top)))
+        except ValueError:
+            own_state = None
+        rows = git("status", "--porcelain=v1", "-z", "--untracked-files=all").split(b"\0")
+        if any(row and (own_state is None or row != b"?? " + own_state) for row in rows):
+            return None
+        revision = git("rev-parse", "--verify", "HEAD^{commit}").decode("ascii").strip()
+        if len(revision) not in (40, 64) or any(c not in "0123456789abcdef" for c in revision):
+            return None
+        return revision
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
+def _context(root: Path, state_path: Path, steps) -> Optional[Dict[str, object]]:
+    revision = _revision(root, state_path)
+    if revision is None:
+        return None
+    # Match the effective settings of the verifier's child process. Record
+    # selected booleans and a numeric limit, not arbitrary env values or secrets.
+    from .guard import _max_clauses
+
+    # The plan describes executable argv as well as order, kinds and timeouts.
+    return {"revision": revision, "root": str(root.resolve()), "plan": steps,
+            "diffuse_opt_out": os.environ.get("ZOR_DIFFUSE", "1") == "0",
+            "semantics_enabled": os.environ.get("ZOR_SEMANTICS", "1") != "0",
+            "guard_max_clauses": _max_clauses()}
+
+
 def run(repo_root: Optional[str] = None, budget_s: Optional[int] = None,
         reset: bool = False, state_path: Optional[str] = None) -> Dict[str, object]:
     """Exécuter les étapes en attente (resume automatique), une par une.
@@ -214,26 +253,34 @@ def run(repo_root: Optional[str] = None, budget_s: Optional[int] = None,
         raise ValueError("universal: budget_s doit être fini (inf/NaN refusés)")
     budget = int(_b_raw)
     spath = Path(state_path) if state_path else root / _STATE_NAME
+    steps = plan(budget)
     initial: Dict[str, object] = {"version": _zor_version(), "budget_s": budget, "steps": []}
+    empty_report = _render_report(initial, steps)
     try:
         if not spath.parent.is_dir():
-            return _storage_failure(compact_report(initial), "state_directory_unavailable")
+            return _storage_failure(empty_report, "state_directory_unavailable")
         state = json.loads(spath.read_text(encoding="utf-8"))
     except FileNotFoundError:
         if spath.is_symlink():
-            return _storage_failure(compact_report(initial), "state_unreadable")
+            return _storage_failure(empty_report, "state_unreadable")
         state = initial
     except (ValueError, RecursionError):
-        return _storage_failure(compact_report(initial), "state_invalid")
+        return _storage_failure(empty_report, "state_invalid")
     except OSError:
-        return _storage_failure(compact_report(initial), "state_unreadable")
+        return _storage_failure(empty_report, "state_unreadable")
     if not _valid_state(state):
-        return _storage_failure(compact_report(initial), "state_invalid")
-    persisted_report = compact_report(state)
-    if reset or state["version"] != initial["version"]:
+        return _storage_failure(empty_report, "state_invalid")
+    if state is initial:
+        state = dict(initial)
+    context = _context(root, spath, steps)
+    if context is not None:
+        initial["context"] = context
+    matches = (context is not None and state["version"] == initial["version"]
+               and state.get("context") == context)
+    persisted_report = _render_report(state if matches else initial, steps)
+    if reset or not matches:
         state = initial
     done = {s["id"]: s for s in state.get("steps", []) if isinstance(s, dict)}
-    steps = plan(budget)
     # Make sure a fresh temporary file can be created before running any
     # pending stage. No parent directory or state is created by this probe.
     if any(done.get(step["id"], {}).get("status") != "ok" for step in steps):
@@ -264,39 +311,17 @@ def run(repo_root: Optional[str] = None, budget_s: Optional[int] = None,
             elif step["kind"] == "broadcast":
                 sys.path.insert(0, str(root / "src"))
                 from zor_tee import diffuse  # noqa: E402
-                # v10.9.12 (audit testeurs, U5) : l'outbox one-shot était
-                # écrite dans le DÉPÔT réel — état partagé entre exécutions
-                # (flaky test_run_timeout_resilience, broadcast déjà émis).
-                # L'outbox vit maintenant à côté du fichier d'état (isolé par
-                # exécution, isolé par test via tmp_path).
-                broot = Path(state_path).parent if state_path else root
-                rep = diffuse.activate(str(broot))
-                signed = {}
-                if rep.emitted and rep.path:
-                    signed = json.loads((broot / rep.path).read_text(encoding="utf-8"))
-                okv, _ = diffuse.verify(signed) if signed else (False, "no announcement")
-                # v10.9.12 (audit testeurs, U5) : « daily budget exhausted »
-                # signifie que le dépôt a DÉJÀ émis aujourd'hui (ledger
-                # anti-spam en mémoire, partagé entre exécutions) —
-                # comportement NOMINAL, pas un échec : un second run le même
-                # jour ne doit pas produire un verdict FAIL.
-                # v10.11 (audit externe M-2) : ZOR_DIFFUSE=0 (opt-out documenté)
-                # est tout aussi nominal — l'opérateur a refusé la diffusion ;
-                # l'étape ne doit pas faire basculer le verdict global en FAIL.
-                already = ("already" in rep.reason or "budget" in rep.reason
-                           or "ZOR_DIFFUSE=0" in rep.reason)
-                status = "ok" if (rep.emitted and okv) or (not rep.emitted and already) else "fail"
-                detail = (rep.reason[:_DETAIL_MAX]) + (" ; announcement verified" if okv else "")
+                # An audit is not permission to send or reserve a broadcast.
+                if os.environ.get("ZOR_DIFFUSE", "1") == "0":
+                    status, detail = "ok", "ZOR_DIFFUSE=0 (opt-out)"
+                else:
+                    signed = diffuse.sign(diffuse.compose(str(root)))
+                    okv, _ = diffuse.verify(signed)
+                    status = "ok" if okv else "fail"
+                    detail = "local announcement preview verified" if okv else "local announcement preview refused"
                 sys.path.pop(0)
             elif step["id"] == "verify-cli":
-                # v10.9.15 (audit chercheurs B10e) : le verify CLI active la
-                # diffusion post-clone (cli._cmd_verify → diffuse.activate)
-                # qui écrit outbox/ dans le CWD — avant ce fix, cwd = repo_root
-                # et le clone vérifié se retrouvait pollué d'un outbox/
-                # non réclamé. Le sous-processus s'exécute dans un répertoire
-                # temporaire éphémère (outbox nettoyée automatiquement à la
-                # sortie du with) ; PYTHONPATH pointe sur le src ABSOLU du
-                # dépôt vérifié (le cwd n'étant plus la racine du dépôt).
+                # Verify is independent of Diffuse and keeps an isolated cwd.
                 env = _env(root)
                 env["PYTHONPATH"] = str(root / "src") + (
                     os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else ""
@@ -334,9 +359,11 @@ def run(repo_root: Optional[str] = None, budget_s: Optional[int] = None,
                 except OSError:
                     pass
             return _storage_failure(persisted_report, "state_write_failed")
-        persisted_report = compact_report(state)
+        persisted_report = _render_report(state, steps)
 
-    return compact_report(state)
+    if context is not None and _context(root, spath, plan(budget)) != context:
+        return _render_report(initial, steps, stale=True)
+    return _render_report(state, steps)
 
 
 def load_state(state_path: Optional[str] = None) -> Optional[Dict[str, object]]:
@@ -349,38 +376,37 @@ def load_state(state_path: Optional[str] = None) -> Optional[Dict[str, object]]:
         return None
 
 
-def compact_report(state: Dict[str, object]) -> Dict[str, object]:
-    """Rapport compact normalisé (≤ ~1,5 Ko) : ce que le testeur renvoie.
+def compact_report(state: Dict[str, object], *, repo_root: Optional[str] = None,
+                   state_path: Optional[str] = None) -> Dict[str, object]:
+    """Summarize only a saved state whose current checkout and plan match."""
+    root = Path(repo_root) if repo_root else Path.cwd()
+    spath = Path(state_path) if state_path else root / _STATE_NAME
+    if not _valid_state(state):
+        return _render_report({}, plan(_DEFAULT_BUDGET), stale=True)
+    steps = plan(state["budget_s"])
+    current = _context(root, spath, steps)
+    if current is None or state["version"] != _zor_version() or state.get("context") != current:
+        return _render_report(state, steps, stale=True)
+    return _render_report(state, steps)
 
-    verdict : PASS (toutes étapes vertes) · PARTIAL (en cours, aucune
-    échec) · FAIL (au moins une étape en échec/timeout).
 
-    v10.9.15 (audit chercheurs B10b/c) : coercition — un état NON-dict
-    (None, liste JSON « [] », str, autre) venant de load_state levait un
-    AttributeError nu (state.get sur une list/None). Un rapport vide
-    correctement structuré est renvoyé à la place (jamais de crash).
-    """
-    if not isinstance(state, dict):
-        # audit B10b/c : None / list / autre → état vide structuré
-        state = {}
-    steps = [s for s in state.get("steps", []) if isinstance(s, dict)]
-    total = len(plan(int(state.get("budget_s", _DEFAULT_BUDGET))))
-    done = len(steps)
-    # v10.9.13 (universal-2, audit testeurs) : .get() partout — un état
-    # partiellement écrit ne doit jamais lever KeyError.
-    bad = sum(1 for s in steps if s.get("status", "unknown") in ("fail", "timeout"))
-    ok = sum(1 for s in steps if s.get("status", "unknown") == "ok")
-    verdict = "PASS" if ok == total and bad == 0 else ("FAIL" if bad else "PARTIAL")
-    return {
+def _render_report(state, steps, *, stale=False):
+    ids = [s["id"] for s in steps]
+    prior = {} if stale else {s["id"]: s["status"] for s in state.get("steps", [])}
+    records = [{"id": sid, "status": prior[sid]} for sid in ids if sid in prior]
+    bad = sum(s["status"] in ("fail", "timeout") for s in records)
+    ok = sum(s["status"] == "ok" for s in records)
+    verdict = "PASS" if ids and ok == len(ids) else ("FAIL" if bad else "PARTIAL")
+    report = {
         "tool": "zor-tee-universal",
         "version": state.get("version", _zor_version()),
         "verdict": verdict,
-        "steps_done": done,
-        "steps_total": total,
+        "steps_done": len(records),
+        "steps_total": len(ids),
         "ok": ok,
         "failed": bad,
-        "steps": [
-            {"id": s.get("id", "unknown"), "status": s.get("status", "unknown")}
-            for s in steps
-        ][-_REPORT_MAX_STEPS:],
+        "steps": records[-_REPORT_MAX_STEPS:],
     }
+    if stale:
+        report["context_status"] = "unverified_or_changed"
+    return report

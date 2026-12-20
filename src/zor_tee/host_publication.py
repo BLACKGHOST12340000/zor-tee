@@ -35,18 +35,32 @@ _FALLBACKS = {
 }
 
 
+_LANGUAGE_REVIEW_UNSET = object()
+
+
+def _language_review_configuration(mode, language, reviewer):
+    if reviewer is _LANGUAGE_REVIEW_UNSET and mode == "review":
+        return None
+    if not callable(reviewer):
+        return "language_review_missing"
+    if type(language) is not str or language not in _FALLBACKS:
+        return "language_invalid"
+    return None
+
+
 def decide_display(question: str, draft: str, *, manifest: object,
                    enabled: bool = False, language: str = "fr",
-                   mode: str = "review", language_review=None,
+                   mode: str = "review", language_review=_LANGUAGE_REVIEW_UNSET,
                    outline_reviewer=None, resolve_passage=None,
-                   judge=None, propose=None, require_coverage: bool = False,
+                   judge=None, propose=None, require_coverage: bool = True,
                    coverage_review=None, normalize_hadith_labels: bool = False) -> DisplayDecision:
     """Call before sending any bytes; the host sends only this result's text.
 
     Never return the draft on refusal, unavailable evidence or policy failure.
     Disabled is not an authorization to release anything from this API.
-    A host that requires completeness supplies a separate, trusted reviewer
-    for the exact question and final text. Fidelity checks alone cannot do so.
+    A host must supply a separate, trusted scope reviewer for the exact
+    question and final text. Fidelity checks alone cannot establish scope.
+    The legacy require_coverage flag is accepted only when strictly True.
     """
     if enabled is not True:
         return DisplayDecision("disabled", None, "disabled")
@@ -56,20 +70,24 @@ def decide_display(question: str, draft: str, *, manifest: object,
         return DisplayDecision("withheld", unconfirmed, "mode_invalid")
     if mode == "doctrinal" and noel_intent(question) != "ruling":
         return DisplayDecision("withheld", unconfirmed, "doctrinal_scope_unconfirmed")
-    if mode != "review" and (
-        type(language) is not str or language not in _FALLBACKS or not callable(language_review)
-    ):
-        return DisplayDecision("withheld", unconfirmed, "language_review_missing")
+    language_error = _language_review_configuration(mode, language, language_review)
+    if language_error is not None:
+        return DisplayDecision("withheld", unconfirmed, language_error)
 
-    if type(require_coverage) is not bool or (
-        (require_coverage or coverage_review is not None) and not callable(coverage_review)
-    ):
+    if require_coverage is not True:
+        return DisplayDecision("withheld", unconfirmed, "coverage_required")
+    if not callable(coverage_review):
         return DisplayDecision("withheld", unconfirmed, "coverage_review_missing")
 
     def approved(action, text, status, fallback):
         # These checks only tighten the existing independent review and policies.
-        if mode != "review" and language_review(question, text, loc) is not True:
-            return DisplayDecision("withheld", unconfirmed, "language_unverified")
+        if language_review is not _LANGUAGE_REVIEW_UNSET:
+            try:
+                language_ok = language_review(question, text, loc)
+            except Exception:
+                return DisplayDecision("withheld", unconfirmed, "language_review_error")
+            if language_ok is not True:
+                return DisplayDecision("withheld", unconfirmed, "language_unverified")
         if mode == "doctrinal":
             pieces = guard._split_sentences(text)
             if not pieces or not all(
@@ -77,13 +95,12 @@ def decide_display(question: str, draft: str, *, manifest: object,
                 for candidate in (pieces[0], text)
             ):
                 return DisplayDecision("withheld", unconfirmed, "doctrinal_scope_unconfirmed")
-        if coverage_review is not None:
-            try:
-                complete = coverage_review(question, text)
-            except Exception:
-                return DisplayDecision("withheld", fallback, "coverage_review_error")
-            if complete is not True:
-                return DisplayDecision("withheld", fallback, "coverage_unconfirmed")
+        try:
+            complete = coverage_review(question, text)
+        except Exception:
+            return DisplayDecision("withheld", fallback, "coverage_review_error")
+        if complete is not True:
+            return DisplayDecision("withheld", fallback, "coverage_unconfirmed")
         return DisplayDecision(action, text, status)
 
     try:
@@ -120,15 +137,24 @@ class WebLead:
 def decide_web_display(question: str, draft: str, *, manifest: object,
                        coverage_review, resolve_web_passage,
                        enabled: bool = False, language: str = "fr",
-                       mode: str = "review", language_review=None,
+                       mode: str = "review", language_review=_LANGUAGE_REVIEW_UNSET,
                        outline_reviewer=None, resolve_passage=None, search_fn=None,
                        judge=None, propose=None,
-                       normalize_hadith_labels: bool = False) -> DisplayDecision:
+                       normalize_hadith_labels: bool = False,
+                       timeout_fallback_expected_edition=None,
+                       documentary_diagnostic=None) -> DisplayDecision:
     """Review a draft for a host, with documentary Web search on local misses.
 
     The trusted host's resolve_web_passage(reference, leads) opens and
     independently attests the exact passage; it must not attest a snippet.
-    The independent coverage reviewer is mandatory. Serve only decision.text.
+    The optional administrator callback timeout_fallback_expected_edition(ref)
+    returns the exact requested edition from trusted host policy, or None to
+    refuse a Web retry. It is consulted only after a local TimeoutError;
+    never derive it from the draft, a lead or the resolver's returned edition.
+    The Web resolver remains responsible for publisher/source policy.
+    An optional private diagnostic sink receives fixed codes only. Failure
+    of that sink does not change publication. The independent coverage
+    reviewer is mandatory. Serve only decision.text.
     """
     if enabled is not True:
         return DisplayDecision("disabled", None, "disabled")
@@ -139,15 +165,24 @@ def decide_web_display(question: str, draft: str, *, manifest: object,
     if not callable(resolve_web_passage) or (resolve_passage is not None and not callable(resolve_passage)):
         return DisplayDecision("withheld", _FALLBACKS[loc][1], "documentary_resolver_missing")
 
+    if (timeout_fallback_expected_edition is not None
+            and not callable(timeout_fallback_expected_edition)):
+        return DisplayDecision("withheld", _FALLBACKS[loc][1], "documentary_timeout_policy_invalid")
+
     leads = None
     incompatible = False
+    discovery_status = None
 
-    def resolve(ref):
-        nonlocal leads, incompatible
-        passage = resolve_passage(ref) if resolve_passage is not None else None
-        if passage is not None:
-            return passage
+    def diagnose(code):
+        if callable(documentary_diagnostic):
+            try:
+                documentary_diagnostic(code)
+            except Exception:
+                # Telemetry is not a source of evidence and may be offline.
+                pass
 
+    def resolve_web(ref):
+        nonlocal leads, incompatible, discovery_status
         if leads is None:
             from . import web_fallback
 
@@ -155,11 +190,63 @@ def decide_web_display(question: str, draft: str, *, manifest: object,
             # Cache the absence as well as success, for this decision only.
             leads = ()
             result = web_fallback.fallback(question, search_fn=search_fn, documentary_only=True)
-            incompatible = result.statut == "configuration_documentaire_incompatible"
+            discovery_status = result.statut
+            incompatible = discovery_status == "configuration_documentaire_incompatible"
             leads = tuple(dict.fromkeys(
                 WebLead(hit["url"], hit["content"]) for hit in result.filtered_results
             ))
         return resolve_web_passage(ref, leads) if leads else None
+
+    def resolve_after_timeout(ref):
+        if timeout_fallback_expected_edition is None:
+            diagnose("local_timeout_retry_disabled")
+            return None
+        try:
+            edition = timeout_fallback_expected_edition(ref)
+        except Exception:
+            diagnose("local_timeout_policy_error")
+            return None
+        if not host_observation._text(edition, host_observation.MAX_LABEL):
+            diagnose("local_timeout_edition_unpinned")
+            return None
+        try:
+            passage = resolve_web(ref)
+        except Exception:
+            diagnose("local_timeout_web_error")
+            return None
+        if passage is None:
+            if incompatible:
+                diagnose("local_timeout_web_incompatible")
+            elif discovery_status == "erreur_fournisseur":
+                diagnose("local_timeout_web_provider_error")
+            else:
+                diagnose("local_timeout_web_no_passage")
+            return None
+        if not host_observation._passage(passage, ref):
+            diagnose("local_timeout_web_invalid_passage")
+            return None
+        if passage.evidence.edition != edition:
+            diagnose("local_timeout_web_wrong_edition")
+            return None
+        # observe_turn caches the outcome per exact reference across both
+        # reviews. This is an alternate route to a passage, not authorization
+        # to publish or to substitute contrary evidence after a verdict.
+        diagnose("local_timeout_web_passage_resolved")
+        return passage
+
+    def resolve(ref):
+        try:
+            passage = resolve_passage(ref) if resolve_passage is not None else None
+        except TimeoutError:
+            return resolve_after_timeout(ref)
+        except Exception:
+            diagnose("local_resolver_error")
+            return None
+        if passage is not None:
+            if callable(documentary_diagnostic) and not host_observation._passage(passage, ref):
+                diagnose("local_passage_invalid")
+            return passage
+        return resolve_web(ref)
 
     decision = decide_display(
         question, draft, manifest=manifest, enabled=True, language=language,

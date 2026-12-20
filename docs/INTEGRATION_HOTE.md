@@ -83,6 +83,7 @@ observation = observe_turn(
     resolve_passage=registre_documentaire,
     judge=evaluateur_independant,
     propose=proposition_du_modele,
+    coverage_review=revue_independante_de_portee,
 )
 # Réponse publique inchangée : ce pilote ne fournit aucun champ public à afficher.
 # Remonter les statuts à l’opérateur ; protéger le contenu du diagnostic s’il y a
@@ -287,6 +288,31 @@ Aucun accès Web si tous les passages sont disponibles localement, ou si le
 pilote est désactivé. Pas de changement de Guard, Minhāj ni des modes
 doctrinaux ; aucun stockage ou apprentissage activé par cet appel.
 
+### Repli sur délai dépassé du registre local (facultatif)
+
+Par défaut, un `TimeoutError` du registre local laisse la référence non
+vérifiée. L’administrateur peut fournir
+`timeout_fallback_expected_edition=editions_epinglees.get` à
+`decide_web_display`. Cette table doit associer, hors brouillon et hors
+pistes Web, une référence exacte à l’édition attendue pour ce tour.
+Sans édition épinglée pour la clé, aucun repli n’a lieu. Après résolution
+indépendante, le pilote vérifie la même référence et l’édition strictement
+égale ; le résolveur Web reste chargé d’attester la source, l’éditeur, la
+provenance et le passage exact selon la politique de l’hôte. Il ne doit
+jamais construire son attestation à partir d’un extrait de recherche.
+
+Le repli s’applique uniquement à un `TimeoutError` local, au plus une fois
+par référence et par tour. Une preuve locale inadmissible ou non applicable,
+une autre exception, une contradiction constatée ou un échec de portée ne
+le déclenche pas. Le même passage reste attaché aux deux revues. Guard,
+Minhāj et la revue de couverture s’appliquent toujours avant affichage.
+
+On peut fournir `documentary_diagnostic=journaliser_code_prive` : le
+rappel ne reçoit qu’un code fixe (ex. `local_timeout_web_wrong_edition`)
+et ni le texte, ni la référence, ni le message d’exception. Une panne du
+journal ne change pas la décision. Ce diagnostic ne doit pas être envoyé
+au client, qui reçoit uniquement `decision.text`.
+
 ## Résoudre les hadiths exacts dans un petit registre local (facultatif)
 
 L’hôte peut fournir `zor_tee.local_hadith.open_reviewed_hadith` comme
@@ -327,15 +353,17 @@ corpus de hadiths n’est embarqué par cet adaptateur, et rien n’est activé 
 l’installation. Un registre absent ou invalide est une erreur de configuration
 à signaler ; l’hôte ne doit ni improviser une preuve ni publier le brouillon.
 
-### Faire contrôler aussi la couverture de la question
+### Contrôler la portée de la question avant chaque envoi
 
-Pour un hôte qui exige une réponse complète, passer `require_coverage=True`
-et `coverage_review(question, texte_final)` à `decide_display`. Ce relecteur
+Configurer obligatoirement `coverage_review(question, texte_final)` dans
+`decide_display`. Ce relecteur
 indépendant examine le texte exact à publier, qu’il ait été corrigé ou conservé.
 Il ne renvoie le booléen `True` que si tous les points importants demandés
 sont traités, sans contredire la preuve et sans substituer un autre sujet.
 Une réponse qui signale une preuve manquante ne devient pas complète par défaut.
 L’hôte définit les critères de couverture hors du générateur. Un jugement
 manquant, indéterminé ou en erreur ne publie que le message de repli.
-Sans ce réglage ni relecteur, la fidélité ne constitue toujours pas une preuve
-de complétude. Cette option ne modifie ni Guard ni Minhāj.
+La fidélité ne constitue pas une preuve de complétude. Un appel sans
+relecteur ou avec `require_coverage=False` ne peut pas publier le brouillon.
+Ce contrat ne modifie ni Guard ni Minhāj. Après un rappel Hifz, utiliser
+[la voie de publication Hifz](HIFZ_BEFORE_DISPLAY.md), qui impose la même revue.

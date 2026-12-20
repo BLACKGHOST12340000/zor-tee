@@ -2,7 +2,7 @@
 
 Activates web search when M10 corpus does not cover a topic.
 All results are filtered through the Guardian (guard.py) before use.
-Hadith chains are verified via isnad.py when present.
+Detected hadith chains are analyzed for structure only, not text attestation.
 
 Design: robust, single-purpose, no data contamination.
 """
@@ -35,7 +35,7 @@ class WebFallbackResult:
     filtered_results: List[Dict[str, Any]] = field(default_factory=list)
     blocked_count: int = 0
     injection_suspect_count: int = 0  # audit H-05: prompt-injection suspects excluded
-    hadith_chains_verified: int = 0
+    hadith_chains_verified: int = 0  # deprecated: fallback never verifies extracts via chains
     hadith_chains_rejected: int = 0
     final_answer: Optional[str] = None
     guard_layers_triggered: List[str] = field(default_factory=list)
@@ -51,6 +51,7 @@ class WebFallbackResult:
     m10_unresolved_refs: List[str] = field(default_factory=list)
     m10_candidate_sampled: bool = False
     answer_origin: Optional[str] = None
+    hadith_chains_structurally_acceptable: int = 0
 
 
 _WEB_SEARCH_BACKENDS = []
@@ -226,7 +227,7 @@ def fallback(
     sans backends enregistrés (ou appeler ``clear_backends`` au setup).
 
     Mode ikhtilaf (ZOR_IKHTILAF=1, 6c) : les extraits web sont arbitrés par
-    ``zor_tee.ikhtilaf`` — l'extrait est une PREUVE à qualifier, jamais une
+    ``zor_tee.ikhtilaf`` — l'extrait est un élément à qualifier, jamais une
     réponse. Dans le chemin par défaut, les résultats bruts et filtrés restent
     des diagnostics non fiables. Un extrait filtré ne devient réponse que si
     un validateur indépendant fourni par l'hôte atteste la question, le texte
@@ -496,7 +497,7 @@ def fallback(
     result.injection_suspect_count = injection_suspects
     result.guard_layers_triggered = sorted(layers_triggered)
 
-    chains_verified = 0
+    chains_structurally_acceptable = 0
     chains_rejected = 0
     for fr in filtered:
         content = ensure_str(fr.get("content")) or ensure_str(fr.get("snippet")) or ensure_str(fr.get("text"))
@@ -505,14 +506,14 @@ def fallback(
             try:
                 links = [isnad.ChainLinkInput(name) for name in chain]
                 analysis = isnad.analyze_chain(links)
-                if analysis.acceptable_as_proof:
-                    chains_verified += 1
+                if analysis.chain_structurally_acceptable is True:
+                    chains_structurally_acceptable += 1
                 else:
                     chains_rejected += 1
             except Exception:
                 chains_rejected += 1
 
-    result.hadith_chains_verified = chains_verified
+    result.hadith_chains_structurally_acceptable = chains_structurally_acceptable
     result.hadith_chains_rejected = chains_rejected
 
     result.statut = (
@@ -574,6 +575,7 @@ def cli_main():
         "blocked_count": res.blocked_count,
         "hadith_verified": res.hadith_chains_verified,
         "hadith_rejected": res.hadith_chains_rejected,
+        "hadith_structurally_acceptable": res.hadith_chains_structurally_acceptable,
         "guard_layers": res.guard_layers_triggered,
     }, indent=2, ensure_ascii=False))
 

@@ -42,6 +42,8 @@ import threading
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
+from ._textnorm import arabic_lexical_tokens
+
 logger = logging.getLogger("zor_tee.rag")
 
 # ---------------------------------------------------------------------------
@@ -170,6 +172,7 @@ def _tokens(text: str) -> List[str]:
     """Tokens normalisés, stopwords retirés — vocabulaire de l'index TF-IDF."""
     norm = _normalize(text)
     raw = re.findall(r"[a-z\u00e0-\u00ff0-9][a-z\u00e0-\u00ff0-9'’\-]*", norm)
+    raw.extend(arabic_lexical_tokens(norm))
     return [t for t in raw if t not in _STOPWORDS and len(t) > 1]
 
 

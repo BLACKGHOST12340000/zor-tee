@@ -1,16 +1,16 @@
 # -*- coding: utf-8 -*-
 """zor_tee.antiamnesia — Module Anti-Amnésie (v10.9.14).
 
-Capture, déduplique, horodate et persiste automatiquement les connaissances
-durables VÉRIFIÉES d'un modèle live (faits, décisions, règles apprises), avec
-blocage strict de toute donnée non vérifiée ou contraire aux garde-fous
-doctrinaux du moteur (guard 18 couches + SEM, manhaj, axiome scellé, m10).
+Capture, déduplique, horodate et conserve des fiches admises par les
+contrôles locaux (Guard, Minhāj, référence et source déclarée). Ni l'admission
+ni le stockage ne prouvent la fidélité au passage source : ce module ne
+résout pas les sources. L'état de preuve reste ``non_verifie``.
 
 Garantie centrale (fail-closed) :
   - un contenu qui ne passe PAS ``guard.check()`` est rejeté avec la couche
     fautive (P-035 tawhid, P-096 injection, P-098 infiltration, ...) ;
   - un contenu qui n'est PAS orthodoxe au sens manhaj est rejeté ;
-  - un contenu SANS source explicite est rejeté (non vérifiable = non capturé) ;
+  - un contenu SANS source déclarée est rejeté ;
   - un contenu marqué ``verified=False`` par l'appelant est rejeté ;
   - un contenu dont la citation coranique est hors corpus est rejeté (P-097).
 
@@ -47,6 +47,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
+from ._textnorm import arabic_lexical_tokens
+
 logger = logging.getLogger("zor_tee.antiamnesia")
 
 # ---------------------------------------------------------------------------
@@ -72,7 +74,11 @@ class AntiAmnesiaError(Exception):
 
 @dataclass
 class CaptureRecord:
-    """Connaissance durable vérifiée, horodatée et scellée."""
+    """Fiche contrôlée localement, horodatée et conservée.
+
+    Les booléens historiques `verified` et `auto_verified` ne certifient
+    pas que la fiche corresponde à un passage source indépendant.
+    """
     record_id: str
     kind: str
     content: str
@@ -86,18 +92,43 @@ class CaptureRecord:
     meta: Dict[str, str] = field(default_factory=dict)
 
     def to_dict(self) -> Dict:
+        """Format disque et export historique ; aucun statut dérivé ajouté."""
         return asdict(self)
+
+    @property
+    def evidence_state(self) -> str:
+        """AntiAmnesia ne résout ni ne compare un passage source."""
+        return "non_verifie"
 
 
 @dataclass
 class CaptureResult:
-    """Résultat d'une capture (accepted/rejected, jamais d'exception de flux)."""
+    """Résultat de stockage local, distinct de la fidélité à une source."""
     accepted: bool
     reason: str
     record_id: str = ""
     duplicate: bool = False
     guard_layer: str = ""
     details: List[str] = field(default_factory=list)
+
+    @property
+    def status(self) -> str:
+        if not self.accepted:
+            return "refused"
+        return "duplicate" if self.duplicate else "captured"
+
+    @property
+    def stored(self) -> bool:
+        """Vrai seulement si cette opération a écrit une nouvelle fiche."""
+        return self.status == "captured"
+
+    @property
+    def evidence_state(self) -> str:
+        return "non_verifie"
+
+    def to_report(self) -> Dict:
+        return {**asdict(self), "status": self.status, "stored": self.stored,
+                "evidence_state": self.evidence_state}
 
 
 @dataclass
@@ -377,9 +408,9 @@ class MemoryStore:
                 meta: Optional[Dict[str, str]] = None) -> CaptureResult:
         """Capturer une connaissance durable — STRICT : rejet si non conforme.
 
-        ``verified=False`` (l'appelant avoue ne pas avoir vérifié) → rejet
-        immédiat : le magasin n'entretient JAMAIS d'hypothèse non vérifiée.
-        ``source`` vide → rejet (non vérifiable = non capturable).
+        ``verified`` est un signal historique de l'appelant : False
+        ou une source vide impliquent un refus. Une source déclarée et les
+        contrôles locaux ne sont pas une vérification indépendante du texte.
         """
         content = _ensure_str(content)
         kind = _ensure_str(kind).strip().lower()
@@ -470,7 +501,9 @@ class MemoryStore:
         )
 
         def _tok(t: str) -> frozenset:
-            toks = frozenset(re.findall(r"[a-z\u00e0-\u00ff0-9]+", _normalize_content(t)))
+            norm = _normalize_content(t)
+            toks = set(re.findall(r"[a-z\u00e0-\u00ff0-9]+", norm))
+            toks.update(arabic_lexical_tokens(norm))
             return frozenset(t for t in toks if t not in stopwords)
 
         tokens = _tok(text)
@@ -567,6 +600,7 @@ class MemoryStore:
             by_kind[rec.kind] = by_kind.get(rec.kind, 0) + 1
         return {
             "records": len(self._records),
+            "evidence_state": "non_verifie",
             "by_kind": by_kind,
             "max_records": self.max_records,
             "sealed": self._secret is not None,

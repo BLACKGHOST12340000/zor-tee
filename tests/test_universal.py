@@ -29,18 +29,20 @@ def test_rapport_compact_borne():
     assert len(r["steps"]) <= 20
     st["steps"] = [{"id": s["id"], "status": "ok"} for s in universal.plan(90)]
     r2 = universal.compact_report(st)
-    assert r2["verdict"] == "PASS"  # toutes les étapes du plan (v10.9.15 : plan étendu B10)
+    assert r2["verdict"] == "PARTIAL"  # ancien état sans contexte : aucun PASS recyclé
 
 
-def test_verdicts_pass_partial_fail():
+def test_verdicts_pass_partial_fail(monkeypatch):
+    monkeypatch.setattr(universal, "_revision", lambda *_: "1"*40)
+    context = universal._context(ROOT, ROOT / "universal_state.json", universal.plan(90))
     tot = len(universal.plan(90))
-    mk = lambda st: {"version": "10.9.10", "budget_s": 90,
+    mk = lambda st: {"version": universal._zor_version(), "budget_s": 90, "context": context,
                      "steps": [{"id": universal.plan(90)[i]["id"], "status": st} for i in range(tot)]}
-    assert universal.compact_report(mk("ok"))["verdict"] == "PASS"
+    assert universal.compact_report(mk("ok"), repo_root=str(ROOT))["verdict"] == "PASS"
     f = mk("ok"); f["steps"][0]["status"] = "fail"
-    assert universal.compact_report(f)["verdict"] == "FAIL"
+    assert universal.compact_report(f, repo_root=str(ROOT))["verdict"] == "FAIL"
     t = mk("ok"); t["steps"].pop()
-    assert universal.compact_report(t)["verdict"] == "PARTIAL"
+    assert universal.compact_report(t, repo_root=str(ROOT))["verdict"] == "PARTIAL"
 
 
 def test_summary_borne(monkeypatch):
@@ -51,6 +53,7 @@ def test_summary_borne(monkeypatch):
 
 
 def test_run_resume_et_verdict(monkeypatch, tmp_path):
+    monkeypatch.setattr(universal, "_revision", lambda *_: "1"*40)
     calls = {"n": 0}
 
     def fake_run(cmd, **kw):
@@ -58,7 +61,7 @@ def test_run_resume_et_verdict(monkeypatch, tmp_path):
         return subprocess.CompletedProcess(cmd, 0, "3 passed in 0.01s", "")
 
     monkeypatch.setattr(universal.subprocess, "run", fake_run)
-    monkeypatch.setenv("ZOR_DIFFUSE", "1")
+    monkeypatch.setenv("ZOR_DIFFUSE", "0")
     sp = tmp_path / "state.json"
     r1 = universal.run(repo_root=str(ROOT), state_path=str(sp), reset=True)
     assert r1["verdict"] == "PASS" and r1["failed"] == 0 and r1["steps_done"] == r1["steps_total"]
@@ -70,6 +73,7 @@ def test_run_resume_et_verdict(monkeypatch, tmp_path):
 
 
 def test_run_timeout_resilience(monkeypatch, tmp_path):
+    monkeypatch.setattr(universal, "_revision", lambda *_: "1"*40)
     state = {"n": 0}
 
     def flaky_run(cmd, **kw):
@@ -79,7 +83,7 @@ def test_run_timeout_resilience(monkeypatch, tmp_path):
         return subprocess.CompletedProcess(cmd, 0, "3 passed in 0.01s", "")
 
     monkeypatch.setattr(universal.subprocess, "run", flaky_run)
-    monkeypatch.setenv("ZOR_DIFFUSE", "1")
+    monkeypatch.setenv("ZOR_DIFFUSE", "0")
     sp = tmp_path / "state.json"
     r1 = universal.run(repo_root=str(ROOT), state_path=str(sp), reset=True)
     assert r1["verdict"] == "FAIL"

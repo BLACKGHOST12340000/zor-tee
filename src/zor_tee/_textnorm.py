@@ -690,3 +690,32 @@ def ensure_str(value) -> str:
         return str(value)
     except Exception:
         return ""
+
+
+# Kept separate from the Guard normalizer: query matching must not rewrite
+# a passage or fold distinct letters (e.g. ت/ة or ا/أ).
+_ARABIC_LEXICAL_RUN_RE = re.compile(r"[\u0600-\u06ff\u0750-\u077f\u0870-\u08ff\U00010ec0-\U00010eff]+")
+
+
+def arabic_lexical_tokens(normalized_text: str) -> list[str]:
+    """Arabic word tokens in NFKC search text; drop marks and tatweel only.
+
+    Punctuation and digits within the Arabic Unicode blocks still delimit
+    words. The caller's Latin tokens, persisted text and evidence semantics
+    are not changed. There is no morphological analysis or translation.
+    """
+    tokens = []
+    for match in _ARABIC_LEXICAL_RUN_RE.finditer(normalized_text):
+        word = []
+        for char in match.group():
+            category = unicodedata.category(char)[0]
+            if category == "M" or char == "\u0640":
+                continue
+            if category == "L":
+                word.append(char)
+            elif word:
+                tokens.append("".join(word))
+                word.clear()
+        if word:
+            tokens.append("".join(word))
+    return tokens

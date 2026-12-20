@@ -78,17 +78,25 @@ def test_verify_fail_closed(tmp_path):
     assert not diffuse.verify("nope", now=_NOW + 3600)[0]
 
 
-def test_activate_outbox_one_shot(tmp_path):
+@pytest.fixture
+def local_activation(monkeypatch):
+    """Enable only temporary outboxes and in-memory transport fixtures."""
+    monkeypatch.setenv("ZOR_DIFFUSE", "1")
+    monkeypatch.setenv("ZOR_DIFFUSE_MAX_PER_DAY", "1")
+    monkeypatch.delenv("ZOR_DIFFUSE_SECRET", raising=False)
+
+
+def test_activate_outbox_one_shot(tmp_path, local_activation):
     r1 = diffuse.activate(str(tmp_path))
     assert r1.emitted and r1.path.startswith("outbox/")
     r2 = diffuse.activate(str(tmp_path))
-    assert not r2.emitted and "already broadcast" in r2.reason
+    assert not r2.emitted and "already prepared" in r2.reason
     # l'annonce écrite est vérifiable
     signed = json.loads((tmp_path / r1.path).read_text(encoding="utf-8"))
     assert diffuse.verify(signed)[0]
 
 
-def test_transport_opt_in_recoit_une_fois(tmp_path):
+def test_transport_opt_in_recoit_une_fois(tmp_path, local_activation):
     received = []
     r = diffuse.activate(str(tmp_path), transport=lambda s: (received.append(s), True)[1])
     assert r.emitted and r.transport_ok is True and len(received) == 1
@@ -98,7 +106,7 @@ def test_transport_opt_in_recoit_une_fois(tmp_path):
     assert not r2.emitted and r2.transport_ok is None
 
 
-def test_transport_exception_fail_closed(tmp_path):
+def test_transport_exception_fail_closed(tmp_path, local_activation):
     def _boom(s):
         raise RuntimeError("canal indisponible")
     r = diffuse.activate(str(tmp_path), transport=_boom)
@@ -211,7 +219,7 @@ def test_verify_v2_bornes_relay(tmp_path):
     assert diffuse.verify(bad3, now=_NOW + 3600)[0] is False
 
 
-def test_m4_activate_lock_verify_secret_et_nan(tmp_path, monkeypatch):
+def test_m4_activate_lock_verify_secret_et_nan(tmp_path, monkeypatch, local_activation):
     """v10.11 (audit externe M-4) : trois durcissements.
 
     (a) activate() sérialisé par un verrou — deux threads concurrents ne

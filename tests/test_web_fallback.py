@@ -52,14 +52,14 @@ def test_mock_shirk_content_blocked():
     assert "P-055" in r.guard_layers_triggered or "P-054" in r.guard_layers_triggered
 
 
-def test_hadith_chain_verified():
-    """Valid hadith chain in content gets verified."""
-    def mock_hadith(q):
-        return [{"content": "Abdullah ibn Umar reported from Nafi Mawla Ibn Umar from Malik ibn Anas.", "title": "hadith"}]
-
-    r = web_fallback.fallback("test", search_fn=mock_hadith)
-    # Chain extraction should find narrators
-    assert r.hadith_chains_verified >= 0  # May or may not verify depending on extraction
+def test_hadith_chain_detection_is_not_verification():
+    excerpt = "Abdullah ibn Umar reported from Nafi Mawla Ibn Umar from Malik ibn Anas."
+    r = web_fallback.fallback("test", search_fn=lambda _: [{"content": excerpt, "title": "hadith"}])
+    assert len(r.filtered_results) == 1
+    assert r.hadith_chains_structurally_acceptable + r.hadith_chains_rejected == 1
+    assert r.hadith_chains_verified == 0
+    assert r.statut == "web_non_verifie"
+    assert r.verified_evidence is None and r.final_answer is None
 
 
 def test_register_backend():

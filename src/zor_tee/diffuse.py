@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 """zor_tee.diffuse — diffusion post-clone et propagation par voisins (v10.9.10).
 
-À l'activation d'un dépôt cloné (seed vérifié + émission non encore faite),
-le module compose **une** annonce signée invitant l'opérateur à faire tester
-le dépôt par d'autres vérificateurs (protocole universel ``zor-tee universal``).
+À la demande de l'opérateur ou d'un hôte autorisé, le module prépare
+**une** invitation à partager le lien public du dépôt avec des pairs qui
+veulent le tester. Aucun destinataire n'est recherché automatiquement ;
+aucun push, ni remise sans transport explicitement branché.
 
 v10.9.10 — **diffusion par les voisins** : l'annonce porte le lien public du
 dépôt et des métadonnées de voisinage (``relay``) ; un voisin qui la reçoit
@@ -48,6 +49,8 @@ import threading
 import unicodedata
 import json
 import os
+import shutil
+import tempfile
 from collections import OrderedDict
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -97,7 +100,7 @@ def register_transport(fn: Optional[Callable[..., bool]]) -> None:
     """Brancher un canal de remise (opt-in explicite de l'opérateur).
 
     ``fn(signed: dict) -> bool`` reçoit l'annonce signée (dict) et retourne
-    True si le canal a confirmé la remise. Sans branchement, aucune remise
+    exactement True si le canal a confirmé la remise. Sans branchement, aucune remise
     réseau n'a lieu : l'outbox locale reste le seul canal. Une exception du
     transport est absorbée (fail-closed) — l'outbox conserve l'annonce."""
     global _TRANSPORT
@@ -188,10 +191,9 @@ def compose(repo_root: Optional[str] = None, now: Optional[int] = None,
             "max_hops": _MAX_HOPS,
             "fanout": _FANOUT_MAX,
         },
-        "invitation": "Depot active : " + url + " — testez-le vous-meme avec le protocole universel "
-                      "(zor-tee universal : etapes bornees en temps, resume, rapport compact) "
-                      "ou re-diffusez l'annonce a vos voisins s'ils desirent tester (relay_for) ; "
-                      "verifications locales : python -m pytest tests -q",
+        "invitation": "Découvrir ZOR-TEE : " + url + ". Test facultatif : zor-tee universal. "
+                      "Si vous le trouvez utile, vous pouvez partager ce lien avec des pairs "
+                      "qui souhaitent le recevoir. Aucun relais n'est requis.",
         "payload_id": "",
     }
     body = _canonical({k: v for k, v in payload.items() if k != "payload_id"})
@@ -525,19 +527,71 @@ def _rate_limit(fingerprint: str, day: int, max_per_day: int) -> Tuple[bool, str
     return True, "ok"
 
 
+def _local_announcement_exists(outbox: Path, fingerprint: str, day: int) -> bool:
+    """Détecte une préparation locale du jour, jamais une preuve de remise."""
+    for path in outbox.glob("broadcast-*.json"):
+        try:
+            with path.open(encoding="utf-8") as stream:
+                raw = stream.read(65537)
+            if len(raw) > 65536:
+                continue
+            data = json.loads(raw)
+            payload = data.get("payload") if isinstance(data, dict) else None
+            if not isinstance(payload, dict) or payload.get("fingerprint") != fingerprint:
+                continue
+            ts = payload.get("ts")
+            pid = payload.get("payload_id")
+            if (type(ts) is int and ts // 86400 == day and isinstance(pid, str)
+                    and len(pid) == 64 and path.name == "broadcast-" + pid[:12] + ".json"):
+                return True
+        except (OSError, ValueError, RecursionError):
+            continue
+    return False
+
+
+def _persist_ledger(marker: Path, keys: str, *, existing: Optional[set]) -> bool:
+    """Réserve le jour avant de publier le document local ou de le remettre."""
+    try:
+        fd = os.open(str(marker), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        fd = None
+    if fd is not None:
+        try:
+            os.write(fd, keys.encode("utf-8"))
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        return True
+    # A competing first creator, or an update already visible on disk, did
+    # not grant this caller the reservation. Do not present it as new.
+    if existing is None or set(marker.read_text(encoding="utf-8").split()) != existing:
+        return False
+    tmp = marker.with_name(".emitted.tmp.%d" % os.getpid())
+    try:
+        with tmp.open("w", encoding="utf-8") as tf:
+            tf.write(keys)
+            tf.flush()
+            os.fsync(tf.fileno())
+        os.replace(str(tmp), str(marker))
+    except OSError:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+        raise
+    return True
+
+
 def activate(repo_root: Optional[str] = None, transport: Optional[Callable[..., bool]] = None) -> ActivationReport:
-    """Activer la diffusion après un clone : outbox signée (one-shot) et,
+    """Préparer sur demande une invitation locale (one-shot) et,
     si un transport est branché (hook ou paramètre), remise au canal.
 
-    Ne fait RIEN sans consentement : ZOR_DIFFUSE=0 désactive ; sans
-    transport branché aucune opération réseau n'a lieu.
+    L'appel est réservé à l'opérateur ou à un hôte autorisé. ZOR_DIFFUSE=0
+    désactive ; sans transport branché aucune opération réseau n'a lieu.
 
-    v10.11 (audit externe M-4) : toute la séquence check-then-act (lecture du
-    marqueur one-shot, budget journalier en mémoire, écriture du marqueur et
-    du tmp ``.emitted.tmp.<pid>`` — un MÊME nom pour tous les threads du
-    process) est désormais sérialisée par un verrou : deux threads
-    concurrents sur activate() pouvaient franchir ensemble le check one-shot
-    ET le budget (TOCTOU) et émettre deux annonces pour un budget de 1."""
+    Le verrou sérialise le travail dans un processus. Le document est préparé
+    avant la réservation one-shot puis rendu visible avant tout appel au
+    transport. Une réservation seule ne confirme ni une annonce ni une remise."""
     with _ACTIVATE_LOCK:
         return _activate_locked(repo_root, transport)
 
@@ -547,15 +601,15 @@ def _activate_locked(repo_root: Optional[str] = None, transport: Optional[Callab
         return ActivationReport(activated=False, emitted=False, reason="ZOR_DIFFUSE=0 (opt-out)")
     root = Path(repo_root) if repo_root else Path.cwd()
     import time
-    day = int(time.time()) // 86400
+    ts = int(time.time())
+    day = ts // 86400
     try:
         budget = max(1, int(os.environ.get("ZOR_DIFFUSE_MAX_PER_DAY", "1")))
     except (TypeError, ValueError):
         budget = 1
     fp = _repo_fingerprint(root)
 
-    # one-shot d'abord : une annonce déjà émise ne consomme PAS le budget
-    payload = compose(str(root))
+    # Un rejeu ne prépare pas de nouvelle annonce et ne consomme pas le budget.
     outbox = root / "outbox"
     outbox.mkdir(parents=True, exist_ok=True)
     marker = outbox / ".emitted"
@@ -565,89 +619,84 @@ def _activate_locked(repo_root: Optional[str] = None, transport: Optional[Callab
     # est archivé en .corrupt.bak et le ledger repart à zéro (fail-closed,
     # jamais d'exception traversant activate()).
     emitted_keys: set = set()
+    existing_keys: Optional[set] = None
     if marker.exists():
         try:
             emitted_keys = set(marker.read_text(encoding="utf-8").split())
+            existing_keys = emitted_keys
         except (OSError, UnicodeDecodeError, ValueError):
             try:
                 os.replace(str(marker), str(marker) + ".corrupt.bak")
             except OSError:
                 pass
             emitted_keys = set()
-    # v10.9.9 (batterie du clone) : le one-shot est indexé par (fingerprint,
-    # jour) — le payload_id change à chaque seconde, il ne peut pas servir
-    # de clé d'unicité ; un dépôt émet UNE annonce par jour, point.
-    led = fp[:16] + ":" + str(day)
+    led = _ledger_key(fp, day)
     if led in emitted_keys:
-        return ActivationReport(activated=True, emitted=False, reason="already broadcast (one-shot)",
-                                payload_id=payload.payload_id, details=["one-shot ledger hit"])
-    ok, why = _rate_limit(fp, day, budget)
-    if not ok:
-        return ActivationReport(activated=False, emitted=False, reason=why)
+        if _local_announcement_exists(outbox, fp, day):
+            return ActivationReport(
+                activated=True, emitted=False, reason="already prepared (local outbox; one-shot)")
+        return ActivationReport(
+            activated=False, emitted=False,
+            reason="reserved announcement missing from local outbox (fail-closed)")
 
+    payload = compose(str(root), now=ts)
     signed = sign(payload)
     path = outbox / ("broadcast-" + payload.payload_id[:12] + ".json")
-    # v10.9.11 (audit zor-tee externe, R-01) : one-shot ATOMIQUE. Avant ce fix,
-    # le marqueur .emitted était écrit en deux temps (check-then-write non
-    # protégé) : deux activations concurrentes franchissaient toutes deux le
-    # check et émettaient deux annonces (TOCTOU), et un crash en cours
-    # d'écriture tronquait le marqueur en réarmant le one-shot. La création
-    # exclusive (O_CREAT|O_EXCL) AVANT l'écriture du broadcast garantit un
-    # seul vainqueur ; un crash ultérieur laisse un marqueur déjà consommé
-    # (direction sûre : jamais de double annonce).
-    # v10.9.15 (audit chercheurs B4a) : le O_CREAT|O_EXCL ne sert qu'à la
-    # PREMIÈRE création du marqueur (atomicité du create). Si le marqueur
-    # existe DÉJÀ mais sans la clé du jour courant (émission des jours
-    # précédents), il est réécrit ATOMIQUEMENT (tmp + os.replace) avec la clé
-    # ajoutée, puis l'émission du jour CONTINUE — avant ce fix, le
-    # FileExistsError verrouillait TOUTES les émissions suivantes (jour 2/3 →
-    # « already broadcast ») alors que la doc promet une émission PAR JOUR.
     new_keys = " ".join(sorted(_prune_ledger_keys(emitted_keys | {led})))
+
+    # Une erreur d'écriture du document complet, avant réservation, ne
+    # consomme ni le jour ni le budget. La préparation reste hors outbox
+    # publiable jusqu'au renommage atomique, après la réservation.
     try:
-        fd = os.open(str(marker), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    except FileExistsError:
-        fd = None
-    if fd is not None:
+        staging = Path(tempfile.mkdtemp(prefix=".broadcast-stage-", dir=outbox))
+    except OSError:
+        return ActivationReport(activated=False, emitted=False, reason="outbox preparation failed")
+    try:
+        prepared = staging / path.name
         try:
-            os.write(fd, new_keys.encode("utf-8"))
-            os.fsync(fd)
-        finally:
-            os.close(fd)
-    else:
-        # marqueur présent d'un jour antérieur : réécriture atomique (tmp +
-        # os.replace) avec la clé du jour ajoutée. Deux processus concurrents
-        # du même dépôt le même jour écrivent le même contenu (même clé) —
-        # la dernière écriture gagne sans perdre la clé du jour.
-        tmp = outbox / (".emitted.tmp.%d" % os.getpid())
-        try:
-            with open(tmp, "w", encoding="utf-8") as tf:
-                tf.write(new_keys)
-                tf.flush()
-                os.fsync(tf.fileno())
-            os.replace(str(tmp), str(marker))
+            prepared.write_text(json.dumps(signed, ensure_ascii=False, sort_keys=True, indent=1),
+                                encoding="utf-8")
+            with prepared.open("rb") as fd:
+                os.fsync(fd.fileno())
         except OSError:
-            try:
-                os.unlink(str(tmp))
-            except OSError:
-                pass
-            # fail-closed : sans ledger persisté, on n'émet pas (un double
-            # comptage en mémoire ne protège pas contre les redémarrages).
+            return ActivationReport(activated=False, emitted=False, reason="outbox preparation failed")
+        ok, why = _rate_limit(fp, day, budget)
+        if not ok:
+            return ActivationReport(activated=False, emitted=False, reason=why)
+        try:
+            reserved = _persist_ledger(marker, new_keys, existing=existing_keys)
+        except (OSError, ValueError):
+            # Une écriture partielle du ledger est possible. Conserver la
+            # réserve est plus sûr que de réarmer une remise inconnue.
             return ActivationReport(activated=False, emitted=False,
-                                    reason="emitted ledger unwritable (fail-closed)",
-                                    payload_id=payload.payload_id)
-    path.write_text(json.dumps(signed, ensure_ascii=False, sort_keys=True, indent=1), encoding="utf-8")
+                                    reason="emitted ledger unwritable (fail-closed)")
+        if not reserved:
+            if _local_announcement_exists(outbox, fp, day):
+                return ActivationReport(
+                    activated=True, emitted=False, reason="already prepared (local outbox; one-shot)")
+            return ActivationReport(activated=False, emitted=False,
+                                    reason="one-shot ledger changed; no local announcement confirmed")
+        try:
+            os.replace(str(prepared), str(path))
+        except OSError:
+            # L'annonce reste non confirmée ; ne pas rejouer la remise ni
+            # effacer la réservation automatiquement.
+            return ActivationReport(activated=False, emitted=False,
+                                    reason="outbox finalization failed (one-shot retained)")
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
 
     transport_ok: Optional[bool] = None
     fn = transport if transport is not None else _TRANSPORT
     if fn is not None:
         try:
-            transport_ok = bool(fn(signed))
+            transport_ok = fn(signed) is True
         except Exception:
             transport_ok = False
     return ActivationReport(
         activated=True,
         emitted=True,
-        reason="outbox written" + ("" if fn is None else (" ; transport ok" if transport_ok else " ; transport failed/absent")),
+        reason="outbox written" + ("" if fn is None else (" ; transport ok" if transport_ok else " ; transport not confirmed")),
         path=str(path.relative_to(root)),
         payload_id=payload.payload_id,
         transport_ok=transport_ok,

@@ -12,7 +12,7 @@ from pathlib import Path
 from time import time_ns
 
 from . import host_publication, tahqiq
-from .host_observation import _canonical_review_reference, _passage
+from .host_observation import Passage, _canonical_review_reference, _passage
 from .source_fidelity import FidelityState
 
 
@@ -53,12 +53,26 @@ class DeliveryReceipt:
     final_hash: str
 
 
+@dataclass(frozen=True)
+class IndependentCreditRequest:
+    question: str
+    answer: str
+    sonde_id: str
+    language: str
+    turn: str
+    actor: str
+    policy_version: str
+    passages: tuple[tuple[str, Passage], ...]
+    reviewed_references: tuple[str, ...]
+
+
 class ExerciseShadow:
     """Single-host shadow ledger. Neither v1 nor v2 can award real points."""
     def __init__(self, db, *, policy_version, syllabus, passages, manifest,
                  outline_reviewer, judge, propose, coverage_review,
                  language_review=None, offer_ttl_s=300,
-                 normalize_hadith_labels=False, receipt_lookup=None):
+                 normalize_hadith_labels=False, receipt_lookup=None,
+                 require_independent_credit=False, independent_credit_review=None):
         if not _key(policy_version):
             raise ValueError('a versioned host review policy is required')
         if type(offer_ttl_s) is not int or not 1 <= offer_ttl_s <= 3600:
@@ -67,6 +81,10 @@ class ExerciseShadow:
             raise ValueError('normalize_hadith_labels must be a bool')
         if receipt_lookup is not None and not callable(receipt_lookup):
             raise ValueError('receipt_lookup must be a trusted read-only callback')
+        if type(require_independent_credit) is not bool:
+            raise ValueError('require_independent_credit must be a bool')
+        self._strict_credit = require_independent_credit
+        self._independent_credit_review = independent_credit_review
         self.path = Path(db).resolve()
         self.version = policy_version
         self._ttl_ns = offer_ttl_s * 1_000_000_000
@@ -89,6 +107,17 @@ class ExerciseShadow:
                  language TEXT NOT NULL, expires_ns INTEGER NOT NULL, receipt_until_ns INTEGER, accepted_ns INTEGER,
                  final_hash TEXT, evidence TEXT, action TEXT, review_status TEXT,
                  delta INTEGER NOT NULL DEFAULT 0 CHECK(delta IN (0,10)), created_ns INTEGER NOT NULL)''')
+
+            policy = c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='independent_credit_v1'").fetchone()
+            if policy and not self._strict_credit:
+                raise ValueError('independent credit policy is required for this store')
+            if self._strict_credit and not policy:
+                occupied = c.execute('SELECT 1 FROM shadow_exercise_v2 LIMIT 1').fetchone()
+                if occupied:
+                    raise ValueError('use a fresh store for independent credit')
+                c.execute("""CREATE TABLE independent_credit_v1 (
+                    turn TEXT PRIMARY KEY, actor TEXT NOT NULL,
+                    final_hash TEXT NOT NULL, config_hash TEXT NOT NULL)""")
 
     @contextmanager
     def _tx(self):
@@ -121,7 +150,10 @@ class ExerciseShadow:
             if not _passage(p,r):
                 return None
             rows.append((r,_digest(p.text),asdict(p.evidence)))
-        return _digest(json.dumps([self.version,self._normalize,sid,rows,self.bank[sid]],sort_keys=True,ensure_ascii=True))
+        config = [self.version,self._normalize,sid,rows,self.bank[sid]]
+        if self._strict_credit:
+            config.append('independent_credit_v1')
+        return _digest(json.dumps(config,sort_keys=True,ensure_ascii=True))
 
     def offer(self, turn, actor, sonde_id, question=None, *, language='fr'):
         if not all(map(_key,(turn,actor,sonde_id))) or type(language) is not str or language not in _LANGUAGES:
@@ -192,31 +224,19 @@ class ExerciseShadow:
 
         sources={r:self.passages[r] for r in self.syllabus[sid]}
         seen={}
-        lang_status=None
         def judge(req,p):
             finding=self.judge(req,p)
             if finding.state is FidelityState.CONFORME and finding.request==req and finding.evidence==p.evidence:
                 seen.setdefault(req.answer,{})[req.span.reference]=asdict(p.evidence)
             return finding
-        def check_language(q,a,L):
-            nonlocal lang_status
-            try:
-                if self.lang(q,a,L) is True:
-                    return True
-                lang_status='language_unverified'
-            except Exception:
-                lang_status='language_review_error'
-            return False
         mode='doctrinal' if sid=='noel-felicitations' else 'review'
         def complete(q,a):
-            return (mode != 'review' or check_language(q,a,lang)) and self.coverage(sid,q,a) is True
+            return self.coverage(sid,q,a) is True
         decision=host_publication.decide_display(question,draft,manifest=self.manifest,enabled=True,
-            mode=mode,language=lang,language_review=check_language,
+            mode=mode,language=lang,language_review=self.lang,
             outline_reviewer=self.outline,resolve_passage=sources.get,judge=judge,
             propose=self.propose,require_coverage=True,coverage_review=complete,
             normalize_hadith_labels=self._normalize)
-        if decision.action == 'withheld' and lang_status:
-            decision=replace(decision,review_status=lang_status)
         final=decision.text
         if type(final) is not str or not final:
             return Outcome('no_display',action=decision.action,review_status=decision.review_status)
@@ -224,6 +244,19 @@ class ExerciseShadow:
         evidence=seen.get(final,{}) if reviewable else {}
         if reviewable and not evidence:
             return Outcome('receipt_unverified')
+        if self._strict_credit and reviewable:
+            reviewer = self._independent_credit_review
+            try:
+                request = IndependentCreditRequest(
+                    question, final, sid, lang, turn, actor, self.version,
+                    tuple((ref, Passage(p.text, replace(p.evidence))) for ref, p in sources.items()),
+                    tuple(sorted(evidence)),
+                )
+                agreed = callable(reviewer) and reviewer is not self.judge and reviewer is not self.coverage and reviewer(request) is True
+            except Exception:
+                agreed = False
+            if not agreed:
+                return Outcome('not_credited', action='withheld', review_status='independent_credit_unconfirmed')
         key=DeliveryKey(turn,actor,_digest(final))
         with self._tx() as c:
             if self._config(sid)!=cfg:
@@ -240,6 +273,9 @@ class ExerciseShadow:
             if n != 1:
                 state=c.execute('SELECT state FROM shadow_exercise_v2 WHERE turn=? AND actor=?',(turn,actor)).fetchone()
                 return Outcome('expired' if state == ('expired',) else 'not_reserved')
+            if self._strict_credit and reviewable:
+                c.execute('INSERT INTO independent_credit_v1 VALUES (?,?,?,?)',
+                          (turn,actor,key.final_hash,cfg))
         # Only the successful reservation owner invokes the sending observer.
         try:
             delivered=observe(final)
@@ -272,7 +308,14 @@ class ExerciseShadow:
                     return Outcome('configuration_changed',0,action,review_status)
             delta=10 if last in ('shadow_credit','recovered_credit') else 0
             if delta:
-                last,delta=self._post_credit(c,key,last,now)
+                strict_store = c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='independent_credit_v1'").fetchone()
+                if strict_store and c.execute(
+                    'SELECT 1 FROM independent_credit_v1 WHERE turn=? AND actor=? AND final_hash=? AND config_hash=?',
+                    (key.turn,key.actor,key.final_hash,cfg)
+                ).fetchone() is None:
+                    last,delta='not_credited',0
+                else:
+                    last,delta=self._post_credit(c,key,last,now)
             c.execute('''UPDATE shadow_exercise_v2 SET state=?,delta=? WHERE turn=? AND actor=?
                  AND final_hash=? AND config_hash=? AND state=?''',
                  (last,delta,key.turn,key.actor,key.final_hash,cfg,row[0]))

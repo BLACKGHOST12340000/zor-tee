@@ -331,8 +331,13 @@ def main() -> None:
     else:
         paires, appels, erreurs = collecter_reelles(args)
 
+    appels_modele = 0 if args.sec else appels
+    gabarits_simules = appels if args.sec else 0
     if not paires:
-        print(f"échec : {appels} appels, {erreurs} erreurs, aucune réponse utile")
+        if args.sec:
+            print(f"échec : {gabarits_simules} gabarits simulés, 0 appel modèle, aucune réponse utile")
+        else:
+            print(f"échec : {appels_modele} appels, {erreurs} erreurs, aucune réponse utile")
         sys.exit(1)
 
     report = T.dataset_from_reports(paires, max_rounds=args.max_rounds)
@@ -344,14 +349,17 @@ def main() -> None:
         "status": "source_review_required",
         **report.to_dict(),
         "mode": "sec" if args.sec else args.mode,
-        "appels_modele": appels, "erreurs_modele": erreurs,
+        "appels_modele": appels_modele, "erreurs_modele": erreurs,
+        "gabarits_simules": gabarits_simules,
         "parallele": args.parallele if not args.sec else 0,
         "journal": "" if args.sec else args.journal,
         "version": zor_tee.__version__,
     })
 
+    activite = (f"appels modèle : 0 | gabarits simulés : {gabarits_simules}" if args.sec
+                else f"appels session: {appels_modele} (erreurs {erreurs})")
     print(f"candidats non attestés v{zor_tee.__version__} | mode: {'sec' if args.sec else args.mode}"
-          f" | appels session: {appels} (erreurs {erreurs})"
+          f" | {activite}"
           f"{' | parallele ' + str(args.parallele) if args.parallele > 1 and not args.sec else ''}")
     print(f"  lignes candidates : {report.n_lignes} (écartées {report.n_ecartees},"
           f" conformes avant {report.n_conformes_avant}, dedup {report.n_dedup})")

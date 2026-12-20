@@ -2,10 +2,23 @@
 
 import json
 import os
+import runpy
+
+import pytest
+
 from zor_tee import seed
 
-# Set a test secret for all seed tests
-os.environ["ZOR_HMAC_SECRET"] = "test-secret-do-not-use-in-production"
+
+@pytest.fixture(autouse=True)
+def local_seed_config(monkeypatch):
+    # Set the fixture only during each test, never during suite collection.
+    monkeypatch.setenv("ZOR_HMAC_SECRET", "test-secret-do-not-use-in-production")
+
+
+def test_collecting_seed_tests_leaves_caller_environment_unchanged(monkeypatch):
+    monkeypatch.setenv("ZOR_HMAC_SECRET", "outer-fixture-config")
+    runpy.run_path(__file__, run_name="seed_test_isolation_probe")
+    assert os.environ.get("ZOR_HMAC_SECRET") == "outer-fixture-config"
 
 
 class TestSeedBuild:
@@ -19,26 +32,18 @@ class TestSeedBuild:
         s2 = seed.build("node-b")
         assert s1.signature != s2.signature
 
-    def test_build_requires_secret(self):
+    def test_build_requires_secret(self, monkeypatch):
         """Without ZOR_HMAC_SECRET, build() raises ValueError."""
-        os.environ.pop("ZOR_HMAC_SECRET", None)
-        try:
+        monkeypatch.delenv("ZOR_HMAC_SECRET", raising=False)
+        with pytest.raises(ValueError):
             seed.build("node-1")
-            assert False, "Should have raised ValueError"
-        except ValueError:
-            pass
-        finally:
-            os.environ["ZOR_HMAC_SECRET"] = "test-secret-do-not-use-in-production"
 
-    def test_build_with_explicit_secret(self):
+    def test_build_with_explicit_secret(self, monkeypatch):
         """Explicit secret works even without env var."""
-        os.environ.pop("ZOR_HMAC_SECRET", None)
-        try:
-            s = seed.build("node-1", secret="my-explicit-secret")
-            assert s.signature != ""
-            assert seed.verify(s, secret="my-explicit-secret") is True
-        finally:
-            os.environ["ZOR_HMAC_SECRET"] = "test-secret-do-not-use-in-production"
+        monkeypatch.delenv("ZOR_HMAC_SECRET", raising=False)
+        s = seed.build("node-1", secret="my-explicit-secret")
+        assert s.signature != ""
+        assert seed.verify(s, secret="my-explicit-secret") is True
 
 
 class TestSeedVerify:

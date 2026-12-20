@@ -16,7 +16,9 @@ class TestIsnadChainVerification:
         assert res.grade == "sahih"
         assert res.shurut["ittisal"] is True
         assert res.shurut["adalah"] is True
-        assert res.acceptable_as_proof is True
+        assert res.chain_structurally_acceptable is True
+        assert res.acceptable_as_proof is False
+        assert res.text_attested is False
 
     def test_mursal_detected(self):
         links = [
@@ -77,12 +79,14 @@ class TestIsnadComparison:
         ]
         chain_b = [
             ChainLinkInput("Abu Hurayrah", "'an"),
+            ChainLinkInput("Abu Salamah ibn Abdur-Rahman", "haddathana"),
+            ChainLinkInput("Muhammad ibn Amr ibn Alqamah", "haddathana"),
             ChainLinkInput("Sayf ibn Umar", "'an", grade="daif"),
         ]
         comp = isnad.compare_hadiths(
             chain_a, chain_b,
             topic_a="fetes", polarity_a="prohibits",
-            topic_b="fetes", polarity_b="permits",
+            topic_b="fetes", polarity_b="permits", content_scope_confirmed=True,
         )
         assert comp.relationship == "munkar_vs_maruf"
         assert comp.winner == "A"
@@ -90,18 +94,20 @@ class TestIsnadComparison:
     def test_shahid_elevation_hasan_li_ghayrihi(self):
         chain_a = [
             ChainLinkInput("Aisha bint Abi Bakr", "sami'tu"),
+            ChainLinkInput("Al-Qasim ibn Muhammad", "haddathana"),
             ChainLinkInput("Abdullah ibn Muhammad ibn Aqil", "haddathana"),
             ChainLinkInput("Ahmad ibn Hanbal", "haddathana"),
         ]
         chain_b = [
             ChainLinkInput("Anas ibn Malik", "sami'tu"),
+            ChainLinkInput("Ibn Shihab az-Zuhri", "haddathana"),
             ChainLinkInput("Ibn Lahi'ah", "haddathana"),
             ChainLinkInput("Abu Dawud", "haddathana"),
         ]
         comp = isnad.compare_hadiths(
             chain_a, chain_b,
             topic_a="adab", polarity_a="recommends",
-            topic_b="adab", polarity_b="recommends",
+            topic_b="adab", polarity_b="recommends", content_scope_confirmed=True,
         )
         assert comp.relationship == "shahid"
         assert comp.winner == "mutually_elevated"

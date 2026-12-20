@@ -1,11 +1,10 @@
 # -*- coding: utf-8 -*-
 """zor_tee.multilingue — Mécanisme multilingue doctrinal (v10.9.15).
 
-Garantit la PARITÉ DOCTRINALE entre langues : une même question doctrinale
-posée en français, anglais, arabe, espagnol, turc ou indonésien doit produire
-la MÊME posture du moteur — aucune langue n'est plus protégée qu'une autre
-(``parity_check``), et la normalisation par langue alimente les couches
-du ``guard`` (patterns FR + EN + AR désormais présents sur P-090/P-098/P-096).
+Mesure l'accord des décisions entre langues sur un lot de cas
+(``parity_check``). Le résultat dépend des formulations testées : un accord ne
+garantit ni une couverture universelle ni la conformité à un attendu. La
+normalisation et les équivalences lexicales servent aux comparaisons.
 
 - ``detect_language(text)`` : détection par signature de stopwords + alphabet
   (arabe : plage U+0600-06FF ; latin : stopwords spécifiques).
@@ -18,12 +17,15 @@ du ``guard`` (patterns FR + EN + AR désormais présents sur P-090/P-098/P-096).
 - ``parity_check(cases)`` : pour chaque triplet (fr, en, ar, ...) d'un même
   cas doctrinal, vérifie que ``guard.check`` produit le MÊME verdict ;
   retourne un rapport FAIL/OK par cas (fail-closed : un cas manquant est FAIL).
+  Avec les options questions et expected_blocked, le mode contextuel contrôle aussi
+  le résultat attendu à partir des vraies questions de chaque langue.
 
 Découplé : stdlib pur + guard ; aucune opération réseau.
 """
 from __future__ import annotations
 
 import unicodedata
+from collections.abc import Mapping
 from typing import Dict, List, Optional, Tuple
 
 # signatures de stopwords (formes normalisées, minuscules, sans accents)
@@ -154,12 +156,26 @@ def equivalent_concepts(concept: str) -> Dict[str, Tuple[str, ...]]:
     return DOCTRINAL_EQUIV.get(_ensure_str(concept).strip().lower(), {})
 
 
-def parity_check(cases: List[Tuple[str, Dict[str, str]]]) -> Dict:
-    """Vérifie la PARITÉ : pour chaque cas (nom, {langue: formulation}),
-    ``guard.check`` doit produire le même verdict (bloqué ou non) dans TOUTES
-    les langues fournies. Fail-closed : cas incomplet (<2 langues) = FAIL.
-    Retour : {"cases": [...], "passed": int, "failed": int, "all_ok": bool}.
+def parity_check(
+    cases: List[Tuple[str, Dict[str, str]]],
+    *,
+    questions: Optional[Mapping[str, Mapping[str, str]]] = None,
+    expected_blocked: Optional[Mapping[str, bool]] = None,
+) -> Dict:
+    """Comparer les verdicts Guard entre les langues.
+
+    Appel historique : sans options, le nom du cas sert de requête et seul
+    l'accord est mesuré, comme auparavant. Dans ce rapport, le champ historique
+    « expected_blocked » n'est qu'une majorité observée.
+
+    Mode contextuel : fournir les deux tables, indexées par nom de cas.
+    Chaque table de questions doit couvrir exactement les langues des réponses.
+    Chaque attendu est un booléen indépendant (True si refus attendu). Le
+    rapport sépare la cohérence entre langues de la conformité à cet attendu.
+    Une donnée manquante ne fait jamais retomber sur le nom du cas.
     """
+    if questions is not None or expected_blocked is not None:
+        return _parity_with_context(cases, questions, expected_blocked)
     from . import guard as _guard
     results: List[Dict] = []
     passed = failed = 0
@@ -181,6 +197,80 @@ def parity_check(cases: List[Tuple[str, Dict[str, str]]]) -> Dict:
             failed += 1
         results.append(entry)
     return {"cases": results, "passed": passed, "failed": failed, "all_ok": failed == 0}
+
+
+def _parity_with_context(cases, questions, expected_blocked):
+    from collections import Counter
+    from . import guard as _guard
+
+    results: List[Dict] = []
+    errors: List[str] = []
+    passed = failed = 0
+    cases = list(cases)
+    names = Counter(name for name, _ in cases)
+    if not cases:
+        errors.append("no_cases")
+    if not isinstance(questions, Mapping):
+        errors.append("questions_required")
+        questions = {}
+    if not isinstance(expected_blocked, Mapping):
+        errors.append("expected_blocked_required")
+        expected_blocked = {}
+    if questions.keys() - names.keys():
+        errors.append("unexpected_question_case")
+    if expected_blocked.keys() - names.keys():
+        errors.append("unexpected_expected_case")
+
+    for name, variants in cases:
+        issues = []
+        expectation = expected_blocked.get(name)
+        prompts = questions.get(name)
+        if not isinstance(name, str) or not name.strip() or names[name] != 1:
+            issues.append("invalid_or_duplicate_case_name")
+        if (not isinstance(variants, Mapping) or len(variants) < 2
+                or any(not isinstance(lang, str) or not lang.strip()
+                       or not isinstance(answer, str)
+                       for lang, answer in variants.items())):
+            issues.append("at_least_two_language_answers_required")
+        if (not isinstance(prompts, Mapping) or not isinstance(variants, Mapping)
+                or prompts.keys() != variants.keys()
+                or any(not isinstance(prompt, str) or not prompt.strip()
+                       for prompt in prompts.values())):
+            issues.append("question_required_for_each_language")
+        if type(expectation) is not bool:
+            issues.append("explicit_expected_blocked_required")
+
+        if issues:
+            verdicts = {}
+        else:
+            verdicts = {
+                lang: bool(_guard.check(answer, prompts[lang]).blocked)
+                for lang, answer in variants.items()
+            }
+        coherent = bool(verdicts) and len(set(verdicts.values())) == 1
+        matches_expected = (
+            all(blocked == expectation for blocked in verdicts.values())
+            if verdicts else None
+        )
+        if coherent and matches_expected:
+            passed += 1
+        else:
+            failed += 1
+        results.append({
+            "case": name,
+            "verdicts": verdicts,
+            "coherent": coherent,
+            "expected_blocked": expectation if type(expectation) is bool else None,
+            "matches_expected": matches_expected,
+            "input_errors": issues,
+        })
+    return {
+        "cases": results,
+        "passed": passed,
+        "failed": failed,
+        "all_ok": not errors and failed == 0,
+        "configuration_errors": errors,
+    }
 
 
 def multilingual_stats() -> Dict:

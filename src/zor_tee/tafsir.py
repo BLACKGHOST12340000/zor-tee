@@ -45,11 +45,11 @@ SOURCES_RECONNUES = ("ibnkathir", "tabari", "baghawi", "muyassar")
 
 # Format d'une citation de tafsir dans un texte : tafsir:ibnkathir:51:56
 _CITATION_RE = re.compile(
-    r"\btafsir\s*[:\-]\s*([a-z]+)\s*[:\-]\s*(\d{1,3})\s*[:.,]\s*(\d{1,3})", re.IGNORECASE)
+    r"\btafsir\s*[:\-]\s*([a-z]+)\s*[:\-]\s*(\d{1,3})\s*[:.,]\s*(\d{1,3})(?!\w|[.:,]\d|\s*[-–—]\s*\d)", re.IGNORECASE)
 
-# Cache de validation guard par id d'entrée (les résumés sont scellés : leur
-# verdict guard est stable — on ne ré-analyse pas à chaque lookup).
-_guard_cache: Dict[str, bool] = {}
+# Cache de validation guard par id d'entrée (résumés scellés).
+# None indique une approbation ; un message mémorise le refus à réémettre.
+_guard_cache: Dict[str, Optional[str]] = {}
 
 
 class TafsirError(Exception):
@@ -106,11 +106,16 @@ def sources_reconnues() -> Tuple[str, ...]:
 
 
 def _normalise_ref(ref: str) -> str:
-    r = str(ref or "").strip().lower().replace("quran:", "").replace("سورة:", "")
-    if not re.match(r"^\d{1,3}:\d{1,3}$", r):
+    from .m10 import is_valid_quran_ref
+
+    # Normalize only the numbers of a complete reference. No embedded labels
+    # are stripped, and no nearby verse may replace an invalid reference.
+    r = str(ref or "").strip().lower()
+    match = re.fullmatch(r"(?:quran:|سورة:)?(\d{1,3}):(\d{1,3})", r)
+    if match is None:
         raise TafsirError(f"tafsir: référence invalide : {ref!r} (attendu S:A)")
-    sura, ayah = r.split(":")
-    if not (1 <= int(sura) <= 114 and 1 <= int(ayah) <= 286):
+    sura, ayah = map(int, match.groups())
+    if not is_valid_quran_ref(sura, ayah):
         raise TafsirError(f"tafsir: référence hors bornes : {ref!r}")
     return f"quran:{sura}:{ayah}"
 
@@ -118,24 +123,25 @@ def _normalise_ref(ref: str) -> str:
 def _validate_guard(entree: Dict) -> bool:
     """Verdict guard d'un résumé scellé, mis en cache (fail-closed si bloqué)."""
     eid = entree.get("id", "?")
-    if eid in _guard_cache:
-        return _guard_cache[eid]
-    from zor_tee import guard as G
-    verdict = G.check(entree.get("resume", ""), query="tafsir")
-    ok = bool(verdict.allowed)
-    _guard_cache[eid] = ok
-    if not ok:
-        raise TafsirError(
+    if eid not in _guard_cache:
+        from zor_tee import guard as G
+        verdict = G.check(entree.get("resume", ""), query="tafsir")
+        _guard_cache[eid] = None if verdict.allowed else (
             "tafsir: résumé scellé rejeté par la garde (infiltration ?) %s : %s"
             % (eid, list(verdict.reasons)[:2]))
-    return ok
+    refusal = _guard_cache[eid]
+    if refusal is not None:
+        raise TafsirError(refusal)
+    return True
 
 
 def lookup(ref: str, source: Optional[str] = None) -> List[Dict]:
     """Résumés scellés pour une référence (quran:51:56 ou 51:56).
 
     ``source`` filtre par tafsir (ibnkathir|tabari|baghawi|muyassar).
-    Chaque résumé renvoyé a passé la garde du dépôt (fail-closed sinon)."""
+    Chaque résumé renvoyé a passé la garde du dépôt (fail-closed sinon).
+    Une référence valide non couverte renvoie une liste vide ; une référence
+    hors bornes lève TafsirError."""
     data = load_tafsir()
     ref_norm = _normalise_ref(ref)
     if source is not None and source not in SOURCES_RECONNUES:
@@ -186,7 +192,8 @@ def citations_tafsir(text: str) -> Tuple[List[str], List[str]]:
     """Extrait et valide les citations « tafsir:source:S:A » d'un texte.
 
     Une citation est valide si le compartiment scellé couvre réellement cette
-    référence pour cette source — une citation inventée ne passe jamais."""
+    référence pour cette source. Un suffixe, sous-numéro ou intervalle
+    n’est pas tronqué en référence simple."""
     t = str(text or "")
     if len(t) > 40000:
         raise TafsirError("tafsir: texte hors limites (fail-closed)")

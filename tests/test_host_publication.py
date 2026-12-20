@@ -40,7 +40,8 @@ def forbidden(*_):
 
 def run(**kwargs):
     opt=dict(manifest=SAMPLES["declared_all"], enabled=True, outline_reviewer=outline,
-             resolve_passage=PASSAGES.get, judge=judge, propose=lambda _:TRUE)
+             resolve_passage=PASSAGES.get, judge=judge, propose=lambda _:TRUE,
+             coverage_review=lambda q, text: (q, text) == (Q, EXPECTED))
     opt.update(kwargs)
     return pub.decide_display(Q,opt.pop("draft",DRAFT),**opt)
 
@@ -207,7 +208,8 @@ def test_comparative_material_does_not_pass_doctrinal_lead_gate():
     def judge_both(req,p):
         return ClaimFinding(req,S.CONFORME,p.evidence)
     cfg=dict(draft=candidate,outline_reviewer=outline_both,judge=judge_both,
-             language_review=lambda q,text,loc: q==Q and text==candidate and loc=="fr",propose=forbidden)
+             language_review=lambda q,text,loc: q==Q and text==candidate and loc=="fr",
+             coverage_review=lambda q,text: (q,text)==(Q,candidate),propose=forbidden)
     doctrinal=run(mode="doctrinal",**cfg)
     assert doctrinal.action=="withheld" and doctrinal.review_status=="doctrinal_scope_unconfirmed"
     assert doctrinal.text!=candidate
@@ -236,7 +238,7 @@ def test_coverage_unconfirmed_never_releases_faithful_but_incomplete_text(result
 def test_coverage_reviewer_missing_or_unavailable():
     def unavailable(*_):
         raise TimeoutError("private diagnostic")
-    assert run(require_coverage=True).review_status == "coverage_review_missing"
+    assert run(coverage_review=None).review_status == "coverage_review_missing"
     out = run(require_coverage=True, coverage_review=unavailable)
     assert (out.action, out.review_status) == ("withheld", "coverage_review_error")
     assert "private diagnostic" not in out.text and EXPECTED not in out.text
@@ -319,3 +321,68 @@ def test_guard_refusal_short_circuits_manhaj_and_standalone_still_checks(monkeyp
     report = pub.manhaj.analyze_infiltration(EXPECTED, Q)
     assert report.orthodox_aligned
     assert calls == [(EXPECTED, Q), (EXPECTED, Q)]
+
+
+@pytest.mark.parametrize("draft", [DRAFT, EXPECTED])
+@pytest.mark.parametrize("flag,status", [(True, "coverage_review_missing"), (False, "coverage_required"),
+                                         (None, "coverage_required"), (1, "coverage_required")])
+def test_no_implicit_scope_authorization(draft, flag, status):
+    out = run(draft=draft, require_coverage=flag, coverage_review=None,
+              outline_reviewer=forbidden, resolve_passage=forbidden, judge=forbidden, propose=forbidden)
+    assert (out.action, out.review_status) == ("withheld", status)
+    assert draft not in out.text
+
+
+def test_legacy_false_cannot_authorize_even_with_valid_callback():
+    out = run(require_coverage=False, coverage_review=forbidden, outline_reviewer=forbidden)
+    assert (out.action, out.review_status) == ("withheld", "coverage_required")
+
+
+def test_documentary_fidelity_cannot_release_a_different_subject():
+    q = "Quel jour ferme la bibliothèque municipale ?"
+    answer = "Le parc communal ouvre à huit heures."
+    ref = "fiche:parc"
+    evidence = SourceEvidence(ref, "registre fictif", "fixture", "parc", "fixture-horaire", True)
+    opts = dict(manifest=SAMPLES["declared_all"], enabled=True,
+                outline_reviewer=lambda d: ReviewedOutline(d, (ClaimSpan(0, len(answer), ref),), True),
+                resolve_passage=lambda r: obs.Passage(answer, evidence) if r == ref else None,
+                judge=lambda r, p: ClaimFinding(r, S.CONFORME, p.evidence),
+                propose=forbidden)
+    assert pub.decide_display(q, answer, **opts).review_status == "coverage_review_missing"
+    seen = []
+    def scope(question, text):
+        seen.append((question, text))
+        return False
+    out = pub.decide_display(q, answer, coverage_review=scope, **opts)
+    assert (out.action, out.review_status) == ("withheld", "coverage_unconfirmed")
+    assert answer not in out.text and seen == [(q, answer)]
+
+
+@pytest.mark.parametrize("value", [False, None, 1])
+def test_review_mode_honors_language_refusal_on_exact_correction(value):
+    seen = []
+    def language(q, a, loc):
+        seen.append((q, a, loc))
+        return value
+    out = run(language_review=language, coverage_review=forbidden)
+    assert (out.action,out.review_status)==("withheld","language_unverified")
+    assert seen==[(Q,EXPECTED,"fr")] and EXPECTED not in out.text
+
+
+@pytest.mark.parametrize("options,status", [
+    ({"language_review":None},"language_review_missing"),
+    ({"language_review":True},"language_review_missing"),
+    ({"language_review":lambda *_:True,"language":"xx"},"language_invalid"),
+])
+def test_language_configuration_blocks_before_source_review(options,status):
+    out=run(outline_reviewer=forbidden, **options)
+    assert (out.action,out.review_status)==("withheld",status)
+
+
+def test_review_mode_honors_language_approval_and_hides_exception():
+    assert run(language_review=lambda q,a,loc:(q,a,loc)==(Q,EXPECTED,"fr")).text==EXPECTED
+    def unavailable(*_):
+        raise TimeoutError("private language details")
+    out=run(language_review=unavailable,coverage_review=forbidden)
+    assert (out.action,out.review_status)==("withheld","language_review_error")
+    assert "private language details" not in out.text

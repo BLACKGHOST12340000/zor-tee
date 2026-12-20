@@ -865,12 +865,19 @@ class HifzStore:
 
     # ----------------------------------------------------------------- lookup
     def lookup(self, question: str) -> LookupResult:
-        """Instant answer if known (deterministic scoring, no network, ~0.1 ms).
+        """Legacy memory search with hit accounting; not source authentication."""
+        return self._lookup(question, count_hit=True)
 
-        Inverted index + threshold pruning: Jaccard = k/union with union >= n_q,
-        so a candidate sharing k tokens can only hit when k >= min_score * n_q.
-        Candidates below that are never scored — exact same hits as a full scan.
+    def peek(self, question: str) -> LookupResult:
+        """Find a candidate without updating hit counts, timestamps or disk.
+
+        The returned sources are discovery metadata, not verified passages.
         """
+        return self._lookup(question, count_hit=False)
+
+    def _lookup(self, question: str, *, count_hit: bool) -> LookupResult:
+        # Inverted index + threshold pruning: Jaccard = k/union with union >= n_q.
+        # A candidate sharing k tokens can hit only when k >= min_score * n_q.
         question = ensure_str(question)
         q_tokens = _token_set(question)
         if not q_tokens:
@@ -923,22 +930,28 @@ class HifzStore:
                 if conflict:
                     return LookupResult(hit=False, score=round(best_score, 4),
                                         served_at=time.time(), conflict=True)
-                best.hits += 1
-                best.updated_at = time.time()
-                self._unsaved_hits += 1
-                # adaptive flush: bigger stores flush less often (IO grows with store size)
-                if self._unsaved_hits >= max(25, min(500, len(self._records))):
-                    self._save()
-                    self._unsaved_hits = 0
+                if count_hit:
+                    best.hits += 1
+                    best.updated_at = time.time()
+                    self._unsaved_hits += 1
+                    # adaptive flush: bigger stores flush less often (IO grows with store size)
+                    if self._unsaved_hits >= max(25, min(500, len(self._records))):
+                        self._save()
+                        self._unsaved_hits = 0
+                # Do not expose aliases into a store through the read-only API.
+                sources = best.sources if count_hit else [dict(source) for source in best.sources]
                 return LookupResult(hit=True, score=round(best_score, 4), answer=best.answer,
-                                    sources=best.sources, record_hash=best.content_hash,
+                                    sources=sources, record_hash=best.content_hash,
                                     served_at=time.time())
             return LookupResult(hit=False, score=round(best_score, 4), served_at=time.time())
 
     # ------------------------------------------------------------- smart flow
     def answer(self, question: str, llm_fallback: Optional[Callable[[str], str]] = None,
                auto_learn: bool = True) -> Dict:
-        """Full fluid flow: knowledge first (instant), pipeline fallback, auto-learn.
+        """Legacy lookup/fallback flow; not a source-verified publication API.
+
+        Hosts that require exact source and scope review before display should
+        use ``host_hifz_publication.decide_hifz_display``, not this method.
 
         - hit  -> answer served from the store in ~1 ms (no regression: it stays).
         - conflict -> abstain; the host can independently verify the answer.

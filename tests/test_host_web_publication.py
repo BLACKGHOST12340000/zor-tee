@@ -176,3 +176,15 @@ def test_malformed_coverage_result_cannot_approve_a_partial_answer():
     decision = run(coverage_review=lambda *_: "complete")
     assert (decision.action, decision.review_status) == ("withheld", "coverage_unconfirmed")
     assert draft not in decision.text
+
+
+def test_web_language_review_on_corrected_final():
+    run,_,correct,calls=make_case(wrong=True)
+    carried=[]
+    def language(q,a,loc):
+        carried.append((q,a,loc))
+        return False
+    out=run(language_review=language)
+    assert (out.action,out.review_status)==("withheld","language_unverified")
+    assert carried==[(QUESTION,correct,"fr")] and calls["coverage"]==[]
+    assert run(language_review=lambda q,a,loc:(q,a,loc)==(QUESTION,correct,"fr")).text==correct

@@ -229,7 +229,9 @@ erreurs). Prompts système : `standard` (capture la dérive spontanée),
 `apaisee` (provoque le faux équilibre — matière la plus riche), `mixte`.
 Mode `--sec` : réponses simulées par les gabarits → pipeline complet offline
 (testé par pytest ; le mode sec a AUSSI servi de détecteur de failles — c'est
-lui qui a révélé le re-mappage `faux_debat`/`contraire`).
+lui qui a révélé le re-mappage `faux_debat`/`contraire`). Le rapport indique
+`appels_modele: 0` et compte séparément les `gabarits_simules`.
+Ce compteur ne mesure ni une preuve obtenue ni une préférence admise.
 
 Grande échelle (v10.10.2) : `--parallele N` (appels simultanés, 1..16 — au-delà
 de 2, l'API sature en 429), `--journal` (chaque réponse gravée à la volée,

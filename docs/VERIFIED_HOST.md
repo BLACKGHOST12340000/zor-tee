@@ -1,56 +1,59 @@
-# Intégration ANCRA / Terrain / LLM : chemin vérifié par l’hôte
+# Verified host integration: Ancrage, Terrain and Hifz
 
-L'installation est un acte explicite de l'administrateur. Ensuite `get_ancrage()` reprend automatiquement le registre signé lors de son premier appel dans chaque processus. Un simple import n'effectue pas d'écriture. `ZOR_TERRAIN_ANCRAGE=0` suspend l'intégration ; la désinstallation est une révocation, pas une suppression de l'historique. Un callback de modèle n'est jamais installé implicitement. Configurer une clé de déploiement privée et un répertoire d'état persistant, et ne pas changer silencieusement de répertoire ou de clé.
+An administrator explicitly installs Ancrage. On its first call in each process, `get_ancrage()` can resume a valid existing installation. Importing the package does not write state. `ZOR_TERRAIN_ANCRAGE=0` suspends the integration; uninstalling revokes access but does not delete history. A model callback is never installed implicitly. Use a private deployment key and a persistent state directory; do not switch either silently.
 
-## Pourquoi les résultats ne sont pas des preuves de vérité
+## Separate policy, fidelity and coverage
 
-Guard et Minhāj vérifient les contraintes implémentées. M10 vérifie les références, pas leur implication textuelle. Terrain calcule des récompenses d'après ces contrôles et sa banque de sondes ; il ne modifie aucun poids de LLM. Le ratio DNA mesure des étiquettes fournies par l'appelant. Les sorties DPO brutes et les scènes synthétiques d'Axiome ne sont pas des paires d'apprentissage vérifiées. Les API basses restent disponibles pour leur contrat technique et les tests, mais ne doivent pas être exposées directement comme mécanisme de certification d'un LLM.
+Guard and Minhāj check configured policies. M10 checks references, not what their text implies. Terrain scores exercises according to its question bank and configured rules; it does not update model weights. DNA metrics describe caller-supplied labels. Raw DPO output and synthetic Axiome scenes are not verified training examples. Do not present low-level API results as certification of a model answer.
 
-`zor_tee.source_fidelity` introduit un contrat à trois états (`CONFORME`, `CONTRADICTOIRE`, `NON_VERIFIE`). Il relie une attestation indépendante à la question, la réponse **entière** et la référence exacte. Le module ne récupère pas le texte, n'authentifie pas une édition et ne rend pas de décision théologique. L'application doit fournir un validateur indépendant et digne de confiance, avec références à des textes authentifiés et contexte pertinent ; un champ `authenticated=True` dans un message du LLM n'est jamais une preuve. Sans ce composant, aucune promotion positive n'est possible par le chemin `VerifiedHost`.
+`zor_tee.source_fidelity` records one of three states: `CONFORME`, `CONTRADICTOIRE` or `NON_VERIFIE`. The attestation is tied to the exact question, full answer and reference. The module does not fetch a passage, authenticate its edition or issue a theological verdict. The host supplies an independent validator with authenticated source material and relevant context. A model-generated `authenticated=True` field is not evidence.
 
-## Installation et activation
+## Set up the host and trace a final turn
 
-- Installer une version de paquet explicitement qualifiée. Configurer le secret **avant** la commande d'installation : `ZOR_TERRAIN_SECRET` (clé réellement secrète générée et stockée dans le gestionnaire de secrets), `ZOR_TERRAIN_DATA_DIR` (répertoire sauvegardé), `ZOR_TERRAIN_STRICT=1`, `ZOR_DIFFUSE=0`.
-- `zor-tee verify`, puis `zor-tee ancrage installer` une fois par déploiement ; `zor-tee ancrage etat` doit confirmer l'état signé. À chaque démarrage de l'hôte : `a=get_ancrage()` ; ne pas réinstaller pour forcer une reprise si l'état a été corrompu. Résoudre toute anomalie à partir d'une sauvegarde authentifiée.
-- Hôte LLM : `from zor_tee.verified_host import VerifiedHost`; `host = VerifiedHost(trusted_validator, ancrage=a, store=trusted_hifz_store)`. Le store est facultatif ; il doit avoir sa propre clé privée. Ne jamais faire confiance aux appels bruts du modèle ; activer le chemin uniquement à partir de l'application.
-- Pour un tour réel, demander à l'hôte de déterminer le dossier de référence authentifié puis `result = host.trace_turn(question, answer, reference)`. N'accepter la certification que si `result.content_verified`. `trace_accepted` et `memory_stored` sont des résultats distincts : une preuve valide ne garantit pas qu'une manche Terrain a été admise (hors cadre, anti-flood, refus d'ancrage, etc.). Conserver `result.fidelity` avec sa provenance dans un journal hôte ; ne pas transmettre récompenses ni preuves synthétiques au prompt. Aucun résultat non vérifié n'entre dans Hifz à travers ce chemin.
-- Les paires DPO : `host.preference(...)` nécessite une preuve conforme pour la réponse choisie, une contradiction indépendamment attestée pour la réponse rejetée et les gates DNA/M10/Guard, puis renvoie les deux attestations et la paire. Ne jamais exporter cette paire sans conserver les preuves avec le dataset.
+1. Install a qualified package version. Before explicitly installing Ancrage, configure `ZOR_TERRAIN_SECRET` using your secret manager and point `ZOR_TERRAIN_DATA_DIR` at a backed-up directory. A strict local profile uses `ZOR_TERRAIN_STRICT=1` and `ZOR_DIFFUSE=0`.
+2. Run `zor-tee verify`. The deployment administrator can then run `zor-tee ancrage installer` and check `zor-tee ancrage etat`. On restart, use `get_ancrage()`. Do not reinstall to bypass a failed resume; investigate and recover from a verified backup.
+3. Configure `VerifiedHost(trusted_validator, ancrage=anchor, store=trusted_hifz_store)`. The Hifz store is optional and needs its own private key. Validators and review callbacks belong to the host, not to model output or unchecked request fields.
+4. For each final answer, resolve the exact reference and submit the full final text with a separate coverage reviewer:
 
-## Processus de fond (opt-in)
+   ```python
+   result = host.trace_turn(question, final_answer, reference,
+                            coverage_review=trusted_coverage_reviewer)
+   ```
 
-Le gestionnaire de service de l'hôte, et non le texte généré par le LLM, décide d'installer un callback et de démarrer le démon. Exemple de structure (fonctions de confiance réellement implémentées par l'intégrateur, pas de validateur de test en production) :
+The reviewer receives the exact question and final answer. It returns literal `True` only if the answer addresses every requested point. Do not use an always-approve callback or reuse a decision made on a different draft. If review is missing, refused, inconclusive or fails, the call still returns a result, but `content_verified` is false and the turn does not change the Terrain score or write to Hifz. Fidelity is recorded separately: an answer can be faithful to a passage and still be incomplete.
+
+`coverage_confirmed`, `trace_accepted` and `memory_stored` distinguish coverage, Terrain admission and Hifz persistence. Revocation or an out-of-scope turn still blocks the corresponding write. Keep `result.fidelity` in the host provenance journal rather than feeding rewards or synthetic attestations into prompts. This change does not migrate existing records or alter DPO and background callback contracts.
+
+For DPO, `host.preference(...)` requires independently supported content for the chosen answer, an independently attested contradiction for the rejected answer, and the applicable DNA, M10 and Guard checks. Keep both attestations with the pair and apply [dataset revalidation and rights checks](DPO_REVALIDATION.md) before use.
+
+## Optional background process
+
+The operator, not the model, configures and starts the service. Implement the trusted callbacks before deployment:
 
 ```python
 from zor_tee.ancrage import get_ancrage
 from zor_tee.terrain import TerrainDaemon
 from zor_tee.verified_host import VerifiedHost
 
-a = get_ancrage()  # reprise automatique si installation valide
-host = VerifiedHost(trusted_validator, ancrage=a)
-t = a.terrain_actif()
-t.cognitif = host.cognitive_callback(
+anchor = get_ancrage()
+host = VerifiedHost(trusted_validator, ancrage=anchor)
+terrain = anchor.terrain_actif()
+terrain.cognitif = host.cognitive_callback(
     real_llm_with_deadline,
     trusted_reference_resolver,
     record_evidence=durable_host_evidence_journal,
 )
-# Le véritable opérateur configure ZOR_TERRAIN_ENABLED=1 pour l'opt-in.
-daemon = TerrainDaemon(t)
+# The operator must enable ZOR_TERRAIN_ENABLED=1 explicitly.
+daemon = TerrainDaemon(terrain)
 daemon.start()
-# L'hôte vérifie son statut et gère le délai d'inférence du fournisseur.
 ```
 
-Une panne du modèle, un échec de source ou de journal d'attestation, ou un verdict non vérifié empêche le renforcement positif par ce callback. Les réponses contradictoires ne sont pas promues. L'annulation d'une inférence externe relève du fournisseur ; `stop(timeout)` reste coopératif et doit être suivi d'une vérification d'état. La révocation de l'ancrage lié à ce Terrain interdit les nouvelles gravures ; ne pas confondre ce mécanisme avec des daemons Terrain autonomes que l'hôte doit gérer séparément.
+The callback blocks reinforcement when the model, source check or provenance journal fails. It is a separate entry point: it does not inherit the new final-turn coverage review. If a deployment uses it, independently check coverage before it feeds a scored exercise. External inference deadlines and cancellation belong to the provider; check daemon status after `stop(timeout)`, which is cooperative. Revoking Ancrage prevents further writes for the associated Terrain, not other standalone daemons the operator may run.
 
-## Limites et critères de qualification
+## Related guides
 
-Un vrai catalogue de textes et éditions, un validateur indépendant compétent (avec gestion du doute, citations et contradictions), un journal de provenance durable, un mécanisme de contrôle des modifications et un hôte LLM réel restent nécessaires. Les tests synthétiques portent sur le respect de ce contrat, pas sur toute affirmation dans le Coran ou la Sunna. Un réentraînement des poids demande encore un pipeline d'entraînement et d'évaluation séparé, versionné et autorisé. Ne pas assimiler la réutilisation d'une mémoire Hifz ou un score Terrain à une amélioration des poids du modèle.
+- [Host capability diagnostic](INTEGRATION_HOTE.md) checks the integration surface without installing Ancrage or starting Terrain.
+- [Targeted documentary revision](REVISION_CIBLEE.md) can prepare a correction without writing a trace or Hifz record.
+- [Publication coverage](PUBLICATION_SCOPE.md) and [Hifz before display](HIFZ_BEFORE_DISPLAY.md) cover the separate display decision.
 
-## Révision ponctuelle en mode observation
-
-Pour préparer une correction ciblée sans trace ni mise en mémoire, voir
-[Révision documentaire ciblée](REVISION_CIBLEE.md). Cette étape facultative
-est séparée de `VerifiedHost.trace_turn`, et n'est pas branchée automatiquement.
-
-Pour distinguer avant branchement ce que l'hôte expose et ce qui manque, voir
-[Diagnostic d’intégration hôte](INTEGRATION_HOTE.md). Il ne lance ni ancrage
-ni activité Terrain et ne valide pas l’activation.
+Use verified editions, suitable independent reviewers and a durable provenance journal in a real host. Synthetic tests assess the software contract; they do not certify religious conclusions. Any change to model weights requires a separate, authorized training and evaluation pipeline.

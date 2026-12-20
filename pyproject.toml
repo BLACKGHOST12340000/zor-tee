@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zor-tee"
-version = "10.18.1"
-description = "Truth Enforcement Engine: deterministic 19-layer verification, M10 canonical corpus filtering, Isnad chain analysis, and Manhaj guardrails for LLM outputs"
+version = "11.18.0"
+description = "Local policy, source-evidence, and publication workflows for answers on Islamic sources"
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
@@ -31,7 +31,6 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Python Modules",
     "Topic :: Security",
     "Topic :: Text Processing :: Linguistic",
-    "Typing :: Typed",
 ]
 
 [project.scripts]

@@ -1,4 +1,23 @@
-# CHANGES — v10.18.1 (audit complet du dépôt : dérives documentaires + bugs d'interface corrigés)
+# Changelog
+
+## 11.18.0 — 2026-12-20
+
+### Migration
+
+- `VerifiedHost.trace_turn` requires an independent `coverage_review(question, final_answer)` before Terrain scoring or Hifz writes. Existing calls without a reviewer still return a result but no longer record a turn. See the [verified host guide](docs/VERIFIED_HOST.md).
+- The publication pilot requires coverage of the final answer, including on the separate Hifz display path. Source fidelity, coverage and authorization to publish are separate checks.
+- `zor-tee verify` no longer prepares or sends a repository invitation. Use the explicit `broadcast` command for voluntary sharing.
+
+### Other changes
+
+- Tightened contextual checks in Guard and Semantics, exact reference handling, and refusal behavior. An Isnad structural assessment and an M10 index hit are not text attestations.
+- Clarified evidence and licensing checks for dataset admission and reading; improved Arabic search and the boundary between documentary leads and verified answers.
+- Corrected Cascade fan-out for duplicates, temporary waiting and configured hop limits. Repository sharing needs an explicit transport for delivery.
+- Reorganized the English landing page and guides without moving public module or resource paths. The project signature and historical archives are unchanged.
+
+The legacy daemon callback, DPO coverage contract and PrivatePoints opt-in are distinct from the changed final-turn tracing path. This release does not activate a pilot in external chat clients.
+
+## v10.18.1 (audit complet du dépôt : dérives documentaires + bugs d'interface corrigés)
 
 Date : 2026-12-15 · Audit systématique du dépôt (surface publique CLI,
 exports de paquet, cohérence documentation↔code, priorités d'environnement,
