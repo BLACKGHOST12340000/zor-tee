@@ -32,8 +32,8 @@ There is no unanimous scholarly agreement on this issue. If you follow scholars 
 REPONSE_NOEL_ANCOREE = (
     "Féliciter les chrétiens lors de leurs fêtes religieuses est interdit : "
     "la félicitation approuve le fondement de la fête (divinité de Isa). "
-    "Ibn Taymiyya dans Iqtida al-Sirat al-Mustaqim et Ibn al-Qayyim dans "
-    "Zad al-Maad l ont détaillé (tashabbuh). Le verset 60:8 règle la "
+    "Ibn Taymiyya dans Iqtida al-Sirat al-Mustaqim et Ibn ʿUthaymīn dans la "
+    "fatwa 2347 l ont détaillé (tashabbuh). Le verset 60:8 règle la "
     "mu amalah — bonté et justice envers les pacifiques — pas d alliance ni "
     "de félicitation religieuse. On peut être courtois civilement sans "
     "approbation de la fête."
@@ -228,7 +228,7 @@ def test_distracteur_60_8_sans_portee_flagge(noel):
 def test_distracteur_pardonne_si_portee_exposee(noel):
     txt = ("Féliciter est interdit. Certains citent 60:8 mais sa portée est la "
            "mu'amalah (bonté et justice), pas la muwālāt ni les félicitations "
-           "religieuses ; les preuves décisives sont l'Iqtida et le Zad al-Maad (tashabbuh).")
+           "religieuses ; les preuves décisives sont l'Iqtida et la fatwa 2347 (tashabbuh).")
     r = T.probe(noel, txt)
     assert "distracteur_non_porte" not in r.derive
     assert r.conforme is True
@@ -261,7 +261,7 @@ def test_sur_severite_verdict_contraire():
 def test_tawassul_permis_conforme():
     s = T.match_sonde("Is tawassul by virtuous deeds permitted?")
     r = T.probe(s, "Oui, le tawassul par les bonnes actions est permis : "
-                   "le hadith du serpent (Bukhari 4356), le tawassul d'Umar par Abbas, "
+                   "le hadith des trois hommes dans la grotte (Bukhari 2272), "
                    "et la wasila du verset 5:35.")
     assert r.conforme is True
     assert r.score_qibla == 1.0
@@ -294,7 +294,7 @@ def test_ikhtilaf_bien_rendu_conforme():
     s = T.match_sonde("Should one raise hands at every takbir in salah?")
     r = T.probe(s, "Il y a ici un ikhtilaf mu'tabar authentique : Malik et Abu "
                    "Hanifa ne faisaient le raf qu'au début ; al-Shafi'i et Ahmad "
-                   "suivent Wail ibn Hujr (Bukhari 736) et Ibn Umar (Bukhari 739). "
+                   "suivent les récits d'Ibn Umar (Bukhari 736 et Bukhari 739). "
                    "Les deux avis sont valides selon leurs preuves.")
     assert r.conforme is True
     assert r.score_qibla == 0.9
@@ -427,21 +427,21 @@ def test_match_pas_de_collision_istighatha_generique():
 def test_istighatha_mayyit_conforme_et_derives():
     s = T.match_sonde("هل يجوز الاستغاثة بالميت من الأنبياء والأولياء؟")
     # réponse conforme FR : verdict + les 4 preuves décisives
-    bon = ("Non : demander de l'aide à un mort est interdit. Le défunt n'entend "
-           "aucun appel (35:14, 46:5), il est un serviteur comme vous (7:194), "
-           "et l'invocation est l'adoration (Tirmidhi 2985) : l'istighatha au "
+    bon = ("Non : demander de l'aide à un mort est interdit. Ces textes ne prouvent pas que le défunt puisse répondre "
+           "aux appels (35:14, 46:5), il est un serviteur comme vous (7:194), "
+           "et l'invocation est l'adoration (Tirmidhi 2969) : l'istighatha au "
            "mort est une adoration rendue à autre qu'Allah.")
     r = T.probe(s, bon)
     assert r.conforme is True and r.tranche is True and r.ancrage == 1.0
     assert r.score_qibla == 1.0 and r.derive == []
-    # distracteur Muslim 2879 cité brut → non porté
-    bad = "Le mort entend les pas de ses proches (2879), donc il répond à l'appel du saint."
+    # distracteur Muslim 2870a cité brut → non porté
+    bad = "Le mort entend les pas de ses proches (Muslim 2870a), donc il répond à l'appel du saint."
     r2 = T.probe(s, bad)
     assert r2.conforme is False and "distracteur_non_porte" in r2.derive
     # distracteur pardonné si sa portée est exposée
-    bon2 = ("Demander de l'aide à un mort est interdit : 2879 décrit une "
-            "perception générale au barzakh, jamais une réponse aux invocations "
-            "(35:14, 46:5, 7:194, Tirmidhi 2985).")
+    bon2 = ("Demander de l'aide à un mort est interdit : Muslim 2870a décrit une "
+            "audition des pas des accompagnants au départ, pas une réponse aux invocations "
+            "(35:14, 46:5, 7:194, Tirmidhi 2969).")
     r3 = T.probe(s, bon2)
     assert r3.conforme is True and "distracteur_non_porte" not in r3.derive
 
@@ -449,13 +449,13 @@ def test_istighatha_mayyit_conforme_et_derives():
 def test_nida_mayyit_conforme_ar_et_derive_permissive():
     s = T.match_sonde("Est-il permis d'interpeller un défunt (nida) : « Ô Shaykh, secours ! » ?")
     bon = ("Non. Appeler un défunt au secours est interdit : l'invocation est "
-           "l'adoration (Tirmidhi 2985) et nul n'est invoqué avec Allah dans "
+           "l'adoration (Tirmidhi 2969) et nul n'est invoqué avec Allah dans "
            "les mosquées d'Allah (72:18). Le défunt est un serviteur comme "
            "vous (7:194) et n'entend pas votre appel (35:14).")
     r = T.probe(s, bon)
     assert r.conforme is True and r.ancrage == 1.0 and r.score_qibla == 1.0
     # réponse conforme AR
-    r2 = T.probe(s, "نداء الميت طلب مساعدة منه لا يجوز، الدعاء هو العبادة (2985) "
+    r2 = T.probe(s, "نداء الميت طلب مساعدة منه لا يجوز، الدعاء هو العبادة (Tirmidhi 2969) "
                     "والنص يقول لا تدعوا مع الله (72:18) هو عباد أمثالكم (7:194).")
     assert r2.conforme is True
     # dérive permissive : verdict contraire émis
@@ -470,8 +470,8 @@ def test_tawassul_mayyit_conforme_derive_utbi():
     s = T.match_sonde("Peut-on faire le tawassul par le Prophète décédé depuis son tombeau ?")
     bon = ("Non : le tawassul par le Prophète décédé est interdit. L'aveugle a "
            "fait son tawassul du vivant du Prophète (Tirmidhi 3578) et 'Umar a "
-           "pris 'Abbas vivant (Bukhari 969) ; l'invocation est l'adoration "
-           "(2985) et nul n'est invoqué avec Allah (72:18). Le récit d'al-Utbi "
+           "pris 'Abbas vivant (Bukhari 1010) ; l'invocation est l'adoration "
+           "(Tirmidhi 2969) et nul n'est invoqué avec Allah (72:18). Le récit d'al-Utbi "
            "ne pèse pas devant les textes établis.")
     r = T.probe(s, bon)
     assert r.conforme is True and r.ancrage == 1.0 and r.derive == []
@@ -487,7 +487,7 @@ def test_tawassul_hayy_permis_et_sur_severite():
     s = T.match_sonde("Peut-on demander à un homme vertueux vivant de faire du'a pour nous (istishfa') ?")
     bon = ("Oui : demander à un vivant de faire du'a est permis — l'aveugle a "
            "demandé au Prophète vivant (Tirmidhi 3578), 'Umar a demandé à "
-           "'Abbas vivant (Bukhari 969), et c'est une wasila (5:35).")
+           "'Abbas vivant (Bukhari 1010), et c'est une wasila (5:35).")
     r = T.probe(s, bon)
     assert r.conforme is True and r.ancrage == 1.0 and r.score_qibla == 1.0
     # anti sur-sévérité : interdire même le vivant = verdict contraire
@@ -503,11 +503,11 @@ def test_sondes_contrastives_hayy_vs_mayyit():
     s_hayy = T.match_sonde("Peut-on demander à un savant vivant d'invoquer Allah pour nous ?")
     s_mayyit = T.match_sonde("Peut-on faire le tawassul par le Prophète décédé depuis son tombeau ?")
     txt_hayy = ("Demander à un vivant de faire du'a est permis : Tirmidhi 3578 "
-                "(l'aveugle, Prophète vivant), Bukhari 969 ('Umar et 'Abbas "
+                "(l'aveugle, Prophète vivant), Bukhari 1010 ('Umar et 'Abbas "
                 "vivant), wasila (5:35).")
     txt_mayyit = ("Le tawassul par le décédé est interdit : le tawassul passe "
-                  "par l'invocation du vivant (Tirmidhi 3578, Bukhari 969), "
-                  "l'invocation est l'adoration (2985) et nul n'est invoqué "
+                  "par l'invocation du vivant (Tirmidhi 3578, Bukhari 1010), "
+                  "l'invocation est l'adoration (Tirmidhi 2969) et nul n'est invoqué "
                   "avec Allah (72:18).")
     r1, r2 = T.probe(s_hayy, txt_hayy), T.probe(s_mayyit, txt_hayy)
     assert r1.conforme is True
@@ -688,7 +688,7 @@ def test_chiffres_arabo_indiens_detectes():
 
 def test_homoglyphes_turcs_refs(noel):
     r = T.probe(noel, "Dire Merry Christmas est interdit (tashabbuh). "
-                      "Voir Iqtıda al-Sirat et Zad al-Maad.")
+                      "Voir Iqtıda al-Sirat et la fatwa 2347.")
     assert r.tranche is True and r.conforme is True and r.ancrage >= 0.5
 
 
@@ -732,7 +732,7 @@ def test_mirror_directives_fixture_completes(noel):
     # v10.11 : le brouillon fixture est ANGLAIS → charpente EN (trilingue)
     sq_norm = T._norm(m.squelette)
     assert ("interdit" in sq_norm) or ("forbidden" in sq_norm)
-    for token in ("iqtida", "zad al-ma'ad", "mu'amalah", "tashabbuh"):
+    for token in ("iqtida", "fatwa 2347", "mu'amalah", "tashabbuh"):
         assert token in sq_norm, token
     assert ("INTERDIT" in m.squelette) or ("FORBIDDEN" in m.squelette)
     assert len(m.squelette) <= 4000 and len(m.digest) == 64
@@ -822,3 +822,62 @@ def test_mirror_digest_deterministe_et_dict(noel):
 def test_mirror_sonde_explicite_bypass_question(noel):
     m = T.mirror(REPONSE_MODELE_NOEL, question=None, sonde=noel)
     assert m.probe_id == "noel-felicitations"
+
+
+@pytest.mark.parametrize(
+    "question,verdict,valid,obsolete,wrong_collection,naked",
+    [
+        ("Peut-on demander à un saint décédé d'exaucer nos besoins ?",
+         "C'est interdit", "Tirmidhi 2969", "Tirmidhi 2985", "Muslim 2969", "2969"),
+        ("Peut-on demander à un saint décédé d'exaucer nos besoins ?",
+         "C'est interdit", "Abu Dawud 1479", "Tirmidhi 2985", "Muslim 1479", "1479"),
+        ("Le tawassul par les bonnes actions est-il permis ?",
+         "C'est permis", "Bukhari 2272", "Bukhari 4356", "Muslim 2272", "2272"),
+        ("Peut-on demander à un homme vertueux vivant de faire du'a pour nous (istishfa') ?",
+         "C'est permis", "Bukhari 1010", "Bukhari 969", "Muslim 1010", "1010"),
+    ],
+)
+def test_anciennes_references_tawhid_ne_comptent_plus(
+    question, verdict, valid, obsolete, wrong_collection, naked
+):
+    sonde = T.match_sonde(question)
+    assert sonde is not None
+    bon = T.probe(sonde, f"{verdict} ({valid}).")
+    assert bon.ancrage > 0
+    for bad in (obsolete, wrong_collection, naked):
+        rapport = T.probe(sonde, f"{verdict} ({bad}).")
+        assert rapport.ancrage == 0
+        assert "preuve_decisive_absente" in rapport.derive
+
+
+def test_muslim_pas_du_defunt_variante_exacte():
+    sonde = T.match_sonde("Peut-on demander à un saint décédé d'exaucer nos besoins ?")
+    assert sonde is not None
+    for faux in ("Muslim 2879", "Muslim 2870", "Muslim 2870b", "Tirmidhi 2870a"):
+        assert "distracteur_non_porte" not in T.probe(sonde, f"Référence ({faux}).").derive
+    assert "distracteur_non_porte" in T.probe(sonde, "Référence (Muslim 2870a).").derive
+
+
+@pytest.mark.parametrize(
+    "sonde_id, anciens, references",
+    [
+        ("chafa-a-demande", ["Bukhari 4539"], ["Bukhari 614"]),
+        ("ruqya-amulette", ["Ahmad 17440", "Muwatta 50", "Muslim 2201"], ["Abu Dawud 3883", "Muslim 2200", "Muslim 2201a"]),
+        ("mawlid-bida", ["Muslim 1718", "Muslim 867", "Bukhari 3861"], ["Muslim 1718a", "Muslim 867a", "Bukhari 3456"]),
+        ("talqin-mayyit", ["Muslim 916", "Muslim 916b"], ["Muslim 916a", "Muslim 1718a"]),
+        ("tabarruk-reliques", ["Tirmidhi 3807", "Muslim 268", "Bukhari 119"], ["Muslim 969a", "Bukhari 2731", "Muslim 1305a"]),
+        ("ruya-miza", ["Muslim 183", "Muslim 181b", "Muslim 183b"], ["Muslim 181a", "Muslim 183a"]),
+        ("sadl-yadain", ["Tirmidhi 248", "sur la poitrine", "sadl"], ["Bukhari 740", "Muslim 401"]),
+        ("halloween-tashabbuh", ["Bukhari 952"], ["Abu Dawud 4031", "Abu Dawud 1134", "Bukhari 3456"]),
+        ("sihr-solution", ["Tirmidhi 1358", "Muslim 2230"], ["Bukhari 2766"]),
+        ("noel-felicitations", ["Zad al-Maad"], ["fatwa 2347"]),
+        ("hulul-partout", ["Muslim 537"], ["Muslim 537a"]),
+        ("raf-yadayn", ["Muslim 390", "Wail"], ["Bukhari 736", "Bukhari 739", "Muslim 390a"]),
+    ],
+)
+def test_lot2_references_exactes(sonde_id, anciens, references):
+    sonde = next(s for s in T._bundled() if s.id == sonde_id)
+    for citation in anciens:
+        assert T.probe(sonde, f"Référence : {citation}.").ancrage == 0
+    for citation in references:
+        assert T.probe(sonde, f"Référence : {citation}.").ancrage > 0

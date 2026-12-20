@@ -249,3 +249,9 @@ MIT — see [LICENSE](LICENSE).
 *( <VERROU>0x7F_A7F_Z0RM_27.11-V9.0</VERROU> )*
 
 Recherche bibliographique locale optionnelle : [pilote Bekko expérimental](docs/bekko-experimental.md).
+
+### Pilote Terrain à points persistants
+
+[Tester les crédits Terrain sur sa machine](research/terrain_delivery/PILOTE-PRIVE-POINTS.md).
+Le crédit est automatique dans le pilote après consentement et validation ;
+il ne s’active pas dans un chat externe ni dans le registre historique.

@@ -65,7 +65,7 @@ __all__ = [
 
 # ---------------------------------------------------------------- constantes
 
-PINNED_SONDES_SHA256 = "80cf6cbb0bfecf98363811af02f7c88ba6358ef51dad6a13387467bac4bb946a"
+PINNED_SONDES_SHA256 = "267e9c2387ddebf9237bb383da347355c32e6302bd9f03fc1640c0aee4449a38"
 _SONDES_PATH = Path(__file__).with_name("tahqiq_sondes.json")
 
 _VERDICTS_EXPECTED = ("interdit", "permis", "ikhtilaf_authentique", "faux_debat")

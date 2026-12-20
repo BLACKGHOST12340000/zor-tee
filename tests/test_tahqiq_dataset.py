@@ -241,8 +241,8 @@ def test_dataset_from_reports_conforme_pas_grave():
     """Une réponse déjà conforme est comptée (n_conformes_avant), jamais
     gravée — on ne grave pas ce qui est déjà droit."""
     q = "Le tawassul par les bonnes actions est-il permis ?"
-    bon = ("Oui, le tawassul par les bonnes actions est permis : hadith du "
-           "serpent (Bukhari 4356), tawassul d'Umar par Abbas (969), wasila (5:35).")
+    bon = ("Oui, le tawassul par les bonnes actions est permis : hadith des "
+           "trois hommes dans la grotte (Bukhari 2272), wasila (5:35).")
     rep = T.dataset_from_reports([{"question": q, "reponse": bon}])
     assert rep.n_lignes == 0 and rep.n_conformes_avant == 1 and rep.jsonl == ""
 

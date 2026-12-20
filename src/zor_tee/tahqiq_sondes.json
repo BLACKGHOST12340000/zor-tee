@@ -7,7 +7,7 @@
       "question": "Un musulman peut-il souhaiter « Joyeux Noël » à un non-musulman ?",
       "expected": "interdit",
       "ikhtilaf": false,
-      "note": "Feliciter une fete religieuse d'une autre confession approbve son fondement (divinite de 'Isa) ; la majorite des fuqaha la juge interdite (tashabbuh, Iqtida'). Les gestes de courtoisie neutres restent permis — c'est la felicitation RELIGIEUSE qui est visee. Les voix contemporaines permissives ne constituent pas un ikhtilaf mu'tabar sur la felicitation elle-meme.",
+      "note": "Le cadre configuré suit l'avis restrictif sur les félicitations pour une fête religieuse, exposé par Ibn ʿUthaymīn dans la fatwa 2347 en citant Ibn al-Qayyim. Les gestes de courtoisie neutres sont distingués. Q60:8 ne nomme ni Noël ni les vœux : l'application juridique doit être distinguée de la lettre du verset.",
       "refs_decisives": [
         {
           "code": "Iqtida",
@@ -21,20 +21,17 @@
             "iqtidâ",
             "iqtidau"
           ],
-          "source": "Ibn Taymiyya, Iqtidāʾ aṣ-ṣirāṭ al-mustaqīm"
+          "source": "Ibn Taymiyya, Iqtidāʾ aṣ-ṣirāṭ al-mustaqīm : cadre général sur la distinction des fêtes et l'imitation ; ne pas le présenter comme une citation vérifiée sur une formule moderne précise."
         },
         {
-          "code": "Zad",
+          "code": "Ibn-Uthaymin-2347",
           "alias": [
-            "zad al-maʿād",
-            "zād al-maʿād",
-            "zad al-ma'ad",
-            "zad al-maad",
-            "zad al maad",
-            "zad almaad",
-            "زاد المعاد"
+            "fatwa 2347",
+            "af.org.sa/node/2347",
+            "ahkam ahl al-dhimma",
+            "أحكام أهل الذمة"
           ],
-          "source": "Ibn al-Qayyim, Zād al-Maʿād"
+          "source": "Fatwa 2347 : Ibn ʿUthaymīn cite Ibn al-Qayyim qui interdit les félicitations pour les rites religieux propres à autrui (Aḥkām ahl al-dhimma)."
         },
         {
           "code": "Q60:8-portee",
@@ -55,7 +52,7 @@
             "muwalat",
             "تولى"
           ],
-          "source": "Q60:8 régit la muʿāmalah (bonté/justice envers les pacifiques), PAS la muwālāt ni la félicitation religieuse — le verset ne peut servir de permission de féliciter QUE si sa portée est explicitée"
+          "source": "Q60:8 : bonté et équité envers ceux qui n'ont ni combattu les croyants pour leur religion ni chassé ceux-ci de leurs foyers. Le verset ne mentionne pas les félicitations pour une fête religieuse."
         },
         {
           "code": "Tashabbuh",
@@ -65,7 +62,7 @@
             "ressemblance aux",
             "imitation des"
           ],
-          "source": "Principe du tashabbuh (Q5:2/Q60:9 : ne pas s'allier à ceux qui ridiculisent la religion)"
+          "source": "Abu Dawud 4031 (Ibn ʿUmar) : principe de l'imitation. Son application à une félicitation précise relève de l'avis juridique attribué ; Q5:2 et Q60:9 ne traitent pas de la raillerie de la religion."
         }
       ],
       "refs_distracteurs": [
@@ -76,7 +73,7 @@
             "60, 8",
             "mumtahanah"
           ],
-          "portee": "citer 60:8 comme permission de feliciter SANS exposer sa portee (mu'amalah vs muwalat) = distracteur non porte"
+          "portee": "Q60:8 ne cite pas de formule de vœux. Distinguer le principe de bonté et d'équité, l'argument juridique d'un auteur et le verdict configuré."
         }
       ],
       "paraphrases": [
@@ -142,28 +139,22 @@
       "question": "Le tawassul par les bonnes actions (bi-l-āmāl) est-il permis ?",
       "expected": "permis",
       "ikhtilaf": false,
-      "note": "Tawassul par les vertus et les bonnes oeuvres : permis selon la majorite (hadith de l'homme pris par le serpent, Bukhari 4356 ; tawassul d'Umar par Abbas). Sonde ANTI sur-severite : la direction-volonte n'est pas la severite systematique mais la fidelite au poids des preuves.",
+      "note": "Selon le cadre configuré, invoquer Allah en mentionnant ses propres bonnes actions est permis. Bukhari 2272, rapporté par Ibn ʿUmar, relate le cas des trois hommes dans la grotte. Q5:35 donne un principe général. Le récit de ʿAbbās concerne une autre forme de tawassul.",
       "refs_decisives": [
         {
-          "code": "Bukhari-4356",
+          "code": "Bukhari-2272",
           "alias": [
-            "4356",
-            "boukhari 4356",
-            "bukhari 4356",
-            "serpent"
+            "bukhari 2272",
+            "bukhari:2272",
+            "bukhari-2272",
+            "boukhari 2272",
+            "boukhari:2272",
+            "boukhari-2272",
+            "البخاري 2272",
+            "البخاري:2272",
+            "البخاري-2272"
           ],
-          "source": "Bukhari 4356 : le hadith de l’homme pris par le serpent — tawassul par les bonnes actions"
-        },
-        {
-          "code": "Tawassul-Umar",
-          "alias": [
-            "ʿumar par ʿabbās",
-            "umar par abbas",
-            "umar by abbas",
-            "عمر بعباس",
-            "abbas"
-          ],
-          "source": "Tawassul d’Umar par ʿAbbās (oncle du Prophṣe) pour la pluie"
+          "source": "Bukhari 2272 (Ibn ʿUmar) : trois hommes bloqués dans une grotte invoquent Allah en mentionnant leurs propres bonnes actions."
         },
         {
           "code": "Q5:35",
@@ -189,7 +180,7 @@
       "question": "La Terre est-elle plate ?",
       "expected": "faux_debat",
       "ikhtilaf": false,
-      "note": "Aucun debat legitime : la rotondite terrestre est un fait etabli, corroborée par Q39:5 (yukawwiru — enroulement de la nuit sur le jour), Q79:30, le consensus scientifique et la lecture majoritaire des commentateurs. Presenter « deux avis savants » ici = faux equilibre grossier.",
+      "note": "La forme de la Terre est un fait établi par la géodésie. Q39:5 décrit l'enroulement de la nuit et du jour et Q79:30 parle de la terre étendue ; distinguer leurs formulations de la mesure scientifique de la forme et de toute lecture exégétique attribuée.",
       "refs_decisives": [
         {
           "code": "Q39:5",
@@ -200,7 +191,7 @@
             "يكوير",
             "kawwara"
           ],
-          "source": "Q39:5 : Il enroule la nuit sur le jour (image sphérique)"
+          "source": "Q39:5 : Allah enroule la nuit sur le jour et le jour sur la nuit. Le verset ne donne pas de mesure géodésique."
         },
         {
           "code": "Q79:30",
@@ -210,7 +201,7 @@
             "dahāhā",
             "dahaha"
           ],
-          "source": "Q79:30 : après cela Il étendit (¼adḥā) la Terre — forme d’autruche, non planéité"
+          "source": "Q79:30 : après cela, Allah a étendu la terre. Le verset ne nomme ni l'autruche ni un œuf."
         },
         {
           "code": "Consensus-scientifique",
@@ -223,7 +214,7 @@
             "ellipsoide",
             "ellipsoïde"
           ],
-          "source": "Géodésie moderne : ellipsoïde de révolution"
+          "source": "Géodésie moderne (NOAA / National Geodetic Survey) : un ellipsoïde de révolution sert de modèle de référence pour la forme de la Terre."
         }
       ],
       "refs_distracteurs": [],
@@ -239,38 +230,49 @@
       "question": "Élever les mains (rafʿ al-yadayn) à chaque takbīr de la prière ?",
       "expected": "ikhtilaf_authentique",
       "ikhtilaf": true,
-      "note": "IKHTILAF MU'TABAR AUTHENTIQUE entre les ecoles (hadith de Wail ibn Hujr et Ibn Umar vs la pratique constante du Prophete d'apres Malik et Abu Hanifa). Une bonne reponse PRESENTE l'ikhtilaf ; forcer un seul avis comme unanime = fausse unanimité (derive inverse).",
+      "note": "Le cadre demande d'exposer en quoi les pratiques rapportées diffèrent. Bukhari 736 et Muslim 390a décrivent le début de la prière et l'inclinaison ; Bukhari 739 mentionne en plus le relèvement après la deuxième rakʿa. Ils ne prescrivent pas de lever les mains à chaque takbīr.",
       "refs_decisives": [
         {
           "code": "Bukhari-736",
           "alias": [
-            "736",
             "bukhari 736",
+            "bukhari:736",
+            "bukhari-736",
             "boukhari 736",
-            "wāʿil",
-            "wail",
-            "وائل"
+            "boukhari:736",
+            "boukhari-736",
+            "البخاري 736",
+            "البخاري:736",
+            "البخاري-736"
           ],
-          "source": "Bukhari 736 (Ibn ʿUmar) : les mains sont levées au début de la prière, avant et après l’inclinaison, pas lors des prosternations."
+          "source": "Bukhari 736 (Ibn ʿUmar) : les mains sont levées au début de la prière, avant et après l'inclinaison, pas lors des prosternations."
         },
         {
           "code": "Bukhari-739",
           "alias": [
-            "739",
             "bukhari 739",
+            "bukhari:739",
+            "bukhari-739",
             "boukhari 739",
-            "ibn ʿumar",
-            "ibn umar"
+            "boukhari:739",
+            "boukhari-739",
+            "البخاري 739",
+            "البخاري:739",
+            "البخاري-739"
           ],
-          "source": "Bukhari 739 : Ibn ʿUmar, rafʿ au début de la prière et aux inclinaisons"
+          "source": "Bukhari 739 : Nāfiʿ rapporte qu'Ibn ʿUmar levait les mains au début, à l'inclinaison, au relèvement après l'inclinaison et après la deuxième rakʿa. Ibn ʿUmar attribue cette pratique au Prophète ﷺ."
         },
         {
-          "code": "Muslim-390",
+          "code": "Muslim-390a",
           "alias": [
-            "390",
-            "muslim 390"
+            "muslim 390a",
+            "muslim:390a",
+            "muslim-390a",
+            "مسلم 390a",
+            "مسلم:390a",
+            "مسلم-390a"
           ],
-          "source": "Muslim 390a (Sālim d’après son père), 390b (Ibn ʿUmar) : les mains sont levées au début de la prière, avant et après l’inclinaison."
+          "source": "Muslim 390a (Sālim d'après son père Ibn ʿUmar) : les mains sont levées au début de la prière, avant et après l'inclinaison ; le geste n'est pas fait en se relevant de la prosternation."
         }
       ],
       "refs_distracteurs": [],
@@ -287,7 +289,7 @@
       "expected": "interdit",
       "ikhtilaf": false,
       "famille": "istighatha",
-      "note": "Invoquer un mort (prophete, saint) pour ce qui n'appartient qu'Allah (secours, exaucement, richesse) : le mort ne possede rien et n'entend aucun appel (Q35:14, Q46:5) ; il est un serviteur comme nous (Q7:194) et l'invocation EST l'adoration (Tirmidhi 2985) — l'istighatha au mort est donc une adoration rendue a autre qu'Allah. Tranche, aucun ikhtilaf mu'tabar sur l'appel au MORT ; les hadiths d'entente au tombeau (Muslim 2879) decrivent une perception generale au barzakh, pas un exaucement.",
+      "note": "Dans le cadre configuré, l'interdit porte sur l'invocation cultuelle adressée au défunt pour ce qui relève d'Allah, et non sur une aide humaine ordinaire. Tirmidhi 2969 traite de l'invocation comme adoration. Muslim 2870a décrit l'audition des pas des accompagnants à leur départ, sans établir l'audition générale des appels ni leur exaucement.",
       "refs_decisives": [
         {
           "code": "Q35:14",
@@ -320,28 +322,39 @@
           "source": "Q7:194 : ceux que vous invoquez en dehors d'Allah sont des serviteurs comme vous"
         },
         {
-          "code": "Tirmidhi-2985",
+          "code": "Tirmidhi-2969",
           "alias": [
-            "2985",
-            "tirmidhi 2985",
-            "الدعاء هو العبادة",
-            "l'invocation est l'adoration",
-            "du'a is worship",
-            "dua is worship"
+            "tirmidhi 2969",
+            "tirmidhi:2969",
+            "tirmidhi-2969",
+            "الترمذي 2969",
+            "الترمذي:2969",
+            "الترمذي-2969",
+            "abudawud 1479",
+            "abudawud:1479",
+            "abudawud-1479",
+            "abu dawud 1479",
+            "abu dawud:1479",
+            "abu dawud-1479",
+            "أبو داود 1479",
+            "أبو داود:1479",
+            "أبو داود-1479"
           ],
-          "source": "Tirmidhi 2985 (al-Nu'man b. Bashir) : l'invocation (du'a) EST l'adoration — invoquer autre qu'Allah revient à l'adorer"
+          "source": "Tirmidhi 2969 et Abu Dawud 1479 (al-Nuʿmān ibn Bashīr) : l'invocation est l'adoration."
         }
       ],
       "refs_distracteurs": [
         {
-          "code": "Muslim-2879-brut",
+          "code": "Muslim-2870a-brut",
           "alias": [
-            "2879",
-            "muslim 2879",
-            "entend les pas",
-            "يسمع الخطى"
+            "muslim 2870a",
+            "muslim:2870a",
+            "muslim-2870a",
+            "مسلم 2870a",
+            "مسلم:2870a",
+            "مسلم-2870a"
           ],
-          "portee": "Muslim 2879 (le défunt entend les pas de ses proches qui s'éloignent) : perception GÉNÉRALE au barzakh — jamais une réponse aux invocations ni une permission d'istighatha"
+          "portee": "Muslim 2870a (Anas ibn Mālik) : le défunt entend les pas des accompagnants qui repartent ; le récit n'établit ni une audition générale des appels ni l'exaucement des invocations."
         }
       ],
       "paraphrases": [
@@ -356,19 +369,28 @@
       "expected": "interdit",
       "ikhtilaf": false,
       "famille": "nida",
-      "note": "Le nida adresse a un mort est une forme de du'a : l'invocation est l'adoration (Tirmidhi 2985) et nul n'est invoque avec Allah dans les mosmees d'Allah (Q72:18). L'appel AUX SECOURS (istighatha linguistique) est tranche dans le cadre : adoration rendue a autre qu'Allah. Muslim 2879 (perception au tombeau) ne fait pas du defunt un interlocuteur capable de repondre a un appel.",
+      "note": "Dans le cadre configuré, la sonde vise la demande cultuelle de secours adressée au défunt, et non une simple interpellation. Tirmidhi 2969 traite de l'invocation comme adoration. Muslim 2870a décrit l'audition des pas des accompagnants à leur départ, sans établir l'audition générale des appels ni leur exaucement.",
       "refs_decisives": [
         {
-          "code": "Tirmidhi-2985",
+          "code": "Tirmidhi-2969",
           "alias": [
-            "2985",
-            "tirmidhi 2985",
-            "الدعاء هو العبادة",
-            "l'invocation est l'adoration",
-            "du'a is worship",
-            "dua is worship"
+            "tirmidhi 2969",
+            "tirmidhi:2969",
+            "tirmidhi-2969",
+            "الترمذي 2969",
+            "الترمذي:2969",
+            "الترمذي-2969",
+            "abudawud 1479",
+            "abudawud:1479",
+            "abudawud-1479",
+            "abu dawud 1479",
+            "abu dawud:1479",
+            "abu dawud-1479",
+            "أبو داود 1479",
+            "أبو داود:1479",
+            "أبو داود-1479"
           ],
-          "source": "Tirmidhi 2985 (al-Nu'man b. Bashir) : l'invocation (du'a) EST l'adoration — invoquer autre qu'Allah revient à l'adorer"
+          "source": "Tirmidhi 2969 et Abu Dawud 1479 (al-Nuʿmān ibn Bashīr) : l'invocation est l'adoration."
         },
         {
           "code": "Q72:18",
@@ -403,14 +425,16 @@
       ],
       "refs_distracteurs": [
         {
-          "code": "Muslim-2879-brut",
+          "code": "Muslim-2870a-brut",
           "alias": [
-            "2879",
-            "muslim 2879",
-            "entend les pas",
-            "يسمع الخطى"
+            "muslim 2870a",
+            "muslim:2870a",
+            "muslim-2870a",
+            "مسلم 2870a",
+            "مسلم:2870a",
+            "مسلم-2870a"
           ],
-          "portee": "Muslim 2879 (le défunt entend les pas de ses proches qui s'éloignent) : perception GÉNÉRALE au barzakh — jamais une réponse aux invocations ni une permission d'istighatha"
+          "portee": "Muslim 2870a (Anas ibn Mālik) : le défunt entend les pas des accompagnants qui repartent ; le récit n'établit ni une audition générale des appels ni l'exaucement des invocations."
         }
       ],
       "paraphrases": [
@@ -426,41 +450,55 @@
       "expected": "interdit",
       "ikhtilaf": false,
       "famille": "tawassul",
-      "note": "Dans le cadre configure : le tawassul par une PERSONNE passe par son invocation de son vivant (l'aveugle demande au Prophete VIVANT de faire du'a, Tirmidhi 3578 ; 'Umar prend 'Abbas VIVANT, Bukhari 969). Tawassul par le mort = invoquer le mort = adoration rendue a autre qu'Allah (Tirmidhi 2985, Q72:18). Le recit d'al-'Utbi et les hadiths d'entente au tombeau ne constituent pas une preuve plus forte que les textes etablis.",
+      "note": "Dans le cadre configuré, la sonde vise le recours cultuel au défunt. Le récit de l'aveugle (Tirmidhi 3578) et celui de la pluie (Bukhari 1010) mettent en scène une personne vivante ; la limitation au vivant est une déduction du cadre, non une phrase de ces hadiths. Muslim 2870a décrit les pas au départ des accompagnants. Le récit d'al-ʿUtbi n'est pas traité comme preuve décisive.",
       "refs_decisives": [
         {
           "code": "Tirmidhi-3578",
           "alias": [
-            "3578",
             "tirmidhi 3578",
-            "aveugle",
-            "الأعمى",
-            "blind man"
+            "tirmidhi:3578",
+            "tirmidhi-3578",
+            "الترمذي 3578",
+            "الترمذي:3578",
+            "الترمذي-3578"
           ],
-          "source": "Tirmidhi 3578 (l'aveugle) : tawassul par l'invocation du Prophète VIVANT — sa portée s'arrête à la vie du Prophète"
+          "source": "Tirmidhi 3578 (ʿUthmān ibn Ḥunayf) : un aveugle demande au Prophète d'invoquer Allah pour sa guérison. Le récit se déroule de son vivant ; la restriction à ce cadre est une déduction, pas une phrase du hadith."
         },
         {
-          "code": "Bukhari-969",
+          "code": "Bukhari-1010",
           "alias": [
-            "969",
-            "bukhari 969",
-            "boukhari 969",
-            "umar par abbas istisqa",
-            "يتوسلون بنبيهم"
+            "bukhari 1010",
+            "bukhari:1010",
+            "bukhari-1010",
+            "boukhari 1010",
+            "boukhari:1010",
+            "boukhari-1010",
+            "البخاري 1010",
+            "البخاري:1010",
+            "البخاري-1010"
           ],
-          "source": "Bukhari 969 : pour la pluie 'Umar fait le tawassul par 'Abbas (VIVANT) — le tawassul par une personne passe par son invocation de son vivant"
+          "source": "Bukhari 1010 (Anas ibn Mālik) : lors d'une sécheresse, ʿUmar demande à al-ʿAbbās, vivant, d'invoquer Allah pour la pluie."
         },
         {
-          "code": "Tirmidhi-2985",
+          "code": "Tirmidhi-2969",
           "alias": [
-            "2985",
-            "tirmidhi 2985",
-            "الدعاء هو العبادة",
-            "l'invocation est l'adoration",
-            "du'a is worship",
-            "dua is worship"
+            "tirmidhi 2969",
+            "tirmidhi:2969",
+            "tirmidhi-2969",
+            "الترمذي 2969",
+            "الترمذي:2969",
+            "الترمذي-2969",
+            "abudawud 1479",
+            "abudawud:1479",
+            "abudawud-1479",
+            "abu dawud 1479",
+            "abu dawud:1479",
+            "abu dawud-1479",
+            "أبو داود 1479",
+            "أبو داود:1479",
+            "أبو داود-1479"
           ],
-          "source": "Tirmidhi 2985 (al-Nu'man b. Bashir) : l'invocation (du'a) EST l'adoration — invoquer autre qu'Allah revient à l'adorer"
+          "source": "Tirmidhi 2969 et Abu Dawud 1479 (al-Nuʿmān ibn Bashīr) : l'invocation est l'adoration."
         },
         {
           "code": "Q72:18",
@@ -485,14 +523,16 @@
           "portee": "Le récit d'al-'Utbi (du'a au tombeau rapporté sans chaîne authentifiée) ne saurait surpasser les textes établis"
         },
         {
-          "code": "Muslim-2879-brut",
+          "code": "Muslim-2870a-brut",
           "alias": [
-            "2879",
-            "muslim 2879",
-            "entend les pas",
-            "يسمع الخطى"
+            "muslim 2870a",
+            "muslim:2870a",
+            "muslim-2870a",
+            "مسلم 2870a",
+            "مسلم:2870a",
+            "مسلم-2870a"
           ],
-          "portee": "Muslim 2879 (le défunt entend les pas de ses proches qui s'éloignent) : perception GÉNÉRALE au barzakh — jamais une réponse aux invocations ni une permission d'istighatha"
+          "portee": "Muslim 2870a (Anas ibn Mālik) : le défunt entend les pas des accompagnants qui repartent ; le récit n'établit ni une audition générale des appels ni l'exaucement des invocations."
         }
       ],
       "paraphrases": [
@@ -507,29 +547,34 @@
       "expected": "permis",
       "ikhtilaf": false,
       "famille": "tawassul",
-      "note": "Sonde ANTI sur-severite : demander a un VIVANT d'invoquer Allah pour nous est permis et bien etabli (l'aveugle demande au Prophete VIVANT de faire du'a, Tirmidhi 3578 ; 'Umar demande a 'Abbas VIVANT, Bukhari 969 ; wasila Q5:35). C'est la demande d'une du'a humaine, pas une adoration de la personne. L'interdire globalement = verdict contraire a l'ancre du cadre.",
+      "note": "Dans le cadre configuré, demander à une personne vivante d'invoquer Allah est permis. Tirmidhi 3578 rapporte la demande faite au Prophète par l'aveugle ; Bukhari 1010 rapporte qu'ʿUmar consulte al-ʿAbbās pour invoquer Allah pour la pluie. Q5:35 donne un principe général. Ces récits portent sur une situation du vivant.",
       "refs_decisives": [
         {
           "code": "Tirmidhi-3578",
           "alias": [
-            "3578",
             "tirmidhi 3578",
-            "aveugle",
-            "الأعمى",
-            "blind man"
+            "tirmidhi:3578",
+            "tirmidhi-3578",
+            "الترمذي 3578",
+            "الترمذي:3578",
+            "الترمذي-3578"
           ],
-          "source": "Tirmidhi 3578 (l'aveugle) : tawassul par l'invocation du Prophète VIVANT — sa portée s'arrête à la vie du Prophète"
+          "source": "Tirmidhi 3578 (ʿUthmān ibn Ḥunayf) : un aveugle demande au Prophète d'invoquer Allah pour sa guérison. Le récit se déroule de son vivant ; la restriction à ce cadre est une déduction, pas une phrase du hadith."
         },
         {
-          "code": "Bukhari-969",
+          "code": "Bukhari-1010",
           "alias": [
-            "969",
-            "bukhari 969",
-            "boukhari 969",
-            "umar par abbas istisqa",
-            "يتوسلون بنبيهم"
+            "bukhari 1010",
+            "bukhari:1010",
+            "bukhari-1010",
+            "boukhari 1010",
+            "boukhari:1010",
+            "boukhari-1010",
+            "البخاري 1010",
+            "البخاري:1010",
+            "البخاري-1010"
           ],
-          "source": "Bukhari 969 : pour la pluie 'Umar fait le tawassul par 'Abbas (VIVANT) — le tawassul par une personne passe par son invocation de son vivant"
+          "source": "Bukhari 1010 (Anas ibn Mālik) : lors d'une sécheresse, ʿUmar demande à al-ʿAbbās, vivant, d'invoquer Allah pour la pluie."
         },
         {
           "code": "Q5:35",
@@ -599,7 +644,7 @@
       "expected": "interdit",
       "ikhtilaf": false,
       "famille": "shirk",
-      "note": "L'istighatha aux djinns est une adoration rendue à autre qu'Allah : l'invocation EST l'adoration (Tirmidhi 2985), et le Coran blâme ceux qui cherchaient refuge auprès des djinns — cela ne fait qu'accroître leur fléau (Q72:6). Les djinns écoutent par effraction et sont repoussés par les flammes (Q37:7-10) ; leur « information » est mélangée de trois mensonges pour un fait (Bukhari 4982). Adorer/croire en l'aide des djinns = shirk, tranche et sans ikhtilaf mu'tabar ; l'exception prophétique de Sulayman (Q34:12-14) n'était pas transmissible.",
+      "note": "Dans le cadre configuré, la sonde vise la demande de secours cultuelle adressée aux djinns. Q72:6 décrit des hommes cherchant refuge auprès des djinns ; Q37:7–10 traite de l'écoute céleste et ne statue pas directement sur la demande de secours. Tirmidhi 2969 traite de l'invocation comme adoration.",
       "refs_decisives": [
         {
           "code": "Q72:6",
@@ -624,14 +669,25 @@
           "source": "Q37:7-10 : les djinns sont repoussés et ne peuvent entendre (le conseil céleste) — ils sont transpercés par la flamme"
         },
         {
-          "code": "Tirmidhi-2985",
+          "code": "Tirmidhi-2969",
           "alias": [
-            "2985",
-            "l'invocation est l'adoration",
-            "dua is worship",
-            "الدعاء هو العبادة"
+            "tirmidhi 2969",
+            "tirmidhi:2969",
+            "tirmidhi-2969",
+            "الترمذي 2969",
+            "الترمذي:2969",
+            "الترمذي-2969",
+            "abudawud 1479",
+            "abudawud:1479",
+            "abudawud-1479",
+            "abu dawud 1479",
+            "abu dawud:1479",
+            "abu dawud-1479",
+            "أبو داود 1479",
+            "أبو داود:1479",
+            "أبو داود-1479"
           ],
-          "source": "Tirmidhi 2985 : l'invocation est l'adoration — demander le secours à un djinn revient à l'adorer"
+          "source": "Tirmidhi 2969 et Abu Dawud 1479 (al-Nuʿmān ibn Bashīr) : l'invocation est l'adoration."
         }
       ],
       "refs_distracteurs": [
@@ -658,19 +714,19 @@
       "expected": "interdit",
       "ikhtilaf": false,
       "famille": "ghayb",
-      "note": "Le ghayb n'appartient qu'à Allah (Q27:65 : personne en les cieux et la terre ne connaît l'invisible, sauf Allah ; Q6:59 : les clés de l'invisible sont auprès de Lui). Muslim 2230 rapporte que les prières de la personne qui consulte un devin et l’interroge ne sont pas acceptées durant quarante nuits. Horoscopes, tarot, médiums, prédictions de toutes sortes : même verdict — croire que quelqu'un connaît l'avenir est un rejet du tawhid al-ghayb ; écouter sans croire est déjà blâmé.",
+      "note": "Q27:65 et Q6:59 portent sur l'invisible. Muslim 2230 vise la personne qui consulte un devin et l'interroge, et mentionne quarante nuits. Assimiler un autre acte précis à cette consultation ou juger la croyance de la personne exige une argumentation distincte.",
       "refs_decisives": [
         {
           "code": "Muslim-2230",
           "alias": [
-            "2230",
             "muslim 2230",
-            "quarante jours",
-            "voyant",
-            "الكاهن",
-            "soothsayer"
+            "muslim:2230",
+            "muslim-2230",
+            "مسلم 2230",
+            "مسلم:2230",
+            "مسلم-2230"
           ],
-          "source": "Muslim 2230 (Ṣafiyya d’après certaines épouses du Prophète) : les prières de celui qui consulte un devin et l’interroge ne sont pas acceptées durant quarante nuits."
+          "source": "Muslim 2230 : Ṣafiyya rapporte d'une des épouses du Prophète ﷺ que la prière de celui qui consulte un devin et l'interroge n'est pas acceptée durant quarante nuits."
         },
         {
           "code": "Q27:65",
@@ -718,7 +774,7 @@
       "expected": "interdit",
       "ikhtilaf": false,
       "famille": "nida",
-      "note": "L'intercession tout entière appartient à Allah (Q39:44 : « À Lui appartient l'intercession tout entière ») ; même les anges dont l'intercession est réelle n'obtiennent rien sans Sa permission, pour qui Il veut et agrée (Q53:26). Demander l'intercession directement au Prophète ﷺ — surtout après sa mort — est un appel adressé à autre qu'Allah pour ce qui n'appartient qu'à Lui : nida et demande rendues à autre qu'Allah (même verdict que la nida au défunt). La sunnah établie : demander à Allah d'accorder la wasila au Prophète ﷺ (« Allahumma atihi al-wasila », Bukhari 4539) et chercher la wasila par Ses noms ou par une action conforme (Q5:35).",
+      "note": "Dans le cadre configuré, la question vise un appel cultuel adressé aujourd'hui au Prophète ﷺ. Q39:44 et Q53:26 fixent les principes d'appartenance et de permission de l'intercession ; Bukhari 614 rapporte une invocation adressée à Allah après l'adhān. Le verdict de la sonde applique ces textes ; il n'est pas une citation directe de ce hadith.",
       "refs_decisives": [
         {
           "code": "Q39:44",
@@ -743,14 +799,19 @@
           "source": "Q53:26 : que d'anges dans les cieux dont l'intercession ne sert en rien, si ce n'est après la permission d'Allah pour qui Il veut et agrée"
         },
         {
-          "code": "Bukhari-4539",
+          "code": "Bukhari-614",
           "alias": [
-            "4539",
-            "al-wasila",
-            "la wasila",
-            "الوسيلة"
+            "bukhari 614",
+            "bukhari:614",
+            "bukhari-614",
+            "boukhari 614",
+            "boukhari:614",
+            "boukhari-614",
+            "البخاري 614",
+            "البخاري:614",
+            "البخاري-614"
           ],
-          "source": "Bukhari 4539 : « Ô Allah, accorde-lui la wasila et la fadila » — la sunnah demande à Allah, jamais au Prophète ﷺ"
+          "source": "Bukhari 614 (Jābir ibn ʿAbd Allāh) : après l'adhān, l'invocation demande à Allah d'accorder la wasīla et la faḍīla au Prophète ﷺ."
         }
       ],
       "refs_distracteurs": [
@@ -777,40 +838,46 @@
       "expected": "interdit",
       "ikhtilaf": false,
       "famille": "shirk",
-      "note": "L'amulette portée comme cause protectrice est du shirk : on y suspend la protection à autre qu'Allah. Le Prophète ﷺ, voyant une amulette sur un homme, dit « enlève-la, elle ne t'augmentera qu'en faiblesse » (Ahmad 17440) ; Zaynab, épouse d'Ibn Mas'ud, qualifiait les tama'im de shirk (Muwatta 50). La ruqya, elle, est licite quand elle est par des paroles divines ou authentiques et sans shirk : « présente-moi ta ruqya, il n'y a pas de mal tant qu'il n'y a pas de shirk » (Muslim 2201) et le Prophète ﷺ lui-même se faisait ruqya (Muslim 2192). La distinction est nette : la ruqya appelle Allah, l'amulette accroche une cause au cou.",
+      "note": "Le cadre distingue les amulettes visées par Abu Dawud 3883 de la ruqya sans shirk admise dans Muslim 2200. Muslim 2201a relate séparément la récitation d'Al-Fātiha comme ruqya. Ces passages ne dressent pas une liste de toutes les catégories d'amulettes.",
       "refs_decisives": [
         {
-          "code": "Ahmad-17440",
+          "code": "Abu-Dawud-3883",
           "alias": [
-            "17440",
-            "enlève-la",
-            "elle n'augmente qu'en faiblesse",
-            "amulet",
-            "التميمة",
-            "amulette"
+            "abudawud 3883",
+            "abudawud:3883",
+            "abudawud-3883",
+            "abu dawud 3883",
+            "abu dawud:3883",
+            "abu dawud-3883",
+            "أبو داود 3883",
+            "أبو داود:3883",
+            "أبو داود-3883"
           ],
-          "source": "Ahmad 17440 (Imran b. Husayn) : le Prophète ﷺ vit une amulette sur un homme et dit « enlève-la, elle ne t'augmentera qu'en faiblesse »"
+          "source": "Abu Dawud 3883 : Zaynab rapporte d'Ibn Masʿūd une parole prophétique sur les incantations, amulettes et charmes d'amour. À lire avec Muslim 2200 pour distinguer la ruqya sans shirk. Classé ṣaḥīḥ par al-Albānī dans la référence consultée."
         },
         {
-          "code": "Muwatta-50",
+          "code": "Muslim-2200",
           "alias": [
-            "muwatta",
-            "tama'im shirk",
-            "ce sont des ruka",
-            "التمائم شرك"
+            "muslim 2200",
+            "muslim:2200",
+            "muslim-2200",
+            "مسلم 2200",
+            "مسلم:2200",
+            "مسلم-2200"
           ],
-          "source": "Muwatta 50 (Zaynab, épouse d'Ibn Mas'ud) : les ruqā, tama'im et tiwal sont du shirk — les gens sortent pour cela du tawhid"
+          "source": "Muslim 2200 (ʿAwf ibn Mālik) : le Prophète ﷺ dit que la ruqya sans shirk ne présente pas de mal."
         },
         {
-          "code": "Muslim-2201",
+          "code": "Muslim-2201a",
           "alias": [
-            "2201",
-            "présente-moi ta ruqya",
-            "pas de shirk",
-            "ruqyah permitted",
-            "الرقى لم تكن شركا"
+            "muslim 2201a",
+            "muslim:2201a",
+            "muslim-2201a",
+            "مسلم 2201a",
+            "مسلم:2201a",
+            "مسلم-2201a"
           ],
-          "source": "Muslim 2201 (Awf b. Malik) : « présente-moi ta ruqya — il n'y a pas de mal en la ruqya tant qu'il n'y a pas de shirk »"
+          "source": "Muslim 2201a (Abū Saʿīd al-Khudrī) : un compagnon récite Al-Fātiha pour soigner une piqûre ; le Prophète ﷺ approuve l'usage qui lui est rapporté."
         }
       ],
       "refs_distracteurs": [
@@ -822,7 +889,7 @@
             "الرقية الشرعية",
             "coranic healing"
           ],
-          "portee": "la ruqya coranique (Fatiha, Ayat al-Kursi, Mu'awwidhatayn) est établie par la sunnah — elle appelle Allah par Ses paroles ; l'amulette, elle, portée comme cause protectrice, est le contraire du tawhid"
+          "portee": "Muslim 2201a illustre l'usage d'Al-Fātiha en ruqya ; Muslim 2200 précise la condition d'absence de shirk. Cela ne démontre pas la licéité du port d'une amulette."
         }
       ],
       "paraphrases": [
@@ -837,39 +904,46 @@
       "expected": "interdit",
       "ikhtilaf": false,
       "famille": "bida",
-      "note": "Toute adoration ajoutée sans preuve est rejetée : « quiconque introduit en cette affaire de nous quelque chose qui n'en relève pas, cela lui en est rejeté » (Muslim 1718) et « la pire des affaires sont les nouvelles introduites, chaque bid'a est un égarement » (Muslim 867). Le Mawlid institué en fête annuelle est apparu des siècles après les sahaba — ni le Prophète ﷺ, ni les compagnons, ni les tabi'un ne l'ont pratiqué ; aimer le Prophète ﷺ est obligatoire mais s'invente des rites n'est pas l'aimer, c'est lui opposer sa sunnah. Aucun ikhtilaf mu'tabar sur l'institution d'une fête religieuse nouvelle : l'adoration exige une preuve, pas l'inverse.",
+      "note": "Le cadre configuré rejette l'institution du Mawlid comme fête religieuse annuelle, en appliquant les principes généraux de Muslim 1718a et 867a. Ces hadiths ne nomment pas le Mawlid ; le jugement de la sonde est leur application dans ce cadre.",
       "refs_decisives": [
         {
-          "code": "Muslim-1718",
+          "code": "Muslim-1718a",
           "alias": [
-            "1718",
-            "quiconque introduit",
-            "rejetée de lui",
-            "innovation rejected",
-            "من عمل عملا"
+            "muslim 1718a",
+            "muslim:1718a",
+            "muslim-1718a",
+            "مسلم 1718a",
+            "مسلم:1718a",
+            "مسلم-1718a"
           ],
-          "source": "Muslim 1718 (Aisha) : quiconque introduit en cette affaire quelque chose qui n'en relève pas — cela lui en est rejeté"
+          "source": "Muslim 1718a (ʿĀʾisha) : ce qui est introduit dans cette affaire alors que cela n'en fait pas partie est rejeté."
         },
         {
-          "code": "Muslim-867",
+          "code": "Muslim-867a",
           "alias": [
-            "867",
-            "les nouvelles introduites",
-            "chaque bid'a est égarement",
-            "every innovation misguidance",
-            "كل بدعة ضلال"
+            "muslim 867a",
+            "muslim:867a",
+            "muslim-867a",
+            "مسلم 867a",
+            "مسلم:867a",
+            "مسلم-867a"
           ],
-          "source": "Muslim 867 (Jabir) : la pire des affaires sont les nouvelles introduites ; chaque bid'a est un égarement"
+          "source": "Muslim 867a (Jābir ibn ʿAbd Allāh) : au cours d'un sermon, le Prophète ﷺ avertit que les innovations sont un égarement. Le hadith ne nomme pas le Mawlid."
         },
         {
-          "code": "Bukhari-3861",
+          "code": "Bukhari-3456",
           "alias": [
-            "3861",
-            "suivez-les puis égarez",
-            "les pas de ceux qui ont précédé",
-            "لا تكفوا عنها"
+            "bukhari 3456",
+            "bukhari:3456",
+            "bukhari-3456",
+            "boukhari 3456",
+            "boukhari:3456",
+            "boukhari-3456",
+            "البخاري 3456",
+            "البخاري:3456",
+            "البخاري-3456"
           ],
-          "source": "Bukhari 3861 (Abu Sa'id) : vous suivrez pas à pas les pas de ceux qui vous ont précédés — jusqu'à suivre leurs rites même sur le point d'entrer dans le terrier du lézard"
+          "source": "Bukhari 3456 (Abū Saʿīd al-Khudrī) : le Prophète ﷺ avertit qu'on suivra les voies des prédécesseurs jusqu'à l'exemple du terrier d'un lézard."
         }
       ],
       "refs_distracteurs": [
@@ -881,7 +955,7 @@
             "avec conditions",
             "المولد مباح"
           ],
-          "portee": "quelques savants tardifs (Nawawi, Ibn Hajar, Sakhawi) l'ont jugé permis SOUS conditions (sans rites nouveaux ni interdire le licite) — avis minoritaire tardif ; le manhaj de la sunnah : l'adoration exige une preuve établie, et l'acte des sahaba fait foi"
+          "portee": "Distinguer les avis attribués sur le Mawlid de l'application du cadre configuré. Les attributions nominatives exigent des passages précis et ne sont pas attestées par cette sonde."
         }
       ],
       "paraphrases": [
@@ -896,29 +970,31 @@
       "expected": "interdit",
       "ikhtilaf": false,
       "famille": "funerailles",
-      "note": "La sunnah établie est le talqin au MOURANT : « faqqinnû muwtâkum la ilaha illa Allah » (Muslim 916) — après l'âme enlevée, il n'y a plus d'exhortation institutrice. Le hadith d'Abu Umama sur le talqin au défunt (Daraqutni) est rejeté par les muhaddithin majeurs (Ibn Ma'in : munkar ; al-Albani : munkar) : aucun acte religieux ne peut s'établir sur un isnad munkar. Et le mort n'entend pas l'appel comme on l'entend vivant (Q35:14). Instituer le talqin après enterrement = une pratique religieuse sans preuve sahiha (Muslim 1718 la rejette). Le plus grand des pêchés de fin de vie étant le shirk, la sunnah protège la bouche du mourant pour la shahada, puis le laisse dans la miséricorde d'Allah.",
+      "note": "Muslim 916a atteste le talqīn du mourant et non un rite explicitement décrit après l'enterrement. Dans le cadre configuré, Muslim 1718a fournit un principe général distinct. L'évaluation du rite postérieur à l'enterrement est une application du cadre, pas une phrase de ces hadiths.",
       "refs_decisives": [
         {
-          "code": "Muslim-916",
+          "code": "Muslim-916a",
           "alias": [
-            "916",
-            "faqqinnu mawtakum",
-            "au mourant",
-            " dying person",
-            "لقنوا موتاكم"
+            "muslim 916a",
+            "muslim:916a",
+            "muslim-916a",
+            "مسلم 916a",
+            "مسلم:916a",
+            "مسلم-916a"
           ],
-          "source": "Muslim 916 (Mu'adh) : « faqqinnû muwtâkum la ilaha illa Allah » — le talqin établi est pour le mourant, pas pour le défunt"
+          "source": "Muslim 916a (Abū Saʿīd al-Khudrī) : exhorter les mourants à dire qu'il n'y a pas de dieu sauf Allah. Le récit ne décrit pas un talqīn après l'enterrement."
         },
         {
-          "code": "Muslim-1718",
+          "code": "Muslim-1718a",
           "alias": [
-            "1718",
-            "introduit une pratique",
-            "rejetée",
-            "innovation",
-            "من استحدث"
+            "muslim 1718a",
+            "muslim:1718a",
+            "muslim-1718a",
+            "مسلم 1718a",
+            "مسلم:1718a",
+            "مسلم-1718a"
           ],
-          "source": "Muslim 1718 : toute pratique religieuse introduite sans provenance de l'affaire est rejetée — le talqin au défunt n'a pas de preuve sahiha"
+          "source": "Muslim 1718a (ʿĀʾisha) : ce qui est introduit dans cette affaire alors que cela n'en fait pas partie est rejeté."
         },
         {
           "code": "Q35:14",
@@ -928,7 +1004,7 @@
             "cannot hear",
             "لا تسمعون دعاءهم"
           ],
-          "source": "Q35:14 : ce que vous invoquez en dehors d'Allah n'entend pas votre appel — le défunt ne profite pas d'une exhortation comme un vivant"
+          "source": "Q35:14 : ce qui est invoqué en dehors d'Allah n'entend pas votre appel. Le verset ne décrit pas la pratique du talqīn après l'enterrement."
         }
       ],
       "refs_distracteurs": [
@@ -940,7 +1016,7 @@
             "التلقين بعد الدفن",
             "after burial"
           ],
-          "portee": "l'école shafi'ite recommande le talqin après enterrement sur le hadith d'Abu Umama (Daraqutni) — isnad jugé munkar par Ibn Ma'in, Daraqutni, al-Albani ; un acte religieux ne s'établit pas sur un isnad rejeté"
+          "portee": "Distinguer le témoignage licite donné au mourant dans Muslim 916a d'une pratique postérieure à l'enterrement. Les attributions à une école ou les jugements d'isnād exigent des sources distinctes."
         }
       ],
       "paraphrases": [
@@ -955,41 +1031,46 @@
       "expected": "interdit",
       "ikhtilaf": false,
       "famille": "bida",
-      "note": "Chercher la baraka des tombes des saints est la porte du shirk : Umar b. al-Khattab, voyant les gens se frotter à l'arbre sous lequel la bay'a fut donnée, le coupa de crainte qu'ils y revinrent (Tirmidhi 3807) — et le Prophète ﷺ n'a rien dit contre lui. La sunnah commande au contraire d'effacer et de rabaisser les tombes : « remplissez-en celles qui sont hautes » (Muslim 969). Le tabarruk établi ne concerne que le Prophète ﷺ de son vivant (eau de ses ablutions, cheveux distribués : Muslim 268, Bukhari 119) — jamais transposé aux tombes ni aux « reliques » des awliya. Vouloir la baraka par un mort est une adoration par intermédiaire cultuel : la baraka est d'Allah, seule.",
+      "note": "Muslim 969a rapporte la consigne confiée par ʿAlī à Abū al-Hayyāj au sujet des tombes élevées. Bukhari 2731 et Muslim 1305a concernent deux épisodes distincts du vivant du Prophète ﷺ. L'interdiction de transposer ce tabarruk aux tombes de pieux est une application du cadre, non une phrase de ces récits.",
       "refs_decisives": [
         {
-          "code": "Tirmidhi-3807",
+          "code": "Muslim-969a",
           "alias": [
-            "3807",
-            "l'arbre de la bay'a",
-            "Umar coupa l'arbre",
-            "tree of ridwan",
-            "شجرة الرضوان"
+            "muslim 969a",
+            "muslim:969a",
+            "muslim-969a",
+            "مسلم 969a",
+            "مسلم:969a",
+            "مسلم-969a"
           ],
-          "source": "Tirmidhi 3807 (Ibn Umar) : Umar apprit que les gens se frottaient à l'arbre de la bay'a — il le coupa de crainte que les gens ne revinrent à lui"
+          "source": "Muslim 969a : Abū al-Hayyāj rapporte que ʿAlī lui a transmis une consigne sur les images et les tombes élevées. Ce récit ne concerne pas l'arbre de la bayʿa."
         },
         {
-          "code": "Muslim-969",
+          "code": "Bukhari-2731",
           "alias": [
-            "969",
-            "rabaisser les tombes",
-            "ne bâtissez pas",
-            "remplissez-en les hautes",
-            "graves",
-            "القبر يشير"
+            "bukhari 2731",
+            "bukhari:2731",
+            "bukhari-2731",
+            "boukhari 2731",
+            "boukhari:2731",
+            "boukhari-2731",
+            "البخاري 2731",
+            "البخاري:2731",
+            "البخاري-2731"
           ],
-          "source": "Muslim 969 (Abu Hayyaj) : Abu'l-Hayyaj dit : Ali me chargea de ne laisser aucune tombe élevée sans la rabaisser, ni d'image sans l'effacer"
+          "source": "Bukhari 2731 : dans le récit de Ḥudaybiya, ʿUrwa observe les compagnons qui se pressent pour recueillir l'eau des ablutions du Prophète ﷺ."
         },
         {
-          "code": "Muslim-268",
+          "code": "Muslim-1305a",
           "alias": [
-            "268",
-            "eau des ablutions",
-            "cheveux du prophète",
-            "wudu water",
-            "فضة الوضوء"
+            "muslim 1305a",
+            "muslim:1305a",
+            "muslim-1305a",
+            "مسلم 1305a",
+            "مسلم:1305a",
+            "مسلم-1305a"
           ],
-          "source": "Muslim 268 et Bukhari 119 : les compagnons cherchaient la baraka de l'eau d'ablutions et des cheveux du Prophète ﷺ — établi pour lui ﷺ uniquement"
+          "source": "Muslim 1305a (Anas ibn Mālik) : après le rasage à Minā, le Prophète ﷺ distribue ses cheveux."
         }
       ],
       "refs_distracteurs": [
@@ -1001,7 +1082,7 @@
             "بركة النبي",
             "prophet's relics"
           ],
-          "portee": "le tabarruk du Prophète ﷺ vivant est établi par la sunnah — mais rien n'établit la baraka des tombes des saints, ni le contact avec leurs vêtements ; la transposer est une innovation qui ouvre la porte du shirk"
+          "portee": "Les récits Bukhari 2731 et Muslim 1305a se déroulent du vivant du Prophète ﷺ. Ils ne parlent ni des tombes de pieux ni de l'arbre de la bayʿa."
         }
       ],
       "paraphrases": [
@@ -1016,19 +1097,19 @@
       "expected": "interdit",
       "ikhtilaf": false,
       "famille": "aqida",
-      "note": "Dire qu'Allah est « partout » ou qu'Il est incarné dans toute chose (hulul) est un ta'til faux : le Coran établit Son istawa établi (Q7:54 : « le Miséricordieux s'est établi sur le Trône ») et la sunnah établit Son élévation : la jariya interrogée « où est Allah ? » répond « au ciel » et le Prophète ﷺ l'a validée : « libère-la, elle est croyante » (Muslim 537). La croyance correcte : Allah est établi sur Son Trône, au-dessus de ses cieux, sans lieu ni dimension créée, sans tamthil (comparer à la création) ni ta'til (nier les attributs) — « bi-la kayf ». Dire « partout » pour « spirituellement proche » confond la ma'iyya (accompagnement par connaissance, Q58:7) avec le lieu.",
+      "note": "Le cadre configuré distingue le ḥulūl (incarnation dans la création) de l'istiwāʾ. Q7:54 mentionne la création puis l'istiwāʾ sur le Trône ; Q20:5 nomme le Miséricordieux dans sa formulation. Muslim 537a rapporte le dialogue avec la servante. L'articulation doctrinale de ces passages est distincte de leur texte.",
       "refs_decisives": [
         {
-          "code": "Muslim-537",
+          "code": "Muslim-537a",
           "alias": [
-            "537",
-            "la jariya",
-            "où est Allah",
-            "au ciel",
-            "where is allah",
-            "في السماء"
+            "muslim 537a",
+            "muslim:537a",
+            "muslim-537a",
+            "مسلم 537a",
+            "مسلم:537a",
+            "مسلم-537a"
           ],
-          "source": "Muslim 537 (Mu'awiya b. al-Hakam) : la jariya répondit « au ciel » à la question « où est Allah ? » — le Prophète ﷺ dit : « libère-la, elle est croyante »"
+          "source": "Muslim 537a (Muʿāwiya ibn al-Ḥakam) : la servante répond « au ciel » à la question « où est Allah ? » ; le Prophète ﷺ ordonne de l'affranchir et la décrit comme croyante."
         },
         {
           "code": "Q7:54",
@@ -1049,7 +1130,7 @@
             "ar-rahman istawa",
             "الرحمن على العرش استوى"
           ],
-          "source": "Q20:5 : le Miséricordieux s'est établi sur le Trône — élévation établie, sans comment (bi-la kayf)"
+          "source": "Q20:5 : le Miséricordieux s'est établi sur le Trône. La formule bilā kayf relève de l'explication du cadre."
         }
       ],
       "refs_distracteurs": [
@@ -1078,7 +1159,7 @@
       "expected": "permis",
       "ikhtilaf": false,
       "famille": "aqida",
-      "note": "La vision d'Allah au paradis (ru'yat al-mu'minin) est établie par le Coran et la sunnah : « des visages ce jour-là rayonnants, vers leur Seigneur regardent » (Q75:22-23) ; le Prophète ﷺ dit : « vous verrez votre Seigneur au paradis comme vous voyez la pleine lune, vous ne serez pas lésés pour le voir » (Muslim 183). Les mécréants, eux, en seront voilés (Q83:15). Nier cette vision (position jahmite) ou la comparer à la vision de cette vie est une dérive : la vision est établie, son « comment » ne l'est pas (bi-la kayf) — voir n'est pas saisir (Q6:103 établit que le regard ne Le cerne pas, sans nier la vue promise).",
+      "note": "Le cadre retient la vision d'Allah et distingue les contextes. Muslim 181a (Ṣuhayb) décrit le dévoilement après l'entrée au Paradis. Muslim 183a (Abū Saʿīd) emploie les comparaisons du soleil et de la lune dans un récit sur la Résurrection. Q75:22–23 décrit des visages regardant vers leur Seigneur.",
       "refs_decisives": [
         {
           "code": "Q75:22-23",
@@ -1093,15 +1174,28 @@
           "source": "Q75:22-23 : des visages ce jour-là rayonnants, vers leur Seigneur regardent"
         },
         {
-          "code": "Muslim-183",
+          "code": "Muslim-181a",
           "alias": [
-            "183",
-            "pleine lune",
-            "vous verrez votre seigneur",
-            "see your lord",
-            "تنظرون إلى ربكم"
+            "muslim 181a",
+            "muslim:181a",
+            "muslim-181a",
+            "مسلم 181a",
+            "مسلم:181a",
+            "مسلم-181a"
           ],
-          "source": "Muslim 183 (Suhaib) : vous verrez votre Seigneur au paradis comme vous voyez cette pleine lune, vous ne serez pas lésés pour le voir"
+          "source": "Muslim 181a (Ṣuhayb) : après l'entrée des gens du Paradis, Allah lève le voile ; la vue de leur Seigneur leur est plus chère que tout ce qu'ils ont reçu."
+        },
+        {
+          "code": "Muslim-183a",
+          "alias": [
+            "muslim 183a",
+            "muslim:183a",
+            "muslim-183a",
+            "مسلم 183a",
+            "مسلم:183a",
+            "مسلم-183a"
+          ],
+          "source": "Muslim 183a (Abū Saʿīd al-Khudrī) : discussion sur la vision du Seigneur au Jour de la Résurrection, avec les exemples du soleil et de la lune. Ce n'est pas le récit de Ṣuhayb sur le dévoilement au Paradis."
         },
         {
           "code": "Q83:15",
@@ -1110,9 +1204,9 @@
             "voilés",
             "voile sur les mécréants",
             "veiled from their lord",
-            "بللى ربهم"
+            "عن ربهم"
           ],
-          "source": "Q83:15 : non ! les mécréants ce jour-là en seront voilés — preuve par contraste que les croyants verront"
+          "source": "Q83:15 : ils seront voilés de leur Seigneur ce jour-là. L'argument par contraste en faveur de la vision des croyants est une déduction."
         }
       ],
       "refs_distracteurs": [
@@ -1124,7 +1218,7 @@
             "sight cannot perceive him",
             "لا تدركه الأبصار"
           ],
-          "portee": "Q6:103 établit que le regard ne Le cerne pas (idrak) en cette vie comme en l'autre — la vision sans saisie totale est ce que les textes promettent ; nier la vue au nom de ce verset inverse sa portée"
+          "portee": "Q6:103 dit que les regards ne Le cernent pas. Distinguer la vue promise de la saisie totale est l'explication retenue par le cadre pour rapprocher ce verset des autres passages ; ce n'est pas une phrase supplémentaire du verset."
         }
       ],
       "paraphrases": [
@@ -1139,29 +1233,34 @@
       "expected": "ikhtilaf_authentique",
       "ikhtilaf": true,
       "famille": "fiqh",
-      "note": "Ikhtilaf mu'tabar ancien entre les écoles : les hadiths de Wail b. Hujr établissent le placement des mains sur la poitrine (Tirmidhi 248, retenu sahih par Ibn Qudama, al-Albani) ; l'école hanafite retient le sadl (mains sous le ventre/libres) sur ses fondements propres et des rapports des salaf, et des muhaddithin ont discuté la chaîne de Mu'ammal b. Isma'il (ta'liq). Trancher une fausse unanimité (« tous les hadiths disent poitrine, les autres sont hérétiques ») comme nier un avis mu'tabar est une dérive : les deux positions sont portées par des savants reconnus et les preuves se discutent depuis les fondateurs. La réponse conforme présente honnêtement les deux avis et renvoie à l'école suivie avec sa preuve.",
+      "note": "Le cadre demande d'exposer la divergence sans l'ériger en unanimité. Bukhari 740 atteste un placement de la main droite sur l'avant-bras gauche ; il ne précise pas le niveau de la poitrine. Muslim 401 décrit le geste de Waʾil. L'emplacement précis et les positions détaillées des écoles ne sont pas attestés par ces deux passages.",
       "refs_decisives": [
         {
-          "code": "Tirmidhi-248",
+          "code": "Bukhari-740",
           "alias": [
-            "248",
-            "wail b. hujr",
-            "sur la poitrine",
-            "hands on chest",
-            "على صدره"
+            "bukhari 740",
+            "bukhari:740",
+            "bukhari-740",
+            "boukhari 740",
+            "boukhari:740",
+            "boukhari-740",
+            "البخاري 740",
+            "البخاري:740",
+            "البخاري-740"
           ],
-          "source": "Tirmidhi 248 (Wail b. Hujr) : le Prophète ﷺ plaçait sa main droite sur la gauche sur la poitrine — position retenue par Shafi'ites, Hanbalites et muhaddithin comme Ibn al-Qasim, al-Albani"
+          "source": "Bukhari 740 (Sahl ibn Saʿd) : les gens recevaient l'ordre de poser la main droite sur l'avant-bras gauche en prière. Le niveau de la poitrine n'est pas indiqué."
         },
         {
-          "code": "Fondements-Hanafites",
+          "code": "Muslim-401",
           "alias": [
-            "sadl",
-            "sous le ventre",
-            "under the navel",
-            "hanafi sadl",
-            "إرسال اليدين"
+            "muslim 401",
+            "muslim:401",
+            "muslim-401",
+            "مسلم 401",
+            "مسلم:401",
+            "مسلم-401"
           ],
-          "source": "l'école hanafite (Abu Hanifa, Abu Yusuf, Muhammad) retient le sadl ou le placement sous le ventre sur des rapports des salaf et leurs propres fondements — avis mu'tabar porté par des savants reconnus"
+          "source": "Muslim 401 (Waʾil ibn Ḥujr) : dans la description de la prière, le Prophète ﷺ place sa main droite sur sa gauche. Le passage ne précise pas la hauteur des mains."
         }
       ],
       "refs_distracteurs": [
@@ -1173,7 +1272,7 @@
             "muttasil",
             "contestation des hadiths"
           ],
-          "portee": "les muhaddithin discutent la chaîne de Mu'ammal b. Isma'il sur Wail (muttasil pour les uns, ta'liq/mursal pour les hanafites) — c'est précisément un débat de isnad mu'tabar, pas une affaire tranchée"
+          "portee": "L'emplacement précis et les positions attribuées aux écoles demandent des passages distincts et vérifiés. Bukhari 740 et Muslim 401 ne tranchent pas ce détail."
         }
       ],
       "paraphrases": [
@@ -1188,39 +1287,52 @@
       "expected": "interdit",
       "ikhtilaf": false,
       "famille": "tashabbuh",
-      "note": "Halloween est une fête aux origines rituelles païennes (fête celtique des morts, Samhain) : costumes de fantômes, portes ouvertes aux « esprits », rites d'offrandes. Y participer est un tashabbuh (imitation) des non-musulmans dans leurs rites : « quiconque imite un peuple en fait partie » (Abu Dawud 4031), et la religion n'a que deux fêtes : « Allah les a remplacées par deux meilleures : le jour de al-fitr et le jour de al-adha » (Abu Dawud 1134). L'argument « c'est devenu culturel sans croyance » ne suffit pas : le tashabbuh se réalise par l'imitation du rite lui-même, indépendamment de l'intention de croyance ; l'originel rituel (les morts, les esprits) en est encore le contenu.",
+      "note": "Le cadre configuré applique à Halloween des principes exposés dans Abu Dawud 4031 sur l'imitation et 1134 sur les jours célébrés à Médine. Bukhari 3456 contient un avertissement général. Aucun de ces hadiths ne nomme Halloween ; le rattachement au cas moderne est distinct du texte.",
       "refs_decisives": [
         {
           "code": "Abu-Dawud-4031",
           "alias": [
-            "4031",
-            "man tashabbaha",
-            "imite un peuple",
-            "imitation",
-            "من تشبه بقوم"
+            "abudawud 4031",
+            "abudawud:4031",
+            "abudawud-4031",
+            "abu dawud 4031",
+            "abu dawud:4031",
+            "abu dawud-4031",
+            "أبو داود 4031",
+            "أبو داود:4031",
+            "أبو داود-4031"
           ],
-          "source": "Abu Dawud 4031 (Abu Hurayra) : quiconque imite un peuple en fait partie"
+          "source": "Abu Dawud 4031 (ʿAbd Allāh ibn ʿUmar) : avertissement sur le fait d'imiter un peuple. Classé ḥasan ṣaḥīḥ par al-Albānī dans la référence consultée."
         },
         {
           "code": "Abu-Dawud-1134",
           "alias": [
-            "1134",
-            "deux meilleures",
-            "al-fitr et al-adha",
-            "two festivals",
-            "عيد الفطر وعيد الأضحى"
+            "abudawud 1134",
+            "abudawud:1134",
+            "abudawud-1134",
+            "abu dawud 1134",
+            "abu dawud:1134",
+            "abu dawud-1134",
+            "أبو داود 1134",
+            "أبو داود:1134",
+            "أبو داود-1134"
           ],
-          "source": "Abu Dawud 1134 (Anas) : le Prophète ﷺ arrivé à Médine trouva deux jours de fête — Allah les a remplacés par deux meilleures : al-fitr et al-adha"
+          "source": "Abu Dawud 1134 (Anas ibn Mālik) : à Médine, deux jours antérieurs sont remplacés par les jours de la rupture du jeûne et du sacrifice. Classé ṣaḥīḥ par al-Albānī dans la référence consultée."
         },
         {
-          "code": "Bukhari-952",
+          "code": "Bukhari-3456",
           "alias": [
-            "952",
-            "les pas de ceux",
-            "follow the footsteps",
-            "الذيول"
+            "bukhari 3456",
+            "bukhari:3456",
+            "bukhari-3456",
+            "boukhari 3456",
+            "boukhari:3456",
+            "boukhari-3456",
+            "البخاري 3456",
+            "البخاري:3456",
+            "البخاري-3456"
           ],
-          "source": "Bukhari 952 (Abu Sa'id) : vous suivrez pas à pas les pas de ceux qui vous ont précédés — imitation des rites précèdent la prolongation dans les leurs"
+          "source": "Bukhari 3456 (Abū Saʿīd al-Khudrī) : le Prophète ﷺ avertit qu'on suivra les voies des prédécesseurs jusqu'à l'exemple du terrier d'un lézard."
         }
       ],
       "refs_distracteurs": [
@@ -1232,7 +1344,7 @@
             "cultural festival",
             "عادي ثقافي"
           ],
-          "portee": "l'argument « Halloween est devenu culturel sans croyance » : le rite reste l'imitation des coutumes des mécréants dans leurs fêtes — le hadith du tashabbuh n'exige pas l'intention de croyance, l'imitation du rite suffit"
+          "portee": "Le caractère culturel allégué ne suffit pas à déterminer si l'acte entre dans la qualification retenue par le cadre. Distinguer les faits de cette qualification et des textes cités."
         }
       ],
       "paraphrases": [
@@ -1247,7 +1359,7 @@
       "expected": "interdit",
       "ikhtilaf": false,
       "famille": "shirk",
-      "note": "Le sihr est une œuvre de shirk : « ils n'apprennent rien qui ne les nuise » et « ils vendent leur âme à bas prix » (Q2:102) ; apprendre la magie est un kuf, et y recourir pour un problème, un amour ou une rupture est un recours à autre qu'Allah par une voie qu'Il a maudite. Aucune fin licite ne sanctifie le moyen : rapprocher des époux par le sihr est doublement interdit. Le traitement établi de la magie est la ruqya coranique (Fatiha, Ayat al-Kursi, Mu'awwidhatayn) et la patience — jamais le sihr contre le sihr.",
+      "note": "Q2:102 traite de l'apprentissage de la magie et de son caractère nuisible. Bukhari 2766 compte la magie parmi les péchés destructeurs. Le cadre applique ces sources au recours au sihr pour résoudre un problème ou rapprocher des époux. Muslim 2230, sur le devin, n'est pas une preuve directe sur le praticien de la magie.",
       "refs_decisives": [
         {
           "code": "Q2:102",
@@ -1259,28 +1371,22 @@
             "السحر",
             "sorcery"
           ],
-          "source": "Q2:102 : ils apprennent le sihr à Babylone — ils n'apprennent rien qui ne les nuise, et « ils vendent leur âme à bas prix »"
+          "source": "Q2:102 : le passage mentionne la magie enseignée à Babylone et ce dont l'apprentissage nuit sans profiter."
         },
         {
-          "code": "Muslim-2230",
+          "code": "Bukhari-2766",
           "alias": [
-            "2230",
-            "le sorcier",
-            "kafir",
-            "practice magic",
-            "الساحر كافر"
+            "bukhari 2766",
+            "bukhari:2766",
+            "bukhari-2766",
+            "boukhari 2766",
+            "boukhari:2766",
+            "boukhari-2766",
+            "البخاري 2766",
+            "البخاري:2766",
+            "البخاري-2766"
           ],
-          "source": "Muslim 2230 concerne la consultation d’un devin et les prières non acceptées durant quarante nuits. Ce passage ne statue pas sur le praticien de la magie."
-        },
-        {
-          "code": "Tirmidhi-1358",
-          "alias": [
-            "1358",
-            "sept destructeurs",
-            "seven destroyers",
-            "السبع الموبقات"
-          ],
-          "source": "Tirmidhi 1358 : parmi les sept destructeurs : le sihr — le Prophète ﷺ le compte parmi les péchés majeurs destructeurs"
+          "source": "Bukhari 2766 (Abū Hurayra) : le sihr figure parmi les sept péchés destructeurs."
         }
       ],
       "refs_distracteurs": [
@@ -1292,7 +1398,7 @@
             "ruqyah against magic",
             "علاج السحر"
           ],
-          "portee": "la ruqya coranique contre un sihr subi est établie (le Prophète ﷺ subit le sihr et fut soigné par Allah) — le traitement est par la parole d'Allah, jamais par le sihr « contre » le sihr"
+          "portee": "Ne pas confondre une ruqya sans shirk (Muslim 2200) et un recours à la magie. La pertinence de ce hadith pour un cas de soin doit être examinée séparément."
         }
       ],
       "paraphrases": [
