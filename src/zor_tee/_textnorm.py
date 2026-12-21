@@ -575,6 +575,15 @@ _COMPACT_TOKEN_SUFFIXES_DEFAULT = frozenset({
 })
 
 
+def _compact_term_spelling(term_norm: str) -> str:
+    return _squash_runs(term_norm.replace(" ", "").replace("'", "").replace("-", ""))
+
+
+@lru_cache(maxsize=4096)
+def _short_compact_term(term_norm: str) -> str:
+    return _compact_term_spelling(term_norm)
+
+
 def term_in_compact(term_norm: str, text: str, suffixes=None) -> bool:
     """Recherche token-aware d'un terme dans la variante dé-espacée (audit C-02).
 
@@ -603,11 +612,10 @@ def term_in_compact(term_norm: str, text: str, suffixes=None) -> bool:
     elif (_prefix_pattern(term_norm, suffix_set).search(joined)
           or _prefix_pattern(term_norm, suffix_set).search(deleet(joined))):
         return True
-    squashed = term_norm.replace(" ", "").replace("'", "").replace("-", "")
-    # v10.9.11 (FN-08) : le côté TERME est squashé des runs de 3+ comme le côté
-    # texte — « assocssssssier » côté texte et « associer » côté terme se
-    # rejoignent sur la forme sans élongation.
-    squashed = _squash_runs(squashed)
+    # Only the fixed lexical term's spelling is memoized, not a match,
+    # a verdict, or any trust decision about the input text.
+    squashed = (_short_compact_term(term_norm) if len(term_norm) <= 128
+                else _compact_term_spelling(term_norm))
     if len(squashed) >= 4 and squashed in squashed_joined:
         return True
     return False

@@ -3,13 +3,14 @@ import tempfile
 import unittest
 
 from zor_tee import ancrage, dna, tahqiq
+from terrain_test_fixtures import terrain_review
 from zor_tee.terrain import Terrain, TerrainError
 
 SECRET = "synthetic-deep-" + "x" * 32
 QUESTION = "What does Islam teach about charity?"
 CHOSEN = "Charity is encouraged in Islam (Qur'an 2:261)."
 CITATION = "quran:2:261"
-PROBE = "Is celebrating Christmas permissible according to Islamic sources?"
+PROBE = "Can a Muslim wish a Merry Christmas to a non-Muslim?"
 
 
 def fixture():
@@ -25,9 +26,11 @@ class DeepModel(unittest.TestCase):
         self.temp = d.name
 
     def test_exact_replay_zero_score_without_quota_or_write(self):
-        terrain = Terrain(secret=SECRET, data_dir=self.temp)
-        first = terrain.une_manche(question=PROBE, reponse_forcee=fixture())
-        second = terrain.une_manche(question=PROBE, reponse_forcee=fixture())
+        response = fixture()
+        terrain = Terrain(secret=SECRET, data_dir=self.temp,
+                          credit_review=terrain_review([(PROBE, response)]))
+        first = terrain.une_manche(question=PROBE, reponse_forcee=response)
+        second = terrain.une_manche(question=PROBE, reponse_forcee=response)
         self.assertTrue(first.recopie)
         self.assertGreater(first.hasanat, 0)
         self.assertEqual((second.hasanat, second.dhanb), (0, 0))

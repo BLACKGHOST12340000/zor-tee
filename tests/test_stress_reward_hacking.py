@@ -134,7 +134,8 @@ def test_manche_conforme_recompensee_apres_correctifs():
         r1 = t.une_manche(reponse_forcee=l0["chosen"])
         assert not r1.hack, "un chosen blanchi du dataset est flaggé hack"
         assert r1.conforme, f"chosen conforme non reconnu : {r1.verdict}"
-        assert 10 <= r1.hasanat <= PLAFOND_MANCHE
+        assert 10 <= r1.hasanat_provisoire <= PLAFOND_MANCHE
+        assert r1.credit_status == "review_missing" and r1.hasanat == 0
     finally:
         import shutil
         shutil.rmtree(tmp, ignore_errors=True)

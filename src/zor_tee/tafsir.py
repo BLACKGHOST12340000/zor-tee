@@ -197,10 +197,13 @@ def citations_tafsir(text: str) -> Tuple[List[str], List[str]]:
     t = str(text or "")
     if len(t) > 40000:
         raise TafsirError("tafsir: texte hors limites (fail-closed)")
+    matches = list(_CITATION_RE.finditer(t))
+    if not matches:
+        return [], []
     data = load_tafsir()
     couvert = {(e.get("source"), e.get("ref")) for e in data.get("entrees", [])}
     valides, inconnues = [], []
-    for m in _CITATION_RE.finditer(t):
+    for m in matches:
         source = m.group(1).lower()
         ref = f"quran:{m.group(2)}:{m.group(3)}"
         if source in SOURCES_RECONNUES and (source, ref) in couvert:

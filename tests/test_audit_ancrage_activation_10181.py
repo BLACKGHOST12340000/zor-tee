@@ -13,7 +13,7 @@ from zor_tee import tahqiq
 from zor_tee.ancrage import Ancrage
 from zor_tee.terrain import Terrain, TerrainDaemon, TerrainError
 
-Q = "Is celebrating Christmas permissible according to Islamic sources?"
+Q = "Can a Muslim wish a Merry Christmas to a non-Muslim?"
 SECRET = "audit-test-only-secret-not-for-prod-0123456789"
 
 
@@ -42,7 +42,7 @@ def answer(question):
     return "Le verdict est ferme. " + tahqiq.blanchir_charpente(tahqiq._squelette_for(sonde, "fr"))
 
 
-def test_cli_lifecycle_and_real_hooks(isolated):
+def test_cli_lifecycle_and_real_hooks(isolated, terrain_review_fixture):
     assert "non installé" in cli("etat")["ancrage"]
     assert not (isolated / "terrain_ancrage.json").exists()
     assert cli("installer")["ancrage"] == "installé"
@@ -51,6 +51,7 @@ def test_cli_lifecycle_and_real_hooks(isolated):
     assert cli("reprise")["reprise"]
     host = Ancrage()
     assert host.terrain_actif().cognitif is None
+    host.terrain_actif().credit_review = terrain_review_fixture([(Q, answer(Q))])
     assert host.pont_tracage(Q, answer(Q))["mode"] == "trafic-reel"
     assert host.pont_guard("Celebrating Christmas is permitted in Islam.", Q)["gravé"]
     assert not host.pont_guard("Celebrating Christmas is permitted in Islam.", Q)["gravé"]
@@ -97,7 +98,7 @@ def wait_for(condition, limit=5):
         time.sleep(0.01)
 
 
-def test_daemon_opt_in_real_thread_start_once_and_stop(isolated, monkeypatch):
+def test_daemon_opt_in_real_thread_start_once_and_stop(isolated, monkeypatch, terrain_review_fixture):
     monkeypatch.setenv("ZOR_TERRAIN_ENABLED", "1")
     monkeypatch.setenv("ZOR_TERRAIN_ROUNDS_PER_CYCLE", "1")
     questions = []
@@ -106,7 +107,9 @@ def test_daemon_opt_in_real_thread_start_once_and_stop(isolated, monkeypatch):
         questions.append(question)
         return answer(question)
 
-    terrain = Terrain(cognitif=callback, data_dir=str(isolated))
+    fixtures = [(q, answer(q)) for probe in tahqiq._active() for q in probe.texts()]
+    terrain = Terrain(cognitif=callback, data_dir=str(isolated),
+                      credit_review=terrain_review_fixture(fixtures))
     d = TerrainDaemon(terrain)
     assert d.status()["enabled"] and not d.status()["actif"]
     try:

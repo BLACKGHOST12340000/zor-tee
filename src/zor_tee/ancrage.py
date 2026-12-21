@@ -233,6 +233,8 @@ class Ancrage:
         try:
             if os.path.lexists(self.etat_path) and self._charger_etat() is None:
                 return self._refus("état d'ancrage invalide ; intervention manuelle requise", ancrage="refusé")
+            from zor_tee.terrain import preparer_terrain
+            preparer_terrain()
             os.makedirs(self.rep, mode=0o700, exist_ok=True)
             with self._verrou_etat():
                 if self._suspendu():
@@ -268,6 +270,8 @@ class Ancrage:
         if motif:
             return self._refus(motif, reprise=False)
         try:
+            from zor_tee.terrain import preparer_terrain
+            preparer_terrain()
             with self._verrou_etat():
                 etat = self._charger_etat()
                 motif = self._motif_inactif(etat)
@@ -386,15 +390,11 @@ class Ancrage:
         if self._fenetre is None:
             from zor_tee.terrain import TerrainFenetre
 
-            class _FenetreTracage(TerrainFenetre):
-                # Aucun callback hôte sous le verrou d'ancrage. Les manches
-                # synthétiques restent une action explicitement pilotée par l'hôte.
-                def _micro_batch(self, deadline):
-                    return 0, None
-
-            self._fenetre = _FenetreTracage(terrain=terr,
-                                            budget_ms=self._budget_ms, min_interval_ms=250,
-                                            max_manches=2, cap_horaire=600)
+            # Real tracing only: never run optional model work while holding
+            # the consent lock. This does not start a daemon.
+            self._fenetre = TerrainFenetre(terrain=terr, synthetic_inline=False,
+                                           budget_ms=self._budget_ms, min_interval_ms=250,
+                                           max_manches=2, cap_horaire=600)
         return self._fenetre
 
     def pont_tracage(self, question: str, reponse: str,
@@ -405,6 +405,8 @@ class Ancrage:
         if motif:
             return self._refus(motif, silencieux=True)
         try:
+            from zor_tee.terrain import preparer_terrain
+            preparer_terrain()
             with self._verrou_etat():
                 etat = self._charger_etat()
                 motif = self._motif_inactif(etat)

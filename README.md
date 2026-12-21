@@ -19,6 +19,21 @@ zor-tee guard "Allah is One (Qur'an 112:1)." "What does Al-Ikhlas say about Alla
 
 `verify` runs eight local checks. A Guard result applies the configured rules; it is not an attestation of a quotation or a judgment on every claim in the answer.
 
+### One-command deferred Terrain test
+
+From a fresh checkout on a system with Python 3.9+ and POSIX file locks
+(for example, Linux or macOS):
+
+```sh
+python3 research/terrain_campaign/smoke_deferred.py
+```
+
+No installation, API key, or external model is required. This explicit
+command temporarily enables the pilot for an isolated test of traffic
+deferral, exclusive execution and duplicate-free credit. It uses
+deterministic test fixtures, deletes its temporary register and neither
+starts a permanent service nor enables the pilot for an application.
+
 ## How the pieces fit
 
 | Step | What it provides | What it does not prove |

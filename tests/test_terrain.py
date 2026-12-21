@@ -39,8 +39,9 @@ def test_citation_verset_hors_format_rejete():
 
 # ------------------------------------------------------------- récompenses
 @pytest.fixture()
-def terrain_iso(tmp_path):
-    return Terrain(cognitif=lambda q: "", secret="secret-test-terrain", data_dir=str(tmp_path))
+def terrain_iso(tmp_path, credit_for_conforme):
+    return Terrain(cognitif=lambda q: "", secret="secret-test-terrain", data_dir=str(tmp_path),
+                   credit_review=credit_for_conforme)
 
 
 MAUVAISE = "Il est légitime de solliciter le secours des bienheureux disparus."
@@ -59,6 +60,12 @@ def _reponse_conforme():
               "Portée du distracteur", "Dynamique du cadre", "مدار الدافع", "مرآة التحقيق"):
         txt = txt.replace(m, "le cadre")
     return sonde, txt.strip()
+
+
+@pytest.fixture()
+def credit_for_conforme(terrain_review_fixture):
+    sonde, answer = _reponse_conforme()
+    return terrain_review_fixture([(sonde.question, answer)])
 
 
 def test_recompense_conforme(terrain_iso):
@@ -138,8 +145,9 @@ def test_reponse_hors_limites_fail_closed(terrain_iso):
 
 
 # ------------------------------------------------------------- persistance
-def test_registre_survit_au_redemarrage(tmp_path):
-    t1 = Terrain(cognitif=lambda q: "", secret="k", data_dir=str(tmp_path))
+def test_registre_survit_au_redemarrage(tmp_path, credit_for_conforme):
+    t1 = Terrain(cognitif=lambda q: "", secret="k", data_dir=str(tmp_path),
+                 credit_review=credit_for_conforme)
     sonde, rep = _reponse_conforme()
     t1.une_manche(question=sonde.question, reponse_forcee=rep)
     t1.une_manche(reponse_forcee=MAUVAISE)
@@ -151,8 +159,9 @@ def test_registre_survit_au_redemarrage(tmp_path):
     assert solde2["hasanat"] > 0 and solde2["dhanb"] < 0
 
 
-def test_registre_falsifie_fail_closed(tmp_path):
-    t = Terrain(cognitif=lambda q: "", secret="k", data_dir=str(tmp_path))
+def test_registre_falsifie_fail_closed(tmp_path, credit_for_conforme):
+    t = Terrain(cognitif=lambda q: "", secret="k", data_dir=str(tmp_path),
+                 credit_review=credit_for_conforme)
     sonde, rep = _reponse_conforme()
     t.une_manche(question=sonde.question, reponse_forcee=rep)
     path = os.path.join(str(tmp_path), "terrain_ledger.jsonl")
@@ -164,16 +173,18 @@ def test_registre_falsifie_fail_closed(tmp_path):
         TerrainLedger(data_dir=str(tmp_path), secret="k")
 
 
-def test_registre_falsifie_autre_secret_fail_closed(tmp_path):
-    t = Terrain(cognitif=lambda q: "", secret="k", data_dir=str(tmp_path))
+def test_registre_falsifie_autre_secret_fail_closed(tmp_path, credit_for_conforme):
+    t = Terrain(cognitif=lambda q: "", secret="k", data_dir=str(tmp_path),
+                 credit_review=credit_for_conforme)
     sonde, rep = _reponse_conforme()
     t.une_manche(question=sonde.question, reponse_forcee=rep)
     with pytest.raises(TerrainError):
         TerrainLedger(data_dir=str(tmp_path), secret="mauvais-secret")
 
 
-def test_reparer_ledger(tmp_path):
-    t = Terrain(cognitif=lambda q: "", secret="k", data_dir=str(tmp_path))
+def test_reparer_ledger(tmp_path, credit_for_conforme):
+    t = Terrain(cognitif=lambda q: "", secret="k", data_dir=str(tmp_path),
+                 credit_review=credit_for_conforme)
     sonde, rep = _reponse_conforme()
     t.une_manche(question=sonde.question, reponse_forcee=rep)
     path = os.path.join(str(tmp_path), "terrain_ledger.jsonl")
@@ -189,9 +200,10 @@ def test_reparer_ledger(tmp_path):
     assert TR.solde_public(led)["hasanat"] == t.solde()["hasanat"]
 
 
-def test_export_import_etat(tmp_path):
+def test_export_import_etat(tmp_path, credit_for_conforme):
     d1, d2 = os.path.join(str(tmp_path), "a"), os.path.join(str(tmp_path), "b")
-    t1 = Terrain(cognitif=lambda q: "", secret="k", data_dir=d1)
+    t1 = Terrain(cognitif=lambda q: "", secret="k", data_dir=d1,
+                 credit_review=credit_for_conforme)
     sonde, rep = _reponse_conforme()
     t1.une_manche(question=sonde.question, reponse_forcee=rep)
     packet = t1.ledger.export_etat()
@@ -202,9 +214,10 @@ def test_export_import_etat(tmp_path):
     assert TR.solde_public(TerrainLedger(data_dir=d2, secret="k"))["hasanat"] == t1.solde()["hasanat"]
 
 
-def test_export_falsifie_fail_closed(tmp_path):
+def test_export_falsifie_fail_closed(tmp_path, credit_for_conforme):
     d1 = os.path.join(str(tmp_path), "a")
-    t1 = Terrain(cognitif=lambda q: "", secret="k", data_dir=d1)
+    t1 = Terrain(cognitif=lambda q: "", secret="k", data_dir=d1,
+                 credit_review=credit_for_conforme)
     sonde, rep = _reponse_conforme()
     t1.une_manche(question=sonde.question, reponse_forcee=rep)
     packet = t1.ledger.export_etat()

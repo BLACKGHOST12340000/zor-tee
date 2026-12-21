@@ -225,3 +225,24 @@ class TestSmartAnswer:
 
     def test_content_hash_is_deterministic(self):
         assert _content_hash(MAWLID_Q, MAWLID_A) == _content_hash("  Peut-on FÉTER le mawlid ? ", MAWLID_A)
+
+
+def test_peek_tokenizes_exact_question_once_and_preserves_word_order(store, monkeypatch):
+    from zor_tee import hifz
+
+    assert store.learn(MAWLID_Q, MAWLID_A)["stored"]
+    original = hifz._token_sequence
+    questions_seen = []
+    def count(text):
+        questions_seen.append(text)
+        return original(text)
+    monkeypatch.setattr(hifz, "_token_sequence", count)
+    exact = store.peek(MAWLID_Q)
+    assert exact.hit and exact.answer == MAWLID_A
+    assert questions_seen == [MAWLID_Q]
+    questions_seen.clear()
+    changed = "Peut-on mawlid le feter ?"
+    assert set(original(changed)) == set(original(MAWLID_Q))
+    assert not store.peek(changed).hit
+    assert questions_seen == [changed, MAWLID_Q]
+    assert store._records[0].hits == 0

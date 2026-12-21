@@ -4,11 +4,12 @@ import tempfile
 import unittest
 
 from zor_tee import ancrage, dna, tahqiq
+from terrain_test_fixtures import terrain_review
 from zor_tee.terrain import TerrainError
 
 
 SECRET = "synthetic-test-secret-" + "a" * 32
-PROBE = "Is celebrating Christmas permissible according to Islamic sources?"
+PROBE = "Can a Muslim wish a Merry Christmas to a non-Muslim?"
 UNCOVERED = "Quelle est la température de mon bureau ce matin ?"
 CHARITY = "What does Islam teach about charity?"
 GOOD = "Charity is encouraged in Islam (Qur'an 2:261)."
@@ -56,7 +57,9 @@ class AncrageModel(unittest.TestCase):
         with self.assertRaisesRegex(TerrainError, "cognitif requis"):
             terrain.une_manche(question=PROBE)
         self.assertEqual(len(terrain.ledger.entries), 0)
-        reply = self.a.pont_tracage(PROBE, nominal_probe_answer())
+        response = nominal_probe_answer()
+        terrain.credit_review = terrain_review([(PROBE, response)])
+        reply = self.a.pont_tracage(PROBE, response)
         self.assertEqual(reply["manches_synthetic"], 0)
         self.assertNotIn("hasanat", reply)
         self.assertNotIn("dhanb", reply)
@@ -95,9 +98,10 @@ class AncrageModel(unittest.TestCase):
         mixed = nominal_probe_answer() + " La lune est faite de fromage (Coran 2:261)."
         scored = self.a.terrain_actif().une_manche(question=PROBE, reponse_forcee=mixed)
         self.assertTrue(scored.conforme)
-        self.assertGreater(scored.hasanat, 0)
-        self.assertEqual(scored.dhanb, 0)
-        print("OBS reward:", scored.hasanat, scored.dhanb, scored.verdict)
+        self.assertGreater(scored.hasanat_provisoire, 0)
+        self.assertEqual((scored.hasanat, scored.dhanb), (0, 0))
+        self.assertEqual(scored.credit_status, "review_missing")
+        self.assertEqual(self.a.terrain_actif().ledger.entries, [])
 
     def test_fresh_bridge_requires_installation_before_recording(self):
         before = self.a.etat()

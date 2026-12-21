@@ -341,10 +341,9 @@ _ADVICE = re.compile(
 )
 
 
-def build_reasoning_pathway(question: str) -> ReasoningPathway:
-    """Build a 5-step canonical Manhaj reasoning chain for any everyday, theological, or sectarian question."""
-    question_str = ensure_str(question)
-    norm_q = guard._normalize(question_str)
+def _pathway_choice(question: str):
+    """Rank domains without building or validating an answer template."""
+    norm_q = guard._normalize(question)
     best_entry = _PATHWAY_KB[-1]
     best_hits = -1
 
@@ -358,8 +357,20 @@ def build_reasoning_pathway(question: str) -> ReasoningPathway:
             and not _ADVICE.search(norm_q)
             and (_LOGISTICS.search(norm_q) or _VENUE_OPERATION.search(norm_q))):
         best_hits = 0
+    return best_entry if best_hits > 0 else None
 
-    if best_hits <= 0:
+
+def reasoning_domain(question: str) -> str:
+    """Classifier metadata only; this is not a policy or evidence review."""
+    entry = _pathway_choice(ensure_str(question))
+    return entry["domain"] if entry is not None else "hors_domaine"
+
+
+def build_reasoning_pathway(question: str) -> ReasoningPathway:
+    """Build a 5-step canonical Manhaj reasoning chain for any everyday, theological, or sectarian question."""
+    question_str = ensure_str(question)
+    best_entry = _pathway_choice(question_str)
+    if best_entry is None:
         # v10.6 (audit M-05): zero keyword match — never serve a religious
         # template ("fêtes", "aqeedah"...) for an out-of-domain question.
         return ReasoningPathway(

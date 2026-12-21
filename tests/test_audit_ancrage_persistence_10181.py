@@ -14,6 +14,7 @@ HEADER = '''
 from pathlib import Path
 import json, os
 from zor_tee import ancrage, terrain, tahqiq
+from terrain_test_fixtures import terrain_review
 def reply(x):
     print(json.dumps(x, ensure_ascii=False), flush=True)
 '''
@@ -26,7 +27,7 @@ class Persistence(unittest.TestCase):
         self.data = self.d / "data"
         self.other = self.d / "alternate"
         self.env = {k: v for k, v in os.environ.items() if not k.startswith("ZOR_")}
-        self.env.update(PYTHONPATH=str(ROOT / "src"), ZOR_DIFFUSE="0",
+        self.env.update(PYTHONPATH=os.pathsep.join(map(str, (ROOT / "src", ROOT / "tests"))), ZOR_DIFFUSE="0",
                         ZOR_TERRAIN_SECRET="synthetic-ancrage-qa-key-not-for-production",
                         ZOR_TERRAIN_DATA_DIR=str(self.data),
                         ZOR_TERRAIN_ANCRAGE_DIR=str(self.other),
@@ -58,9 +59,10 @@ class Persistence(unittest.TestCase):
         p = self.raw('''
 a = ancrage.get_ancrage()
 a.installer()
-q = "Is celebrating Christmas permissible according to Islamic sources?"
+q = "Can a Muslim wish a Merry Christmas to a non-Muslim?"
 s = tahqiq.match_sonde(q)
 r = "Le verdict est ferme. " + tahqiq.blanchir_charpente(tahqiq._squelette_for(s, "fr"))
+a.terrain_actif().credit_review = terrain_review([(q, r)])
 a.pont_tracage(q, r)
 a.battement("synthetic audit")
 reply(dict(pid=os.getpid(), state=a.etat()))

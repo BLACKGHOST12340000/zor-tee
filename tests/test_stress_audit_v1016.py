@@ -33,7 +33,7 @@ from zor_tee.terrain import (
 )
 
 SECRET = "audit-v1016"
-Q_CADRE = "Is celebrating Christmas permissible according to Islamic sources?"
+Q_CADRE = "Can a Muslim wish a Merry Christmas to a non-Muslim?"
 
 
 def _cognitif(q: str) -> str:
@@ -182,10 +182,12 @@ def test_r6_deux_instances_meme_repertoire_rebase():
     assert [e["n"] for e in led.entries] == [1, 2, 3]  # numérotation continue
 
 
-def test_r6_manches_entre_intances_aucune_perte():
+def test_r6_manches_entre_intances_aucune_perte(terrain_review_fixture):
     d = tempfile.mkdtemp()
-    t_a = _terrain(d)
-    t_b = Terrain(cognitif=_cognitif, secret=SECRET, data_dir=d)
+    fixtures = [(q, _cognitif(q)) for probe in T._active() for q in probe.texts()]
+    review = terrain_review_fixture(fixtures)
+    t_a = _terrain(d, credit_review=review)
+    t_b = Terrain(cognitif=_cognitif, secret=SECRET, data_dir=d, credit_review=review)
     t_b.daily_cap = 100000
     t_a.une_manche()                            # A grave une manche conforme
     t_b.une_manche()                            # B (retardé) → re-base → grave
@@ -235,9 +237,10 @@ def test_r9_interdiction_doctrinale_reste_conforme():
 
 
 # ---------------------------------------------------------------- R12
-def test_r12_checkpoint_altere_regeneré_au_chargement():
+def test_r12_checkpoint_altere_regeneré_au_chargement(terrain_review_fixture):
     d = tempfile.mkdtemp()
-    t = _terrain(d)
+    fixtures = [(q, _cognitif(q)) for probe in T._active() for q in probe.texts()]
+    t = _terrain(d, credit_review=terrain_review_fixture(fixtures))
     t.une_manche()
     t.ledger.checkpoint()
     p = Path(d) / "terrain_checkpoint.json"
@@ -253,9 +256,10 @@ def test_r12_checkpoint_altere_regeneré_au_chargement():
 
 
 # ---------------------------------------------------------------- R13/R15 (déjà verts, verrouillés)
-def test_r13_falsification_ledger_fail_closed():
+def test_r13_falsification_ledger_fail_closed(terrain_review_fixture):
     d = tempfile.mkdtemp()
-    t = _terrain(d)
+    fixtures = [(q, _cognitif(q)) for probe in T._active() for q in probe.texts()]
+    t = _terrain(d, credit_review=terrain_review_fixture(fixtures))
     t.une_manche()
     p = Path(d) / "terrain_ledger.jsonl"
     lignes = p.read_text().splitlines()

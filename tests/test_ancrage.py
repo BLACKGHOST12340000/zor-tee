@@ -24,7 +24,7 @@ from zor_tee import tahqiq as T
 from zor_tee.ancrage import Ancrage, get_ancrage, ancrage_installe, AncrageError
 
 SECRET = "ancrage-stress"
-Q_CADRE = "Is celebrating Christmas permissible according to Islamic sources?"
+Q_CADRE = "Can a Muslim wish a Merry Christmas to a non-Muslim?"
 
 
 def _rep(tmp):
@@ -83,12 +83,15 @@ def test_desinstallation_scellee(env):
 
 
 # ----------------------------------------------------------------- reprise
-def test_reprise_apres_mort_du_processus(env):
+def test_reprise_apres_mort_du_processus(env, terrain_review_fixture):
     a = Ancrage()
     a.installer()
-    a.pont_tracage(Q_CADRE, _reponse_conforme())
+    answer = _reponse_conforme()
+    a.terrain_actif().credit_review = terrain_review_fixture([(Q_CADRE, answer)])
+    a.pont_tracage(Q_CADRE, answer)
     sol_avant = a.terrain_actif().ledger.solde
     n_avant = len(a.terrain_actif().ledger.entries)
+    assert n_avant == 1 and sol_avant > 0
     # le processus « meurt » — un NOUVEL ancrage reprend
     b = Ancrage()
     r = b.reprise()
@@ -122,10 +125,12 @@ def test_falsification_etat_ancrage_detectee(env):
 
 
 # ----------------------------------------------------------------- ponts
-def test_pont_tracage_trafic_reel(env):
+def test_pont_tracage_trafic_reel(env, terrain_review_fixture):
     a = Ancrage()
     a.installer()
-    out = a.pont_tracage(Q_CADRE, _reponse_conforme())
+    answer = _reponse_conforme()
+    a.terrain_actif().credit_review = terrain_review_fixture([(Q_CADRE, answer)])
+    out = a.pont_tracage(Q_CADRE, answer)
     assert out["mode"] == "trafic-reel" and out["tracage_reel"]
     assert a.terrain_actif().ledger.solde > 0
 

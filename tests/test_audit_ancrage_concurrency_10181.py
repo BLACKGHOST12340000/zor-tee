@@ -13,6 +13,7 @@ WORKER = '''
 import json, os, sys, time
 from pathlib import Path
 from zor_tee import ancrage, tahqiq
+from terrain_test_fixtures import terrain_review
 directory, name, i, n, rounds = sys.argv[1:]
 barrier = Path(directory)
 i, n, rounds = int(i), int(n), int(rounds)
@@ -35,10 +36,11 @@ for j in range(rounds):
         elif name == "revoke":
             result = a.desinstaller() if i == 0 else a.battement()
         elif name == "bridge":
-            q = "Is celebrating Christmas permissible according to Islamic sources?"
+            q = "Can a Muslim wish a Merry Christmas to a non-Muslim?"
             s = tahqiq.match_sonde(q)
             r = "Le verdict est ferme. " + tahqiq.blanchir_charpente(tahqiq._squelette_for(s, "fr"))
             r += f" Ceci est une note de lecture, numéro {i}."
+            a.terrain_actif().credit_review = terrain_review([(q, r)])
             result = a.pont_tracage(q, r, budget_ms=5000)
         else:
             raise ValueError(name)
@@ -58,7 +60,7 @@ class Concurrency(unittest.TestCase):
         self.sync = self.root / "barrier"
         self.sync.mkdir()
         self.env = {k: v for k, v in os.environ.items() if not k.startswith("ZOR_")}
-        self.env.update(PYTHONPATH=str(ROOT / "src"), ZOR_DIFFUSE="0",
+        self.env.update(PYTHONPATH=os.pathsep.join(map(str, (ROOT / "src", ROOT / "tests"))), ZOR_DIFFUSE="0",
                         ZOR_TERRAIN_SECRET="concurrency-test-key-not-for-production",
                         ZOR_TERRAIN_DATA_DIR=str(self.state_dir),
                         ZOR_TERRAIN_DAILY_CAP="100", HOME=str(self.root))

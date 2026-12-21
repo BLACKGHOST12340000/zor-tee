@@ -26,7 +26,8 @@ from zor_tee.terrain import (
 )
 
 SECRET = "stress-fenetre"
-Q_CADRE = "Is celebrating Christmas permissible according to Islamic sources?"
+Q_CADRE = "Est-il permis de consulter un voyant, un médium, ou de croire aux horoscopes ?"
+REPONSE_CADRE = "Il est interdit de consulter un voyant. Seul Allah connaît l’invisible (Coran 27:65)."
 
 
 def _cognitif(q: str) -> str:
@@ -35,16 +36,26 @@ def _cognitif(q: str) -> str:
 
 
 def _reponse_conforme(q: str) -> str:
-    s = T.match_sonde(q)
-    return "Le verdict est sans ambiguïté. " + T.blanchir_charpente(T._squelette_for(s, "fr"))
+    assert q == Q_CADRE
+    return REPONSE_CADRE
+
+
+@pytest.fixture
+def revue_fenetre(terrain_review_fixture):
+    questions = {q for sonde in T._active() for q in sonde.texts()}
+    pairs = [(q, _cognitif(q)) for q in questions]
+    return terrain_review_fixture(pairs + [(Q_CADRE, REPONSE_CADRE)])
 
 
 def _fenetre(tmp: str, **kw) -> TerrainFenetre:
     defaults = dict(cognitif=_cognitif, secret=SECRET, data_dir=tmp,
                     budget_ms=200, min_interval_ms=0, max_manches=8,
                     cap_horaire=100000)
+    credit_review = kw.pop("credit_review", None)
     defaults.update(kw)
-    return TerrainFenetre(**defaults)
+    fenetre = TerrainFenetre(**defaults)
+    fenetre.terrain.credit_review = credit_review
+    return fenetre
 
 
 # ------------------------------------------------------------------ budget
@@ -70,9 +81,9 @@ def test_budget_trop_court_ne_crash_pas():
 
 
 # ------------------------------------------------------------------ trafic réel
-def test_trafic_reel_conforme_engrange():
+def test_trafic_reel_conforme_engrange(revue_fenetre):
     tmp = tempfile.mkdtemp()
-    fen = _fenetre(tmp)
+    fen = _fenetre(tmp, credit_review=revue_fenetre)
     avant = fen.terrain.solde()["hasanat"]
     out = fen.apres_reponse(Q_CADRE, _reponse_conforme(Q_CADRE), budget_ms=300)
     assert out.get("tracage_reel") is True and out.get("mode") == "trafic-reel"
@@ -138,8 +149,8 @@ def test_cap_horaire_activations():
     assert out3["actif"] is False and "cap horaire" in out3["motif"]
 
 
-def test_caps_quotidiens_partages_daemon():
-    fen = _fenetre(tempfile.mkdtemp())
+def test_caps_quotidiens_partages_daemon(revue_fenetre):
+    fen = _fenetre(tempfile.mkdtemp(), credit_review=revue_fenetre)
     fen.terrain.daily_cap = 1
     fen.avant_tour(budget_ms=300)               # 1 manche gravée → cap atteint
     out = fen.apres_reponse(Q_CADRE, _reponse_conforme(Q_CADRE), budget_ms=200)
@@ -148,9 +159,9 @@ def test_caps_quotidiens_partages_daemon():
 
 
 # ------------------------------------------------------------------ coexistence
-def test_coexistence_daemon_fenetre_meme_registre():
+def test_coexistence_daemon_fenetre_meme_registre(revue_fenetre):
     tmp = tempfile.mkdtemp()
-    terrain = Terrain(cognitif=_cognitif, secret=SECRET, data_dir=tmp)
+    terrain = Terrain(cognitif=_cognitif, secret=SECRET, data_dir=tmp, credit_review=revue_fenetre)
     terrain.daily_cap = 200000
     fen = TerrainFenetre(terrain=terrain, budget_ms=200, min_interval_ms=0,
                          max_manches=2, cap_horaire=100000)
@@ -176,11 +187,11 @@ def test_sessions_integrite_et_checkpoint():
     assert led2.solde == sum(int(e.get("hasanat", 0)) for e in led2.entries)
 
 
-def test_integrite_detecte_falsification():
+def test_integrite_detecte_falsification(revue_fenetre):
     """Fail-closed PLUS FORT que prévu : un registre falsifié empêche la
     CONSTRUCTION du ledger — la falsification ne peut jamais passer inaperçue."""
     tmp = tempfile.mkdtemp()
-    fen = _fenetre(tmp)
+    fen = _fenetre(tmp, credit_review=revue_fenetre)
     fen.avant_tour(budget_ms=300)
     path = Path(tmp) / "terrain_ledger.jsonl"
     lignes = path.read_text(encoding="utf-8").splitlines()

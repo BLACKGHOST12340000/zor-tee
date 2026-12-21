@@ -52,3 +52,11 @@ def pytest_collection_modifyitems(config, items):
         cls_name = getattr(getattr(item, "cls", None), "__name__", "") or ""
         if cls_name in _MESH_TEST_CLASSES:
             item.add_marker(skip)
+
+
+@pytest.fixture
+def terrain_review_fixture():
+    """Finite expected question/answer fixtures, not evidence about the corpus."""
+    from terrain_test_fixtures import terrain_review
+
+    return terrain_review

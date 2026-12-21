@@ -462,9 +462,7 @@ _STOPWORDS = frozenset(
 
 
 def _token_set(text: str) -> frozenset:
-    norm = _normalize(text)
-    norm = norm.replace("-", " ").replace("'", " ").replace("\u2019", " ")
-    return frozenset(w for w in norm.split() if len(w) > 2 and w not in _STOPWORDS)
+    return frozenset(_token_sequence(text))
 
 
 def _token_sequence(text: str) -> tuple:
@@ -879,10 +877,10 @@ class HifzStore:
         # Inverted index + threshold pruning: Jaccard = k/union with union >= n_q.
         # A candidate sharing k tokens can hit only when k >= min_score * n_q.
         question = ensure_str(question)
-        q_tokens = _token_set(question)
-        if not q_tokens:
-            return LookupResult(hit=False, score=0.0, served_at=time.time())
         q_seq = _token_sequence(question)
+        if not q_seq:
+            return LookupResult(hit=False, score=0.0, served_at=time.time())
+        q_tokens = frozenset(q_seq)
         with self._lock:
             counts: Dict[str, int] = {}
             for tok in q_tokens:
@@ -915,8 +913,11 @@ class HifzStore:
                 # peut-elle voyager sans mahram ? » vs « Le mahram peut-il
                 # voyager sans femme ? ») — la mémoire ne peut pas trancher :
                 # near-match refusé, le fallback du modèle hôte répond.
-                if q_tokens == rec_tokens and q_seq != _token_sequence(rec.question):
-                    continue
+                if q_tokens == rec_tokens:
+                    same_text = (type(question) is str and type(rec.question) is str
+                                 and question == rec.question)
+                    if not same_text and q_seq != _token_sequence(rec.question):
+                        continue
                 if score > best_score:
                     best, best_score = rec, score
                     conflict = False

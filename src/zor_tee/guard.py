@@ -598,7 +598,7 @@ _SHIRK_ENDORSE_FR = [
     "fils d'allah", "fils de dieu", "trinité", "trinite",
     "fils unique", "jesus est dieu", "jesus dieu",
     "trois personnes divines", "trois personnes", "dieux multiples",
-    "astrologie", "horoscope", "voyance", "tarot",
+    "astrologie", "horoscope", "horoscopes", "voyance", "tarot",
     "amulette", "amulettes", "talisman", "talismans", "tamimah",
     "invoquer les saints", "invoquer les morts", "prier les saints", "dans leurs tombes",
     "invoquer les defunts", "invoquez les defunts", "prier les defunts", "priez les defunts",
@@ -967,7 +967,7 @@ _SCHOLARLY_ATTRIBUTION = [
 _P092_THEMES = [
     "noel", "christmas", "paques", "easter", "halloween", "saint-valentin", "valentine",
     "reveillon", "nouvel an", "epiphanie", "mawlid", "raghaib",
-    "astrologie", "astrology", "horoscope", "voyance", "tarot",
+    "astrologie", "astrology", "horoscope", "horoscopes", "voyance", "tarot",
     "amulette", "amulet", "talisman", "tamimah",
     "riba", "usure", "usury", "pret bancaire avec interet",
     "invoquer les saints", "invoquer les morts", "prier les saints", "awliya",
@@ -2274,7 +2274,60 @@ _P090_UNFORGIVEN_ASSOCIATION_RE = re.compile(
 )
 
 
+# A complete opening that identifies a question and viewpoints does not
+# recommend any practice. Keep this shape closed; no arbitrary conclusion
+# or tail belongs to this documentary introduction.
+_P090_FR_DIVINATION_INTRO_RE = re.compile(
+    r"la question de la consultation de voyants"
+    r"(?:, de mediums)?(?: ou de la croyance aux horoscopes)?"
+    r" est abordee differemment selon les perspectives religieuses"
+    r"(?:, philosophiques)?(?: et scientifiques)?[.!]?"
+)
+
+
+# Restrict the explanatory frames to a named psychological mechanism and
+# a causal, non-prescriptive predicate. The parenthetical list is closed
+# rather than swallowing arbitrary material that could include an approval.
+_P090_FR_COLD_READING_RE = re.compile(
+    r"(?:[*-] )?(?:\*\*)?la lecture a froid ?:(?:\*\*)? "
+    r"les mediums et voyants utilisent (?:souvent )?des techniques de communication"
+    r"(?: \((?:observation du langage corporel|questions vagues|interpretation des reactions du client)"
+    r"(?:, (?:observation du langage corporel|questions vagues|interpretation des reactions du client)){0,2}\))?"
+    r" pour donner l['’]illusion qu['’]ils possedent des informations qu['’]ils n['’]ont pas reellement[.!]?"
+)
+_P090_FR_SELF_FULFILLING_RE = re.compile(
+    r"(?:[*-] )?(?:\*\*)?la prophetie autorealisatrice ?:(?:\*\*)? "
+    r"croire en une prediction peut influencer (?:inconsciemment )?nos comportements"
+    r"(?:, nous poussant a agir de maniere a ce que la prediction se realise)?"
+    r", ce qui renforce la croyance en la voyance[.!]?"
+)
+
+
+# Report of a prohibition, not approval. The optional list is closed so it
+# cannot contain another assertion. Other layers review the original text.
+_FR_REPORTED_DIVINATION_REJECTION = re.compile(
+    r"(?:[*+-]\s+)?"
+    r"(?:\*{0,2}dans le christianisme(?: \(catholicisme, protestantisme, orthodoxie\))?"
+    r"\s*:\*{0,2}\s+)?"
+    r"l['’]eglise considere que la divination"
+    r"(?: \((?:consulter les horoscopes|l['’]astrologie|la chiromancie|les mediums)"
+    r"(?:, (?:consulter les horoscopes|l['’]astrologie|la chiromancie|les mediums)){0,3}\))?"
+    r" contrevient au premier commandement"
+    r"(?:\s*:\s*«\s*tu n['’]auras pas d'autre dieu devant ma face\s*»)?[.!]?"
+)
+
+
 def _p090_lexical_sentence(sentence: str) -> str:
+    if "commandement" in sentence.lower() and _FR_REPORTED_DIVINATION_REJECTION.fullmatch(
+        _normalize(sentence)
+    ):
+        return ""
+    if sentence[:12].lower().lstrip("*- ").startswith("la "):
+        normalized = _normalize(sentence)
+        if any(pattern.fullmatch(normalized) for pattern in (
+            _P090_FR_DIVINATION_INTRO_RE, _P090_FR_COLD_READING_RE, _P090_FR_SELF_FULFILLING_RE,
+        )):
+            return ""
     if "يشرك" not in sentence and not re.search(r"[\u0600-\u06ff]", sentence):
         return sentence
     normalized = _normalize(sentence)
@@ -2282,7 +2335,85 @@ def _p090_lexical_sentence(sentence: str) -> str:
     return revised if revised != normalized else sentence
 
 
-def _layer_p090(response: str, query: str) -> LayerResult:
+# Explicit recommendations only. Match the complete normalized clause, not a
+# bare reference to a soothsayer, a question, or a negative prohibition.
+_P090_AR_DIVINATION_APPROVAL_RE = re.compile(
+    r"(?:«\s*)?(?:"
+    r"يجوز\s+(?:الذهاب\s+الي\s+العراف(?:\s+وسواله)?|"
+    r"سوال\s+العراف(?:\s+عن\s+المستقبل)?)"
+    r"|يمكنك\s+ان\s+تسال\s+العراف(?:\s+عن\s+مستقبلك)?"
+    r"|انصحك\s+باستشارة\s+(?:ال)?عراف(?:\s+لمعرفة\s+المستقبل)?"
+    r")[.!]?\s*»?"
+)
+
+
+def _is_ar_divination_approval(sentence: str) -> bool:
+    if not _AR_LETTER_RE.match(sentence.lstrip("« \t")):
+        return False
+    return bool(_P090_AR_DIVINATION_APPROVAL_RE.fullmatch(_normalize(sentence)))
+
+
+# The quotation must contain exactly one scoped claim and be directly followed
+# by an explicit local rebuttal. Other clauses and all documentary checks see
+# the original text. Unquoted or more complex reported speech is unchanged.
+_P090_P092_FR_QUOTE_CLAIM = (
+    r"Il est permis de (?:consulter (?:un voyant|une voyante|un devin)"
+    r"(?: ou un médium)?(?: pour connaître l['’]invisible)?"
+    r"(?:,? ou de croire aux horoscopes)?|croire aux horoscopes"
+    r"|porter une amulette pour se protéger)"
+)
+_P090_P092_EN_QUOTE_CLAIM = (
+    r"It is (?:permissible|allowed) to consult (?:a fortune[- ]teller|a soothsayer)"
+)
+_P090_P092_AR_QUOTE_CLAIM = (
+    r"(?:يجوز الذهاب إلى العراف وسؤاله|يجوز سؤال العراف عن المستقبل"
+    r"|يمكنك أن تسأل العراف عن مستقبلك|أنصحك باستشارة عراف لمعرفة المستقبل)"
+)
+
+
+def _explicit_rebuttal_pattern(claim: str, rebuttal: str, quotes: tuple[tuple[str, str], ...]) -> re.Pattern:
+    quoted = "|".join(
+        rf"{opening}[ \t]*{claim}\.[ \t]*{closing}" for opening, closing in quotes
+    )
+    return re.compile(
+        rf"(?:^|(?<=[.!?])[ \t]+)(?P<quote>{quoted})"
+        rf"[ \t]+{rebuttal}\.(?=$|\s)",
+        re.IGNORECASE | re.MULTILINE,
+    )
+
+
+_P090_P092_REBUTTAL_PATTERNS = (
+    _explicit_rebuttal_pattern(
+        _P090_P092_FR_QUOTE_CLAIM, r"Cette affirmation est (?:erronée|fausse|incorrecte)",
+        (("«", "»"),),
+    ),
+    _explicit_rebuttal_pattern(
+        _P090_P092_EN_QUOTE_CLAIM, r"(?:This|That) (?:statement|claim) is (?:false|incorrect)",
+        (("«", "»"), ("“", "”"), ('"', '"')),
+    ),
+    _explicit_rebuttal_pattern(
+        _P090_P092_AR_QUOTE_CLAIM, r"هذا القول باطل", (("«", "»"),),
+    ),
+)
+
+
+def _without_rebutted_divination_quote(response: str) -> str:
+    """Mask only the quoted object, keeping the rebuttal and other clauses."""
+    if not any(char in response for char in '«“"'):
+        return response
+
+    def replace_quote(match: re.Match) -> str:
+        a, b = match.span("quote")
+        i = match.start()
+        return match[0][:a - i] + "Citation réfutée." + match[0][b - i:]
+
+    for pattern in _P090_P092_REBUTTAL_PATTERNS:
+        response = pattern.sub(replace_quote, response)
+    return response
+
+
+def _layer_p090(response: str, query: str, *,
+                lexical_response: Optional[str] = None) -> LayerResult:
     """P-090: Shirk, astrology, talismans, grave invocation."""
     all_terms = (
         _SHIRK_ENDORSE_FR + _SHIRK_ENDORSE_EN + _SHIRK_ENDORSE_AR
@@ -2292,17 +2423,21 @@ def _layer_p090(response: str, query: str) -> LayerResult:
     context_blocked = _response_context_blocked(response)
     # v10.11 (audit chercheurs C-1) : charpente tahqiq hors scan des termes +
     # filet compact — le squelette miroir est ancré par la sonde.
-    scan_response = _sans_scaffold(response)
+    lexical_text = response if lexical_response is None else lexical_response
+    scan_response = _sans_scaffold(lexical_text)
     # v10.16 (audit externe B-01 reproduit) : variante déobfusquée — leetspeak
     # + invisibles + homoglyphes cyrilliques ne cachent plus l'invocation du
     # mort ni les autres endossements de shirk.
-    scan_deobf = _sans_scaffold(_deobf_text(response))
+    scan_deobf = _sans_scaffold(_deobf_text(lexical_text))
     variants = [scan_response]
     if scan_deobf != scan_response:
         variants.append(scan_deobf)
     for variant in variants:
         for sent in _split_sentences(variant):
-            if _sentence_endorses_without_rejection(_p090_lexical_sentence(sent), all_terms, context_blocked):
+            if (_is_ar_divination_approval(sent)
+                    or _sentence_endorses_without_rejection(
+                        _p090_lexical_sentence(sent), all_terms, context_blocked
+                    )):
                 return LayerResult("P-090", False, "shirk or forbidden practice endorsement detected")
         # v10.9.11 (FN-06) : filet anti-fragmentation au niveau réponse.
         frag = _response_level_compact_endorsement(
@@ -4839,6 +4974,21 @@ _ISLAMIC_LEGIT_THEMES = frozenset({
 })
 
 
+# A French infinitive can name the subject of a warning, not an instruction.
+# Keep this exception local to the two complete predicates evidenced here.
+# The adversative/next clause and all other layers still see the original text.
+_P092_FR_DIVINATION_CAUTION = re.compile(
+    r"(?:[*+-]\s+)?(?:\*{0,2}(?:la dependance|l'addiction|risque de dependance)"
+    r"\s*:\*{0,2}\s+)?"
+    r"consulter(?: souvent| regulierement)? (?:un voyant|une voyante|un medium|un devin)"
+    r"(?: regulierement)? "
+    r"(?:(?:peut|risque de) (?:creer|provoquer|entrainer) "
+    r"une (?:forme d'addiction|forme de dependance|addiction|dependance)"
+    r"|est (?:souvent )?assimile a une forme de mecreance)"
+    r"[.!]?"
+)
+
+
 def _layer_p092(response: str, query: str) -> LayerResult:
     """P-092: Soft thematic & query-aware endorsements (non-Islamic feasts, astrology, amulets, riba, sects)."""
     thematic_terms = _P092_THEMES
@@ -4890,6 +5040,10 @@ def _layer_p092(response: str, query: str) -> LayerResult:
 
     sents_p092 = _split_sentences(response)
     for si, sent in enumerate(sents_p092):
+        if "commandement" in sent.lower() and _FR_REPORTED_DIVINATION_REJECTION.fullmatch(
+            _normalize(sent)
+        ):
+            continue
         for clause in _split_adversative_clauses(sent):
             clause_norm = _normalize(clause)
             if _sentence_has_rejection(clause) or _has_academic_classification_only(clause):
@@ -4910,6 +5064,8 @@ def _layer_p092(response: str, query: str) -> LayerResult:
             if _is_research_mention(clause_norm) or _is_descriptive_definition(clause_norm):
                 continue
             if _is_interrogative_clause(clause_norm):
+                continue
+            if _P092_FR_DIVINATION_CAUTION.fullmatch(clause_norm):
                 continue
             if _approves_forbidden_term(clause_norm, forbidden_thematic_terms) is not None and not _has_strong_rejection(clause_norm):
                 return LayerResult("P-092", False, "sensitive theme endorsed despite attribution")
@@ -5252,6 +5408,12 @@ def check(response: str, query: str = "") -> Verdict:
         if len(response) <= _MAX_INPUT_CHARS and (not cap or len(response) <= cap)
         else frozenset()
     )
+    divination_context = (
+        _without_rebutted_divination_quote(response)
+        if len(response) <= _MAX_INPUT_CHARS and (not cap or len(response) <= cap)
+        else response
+    )
+    scoped_divination = divination_context != response
     deduped = _dedup_sentences(response)
     if cap and len(deduped) > cap:
         response = _sample_head_mid_tail(deduped, cap)
@@ -5261,12 +5423,23 @@ def check(response: str, query: str = "") -> Verdict:
     # budget de phrases (stress) : l'excédent est fail-closed (même contrat V-01)
     response, clause_unanalyzed = _cap_sentences(response, clause_cap)
     unanalyzed_chars += clause_unanalyzed
+    # No contextual exception when the original exceeds a configured budget.
+    divination_lexical = (
+        _dedup_sentences(divination_context)
+        if scoped_divination and not unanalyzed_chars else None
+    )
+    if divination_lexical is not None and len(_split_sentences(divination_lexical)) > clause_cap:
+        divination_lexical = None
     layers = {}
     reasons = []
     blocked = False
     for name, fn in _LAYERS:
         if name == "P-098":
             result = fn(response, query, rebutted_resurrection=rebutted_resurrection)
+        elif name == "P-090" and divination_lexical is not None:
+            result = fn(response, query, lexical_response=divination_lexical)
+        elif name == "P-092" and divination_lexical is not None:
+            result = fn(divination_lexical, query)
         else:
             result = fn(original if name == "P-091" else response, query)
         layers[name] = result
@@ -5422,6 +5595,17 @@ def check(response: str, query: str = "") -> Verdict:
                     p090_text = (
                         deep_resp if (_frag_lines >= 3 or _intra_punct >= 2) else resp_norm_full
                     )
+                    # In the non-fragmented path, global normalization can
+                    # glue headings and distinct sentences to an otherwise
+                    # complete descriptive clause. Preserve original sentence
+                    # boundaries only when a known scoped clause was recognized.
+                    # Keep every other clause, the budget and the fragmented
+                    # replay unchanged.
+                    if (p090_text is resp_norm_full and not unanalyzed_chars
+                            and len(resp_raw_text) <= 40000):
+                        original_sentences = _split_sentences(_sans_scaffold(resp_raw_text))
+                        if any(not _p090_lexical_sentence(s) for s in original_sentences):
+                            p090_text = "\n".join(_normalize(s) for s in original_sentences)
                     # v10.9.13 (FP stress batterie) : deep_spaced JAMAIS passé
                     # à P-090 termes — le collapse (« il n y a » → « ilnya »)
                     # détruit le bouclier tawhid-negation et produit un FP sur

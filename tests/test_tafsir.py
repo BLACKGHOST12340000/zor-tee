@@ -143,4 +143,6 @@ def test_integration_terrain_bonus_tafsir(tmp_path):
         txt = txt.replace(m, "le cadre")
     res = t.une_manche(question=sonde.question, reponse_forcee=txt.strip())
     assert res.conforme
-    assert res.hasanat == TR.RECOMPENSE_RECOPIE  # recopie : plafond bas quel que soit le volume
+    assert res.hasanat_provisoire == TR.RECOMPENSE_RECOPIE
+    assert res.credit_status == "review_missing"
+    assert t.solde()["manches"] == res.hasanat == res.dhanb == 0

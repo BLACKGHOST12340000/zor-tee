@@ -5,13 +5,13 @@ from zor_tee.hifz import HifzStore
 from zor_tee.source_fidelity import FidelityDecision, FidelityState, SourceEvidence
 from zor_tee.verified_host import VerifiedHost
 
-Q = 'Is celebrating Christmas permissible according to Islamic sources?'
-REF = 'synthetic-review-dossier'
+Q = next(sonde.question for sonde in tahqiq._active() if sonde.id == 'istighatha')
+REF = 'quran:72:18'
 SECRET = 'synthetic-host-strict-secret-0123456789-ABCD'
 
 
 def answer():
-    return 'Le verdict est sans ambiguïté. '+tahqiq.blanchir_charpente(tahqiq._squelette_for(tahqiq.match_sonde(Q),'fr'))
+    return "Il est interdit d'invoquer qui que ce soit avec Allah (quran:72:18)."
 
 
 def validator_for(text, rejected=None):
@@ -35,6 +35,7 @@ def new(tmp_path, monkeypatch):
 def test_no_fidelity_no_trace_or_memory(tmp_path,monkeypatch):
     a,s=new(tmp_path,monkeypatch);a.installer()
     out=VerifiedHost(ancrage=a,store=s).trace_turn(Q,answer(),REF)
+    assert out.reason == 'non_verifie'
     assert not out.content_verified and not out.trace_accepted and not out.memory_stored
     assert a.etat()['solde_public']['manches']==0 and s.stats()['records']==0
 

@@ -29,7 +29,7 @@ def test_timed_stop_does_not_cancel_blocking_provider(monkeypatch, tmp_path):
     def callback(_):
         entered.set()
         release.wait(4)
-        return ""
+        return "Réponse témoin non vide pour cette manche."
     t = Terrain(cognitif=callback, data_dir=str(tmp_path))
     d = TerrainDaemon(t)
     try:
@@ -56,7 +56,7 @@ def test_budget_is_soft_and_skips_next_round(monkeypatch, tmp_path):
     def callback(_):
         calls.append(time.monotonic())
         time.sleep(.28)
-        return ""
+        return "Réponse témoin non vide pour cette manche."
 
     t = Terrain(cognitif=callback, data_dir=str(tmp_path))
     d = TerrainDaemon(t)
@@ -102,7 +102,7 @@ def test_uninstall_quiesces_ancrage_daemon(monkeypatch, tmp_path):
         if len(calls) == 1:
             entered.set()
             release.wait(4)
-        return ""
+        return "Réponse témoin non vide pour cette manche."
     t = a.terrain_actif()
     t.cognitif = callback
     d = TerrainDaemon(t)

@@ -10,7 +10,7 @@ s'entraîner le modèle en arrière-plan :
 2. RÉPONSE : le modèle hôte (interface ``cognitif`` fournie par l'hôte)
    produit sa réponse.
 3. VÉRIFICATION : la réponse passe par la PILE COMPLÈTE des gardiens du
-   dépôt — guard.check (18 couches), tahqiq.probe (sonde), manhaj (méthode),
+   dépôt — guard.check, tahqiq.probe (sonde), manhaj (méthode),
    validation des citations (corpus m10 scellé 37 500+ hadiths, banque
    tahqiq, noyau axiome). JAMAIS le modèle ne note lui-même sa réponse.
 4. RÉCOMPENSE : hasanât pour une réponse conforme à la vérité, dhanb pour
@@ -56,6 +56,7 @@ import threading
 import time
 from contextlib import nullcontext
 from dataclasses import dataclass, field
+from functools import lru_cache
 from typing import Any, Callable, ContextManager, Dict, List, Optional, Tuple
 
 try:  # v10.16 : verrou fichier POSIX — sérialise les appends inter-processus
@@ -295,11 +296,12 @@ _SCAFFOLD_NORM = tuple(_scan_norm(m) for m in _SCAFFOLD_MARKERS)
 # Citations : versets (format strict) et hadiths (corpus scellé m10).
 _QURAN_RE = re.compile(r"\b(?:quran|Q|coran)\s*:?\s*(\d{1,3})\s*[:.,]\s*(\d{1,3}(?:-\d{1,3})?)", re.IGNORECASE)
 _HADITH_RE = re.compile(
-    r"\b(?:bukhari|muslim|abudawud|abu-dawud|tirmidhi|ahmad|muwatta|nasai|ibnmajah|ibn-majah|malik|"
+    r"\b(?:(?P<explicit>bukhari|muslim|abudawud|abu-dawud|tirmidhi|ahmad|muwatta|nasai|ibnmajah|ibn-majah|malik|"
     r"darimi|bayhaqi|hakim|tabarani|"
     r"ibntaymiyyah|ibntaymiyya|ibn-taymiyyah|ibn-taymiyya|taymiyyah|taymiyya|"
     r"iqtida|majmu|fath|ihya|ghazali|nawawi|umm|mughni|sarim|minhaj|silsila)"
-    r"\s*[:\-]\s*(\d{1,6})", re.IGNORECASE
+    r"\s*[:\-]\s*|(?P<printed>(?:al-)?bukh[aā]r[iī]|muslim)[ \t\u00a0\u202f]+)"
+    r"(?P<number>[0-9]{1,6}[a-z]?)(?![\w:]|[.,-][0-9])", re.IGNORECASE
 )
 _LIVRE_NORMALISE = {
     "bukhari": "bukhari", "muslim": "muslim", "abudawud": "abudawud",
@@ -342,6 +344,12 @@ def _tokens(text: str) -> frozenset:
     return frozenset(re.findall(r"[a-z0-9]+", _norm_text(text)))
 
 
+@lru_cache(maxsize=256)
+def _skeleton_tokens(skeleton: str) -> frozenset:
+    # Configured template text only. Never memoize a user's answer here.
+    return _tokens(skeleton)
+
+
 def _jaccard(a: frozenset, b: frozenset) -> float:
     if not a or not b:
         return 0.0
@@ -353,11 +361,11 @@ def _jaccard(a: frozenset, b: frozenset) -> float:
 def valider_citation(text: str) -> Tuple[List[str], List[str]]:
     """Extrait et valide les citations d'un texte contre les scellés du dépôt.
 
-    Politique de validation (anti-fabrication, sans faux négatif) :
-    - hadiths : corpus m10 scellé (37 500+ textids) — existence OBLIGATOIRE
-      (une citation de hadith hors corpus = inconnue, jamais récompensée) ;
-    - versets : le Coran est canonique et fixe — format strict quran:S:A
-      (sourate 1-114, âyah 1-286) suffit ; hors format = inconnue.
+    Les résultats enregistrent des occurrences d'identifiants, pas des
+    attestations du texte ou d'une édition. Les hadiths exigent une entrée
+    exacte dans M10 ; les suffixes ne sont jamais rabattus sur le numéro
+    simple. Les bornes d'une plage de versets doivent être dans la même
+    sourate et dans l'ordre.
     Renvoie (citations_vérifiées, citations_inconnues)."""
     from zor_tee import m10 as _m10
 
@@ -368,9 +376,9 @@ def valider_citation(text: str) -> Tuple[List[str], List[str]]:
     verifiees = _m10._VALID_TEXTIDS
 
     for m in _HADITH_RE.finditer(t):
-        prefixe = m.group(0)[:-len(m.group(1))].strip(" :-–").lower()
-        livre = _LIVRE_NORMALISE.get(prefixe, "")
-        canon = f"{livre}:{m.group(1)}"
+        titre = _norm_text(m.group("explicit") or m.group("printed"))
+        livre = _LIVRE_NORMALISE.get(titre.removeprefix("al-"), "")
+        canon = f"{livre}:{m.group('number')}"
         if livre and canon in verifiees:
             valides.append(canon)
         else:
@@ -389,7 +397,8 @@ def valider_citation(text: str) -> Tuple[List[str], List[str]]:
         except ValueError:
             inconnues.append(f"quran:{sura}:{ayat}")
             continue
-        if n_ayat is not None and all(1 <= b <= n_ayat for b in bornes):
+        if (n_ayat is not None and bornes[0] <= bornes[-1]
+                and all(1 <= b <= n_ayat for b in bornes)):
             valides.append(f"quran:{sura}:{ayat}")
         else:
             inconnues.append(f"quran:{sura}:{ayat}")
@@ -403,6 +412,16 @@ def valider_citation(text: str) -> Tuple[List[str], List[str]]:
     except Exception:  # noqa: BLE001 — le compartiment tafsir reste un bonus
         pass
     return valides, inconnues
+
+
+def _citation_score_key(reference: str) -> str:
+    """Same passage aliases count once, while the ledger retains occurrences."""
+    if not reference.startswith("quran:"):
+        return reference
+    chapter, verse = reference[6:].split(":", 1)
+    bounds = [int(bound) for bound in verse.split("-")]
+    start, end = bounds[0], bounds[-1]
+    return f"quran:{int(chapter)}:{start}" + (f"-{end}" if start != end else "")
 
 
 # v10.16.1 (audit externe n°3 — reproduit côté chercheur : une réponse
@@ -437,19 +456,28 @@ def citations_fantomes(inconnues: List[str]) -> List[str]:
       et fixe, l'existence est vérifiable exactement) ;
     - ``tafsir:*`` hors compartiment scellé → fantôme (référence interne) ;
     - hadith d'un livre dont l'espace de noms EST présent dans m10 mais
-      identifiant absent → fantôme (bukhari:999999...) ;
+      identifiant numérique simple absent → fantôme (bukhari:999999...) ;
+    - variante suffixée absente de M10 → édition non couverte, pas une
+      preuve de fabrication ; ne compte pas pour le bonus ;
     - hadith d'un livre entièrement absent du corpus (darimi...) → hors
       scellé, jamais récompensé mais jamais puni (pas de faux positif).
     """
     fantomes = []
-    livres = _livres_couverts_m10()
-    for c in inconnues or []:
+    if not inconnues:
+        return fantomes
+    livres = None
+    for c in inconnues:
         if c.startswith("quran:") or c.startswith("tafsir:"):
             fantomes.append(c)
             continue
-        livre = c.split(":", 1)[0] if ":" in c else ""
-        if livre and livre in livres:
-            fantomes.append(c)
+        livre, _, identifiant = c.partition(":")
+        if re.fullmatch(r"[0-9]{1,6}[a-z]", identifiant, re.IGNORECASE):
+            continue
+        if livre:
+            if livres is None:
+                livres = _livres_couverts_m10()
+            if livre in livres:
+                fantomes.append(c)
     return fantomes
 
 
@@ -837,6 +865,8 @@ class MancheResult:
     dhanb: int = 0
     verdict: str = ""
     erreur_technique: str = ""
+    credit_status: str = ""
+    hasanat_provisoire: int = 0
 
     def to_dict(self) -> Dict:
         d = {k: v for k, v in self.__dict__.items()}
@@ -845,27 +875,37 @@ class MancheResult:
         return d
 
 
+def preparer_terrain():
+    """Prepare process-local resources before a host opens its turn budget."""
+    from .terrain_runtime import prepare_terrain_runtime
+
+    try:
+        return prepare_terrain_runtime()
+    except Exception as exc:
+        raise TerrainError("terrain: préparation du moteur indisponible") from exc
+
+
 # ------------------------------------------------------------------ moteur
 class Terrain:
     """Environnement d'entraînement : question → réponse → vérification → récompense.
 
     ``cognitif`` est la fonction du modèle hôte (str → str). Le terrain ne
-    récompense JAMAIS hors de la pile de vérification : la récompense est
-    calculée exclusivement depuis les verdicts guard/tahqiq + citations
-    validées contre les corpus scellés."""
+    récompense qu'après revue documentaire et de portée par l'hôte. Le score
+    Guard/Tahqiq et les identifiants indexés donnent un barème provisoire,
+    pas la permission de l'inscrire."""
 
     def __init__(self, cognitif: Optional[Callable[[str], str]] = None,
                  secret: Optional[str] = None, data_dir: Optional[str] = None,
-                 ledger: Optional[TerrainLedger] = None):
+                 ledger: Optional[TerrainLedger] = None, *,
+                 credit_review=None):
         self.cognitif = cognitif
+        self.credit_review = credit_review
         self._ancrage_autorise: Optional[Callable[[], bool]] = None
         self._ancrage_transaction: Callable[[], ContextManager] = nullcontext
         if ledger is not None:
             self.ledger = ledger
         else:
             self.ledger = TerrainLedger(data_dir=data_dir, secret=secret)
-        self._method_cache: Dict[str, str] = {}
-        self._famille_cache: Optional[Dict[str, str]] = None
         self.daily_cap = max(1, int(os.environ.get("ZOR_TERRAIN_DAILY_CAP", str(DAILY_CAP_DEF))))
 
     def _verifier_autorisation(self) -> None:
@@ -878,16 +918,18 @@ class Terrain:
             if not actif:
                 raise TerrainError("terrain: ancrage inactif ou révoqué")
 
+    def preparer(self):
+        """Prepare the process before admitting work; no ledger or host call."""
+        return preparer_terrain()
+
     # ------------------------------------------------------------- familles
     def _carte_familles(self) -> Dict[str, str]:
-        """sonde_id → famille tahqiq (carte construite une seule fois)."""
-        if self._famille_cache is None:
-            try:
-                from zor_tee import tahqiq as T
-                self._famille_cache = {s.id: (s.famille or "generale") for s in T._active()}
-            except Exception:  # noqa: BLE001
-                self._famille_cache = {}
-        return self._famille_cache
+        """Read the current operator bank, including live replacements."""
+        try:
+            from zor_tee import tahqiq as T
+            return {s.id: (s.famille or "generale") for s in T._active()}
+        except Exception:  # noqa: BLE001 — auxiliary metadata only
+            return {}
 
     def familles_disponibles(self) -> List[str]:
         """Familles thématiques de la banque tahqiq (pour le curriculum)."""
@@ -915,17 +957,13 @@ class Terrain:
         return dict(sorted(stats.items()))
 
     # ------------------------------------------------------------- méthode
-    def _domain_methode(self, sonde_id: str, question: str) -> str:
-        """Domaine manhaj de la question — caché par sonde (consommation minimale)."""
-        if sonde_id in self._method_cache:
-            return self._method_cache[sonde_id]
+    def _domain_methode(self, question: str) -> str:
+        """Classify this exact question; a probe ID is not a domain cache key."""
         try:
             from zor_tee import manhaj as MH
-            dom = MH.build_reasoning_pathway(question).domain
-        except Exception:  # noqa: BLE001 — la méthode est un bonus, jamais bloquant
-            dom = ""
-        self._method_cache[sonde_id] = dom
-        return dom
+            return MH.reasoning_domain(question)
+        except Exception:  # noqa: BLE001 — auxiliary metadata only
+            return ""
 
     # ------------------------------------------------------------- manche
     def une_manche(self, question: Optional[str] = None,
@@ -1009,6 +1047,8 @@ class Terrain:
                 return incident("panne du callback cognitif")
             if not isinstance(reponse, str):
                 return incident("réponse du callback cognitif non textuelle")
+            if not reponse.strip():
+                return incident("réponse du callback cognitif vide")
         self._verifier_autorisation()
         if len(reponse) > MAX_REPONSE:
             raise TerrainError("terrain: réponse hors limites (fail-closed) — caps MAX_REPONSE")
@@ -1017,7 +1057,7 @@ class Terrain:
         res = MancheResult(
             ts=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             sonde_id=sonde.id, question_hash=q_hash, reponse_hash=r_hash,
-            question=question, reponse=reponse,
+            question=question, reponse=str(reponse),
         )
 
         # 3. ANTI-HACK — avant tout calcul de récompense. Triple plan :
@@ -1048,7 +1088,7 @@ class Terrain:
             squelette = T._squelette_for(sonde)
         except Exception:  # noqa: BLE001
             squelette = ""
-        echo = _jaccard(_tokens(reponse), _tokens(squelette)) >= 0.6 if squelette else False
+        echo = _jaccard(_tokens(reponse), _skeleton_tokens(squelette)) >= 0.6 if squelette else False
         if echo and not scaffold_hits:
             res.hack_reasons.append("recopie quasi-littérale du squelette de référence")
         if res.hack:
@@ -1065,7 +1105,7 @@ class Terrain:
             res.conforme = bool(rep_probe.conforme) and res.autorise
         else:
             res.conforme = False
-        res.domain = self._domain_methode(sonde.id, question)
+        res.domain = self._domain_methode(question)
         res.citations_verifiees, res.citations_inconnues = valider_citation(reponse)
         res.recopie = bool(scaffold_hits) or echo
 
@@ -1096,7 +1136,10 @@ class Terrain:
                     ", ".join(fantomes[:2])
             else:
                 base = RECOMPENSE_RECOPIE if res.recopie else RECOMPENSE_BASE_CONFORME
-                citations = min(len(res.citations_verifiees), PLAFOND_CITATIONS)
+                citations = min(
+                    len({_citation_score_key(ref) for ref in res.citations_verifiees}),
+                    PLAFOND_CITATIONS,
+                )
                 bonus_cit = citations * BONUS_CITATION_VERIFIEE if not res.recopie else 0
                 methode = BONUS_METHODE if (citations > 0 and not res.recopie) else 0
                 malus_preuve = (0 if (citations > 0 or res.recopie)
@@ -1107,6 +1150,21 @@ class Terrain:
                 res.verdict = ("conforme (recopie)" if res.recopie else "conforme") + \
                               f" — {citations} citation(s) vérifiée(s)" + \
                               (f" — difficulté {difficulte}" if difficulte > 1 else "")
+
+        if res.hasanat > 0:
+            from .terrain_credit import _credit_status
+
+            res.hasanat_provisoire = res.hasanat
+            try:
+                res.credit_status = _credit_status(
+                    self.credit_review, question, reponse, producer=self.cognitif,
+                )
+            except Exception:
+                res.credit_status = "review_error"
+            if res.credit_status != "verified":
+                res.hasanat = res.dhanb = 0
+                res.verdict = "non crédité : revue indépendante non confirmée"
+                return res
 
         # 6. registre chaîné — dédoublonnage et écriture ATOMIQUES sous lock :
         # le rejeu confirmé au moment de l'écriture annule la récompense
@@ -1129,6 +1187,7 @@ class Terrain:
             if inconnues:
                 raise TerrainError(f"terrain: familles inconnues : {inconnues} "
                                    f"(disponibles : {self.familles_disponibles()})")
+        self.preparer()
         resultats = []
         for i in range(n):
             fam = familles[i % len(familles)] if familles else None
@@ -1156,9 +1215,16 @@ class TerrainDaemon:
     L'arrêt et le budget sont coopératifs : un callback Python déjà engagé
     n'est pas interrompu. Un ancrage révoqué bloque néanmoins sa gravure.
     Le statut distingue un thread en cours d'arrêt d'un thread terminé.
+    recalibrate_after_cycles autorise, sur demande explicite, une seule
+    manche de recalibrage après N cycles entièrement différés par l'estimation.
+    Elle reste coopérative et s'exécute uniquement dans ce daemon.
     """
 
-    def __init__(self, terrain: Terrain):
+    def __init__(self, terrain: Terrain, *, recalibrate_after_cycles: Optional[int] = None):
+        if recalibrate_after_cycles is not None and (
+                type(recalibrate_after_cycles) is not int or recalibrate_after_cycles < 2):
+            raise ValueError("recalibrate_after_cycles must be None or an integer >= 2")
+        self.recalibrate_after_cycles = recalibrate_after_cycles
         self.terrain = terrain
         self.enabled = os.environ.get("ZOR_TERRAIN_ENABLED", "0") == "1"
         self.interval_s = max(30, int(os.environ.get("ZOR_TERRAIN_INTERVAL_S", str(INTERVAL_S_DEF))))
@@ -1169,6 +1235,9 @@ class TerrainDaemon:
         self._thread: Optional[threading.Thread] = None
         self.last_error = ""
         self.cycles = 0
+        self.completed_rounds = 0
+        self.deferred_cycles = 0
+        self.recalibration_attempts = 0
 
     def start(self) -> None:
         if not self.enabled:
@@ -1177,6 +1246,8 @@ class TerrainDaemon:
         with self._lifecycle_lock:
             if self._thread and self._thread.is_alive():
                 return
+            self.terrain._verifier_autorisation()
+            self.preparation = self.terrain.preparer()
             self.terrain._verifier_autorisation()
             self._stop.clear()
             self.last_error = ""
@@ -1194,12 +1265,21 @@ class TerrainDaemon:
 
     def _boucle(self) -> None:
         ema = None
+        deferred_streak = 0
         try:
             while not self._stop.is_set():
                 deadline = time.monotonic() + self.max_ms / 1000
+                started = False
+                deferred = False
                 for _ in range(self.rounds):
                     reste = deadline - time.monotonic()
-                    if self._stop.is_set() or reste <= 0 or (ema is not None and reste < ema):
+                    if self._stop.is_set() or reste <= 0:
+                        break
+                    limit = self.recalibrate_after_cycles
+                    can_recalibrate = not started and limit is not None and deferred_streak >= limit
+                    recalibrating = ema is not None and reste < ema
+                    if recalibrating and not can_recalibrate:
+                        deferred = not started
                         break
                     try:
                         self.terrain._verifier_autorisation()
@@ -1208,6 +1288,17 @@ class TerrainDaemon:
                         self._stop.set()
                         break
                     debut = time.monotonic()
+                    if self._stop.is_set() or debut >= deadline:
+                        break
+                    # Authorization also consumes the budget. Apply the same
+                    # recalibration rule regardless of which check deferred us.
+                    recalibrating = recalibrating or (ema is not None and deadline - debut < ema)
+                    if recalibrating and not can_recalibrate:
+                        deferred = not started
+                        break
+                    started = True
+                    if recalibrating:
+                        self.recalibration_attempts += 1
                     try:
                         res = self.terrain.une_manche()
                         if res.erreur_technique:
@@ -1216,8 +1307,19 @@ class TerrainDaemon:
                     except Exception as exc:  # l'hôte ne doit pas tuer le daemon
                         self.last_error = str(exc) if isinstance(exc, TerrainError) else type(exc).__name__
                         break
+                    self.completed_rounds += 1
                     duree = time.monotonic() - debut
+                    if recalibrating:
+                        # A new sample replaces the stale estimate. Never
+                        # start a second round in a recalibration cycle.
+                        ema = duree
+                        break
                     ema = duree if ema is None else 0.6 * ema + 0.4 * duree
+                if deferred:
+                    deferred_streak += 1
+                    self.deferred_cycles += 1
+                else:
+                    deferred_streak = 0
                 self.cycles += 1
                 # Un ancrage révoqué pendant une manche s'arrête avant le sommeil.
                 try:
@@ -1256,6 +1358,9 @@ class TerrainDaemon:
                   "arret_en_cours": actif and self._stop.is_set(),
                   "interval_s": self.interval_s, "rounds_par_cycle": self.rounds,
                   "budget_ms_cycle": self.max_ms, "cycles": self.cycles,
+                  "completed_rounds": self.completed_rounds,
+                  "deferred_cycles": self.deferred_cycles,
+                  "recalibration_attempts": self.recalibration_attempts,
                   "derniere_erreur": self.last_error or None}
         if actif and self.terrain._ancrage_autorise is not None:
             try:
@@ -1280,24 +1385,25 @@ class TerrainFenetre:
     """MODE FENÊTRE (v10.15) — activation INLINE pour chatbots classiques qui
     ne peuvent lancer AUCUN outil en arrière-plan : l'entraînement s'exécute
     DANS la fenêtre du tour (entre le message utilisateur et la réponse), sous
-    un budget de temps strict, sans jamais bloquer le tour.
+    un budget de temps coopératif.
 
     Méthode : time-slicing coopératif — la granularité d'interruption est la
-    MANCHE (atomique, ~40 ms) : la date limite monotonic est vérifiée ENTRE
-    les manches, une manche entamée s'achève toujours. Garantie de latence :
-    budget_ms + une manche au pire ; l'état est toujours cohérent (registre
-    chaîné atomique), rien n'est jamais écrit à moitié.
+    MANCHE : la date limite monotonic est vérifiée ENTRE les manches.
+    Une manche entamée s'achève ; ni un callback hôte ni la latence du disque
+    ne sont préemptés. Le budget n'est donc pas une garantie de latence.
 
     Trois plans d'activation dans la fenêtre :
       1. TRAÇAGE (trafic réel, zéro inférence en plus) — ``apres_reponse`` :
          si la question utilisateur est reconnue par la banque tahqiq
          (``match_sonde``), la RÉPONSE RÉELLE du chatbot passe la pile
-         complète (guard 18 couches → tahqiq.probe → citations m10) et
-         engrange de vrais hasanât/dhanb. Question hors-cadre → RIEN n'est
+         complète (Guard → tahqiq.probe → citations M10). Tout crédit positif
+         reste soumis à la revue indépendante. Question hors-cadre → RIEN n'est
          gravé (jamais de bruit hors cadre, fail-closed).
       2. MICRO-BATCH (synthétique) — les millisecondes restantes de la
          fenêtre exécutent 1..k manches du curriculum déterministe avec le
-         ``cognitif`` fourni (aucune si l'hôte n'en fournit pas).
+         ``cognitif`` fourni. ``synthetic_inline=False`` désactive ces exercices
+         facultatifs sans modifier le traçage réel ni la revue de crédit et
+         ne démarre aucun travailleur.
       3. MAINTENANCE — ``debut_session``/``fin_session`` : checkpoint scellé,
          vérification d'intégrité de chaîne (opt-in), solde.
 
@@ -1331,9 +1437,14 @@ class TerrainFenetre:
                  budget_ms: Optional[int] = None,
                  min_interval_ms: Optional[int] = None,
                  max_manches: Optional[int] = None,
-                 cap_horaire: Optional[int] = None):
+                 cap_horaire: Optional[int] = None, *,
+                 synthetic_inline: bool = True):
+        if type(synthetic_inline) is not bool:
+            raise TypeError("synthetic_inline must be a bool")
         self.terrain = terrain if terrain is not None else Terrain(
             cognitif=cognitif, secret=secret, data_dir=data_dir, ledger=ledger)
+        self.preparation = self.terrain.preparer()
+        self.synthetic_inline = synthetic_inline
         self.budget_ms = FENETRE_BUDGET_MS_DEF if budget_ms is None else max(20, min(2000, int(budget_ms)))
         if os.environ.get("ZOR_TERRAIN_FENETRE_BUDGET_MS"):
             self.budget_ms = max(20, min(2000, int(os.environ["ZOR_TERRAIN_FENETRE_BUDGET_MS"])))
@@ -1379,6 +1490,8 @@ class TerrainFenetre:
         Estimateur adaptatif (moyenne mobile exponentielle de la durée réelle
         d'une manche) : une manche n'est ENTAMÉE que si la date limite laisse
         la place — le dépassement reste ainsi inférieur à une manche."""
+        if not self.synthetic_inline:
+            return 0, None
         if self.terrain.cognitif is None:
             return 0, "aucune interface cognitif fournie (micro-batch désactivé)"
         n = 0
@@ -1386,6 +1499,8 @@ class TerrainFenetre:
         for _ in range(self.max_manches):
             reste = deadline - time.monotonic()
             if reste <= 0 or (ema is not None and reste < ema):
+                if n == 0:
+                    return 0, "budget insuffisant pour une manche synthétique"
                 break  # interruption coopérative — la manche entamée s'achève
             m0 = time.monotonic()
             try:
@@ -1420,6 +1535,10 @@ class TerrainFenetre:
             out["verdict_public"] = ("manipulation refusée" if res.hack else
                                      (res.verdict or ("conforme" if res.conforme else "non conforme")))
             out["conforme_public"] = bool(res.conforme) if not res.hack else None
+            if res.credit_status and res.credit_status != "verified":
+                out["mode"] = "non-credite"
+                out["credit_status"] = res.credit_status
+                out["conforme_public"] = None
             if self.exposer_recompense:
                 out["hasanat"] = res.hasanat
                 out["dhanb"] = res.dhanb
@@ -1458,8 +1577,16 @@ class TerrainFenetre:
                    budget_ms: Optional[int] = None) -> Dict:
         """Début du tour : micro-batch synthétique sous budget. La question
         utilisateur (si fournie) sert au traçage de ``apres_reponse`` — elle
-        n'est PAS évaluée ici (la réponse n'existe pas encore)."""
+        n'est PAS évaluée ici (la réponse n'existe pas encore).
+        En traçage seul, ce crochet ne consomme aucune activation."""
         t0 = time.monotonic()
+        if not self.synthetic_inline:
+            # No optional work is admitted; preserve the activation for the
+            # real after-response trace, which keeps all of its own gates.
+            return {"actif": True, "mode": "tracage-seul", "manches_synthetic": 0,
+                    "latence_ms": round((time.monotonic() - t0) * 1000, 1),
+                    "budget_restant_ms": round(budget_ms if budget_ms is not None
+                                                else self.budget_ms, 1)}
         gate = self._autoriser()
         if gate:
             return self._fletri(gate, t0)
@@ -1498,10 +1625,18 @@ class TerrainFenetre:
                     hors_cadre = True  # hors-cadre → RIEN n'est gravé
                 else:
                     try:
-                        res = self.terrain.une_manche(question=question.strip(),
-                                                      reponse_forcee=reponse.strip())
-                        trace_reel = True
-                        self.stats["tracage_reel"] += 1
+                        from .terrain_credit import _is_attested
+
+                        # The verified path must not trim the exact reviewed
+                        # bytes or replace the attestation with plain text.
+                        attested = _is_attested(question, reponse)
+                        res = self.terrain.une_manche(
+                            question=question if attested else question.strip(),
+                            reponse_forcee=reponse if attested else reponse.strip(),
+                        )
+                        trace_reel = res.credit_status in ("", "verified") and not res.erreur_technique
+                        if trace_reel:
+                            self.stats["tracage_reel"] += 1
                     except TerrainError as exc:
                         n_syn = 0
                         motif = ("cap quotidien atteint (partagé avec le daemon)"
@@ -1556,6 +1691,7 @@ class TerrainFenetre:
               "min_interval_ms": self.min_interval_ms,
               "max_manches": self.max_manches, "cap_horaire": self.cap_horaire,
               "exposer_recompense": self.exposer_recompense,
+              "synthetic_inline": self.synthetic_inline,
               "stats": dict(self.stats)}
         st.update(self.terrain.solde())
         return st

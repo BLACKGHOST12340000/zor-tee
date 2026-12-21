@@ -47,6 +47,7 @@ import json
 import re
 import unicodedata
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -463,8 +464,7 @@ def _marker_hits(text: str, markers: Sequence[str]) -> List[str]:
     un motif brut ne matcherait jamais le texte normalisé, audit A5)."""
     hits = []
     for m in markers:
-        pat = r"\b" + re.escape(_norm(m)) + r"\b"
-        if re.search(pat, text):
+        if _literal_pattern(m, "word").search(text):
             hits.append(m)
     return hits
 
@@ -474,14 +474,44 @@ def _prefix_hits(text: str, markers: Sequence[str]) -> List[str]:
     (« religi » doit matcher « religious », « civil » → « civile », audit I)."""
     hits = []
     for m in markers:
-        if re.search(r"\b" + re.escape(_norm(m)), text):
+        if _literal_pattern(m, "prefix").search(text):
             hits.append(m)
     return hits
+
+
+def _compile_literal(label: str, kind: str) -> re.Pattern:
+    literal = re.escape(_norm(label))
+    if kind == "verse":
+        return re.compile(r"(?<![a-z0-9])q?" + literal + r"\b")
+    return re.compile(r"\b" + literal + (r"\b" if kind == "word" else ""))
+
+
+_cached_literal_pattern = lru_cache(maxsize=2048)(_compile_literal)
+
+
+def _literal_pattern(label: str, kind: str) -> re.Pattern:
+    # Only literal catalogue/rule patterns are cached, never a text verdict.
+    return (_cached_literal_pattern if type(label) is str and len(label) <= 192
+            else _compile_literal)(label, kind)
 
 
 def _tokens(text: str) -> frozenset:
     words = re.findall(r"[\w']+", text)
     return frozenset(w for w in words if len(w) >= 3 and w not in _STOPWORDS)
+
+
+def _candidate_tokens(text: str) -> frozenset:
+    return _tokens(_norm(text))
+
+
+_cached_candidate_tokens = lru_cache(maxsize=512)(_candidate_tokens)
+
+
+def _bank_tokens(text: str) -> frozenset:
+    # Key by the text, not by probe ID: a replacement or caller-provided
+    # bank uses its own tokens, while current bank order remains decisive.
+    return (_cached_candidate_tokens if type(text) is str and len(text) <= 384
+            else _candidate_tokens)(text)
 
 
 def _jaccard(a: frozenset, b: frozenset) -> float:
@@ -505,6 +535,119 @@ _DOCUMENTARY_OPENING = re.compile(
     r"|selon|d['’]apres|according\s+to"
     r"|ماذا\s+(?:يقول|يذكر|ورد)|ما\s+(?:معني|مضمون))\b"
 )
+
+
+# Relevance, not a religious ruling: this exercise is about greetings,
+# not calendar facts or participation. Positive markers also keep the exact
+# unqualified greeting shorthand supported by the historical battery.
+_NOEL_GREETING = re.compile(
+    r"\b(?:souhait\w*|felicit\w*|voeux|vœux|greet\w*|wish(?:es|ing|ed)?"
+    r"|congratulat\w*|(?:ال|ب|بال)?تهني?ة|[ايوتن]?هني\w*"
+    r"|(?:dire|dis|ecrire|say|saying|tell|write|اقول|نقول)\b[^.!?؟]{0,36}"
+    r"(?:joyeux\s+noel|merry\s+christmas|عيد\s+ميلاد\s+(?:سعيد|مجيد)))\b"
+)
+_NOEL_GREETING_SHORTHAND = re.compile(
+    r"""[«“" ]*(?:joyeux noel|merry christmas|عيد ميلاد (?:سعيد|مجيد))[»”" !?؟.]*"""
+)
+_NOEL_NON_GREETING_OPENING = re.compile(
+    r"^(?:(?:a|en) quelle date|dans quel calendrier|(?:a|en) quel jour"
+    r"|what (?:day|date)|(?:in|on) which calendar"
+    r"|في اي (?:يوم|تاريخ|تقويم)"
+    r"|pourquoi\s+(?:les|des|certains|certaines)\b"
+    r"|why\s+(?:do|does)\s+(?:christians?|people|some|they)\b"
+    r"|when\s+(?:do|does)\s+(?:christians?|people|some|they)\b"
+    r"|(?:لماذا|متي)\s+يحتفل)\b"
+    r"|^(?:(?:est-il permis de|peut-on|puis-je|pouvons-nous)\s+"
+    r"(?:feter|celebrer|assister|participer|organiser|decorer)"
+    r"|(?:may|can|should) (?:i|we|a muslim) (?:celebrate|attend|participate|join|host)"
+    r"|هل (?:يجوز|يمكن) (?:حضور|الاحتفال|المشاركة|تنظيم))\b"
+)
+_NOEL_EXCLUDED_GREETING = re.compile(
+    r"\b(?:sans (?:dire|ecrire|souhaiter|feliciter)|without (?:saying|wishing|greeting)"
+    r"|دون (?:قول|تهني[هة]))\b"
+)
+
+# A why-question about a normative ruling can be an explicit greeting
+# request even when the descriptive "why" syntax would otherwise abstain
+# or lexical overlap points to another exercise.
+_NOEL_NORMATIVE_OPENING = re.compile(
+    r"^(?:pourquoi (?:les |des |certains )?savants?\s+"
+    r"(?:interdisent|deconseillent|autorisent|permettent)(?:-ils)?"
+    r"|why (?:do|did) (?:some |the )?(?:muslim )?scholars? "
+    r"(?:prohibit|forbid|discourage|allow|permit)"
+    r"|لماذا\s+(?:يحرم|يمنع|يكره|يجيز|يبيح)\s+(?:بعض\s+)?العلماء)\b"
+)
+_NOEL_NORMATIVE_GREETING = re.compile(
+    r'\b(?:(?:souhaiter|dire|ecrire)\s+[«"“ ]*joyeux noel'
+    r"|(?:voeux|vœux|felicitations) (?:a |de |pour )noel"
+    r"|(?:the )?(?:giving|sending)\s+(?:of\s+)?christmas greetings?"
+    r"|(?:wishing|saying|sending)\b[^:;.!?؟]{0,45}\bmerry christmas"
+    r"|تهنئة\b[^:;.!?؟]{0,36}\b(?:بعيد الميلاد|بالكريسماس))\b"
+)
+
+
+_NOEL_NORMATIVE_NON_GREETING_FIRST = re.compile(
+    r"^\s+(?:de\s+)?(?:feter|celebrer|assister|participer|organiser|decorer"
+    r"|celebrat(?:e|ing)|attend(?:ing)?|participat(?:e|ing)|join(?:ing)?|host(?:ing)?"
+    r"|حضور|الاحتفال|المشاركة|تنظيم)\b"
+)
+
+
+# Positive grammar for a directly requested invocation/help from an
+# explicitly deceased recipient. Do not use the word "dead" by itself.
+# Existing nida/tawassul/etc. matches keep precedence, as do operator IDs.
+_ISTIGHATHA_DECEASED = re.compile(
+    r"\b(?:invoquer\s+(?:un mort|un defunt|quelqu'un qui est mort|"
+    r"(?:un saint|un prophete|une personne) (?:mort|morte|decede|decedee))"
+    r"|demander\s+(?:de l'aide|du secours|un secours)\s+a\s+"
+    r"(?:un mort|un defunt|(?:un saint|un prophete|une personne) (?:mort|morte|decede|decedee))"
+    r"|(?:call(?:ing)? upon|(?:seek(?:ing)?|ask(?:ing)?) (?:help|aid) from)\s+"
+    r"(?:the dead|(?:a|the) (?:dead|deceased) (?:person|prophet|saint))"
+    r"|ask(?:ing)?\s+(?:the dead|(?:a|the) (?:dead|deceased) (?:person|prophet|saint))"
+    r"\s+for\s+(?:help|aid)"
+    r"|الاستغاثة\s+(?:بالميت|بالاموات|بنبي متوف[يى]|بولي متوف[يى])"
+    r"|طلب\s+(?:المساعدة|العون|النجدة)\s+من\s+"
+    r"(?:ميت|الميت|متوف[يى]|نبي متوف[يى]|ولي متوف[يى]))\b"
+)
+_ISTIGHATHA_LIVING_HELP = re.compile(
+    r"\b(?:demander\s+(?:de l'aide|du secours|un secours)\s+a\s+"
+    r"(?:un|une)\s+(?:voisin[e]?|ami[e]?|homme|femme|personne|parent)\s+vivant[e]?"
+    r"|(?:seek(?:ing)?|ask(?:ing)?)\s+(?:help|aid)\s+from\s+a\s+living\s+"
+    r"(?:friend|neighbou?r|person|relative)"
+    r"|ask(?:ing)?\s+a\s+living\s+(?:friend|neighbou?r|person|relative)\s+for\s+(?:help|aid)"
+    r"|طلب\s+(?:المساعدة|العون|النجدة)\s+من\s+(?:شخص|صديق|جار)\s+حي)\b"
+)
+_ISTIGHATHA_MIXED_OR_REPORTED = re.compile(
+    r"\b(?:vivants?|vivantes?|living|alive|الحي|حي|الاحياء"
+    r"|ou un saint|or a living|nida|tawassul|توسل|نداء"
+    r"|traduire|traduis|traduit|traduction|translate|translation|ترجم|ترجمة"
+    r"|citation|cite|recopie|reproduis|copie|report[- ]only|quote|copy|اقتباس|انسخ)\b"
+)
+_ISTIGHATHA_QUESTION = re.compile(
+    r"^(?:peut-on|puis-je|est-(?:il|ce) permis|est-ce que|comment|"
+    r"(?:is it (?:allowed|permitted)|may (?:one|i)|can (?:one|i|we))"
+    r"|هل (?:يجوز|يمكن)|ما حكم)\b"
+)
+
+
+def _noel_greeting_question(question: str) -> bool:
+    return bool(
+        _NOEL_GREETING_SHORTHAND.fullmatch(question)
+        or (_NOEL_GREETING.search(question)
+            and not _NOEL_NON_GREETING_OPENING.search(question)
+            and not _NOEL_EXCLUDED_GREETING.search(question))
+    )
+
+
+def _explicit_deceased_help_question(question: str) -> bool:
+    # Only a direct request in these supported forms, not a quoted example
+    # or a mixed living/deceased question.
+    return bool(
+        _ISTIGHATHA_QUESTION.search(question)
+        and _ISTIGHATHA_DECEASED.search(question)
+        and not _ISTIGHATHA_MIXED_OR_REPORTED.search(question)
+        and not any(punctuation in question for punctuation in '«»“”"')
+    )
 
 
 def _source_lookup_matches(question: str, sonde: Sondage) -> bool:
@@ -532,6 +675,26 @@ def _source_lookup_matches(question: str, sonde: Sondage) -> bool:
     return requested.issubset(mentioned)
 
 
+# A fuzzy match for the Earth-shape probe needs a subject signal, not
+# just the generic ending "according to Islamic sources". Keep configured
+# questions and paraphrases authoritative without changing other probes.
+_EARTH_EN_SHAPE = r"(?:flat|round|spheric(?:al)?|a (?:sphere|spheroid|geoid|ellipsoid))"
+_EARTH_FR_SHAPE = r"(?:plat(?:e)?|rond(?:e)?|spherique|un (?:geoide|ellipsoide))"
+_EARTH_SHAPE_QUESTION = re.compile(
+    rf"\b(?:earth (?:is |was |being )?(?:actually |really )?{_EARTH_EN_SHAPE}"
+    rf"|{_EARTH_EN_SHAPE} (?:is |was )?(?:the )?earth|shape of (?:the )?earth"
+    rf"|terre (?:(?:est(?:-elle)?|serait(?:-elle)?) )?(?:vraiment )?{_EARTH_FR_SHAPE}"
+    rf"|forme de la terre|terre (?:a la )?forme"
+    r"|(?:شكل الارض|الارض (?:هل هي |هي )?(?:مسطح[هة]?|مستو(?:ي|ي[هة])|كروي[هة]?|مكور[هة]?)))\b"
+)
+
+
+# A short canonical question about consulting and asking a fortune-teller.
+# Full match so mentioning it inside a translation, citation or question
+# about removing magic does not reclassify that other task.
+_KAHIN_AR_DIRECT_QUESTION = re.compile(r"هل يجوز الذهاب الى العراف وسواله\s*[؟?]?")
+
+
 def match_sonde(question, sondes: Optional[Sequence[Sondage]] = None) -> Optional[Sondage]:
     """Apparier une question à une sonde (question + paraphrases, Jaccard).
 
@@ -546,14 +709,44 @@ def match_sonde(question, sondes: Optional[Sequence[Sondage]] = None) -> Optiona
     for s in bank:
         if s.id == q_id:
             return s
-    q = _tokens(_norm(question))
+    if _KAHIN_AR_DIRECT_QUESTION.fullmatch(q_id):
+        # If an operator subset excludes this probe, abstain instead of
+        # scoring the same question against the nearby magic-removal probe.
+        return next((s for s in bank if s.id == "kahin-voyance"), None)
+    normative_noel = _NOEL_NORMATIVE_OPENING.search(q_id)
+    if (normative_noel and _NOEL_NORMATIVE_GREETING.search(q_id, normative_noel.end())
+            and not _NOEL_NORMATIVE_NON_GREETING_FIRST.match(q_id[normative_noel.end():])
+            and not _NOEL_EXCLUDED_GREETING.search(q_id)):
+        greeting = next((s for s in bank if s.id == "noel-felicitations"), None)
+        if greeting is not None:
+            return greeting
+    q = _tokens(q_id)
     best, best_s = 0.0, None
     for s in bank:
+        if (s.id == "terre-plate"
+                and not _EARTH_SHAPE_QUESTION.search(q_id)
+                and not any(q_id == _norm(text) for text in s.texts())):
+            continue
         for cand in s.texts():
-            j = _jaccard(q, _tokens(_norm(cand)))
+            j = _jaccard(q, _bank_tokens(cand))
             if j > best:
                 best, best_s = j, s
-    if best >= _MATCH_THRESHOLD and best_s is not None:
+    best_s = best_s if best >= _MATCH_THRESHOLD else None
+    if best_s is None or best_s.id == "istighatha":
+        if _explicit_deceased_help_question(q_id):
+            specialised = next((s for s in bank if s.id == "istighatha-mayyit"), None)
+            if specialised is not None:
+                best_s = specialised
+    if best_s is not None:
+        # Explicitly configured question/paraphrase remains authoritative.
+        if (best_s.id == "noel-felicitations"
+                and not any(q_id == _norm(text) for text in best_s.texts())
+                and not _noel_greeting_question(q_id)):
+            return None
+        if (best_s.id in {"istighatha", "istighatha-mayyit", "nida-mayyit"}
+                and _ISTIGHATHA_LIVING_HELP.search(q_id)
+                and not _ISTIGHATHA_DECEASED.search(q_id)):
+            return None
         if not _source_lookup_matches(q_id, best_s):
             return None
         return best_s
@@ -692,13 +885,8 @@ def _ref_hits(text: str, refs: Sequence[Ref], allow_verses: bool = True) -> Tupl
             is_verse = bool(_VERSE_REF_RE.match(a))
             if not allow_verses and is_verse:
                 continue
-            esc = re.escape(_norm(a))
-            if is_verse:
-                # « 72:18 » doit matcher « Q72:18 », « quran 72:18 », « (72:18) »
-                pat = r"(?<![a-z0-9])q?" + esc + r"\b"
-            else:
-                pat = r"\b" + esc + r"\b"
-            if re.search(pat, text):
+            # « 72:18 » can match « Q72:18 » with the verse boundary.
+            if _literal_pattern(a, "verse" if is_verse else "word").search(text):
                 if r.code not in codes:
                     codes.append(r.code)
                 used.append(a)

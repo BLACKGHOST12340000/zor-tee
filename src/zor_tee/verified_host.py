@@ -13,6 +13,7 @@ from . import guard, manhaj
 from .ancrage import Ancrage, get_ancrage
 from .dna import DPOPair, build_dpo_pair
 from .hifz import HifzStore
+from .terrain_credit import _attested_text
 from .source_fidelity import (
     FidelityDecision, FidelityRequest, FidelityState, Validator, evaluate,
 )
@@ -73,7 +74,7 @@ class VerifiedHost:
             g = guard.check(answer, question)
             if not g.allowed:
                 return TurnResult(decision, reason="guard refused")
-            m = manhaj.analyze_infiltration(answer, question)
+            m = manhaj._analyze_infiltration(answer, question, guard_result=g)
             if not m.orthodox_aligned:
                 return TurnResult(decision, guard_allowed=True, reason="manhaj refused")
         except Exception:
@@ -123,7 +124,7 @@ class VerifiedHost:
             a = self._ancrage if self._ancrage is not None else get_ancrage()
             if a.etat().get("ancrage") != "actif":
                 return replace(checked, reason="ancrage not active")
-            trace = a.pont_tracage(question, answer, budget_ms=budget_ms)
+            trace = a.pont_tracage(question, _attested_text(question, answer), budget_ms=budget_ms)
         except Exception:
             return replace(checked, reason="ancrage unavailable")
         if trace.get("conforme_public") is not True or trace.get("tracage_reel") is not True:
@@ -237,7 +238,7 @@ class VerifiedHost:
                 acknowledgment = record_evidence(checked.fidelity)
                 if acknowledgment is not True and (require_durable_ack or acknowledgment is not None):
                     raise UnverifiedCognitiveResponse("evidence recording not confirmed")
-                return answer
+                return _attested_text(question, answer) if checked.coverage_confirmed is True else str(answer)
             except UnverifiedCognitiveResponse:
                 raise
             except Exception as exc:
