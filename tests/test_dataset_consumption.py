@@ -46,7 +46,8 @@ def rights(decision):
 @pytest.fixture
 def archive(tmp_path, evidence):
     document = admit_preference(Q, GOOD, BAD, chosen_reference=REF, rejected_reference=REF,
-                               validator=lambda r: judge(r, evidence), rights_review=rights)
+                               validator=lambda r: judge(r, evidence), rights_review=rights,
+                               coverage_review=lambda q, a: (q, a) == (Q, GOOD))
     assert document is not None
     path = tmp_path / "one-attested-preference.json"
     write_json(path, document)
@@ -56,7 +57,8 @@ def archive(tmp_path, evidence):
 def checked(path, validator, review_rights):
     before = path.read_bytes()
     modified = path.stat().st_mtime_ns
-    result = revalidate_attested_preference(path, validator=validator, rights_review=review_rights)
+    result = revalidate_attested_preference(path, validator=validator, rights_review=review_rights,
+                                            coverage_review=lambda q, a: (q, a) == (Q, GOOD))
     assert path.read_bytes() == before and path.stat().st_mtime_ns == modified
     assert list(path.parent.iterdir()) == [path]
     return result
@@ -144,9 +146,11 @@ def test_rights_timeout_and_bad_path_no_archive_write(archive, evidence):
 
     assert checked(archive, lambda r: judge(r, evidence), timeout) is None
     assert revalidate_attested_preference(archive.parent / "missing.json",
-                                         validator=lambda r: judge(r, evidence), rights_review=rights) is None
+                                         validator=lambda r: judge(r, evidence), rights_review=rights,
+                               coverage_review=lambda q, a: (q, a) == (Q, GOOD)) is None
     assert revalidate_attested_preference(archive.parent,
-                                         validator=lambda r: judge(r, evidence), rights_review=rights) is None
+                                         validator=lambda r: judge(r, evidence), rights_review=rights,
+                               coverage_review=lambda q, a: (q, a) == (Q, GOOD)) is None
 
 
 @pytest.mark.parametrize(("keys", "value"), [

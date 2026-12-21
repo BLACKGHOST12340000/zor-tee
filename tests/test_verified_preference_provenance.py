@@ -43,7 +43,7 @@ def review(evidence, request):
 def preference(validator, source_ids):
     return VerifiedHost(validator).preference(
         QUESTION, CHOSEN, REJECTED, chosen_reference=REFERENCE, rejected_reference=REFERENCE,
-        chosen_source_ids=source_ids,
+        chosen_source_ids=source_ids, coverage_review=lambda q, a: (q, a) == (QUESTION, CHOSEN),
     )
 
 
@@ -92,6 +92,7 @@ def admit(evidence, rights_review):
     return admit_preference(
         QUESTION, CHOSEN, REJECTED, chosen_reference=REFERENCE, rejected_reference=REFERENCE,
         validator=lambda req: review(evidence, req), rights_review=rights_review,
+        coverage_review=lambda q, a: (q, a) == (QUESTION, CHOSEN),
     )
 
 

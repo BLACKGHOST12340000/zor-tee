@@ -48,7 +48,7 @@ def write_json(path, document):
 
 
 def admit_preference(question, chosen, rejected, *, chosen_reference, rejected_reference,
-                     validator=None, rights_review=None):
+                     validator=None, rights_review=None, require_coverage=True, coverage_review=None):
     """Return one qualified preference and both proofs, or None.
 
     The host supplies both callbacks from trusted configuration. rights_review
@@ -56,6 +56,9 @@ def admit_preference(question, chosen, rejected, *, chosen_reference, rejected_r
     and must return a nonempty durable rights-review identifier only when the
     precise material is permitted for training. The host owns proof durability,
     revocation and trust; this function neither writes nor trains anything.
+    A trusted coverage_review is required by default. Setting require_coverage
+    to False with no reviewer retains legacy admission. The existing v1
+    envelope gains no blanket scope attestation.
     """
     if not callable(validator) or not callable(rights_review):
         return None
@@ -72,6 +75,7 @@ def admit_preference(question, chosen, rejected, *, chosen_reference, rejected_r
         p = VerifiedHost(validator=validator).preference(
             question, chosen, rejected, chosen_reference=chosen_reference,
             rejected_reference=rejected_reference, chosen_source_ids=[chosen_reference],
+            require_coverage=require_coverage, coverage_review=coverage_review,
         )
         if p is None:
             return None

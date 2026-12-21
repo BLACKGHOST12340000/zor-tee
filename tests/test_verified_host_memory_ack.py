@@ -22,7 +22,8 @@ def test_cognitive_delivery_requires_sink_contract(strict, returned, accepted):
         observed.append(decision.request)
         return returned() if callable(returned) else returned
     gated=VerifiedHost(validator_for(text)).cognitive_callback(
-        lambda _:text, lambda *_:REF, record_evidence=sink, require_durable_ack=strict
+        lambda _:text, lambda *_:REF, record_evidence=sink, require_durable_ack=strict,
+        coverage_review=lambda q, a: (q, a) == (Q, text)
     )
     if accepted:
         assert gated(Q)==text
@@ -39,7 +40,8 @@ def test_cognitive_no_credit_on_explicit_negative_ack(tmp_path,monkeypatch):
     text=answer()
     t=a.terrain_actif()
     t.cognitif=VerifiedHost(validator_for(text)).cognitive_callback(
-        lambda _:text, lambda *_:REF, record_evidence=lambda _:False)
+        lambda _:text, lambda *_:REF, record_evidence=lambda _:False,
+        coverage_review=lambda q, a: (q, a) == (Q, text))
     result=t.une_manche(question=Q)
     assert result.erreur_technique and result.hasanat==result.dhanb==0
     assert not t.ledger.entries

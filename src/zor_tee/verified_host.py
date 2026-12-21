@@ -6,6 +6,7 @@ The host owns the independent validator and any durable evidence store. The
 model's text must never supply the validator or modify its trust configuration.
 """
 from dataclasses import dataclass, replace
+from types import MethodType
 from typing import Callable, Optional
 
 from . import guard, manhaj
@@ -41,6 +42,8 @@ class VerifiedPreference:
     pair: DPOPair
     chosen: FidelityDecision
     rejected: FidelityDecision
+    # None means that this legacy preference has no full-question scope review.
+    coverage_confirmed: Optional[bool] = None
 
 
 class UnverifiedCognitiveResponse(Exception):
@@ -77,6 +80,28 @@ class VerifiedHost:
             return TurnResult(decision, reason="verification error")
         return TurnResult(decision, guard_allowed=True, manhaj_aligned=True)
 
+    def _with_scope(self, question: str, answer: str, checked: TurnResult,
+                    coverage_review: Optional[Callable[[str, str], bool]], *,
+                    producer: Optional[Callable] = None) -> TurnResult:
+        """Run the host-owned scope check on these exact strings, never on a prior draft."""
+        if not checked.content_verified:
+            return replace(checked, coverage_confirmed=False)
+        if not callable(coverage_review):
+            return replace(checked, coverage_confirmed=False, reason="coverage_review_missing")
+        if any(coverage_review is other or
+               (isinstance(coverage_review, MethodType) and isinstance(other, MethodType)
+                and coverage_review.__self__ is other.__self__
+                and coverage_review.__func__ is other.__func__)
+               for other in (self._validator, producer)):
+            return replace(checked, coverage_confirmed=False, reason="coverage_review_not_independent")
+        try:
+            coverage_ok = coverage_review(question, answer)
+        except Exception:
+            return replace(checked, coverage_confirmed=False, reason="coverage_review_error")
+        if coverage_ok is not True:
+            return replace(checked, coverage_confirmed=False, reason="coverage_unconfirmed")
+        return replace(checked, coverage_confirmed=True)
+
     def trace_turn(self, question: str, answer: str, reference: str, *,
                    budget_ms: int = 120,
                    coverage_review: Optional[Callable[[str, str], bool]] = None) -> TurnResult:
@@ -89,19 +114,9 @@ class VerifiedHost:
         the model as a reward signal. Consent and policy checks still apply.
         """
         checked = self._checks(question, answer, reference)
+        checked = self._with_scope(question, answer, checked, coverage_review)
         if not checked.content_verified:
-            return replace(checked, coverage_confirmed=False)
-        if not callable(coverage_review):
-            return replace(checked, coverage_confirmed=False, reason="coverage_review_missing")
-        if coverage_review is self._validator:
-            return replace(checked, coverage_confirmed=False, reason="coverage_review_not_independent")
-        try:
-            coverage_ok = coverage_review(question, answer)
-        except Exception:
-            return replace(checked, coverage_confirmed=False, reason="coverage_review_error")
-        if coverage_ok is not True:
-            return replace(checked, coverage_confirmed=False, reason="coverage_unconfirmed")
-        checked = replace(checked, coverage_confirmed=True)
+            return checked
         # Ancrage checks state again inside the bridge transaction; this is
         # not a replacement for its lock/consent/revocation enforcement.
         try:
@@ -137,15 +152,26 @@ class VerifiedHost:
 
     def preference(self, question: str, chosen: str, rejected: str, *,
                    chosen_reference: str, rejected_reference: str,
-                   chosen_source_ids: list) -> Optional[VerifiedPreference]:
+                   chosen_source_ids: list, require_coverage: bool = True,
+                   coverage_review: Optional[Callable[[str, str], bool]] = None
+                   ) -> Optional[VerifiedPreference]:
         """Build a preference only for independently supported/contradicted texts.
 
         This creates data, not an optimizer step. The supplied source list
         must contain only the exact independently attested chosen reference
         (repeats are redundant). Indexed IDs are not additional evidence.
         Store both attestations with the pair; use dataset admission for rights.
+        Coverage of the exact chosen text is required by default. An explicit
+        require_coverage=False with no reviewer retains the legacy contract.
         """
+        if type(require_coverage) is not bool:
+            raise ValueError("require_coverage must be a bool")
+        check_scope = require_coverage or coverage_review is not None
+        if check_scope and not callable(coverage_review):
+            return None
         good = self._checks(question, chosen, chosen_reference)
+        if check_scope:
+            good = self._with_scope(question, chosen, good, coverage_review)
         if not good.content_verified:
             return None
         attested_reference = good.fidelity.evidence.reference
@@ -165,16 +191,21 @@ class VerifiedHost:
             return None
         if pair is None or not pair.gate_p035_passed or pair.chosen_source_ids != [attested_reference]:
             return None
-        return VerifiedPreference(pair, good.fidelity, bad)
+        return VerifiedPreference(pair, good.fidelity, bad, good.coverage_confirmed)
 
     def cognitive_callback(self, model: Callable[[str], str],
                            resolve_reference: Callable[[str, str], str], *,
                            record_evidence: Callable[[FidelityDecision], Optional[bool]],
-                           require_durable_ack: bool = False) -> Callable[[str], str]:
+                           require_durable_ack: bool = False, require_coverage: bool = True,
+                           coverage_review: Optional[Callable[[str, str], bool]] = None
+                           ) -> Callable[[str], str]:
         """Wrap a host-owned model for the optional background Terrain daemon.
 
         Source resolution, model deadlines, evidence persistence and source
-        authentication belong to the host. A validation failure is a non-
+        authentication belong to the host. An independent reviewer must confirm
+        full scope on the exact output by default, before the evidence journal.
+        An explicit require_coverage=False with no reviewer retains legacy scope.
+        A validation failure is a non-
         evaluated attempt, never a doctrinal penalty or positive example.
         The evidence sink must durably record the finding before returning.
         The legacy sink may return None after success, or True; a sink that
@@ -185,13 +216,24 @@ class VerifiedHost:
         """
         if type(require_durable_ack) is not bool:
             raise ValueError("require_durable_ack must be a bool")
+        if type(require_coverage) is not bool:
+            raise ValueError("require_coverage must be a bool")
+
+        check_scope = require_coverage or coverage_review is not None
+
         def gated(question: str) -> str:
+            if check_scope and not callable(coverage_review):
+                raise UnverifiedCognitiveResponse("coverage_review_missing")
             try:
                 answer = model(question)
                 reference = resolve_reference(question, answer)
                 checked = self._checks(question, answer, reference)
+                if check_scope:
+                    checked = self._with_scope(question, answer, checked, coverage_review, producer=model)
                 if not checked.content_verified:
-                    raise UnverifiedCognitiveResponse("response not independently verified")
+                    reason = checked.reason if checked.reason.startswith("coverage_") else (
+                        "response not independently verified")
+                    raise UnverifiedCognitiveResponse(reason)
                 acknowledgment = record_evidence(checked.fidelity)
                 if acknowledgment is not True and (require_durable_ack or acknowledgment is not None):
                     raise UnverifiedCognitiveResponse("evidence recording not confirmed")

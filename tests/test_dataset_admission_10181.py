@@ -26,7 +26,8 @@ def _validator(req):
 
 def _admit(validator=_validator, rights_review=lambda d: "rights-fixture"):
     return admit_preference(Q, CHOSEN, REJECTED, chosen_reference=REF, rejected_reference=REF,
-                            validator=validator, rights_review=rights_review)
+                            validator=validator, rights_review=rights_review,
+                            coverage_review=lambda q, a: (q, a) == (Q, CHOSEN))
 
 
 def test_candidate_container_never_attests():
@@ -87,7 +88,8 @@ def test_journal_cli_output_format_protected(tmp_path):
 def test_chosen_requires_its_own_exact_resolved_reference(answer):
     assert admit_preference(Q + " Coran 112:1", answer, REJECTED, chosen_reference=REF,
                             rejected_reference=REF, validator=_validator,
-                            rights_review=lambda d: "id") is None
+                            rights_review=lambda d: "id",
+                            coverage_review=lambda q, a: (q, a) == (Q + " Coran 112:1", answer)) is None
 
 
 def test_legacy_repair_is_read_only(tmp_path):

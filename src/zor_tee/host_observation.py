@@ -83,6 +83,7 @@ def observe_turn(
     resolve_passage: Optional[Callable[[str], Optional[Passage]]] = None,
     judge: Optional[Callable[[ClaimRequest, Passage], ClaimFinding]] = None,
     propose: Optional[Callable[[ProposalInput], Optional[str]]] = None,
+    review_diagnostic: Optional[Callable[[str], None]] = None,
 ) -> Observation:
     """Return diagnostic-only evidence for a completed draft, never a public answer.
 
@@ -91,6 +92,9 @@ def observe_turn(
     Explicitly opt in to the canonical label space only for a compatible
     host catalogue. Treat resolver, reviewer and proposer exceptions as non-promoting. Hooks
     must provide their own transport deadlines; this function starts no threads.
+    The optional private diagnostic sink receives fixed codes only, once per
+    cause per turn, for a resolver miss or a TimeoutError raised by the judge.
+    A semantic NON_VERIFIE verdict is not a timeout.
     """
     if enabled is not True:
         return Observation("disabled")
@@ -105,6 +109,11 @@ def observe_turn(
         return Observation("invalid_input")
 
     sources = {}
+    diagnostics = []
+
+    def record(code):
+        if callable(review_diagnostic) and code not in diagnostics:
+            diagnostics.append(code)
 
     def outline(req):
         if not _text(req.answer, MAX_TURN):
@@ -131,6 +140,8 @@ def observe_turn(
             # must see the same lookup outcome for a given reference.
             sources[ref] = None
             p = resolve_passage(ref)
+            if p is None:
+                record("source_missing")
             if _passage(p, ref):
                 sources[ref] = Passage(p.text, replace(p.evidence))
         p = sources[ref]
@@ -138,8 +149,12 @@ def observe_turn(
             return unknown
         # Supply copies so an accidental mutation by a callback cannot alter
         # the source which binds the independent comparison.
-        r = judge(ClaimRequest(req.question, req.answer, replace(req.span)),
-                  Passage(p.text, replace(p.evidence)))
+        try:
+            r = judge(ClaimRequest(req.question, req.answer, replace(req.span)),
+                      Passage(p.text, replace(p.evidence)))
+        except TimeoutError:
+            record("judge_timeout")
+            return unknown
         if (type(r) is not ClaimFinding or not _valid_evidence(r.evidence, ref)
                 or r.evidence != p.evidence):
             return unknown
@@ -154,4 +169,10 @@ def observe_turn(
 
     result = revision.review_once(question, draft, outline_reviewer=outline,
                                   claim_reviewer=review, replacement_provider=replacement)
+    for code in diagnostics:
+        try:
+            review_diagnostic(code)
+        except Exception:
+            # Telemetry cannot change the outcome or disclose callback details.
+            pass
     return Observation(result.status, result)

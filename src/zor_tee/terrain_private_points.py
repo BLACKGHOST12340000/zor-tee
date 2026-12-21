@@ -1,5 +1,6 @@
 """Private single-host points pilot; no production ledger or network listeners."""
-from contextlib import contextmanager
+import sqlite3
+from contextlib import closing, contextmanager
 from pathlib import Path
 
 from zor_tee.terrain_exercise_shadow import ExerciseShadow, _key
@@ -87,5 +88,22 @@ class PrivatePoints(ExerciseShadow):
         if not _key(actor) or actor not in self._actors:
             raise ValueError('actor not enrolled in private pilot')
         with self._tx() as c:
+            return c.execute('SELECT coalesce(sum(points),0) FROM private_points WHERE actor=?',
+                             (actor,)).fetchone()[0]
+
+
+    def balance_snapshot(self, actor: str) -> int:
+        """Read this enrolled actor's committed campaign balance for display."""
+        if not _key(actor) or actor not in self._actors:
+            raise ValueError('actor not enrolled in private pilot')
+        # Use a separate read-only connection and one deferred snapshot, not
+        # _tx()'s writer reservation. The metadata and balance must agree.
+        uri = f'{self.path.as_uri()}?mode=ro'
+        with closing(sqlite3.connect(uri, uri=True, timeout=15)) as c, c:
+            c.execute('BEGIN')
+            if c.execute('SELECT id,cap FROM private_campaign').fetchall() != [(self._storage_campaign,self._cap)]:
+                raise ValueError('private campaign unavailable')
+            if c.execute('SELECT 1 FROM private_members WHERE actor=?', (actor,)).fetchone() is None:
+                raise ValueError('actor not enrolled in private pilot')
             return c.execute('SELECT coalesce(sum(points),0) FROM private_points WHERE actor=?',
                              (actor,)).fetchone()[0]

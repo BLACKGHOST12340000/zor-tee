@@ -9,9 +9,11 @@ import sqlite3
 from tempfile import TemporaryDirectory
 from pathlib import Path
 from threading import Thread
+from unittest.mock import Mock, patch
 from urllib.request import urlopen
 
 import integration as bank
+from zor_tee import host_publication
 from zor_tee.terrain_private_points import PrivatePoints
 from zor_tee.terrain_exercise_shadow import DeliveryReceipt
 
@@ -55,8 +57,28 @@ def run(db):
     assert h.offer('no-consent',actor,F.SID)
     assert h.submit('no-consent',actor,F.FR,F.OK,serve).delta==0
     enrolled('no-source')
-    unsupported=engine(db, outline_reviewer=lambda _:None)
-    assert unsupported.submit('no-source',actor,F.FR,F.OK,serve).delta==0 and h.balance(actor)==0
+    # The exercise was admitted with a pinned catalogue. Model an unavailable
+    # passage at review time, not a missing outline or invalid host manifest.
+    decide = host_publication.decide_display
+    absent = Mock(return_value=None)
+    def review_without_passage(*args, **kwargs):
+        kwargs['resolve_passage'] = absent
+        return decide(*args, **kwargs)
+    before = len(queued)
+    with patch.object(host_publication, 'decide_display', review_without_passage), \
+            patch.object(h, 'judge', wraps=h.judge) as judge:
+        missing = h.submit('no-source', actor, F.FR, F.OK, serve)
+    absent.assert_called_once_with(F.REF)
+    judge.assert_not_called()
+    assert (missing.action, missing.review_status, missing.delta, h.balance(actor)) == (
+        'withheld', 'source_unverified', 0, 0)
+    assert len(queued) == before + 1 and F.OK.encode() not in queued[-1]
+
+    enrolled('no-outline')
+    incomplete = engine(db, outline_reviewer=lambda _: None)
+    unplanned = incomplete.submit('no-outline', actor, F.FR, F.OK, serve)
+    assert (unplanned.action, unplanned.review_status, unplanned.delta, h.balance(actor)) == (
+        'withheld', 'outline_unverified', 0, 0)
     enrolled('corrected')
     out=h.submit('corrected',actor,F.FR,F.FALSE,serve)
     assert (out.delta,out.action,queued[-1],h.balance(actor))==(10,'corrected',F.OK.encode(),10)
@@ -98,7 +120,9 @@ def run(db):
         raise AssertionError('shadow should not open a private credit store')
     return {'credits_recorded':2,'balance_reopened_process':20,'other_actor_balance':0,
             'concurrent_recovery_calls':16,'duplicate_credits':0,
-            'http_transport':'loopback','model_calls':0}
+            'http_transport':'loopback','model_calls':0,
+            'missing_passage_status':missing.review_status,'missing_passage_judge_calls':judge.call_count,
+            'missing_outline_status':unplanned.review_status}
 
 
 if __name__=='__main__':

@@ -306,3 +306,46 @@ def test_host_resolver_owns_publisher_policy():
     assert (d.action,d.review_status) == ("withheld","source_unverified")
     assert attempted==[A] and "judge" not in flow(c)
     assert codes(c)==["local_timeout_web_no_passage"]
+
+
+def test_web_review_diagnostic_is_separate_from_documentary_diagnostic():
+    noticed = []
+    reference_missing, recorded, _ = make_report(web_values={},
+        override={"review_diagnostic": noticed.append})
+    assert codes(recorded) == ["local_timeout_web_no_passage"]
+    assert "judge" not in flow(recorded)
+    assert noticed == ["source_missing"]
+
+    noticed.clear()
+    def expire(*_):
+        raise TimeoutError("private judge error")
+
+    judge_expired, recorded, _ = make_report(
+        override={"review_diagnostic": noticed.append, "judge": expire})
+    assert codes(recorded) == ["local_timeout_web_passage_resolved"]
+    assert noticed == ["judge_timeout"]
+    assert judge_expired == reference_missing
+    assert "private judge error" not in judge_expired.text
+
+
+@pytest.mark.parametrize("options", [
+    {"provider_mode": "raise"},
+    {"requested": {}},
+    {"failures": {A: "other_error"}},
+    {"failures": {A: "no_passage"}, "provider_mode": "raise"},
+])
+def test_web_lookup_failure_not_reported_as_source_missing(options):
+    noticed = []
+    d, _, _ = make_report(**options, override={"review_diagnostic": noticed.append})
+    assert (d.action, d.review_status) == ("withheld", "source_unverified")
+    assert noticed == []
+
+
+def test_web_real_miss_survives_later_provider_failure_in_the_turn():
+    noticed = []
+    d, recorded, _ = make_report(spans=((A, GOOD_A), (B, GOOD_B)),
+        failures={A:"no_passage", B:"other_error"}, web_values={},
+        override={"review_diagnostic": noticed.append})
+    assert (d.action, d.review_status) == ("withheld", "source_unverified")
+    assert codes(recorded) == ["local_resolver_error"]
+    assert noticed == ["source_missing"]

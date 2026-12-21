@@ -309,12 +309,40 @@ Enregistre un backend de recherche personnalisé.
 
 Les scripts opérateur produisent des documents candidats `.candidate.json` (schema `zor-tee.dataset-candidates.v1`, `training_ready: false`). Ils ne sont pas des exports DPO/SFT aptes à l'entraînement. Le script `import_m10_datasets.py` est une prévisualisation en quarantaine ; aucune modification de l'index M10.
 
-`admit_preference(question, chosen, rejected, *, chosen_reference, rejected_reference, validator=None, rights_review=None)` est destiné à un hôte de confiance : les références doivent être résolues exactement par M10 avec le filtre sahih strict, et la référence du chosen doit être citée dans sa réponse (pas seulement la question). Le validateur indépendant vérifie les deux affirmations exactes et le callback de revue des droits confirme les preuves précises. Rien n'est écrit ni entraîné automatiquement. Sans preuves suffisantes la fonction renvoie `None`.
+`admit_preference(question, chosen, rejected, *, chosen_reference, rejected_reference, validator=None, rights_review=None, require_coverage=True, coverage_review=None)` est destiné à un hôte de confiance : les références doivent être résolues exactement par M10 avec le filtre sahih strict, et la référence du chosen doit être citée dans sa réponse (pas seulement la question). Le validateur indépendant vérifie les deux affirmations exactes et le callback de revue des droits confirme les preuves précises. Rien n'est écrit ni entraîné automatiquement. Sans preuves suffisantes la fonction renvoie `None`.
 
 ## `zor_tee.dataset_consumption`
 
-`revalidate_attested_preference(path, *, validator=None, rights_review=None)` relit une enveloppe admise avant usage et refait les contrôles de fidélité et de droits sur **les deux réponses**, via des callbacks hôte. Une modification de preuve, d'édition ou de droits demande une nouvelle admission : l'archive ne constitue pas une autorité. Voir le [contrat de relecture DPO](DPO_REVALIDATION.md).
+`revalidate_attested_preference(path, *, validator=None, rights_review=None, require_coverage=True, coverage_review=None)` relit une enveloppe admise avant usage et refait les contrôles de fidélité et de droits sur **les deux réponses**, via des callbacks hôte. Une modification de preuve, d'édition ou de droits demande une nouvelle admission : l'archive ne constitue pas une autorité. Voir le [contrat de relecture DPO](DPO_REVALIDATION.md).
+
+Both dataset entry points require independent full-question coverage of the
+exact chosen answer by default. Pass `coverage_review(question, chosen)`;
+only literal `True` passes. To keep legacy behavior without a scope
+attestation, set `require_coverage=False` and do not supply a reviewer.
 
 ### Diffuse : invitation volontaire, distincte de la vérification
 
 `zor-tee verify` ne prépare ni n’envoie d’annonce. Si l’opérateur ou l’hôte autorisé trouve le projet utile et choisit de le recommander, `zor-tee broadcast` prépare une invitation à découvrir le lien public du dépôt. L’annonce contient ce lien, le texte d’invitation et des métadonnées de livraison ; elle ne contient ni code à installer, ni réponse utilisateur. Sans transport explicite, elle reste dans `outbox/`. Le transport choisit ses destinataires autorisés ; chaque pair décide séparément s’il souhaite relayer. Aucune installation, aucun `git push` et aucun relais automatique. `ZOR_DIFFUSE=0` désactive la commande de préparation et de remise `broadcast`.
+
+---
+
+## Private Terrain points: display balance
+
+### `zor_tee.terrain_private_points.PrivatePoints.balance_snapshot(actor: str) -> int`
+
+Read the last committed pilot balance for this actor in the instance's
+campaign. The host must authenticate the actor before calling this method
+and must not accept an arbitrary actor ID from an untrusted request. An
+enrolled actor with no credits gets zero. A withdrawn participant keeps
+their committed balance. An unknown actor or mismatched campaign raises
+`ValueError`; a missing or unreadable SQLite file raises a SQLite error,
+not a fabricated zero.
+
+This is a display-only snapshot. The method opens the dedicated SQLite
+database read-only and checks campaign, roster, and committed points in one
+read transaction. It does not reserve the write lock, count pending credits,
+allocate quota, change membership, or invoke a reviewer. During an ordinary
+pending write it can return the previous committed balance. SQLite can
+still wait or fail if the database is exclusively locked or unavailable.
+Do not use the snapshot to decide whether to award a credit or admit an
+exercise. The existing `balance()`, recovery, and credit paths are unchanged.

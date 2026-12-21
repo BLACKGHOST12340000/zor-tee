@@ -9,6 +9,7 @@ item = revalidate_attested_preference(
     host_selected_path,
     validator=current_independent_fidelity_review,
     rights_review=current_independent_rights_review,
+    coverage_review=current_independent_coverage_review,
 )
 if item is None:
     # Rien à consommer pour cette entrée.
@@ -22,3 +23,16 @@ L'édition, le passage localisé, l'identifiant de preuve et les deux identifian
 Les anciens jeux, JSONL bruts, objets `DPOPair` seuls et documents candidats `training_ready: false` ne sont pas admis par cette voie. Le fichier d'origine n'est ni modifié ni supprimé en cas de refus. Aucune écriture de registre, import de jeu ni entraînement n'est lancé automatiquement.
 
 Il n'existe pas de garantie atomique contre un retrait externe entre le retour du contrôle et l'usage. Si la politique l'exige, l'hôte doit coordonner cet usage et le contrôle avec l'autorité de droits.
+
+### Coverage migration for reusable answers
+
+Independent full-question coverage of the chosen answer is required by default.
+Pass a trusted `coverage_review(question, chosen)` returning literal `True`
+to both `admit_preference` and `revalidate_attested_preference`. Without a
+reviewer these calls now return `None`, before consulting the rights reviewer.
+An archived decision is not proof of current coverage: the reviewer runs again
+on read. Both responses still require the existing fidelity and rights checks.
+The v1 envelope is unchanged; no archived scope flag is trusted. To retain
+legacy behavior explicitly, use `require_coverage=False` without a reviewer;
+that mode does not establish full-question coverage. If supplied, a reviewer
+is enforced even when that flag is false.

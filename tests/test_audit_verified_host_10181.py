@@ -69,7 +69,7 @@ def test_source_attestation_not_override_guard(tmp_path,monkeypatch):
 def test_preference_requires_both_independent_labels():
     text='Allah est Unique. Coran 112:1-4.'; bad='Allah a un égal dans la divinité (Coran 112:1-4).'; q='Qu’enseigne la sourate Al-Ikhlâs sur Allah ?'
     ref = 'quran:112:1'
-    opts=dict(chosen_reference=ref,rejected_reference=ref,chosen_source_ids=[ref])
+    opts=dict(chosen_reference=ref,rejected_reference=ref,chosen_source_ids=[ref], coverage_review=lambda question, output: (question, output) == (q, text))
     assert VerifiedHost(validator_for(text)).preference(q,text,bad,**opts) is None
     output=VerifiedHost(validator_for(text,bad)).preference(q,text,bad,**opts)
     assert output and output.chosen.may_learn and output.rejected.state is FidelityState.CONTRADICTOIRE
@@ -95,11 +95,11 @@ def test_background_callback_gates_positive_ledger_and_evidence(tmp_path,monkeyp
     evidence=tmp_path/'proof.txt'
     def persist(decision):
         evidence.write_text(decision.evidence.evidence_id)
-    t.cognitif=VerifiedHost().cognitive_callback(lambda q:text,lambda q,r:REF,record_evidence=persist)
+    t.cognitif=VerifiedHost().cognitive_callback(lambda q:text,lambda q,r:REF,record_evidence=persist, coverage_review=lambda q, a: (q, a) == (Q, text))
     denied=t.une_manche(question=Q)
     assert denied.erreur_technique and denied.hasanat==denied.dhanb==0
     assert len(t.ledger.entries)==0 and not evidence.exists()
-    t.cognitif=VerifiedHost(validator_for(text)).cognitive_callback(lambda q:text,lambda q,r:REF,record_evidence=persist)
+    t.cognitif=VerifiedHost(validator_for(text)).cognitive_callback(lambda q:text,lambda q,r:REF,record_evidence=persist, coverage_review=lambda q, a: (q, a) == (Q, text))
     result=t.une_manche(question=Q)
     assert result.conforme and result.hasanat>0 and len(t.ledger.entries)==1
     assert evidence.read_text()=='test-attestation'
@@ -108,7 +108,7 @@ def test_background_callback_gates_positive_ledger_and_evidence(tmp_path,monkeyp
 def test_background_callback_evidence_write_failure_no_positive_round(tmp_path,monkeypatch):
     a,s=new(tmp_path,monkeypatch);a.installer();text=answer();t=a.terrain_actif()
     def broken(decision): raise OSError('synthetic evidence failure')
-    t.cognitif=VerifiedHost(validator_for(text)).cognitive_callback(lambda q:text,lambda q,r:REF,record_evidence=broken)
+    t.cognitif=VerifiedHost(validator_for(text)).cognitive_callback(lambda q:text,lambda q,r:REF,record_evidence=broken, coverage_review=lambda q, a: (q, a) == (Q, text))
     result=t.une_manche(question=Q)
     assert result.erreur_technique and result.hasanat==result.dhanb==0
     assert len(t.ledger.entries)==0

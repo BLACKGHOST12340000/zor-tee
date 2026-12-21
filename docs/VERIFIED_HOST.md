@@ -22,9 +22,29 @@ Guard and Minhāj check configured policies. M10 checks references, not what the
 
 The reviewer receives the exact question and final answer. It returns literal `True` only if the answer addresses every requested point. Do not use an always-approve callback or reuse a decision made on a different draft. If review is missing, refused, inconclusive or fails, the call still returns a result, but `content_verified` is false and the turn does not change the Terrain score or write to Hifz. Fidelity is recorded separately: an answer can be faithful to a passage and still be incomplete.
 
-`coverage_confirmed`, `trace_accepted` and `memory_stored` distinguish coverage, Terrain admission and Hifz persistence. Revocation or an out-of-scope turn still blocks the corresponding write. Keep `result.fidelity` in the host provenance journal rather than feeding rewards or synthetic attestations into prompts. This change does not migrate existing records or alter DPO and background callback contracts.
+`coverage_confirmed`, `trace_accepted` and `memory_stored` distinguish coverage, Terrain admission and Hifz persistence. Revocation or an out-of-scope turn still blocks the corresponding write. Keep `result.fidelity` in the host provenance journal rather than feeding rewards or synthetic attestations into prompts. Existing records are not migrated or retroactively reviewed.
 
 For DPO, `host.preference(...)` requires independently supported content for the chosen answer, an independently attested contradiction for the rejected answer, and the applicable DNA, M10 and Guard checks. Keep both attestations with the pair and apply [dataset revalidation and rights checks](DPO_REVALIDATION.md) before use.
+
+Full-question coverage is now required by default. Pass a trusted
+`coverage_review(question, final_text)` to both `preference` and
+`cognitive_callback`. The former reviews the chosen text, not the intentionally
+contradicted rejected text; the latter reviews the exact model output **before**
+calling the evidence journal or returning it to Terrain. Only literal `True`
+passes. A missing required reviewer, exception or inconclusive result yields
+no pair / no cognitive response. An unconfigured cognitive callback raises
+`UnverifiedCognitiveResponse("coverage_review_missing")` when invoked, before
+calling the model. Terrain treats it as a technical error, not a score or
+penalty. To migrate, provide a reviewer, or choose the previous fidelity-only
+scope contract explicitly with `require_coverage=False` and no reviewer. That
+legacy preference has `coverage_confirmed=None`, not `True`. A supplied reviewer
+is never ignored, even with the requirement flag set to false.
+This change does not change `trace_turn`, which already requires coverage,
+or certify direct `Terrain.une_manche` calls outside VerifiedHost.
+The host must ensure actual reviewer independence: detecting an identical
+callback cannot certify the independence of separate wrappers or models.
+Consent, dataset rights, durable acknowledgments and source review still apply
+where required; a scope review grants none of these.
 
 ## Optional background process
 
@@ -42,13 +62,14 @@ terrain.cognitif = host.cognitive_callback(
     real_llm_with_deadline,
     trusted_reference_resolver,
     record_evidence=durable_host_evidence_journal,
+    coverage_review=trusted_coverage_reviewer,
 )
 # The operator must enable ZOR_TERRAIN_ENABLED=1 explicitly.
 daemon = TerrainDaemon(terrain)
 daemon.start()
 ```
 
-The callback blocks reinforcement when the model, source check or provenance journal fails. It is a separate entry point: it does not inherit the new final-turn coverage review. If a deployment uses it, independently check coverage before it feeds a scored exercise. External inference deadlines and cancellation belong to the provider; check daemon status after `stop(timeout)`, which is cooperative. Revoking Ancrage prevents further writes for the associated Terrain, not other standalone daemons the operator may run.
+The callback blocks reinforcement when the model, source check or provenance journal fails. This separate entry point does not inherit callbacks from a previous turn; the example above requires a fresh scope review on every answer. External inference deadlines and cancellation belong to the provider; check daemon status after `stop(timeout)`, which is cooperative. Revoking Ancrage prevents further writes for the associated Terrain, not other standalone daemons the operator may run.
 
 ## Related guides
 

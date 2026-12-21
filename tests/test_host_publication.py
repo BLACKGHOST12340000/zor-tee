@@ -386,3 +386,71 @@ def test_review_mode_honors_language_approval_and_hides_exception():
     out=run(language_review=unavailable,coverage_review=forbidden)
     assert (out.action,out.review_status)==("withheld","language_review_error")
     assert "private language details" not in out.text
+
+
+def test_private_review_diagnostic_distinguishes_resolver_miss_from_judge_timeout():
+    notices = []
+    def expire(*_):
+        raise TimeoutError("private judge error")
+
+    missing = run(draft=EXPECTED, resolve_passage=lambda _: None, judge=forbidden,
+                  propose=forbidden, coverage_review=forbidden, review_diagnostic=notices.append)
+    assert notices == ["source_missing"]  # Two missing spans, one cause per turn.
+    notices.clear()
+    timed_out = run(draft=EXPECTED, judge=expire, propose=forbidden,
+                    coverage_review=forbidden, review_diagnostic=notices.append)
+    assert notices == ["judge_timeout"]
+    assert timed_out == missing
+    assert (timed_out.action, timed_out.review_status) == ("withheld", "source_unverified")
+    assert all(token not in timed_out.text for token in
+               ("source_missing", "judge_timeout", "private judge error", EXPECTED))
+
+    notices.clear()
+    normal = run(draft=EXPECTED, propose=forbidden, review_diagnostic=notices.append)
+    assert (normal.action, normal.review_status, normal.text) == ("kept", "unchanged", EXPECTED)
+    assert notices == []
+
+
+def test_private_review_diagnostic_does_not_conflate_resolver_and_other_failures():
+    def expire(*_):
+        raise TimeoutError("private resolver error")
+
+    def fail(*_):
+        raise ValueError("non-timeout error")
+
+    def unknown(request, passage):
+        return ClaimFinding(request, S.NON_VERIFIE, passage.evidence)
+
+    notices = []
+    for hooks in (
+        dict(resolve_passage=expire, judge=forbidden, coverage_review=forbidden),
+        dict(judge=fail, coverage_review=forbidden),
+        dict(judge=unknown, coverage_review=forbidden),
+        dict(coverage_review=fail),
+    ):
+        opts = dict(draft=EXPECTED, propose=forbidden, review_diagnostic=notices.append)
+        decision = run(**dict(opts, **hooks))
+        assert decision.action == "withheld"
+        assert decision.review_status == (
+            "coverage_review_error" if "judge" not in hooks else "source_unverified")
+    assert notices == []
+
+
+def test_timeout_rechecking_correction_does_not_publish_it_even_if_logger_fails():
+    def expire_on_correction(request, passage):
+        if request.answer == EXPECTED:
+            raise TimeoutError()
+        return judge(request, passage)
+
+    notices = []
+    def fail_logger(code):
+        notices.append(code)
+        raise OSError("logger offline")
+
+    baseline = run(judge=expire_on_correction, coverage_review=forbidden)
+    failed_log = run(judge=expire_on_correction, coverage_review=forbidden,
+                     review_diagnostic=fail_logger)
+    assert failed_log == baseline
+    assert (failed_log.action, failed_log.review_status) == ("withheld", "revision_unverified")
+    assert notices == ["judge_timeout"]
+    assert EXPECTED not in failed_log.text and DRAFT not in failed_log.text

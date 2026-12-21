@@ -53,7 +53,8 @@ def decide_display(question: str, draft: str, *, manifest: object,
                    mode: str = "review", language_review=_LANGUAGE_REVIEW_UNSET,
                    outline_reviewer=None, resolve_passage=None,
                    judge=None, propose=None, require_coverage: bool = True,
-                   coverage_review=None, normalize_hadith_labels: bool = False) -> DisplayDecision:
+                   coverage_review=None, normalize_hadith_labels: bool = False,
+                   review_diagnostic=None) -> DisplayDecision:
     """Call before sending any bytes; the host sends only this result's text.
 
     Never return the draft on refusal, unavailable evidence or policy failure.
@@ -61,6 +62,9 @@ def decide_display(question: str, draft: str, *, manifest: object,
     A host must supply a separate, trusted scope reviewer for the exact
     question and final text. Fidelity checks alone cannot establish scope.
     The legacy require_coverage flag is accepted only when strictly True.
+    An optional private review_diagnostic(code) receives only fixed codes
+    (source_missing, judge_timeout); this does not change public decisions.
+    For timeouts, the host judge must raise TimeoutError, not return NON_VERIFIE.
     """
     if enabled is not True:
         return DisplayDecision("disabled", None, "disabled")
@@ -108,6 +112,7 @@ def decide_display(question: str, draft: str, *, manifest: object,
             question, draft, manifest=manifest, enabled=True,
             outline_reviewer=outline_reviewer, resolve_passage=resolve_passage,
             judge=judge, propose=propose, normalize_hadith_labels=normalize_hadith_labels,
+            review_diagnostic=review_diagnostic,
         )
         review = observation.diagnostic
         if review is None:
@@ -142,7 +147,7 @@ def decide_web_display(question: str, draft: str, *, manifest: object,
                        judge=None, propose=None,
                        normalize_hadith_labels: bool = False,
                        timeout_fallback_expected_edition=None,
-                       documentary_diagnostic=None) -> DisplayDecision:
+                       documentary_diagnostic=None, review_diagnostic=None) -> DisplayDecision:
     """Review a draft for a host, with documentary Web search on local misses.
 
     The trusted host's resolve_web_passage(reference, leads) opens and
@@ -152,9 +157,10 @@ def decide_web_display(question: str, draft: str, *, manifest: object,
     refuse a Web retry. It is consulted only after a local TimeoutError;
     never derive it from the draft, a lead or the resolver's returned edition.
     The Web resolver remains responsible for publisher/source policy.
-    An optional private diagnostic sink receives fixed codes only. Failure
-    of that sink does not change publication. The independent coverage
-    reviewer is mandatory. Serve only decision.text.
+    documentary_diagnostic reports discovery/fallback; review_diagnostic
+    reports review-stage misses and judge timeouts. Both are private, receive
+    fixed codes only, and cannot change publication on error. The independent
+    coverage reviewer is mandatory. Serve only decision.text.
     """
     if enabled is not True:
         return DisplayDecision("disabled", None, "disabled")
@@ -172,6 +178,7 @@ def decide_web_display(question: str, draft: str, *, manifest: object,
     leads = None
     incompatible = False
     discovery_status = None
+    known_missing = False
 
     def diagnose(code):
         if callable(documentary_diagnostic):
@@ -180,6 +187,11 @@ def decide_web_display(question: str, draft: str, *, manifest: object,
             except Exception:
                 # Telemetry is not a source of evidence and may be offline.
                 pass
+
+    def missing():
+        nonlocal known_missing
+        known_missing = True
+        return None
 
     def resolve_web(ref):
         nonlocal leads, incompatible, discovery_status
@@ -217,11 +229,12 @@ def decide_web_display(question: str, draft: str, *, manifest: object,
         if passage is None:
             if incompatible:
                 diagnose("local_timeout_web_incompatible")
-            elif discovery_status == "erreur_fournisseur":
+                return None
+            if discovery_status == "erreur_fournisseur":
                 diagnose("local_timeout_web_provider_error")
-            else:
-                diagnose("local_timeout_web_no_passage")
-            return None
+                return None
+            diagnose("local_timeout_web_no_passage")
+            return missing()
         if not host_observation._passage(passage, ref):
             diagnose("local_timeout_web_invalid_passage")
             return None
@@ -246,13 +259,22 @@ def decide_web_display(question: str, draft: str, *, manifest: object,
             if callable(documentary_diagnostic) and not host_observation._passage(passage, ref):
                 diagnose("local_passage_invalid")
             return passage
-        return resolve_web(ref)
+        passage = resolve_web(ref)
+        if passage is None and not incompatible and discovery_status != "erreur_fournisseur":
+            return missing()
+        return passage
+
+    def review_event(code):
+        # A failed/disabled lookup is not a successful search with no passage.
+        if code != "source_missing" or known_missing:
+            review_diagnostic(code)
 
     decision = decide_display(
         question, draft, manifest=manifest, enabled=True, language=language,
         mode=mode, language_review=language_review, outline_reviewer=outline_reviewer,
         resolve_passage=resolve, judge=judge, propose=propose, require_coverage=True,
         coverage_review=coverage_review, normalize_hadith_labels=normalize_hadith_labels,
+        review_diagnostic=review_event if callable(review_diagnostic) else None,
     )
     if incompatible and decision.action == "withheld" and decision.review_status == "source_unverified":
         return DisplayDecision(decision.action, decision.text, "configuration_documentaire_incompatible")

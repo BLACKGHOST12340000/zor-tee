@@ -115,14 +115,14 @@ def _well_formed(document):
 
 
 def revalidate_attested_preference(
-    path, *, validator=None, rights_review=None,
+    path, *, validator=None, rights_review=None, require_coverage=True, coverage_review=None,
 ) -> Optional[dict]:
     """Return the unchanged admitted envelope after fresh host reviews, or None.
 
     Only the strict attested-preference.v1 JSON object is accepted. Callbacks
     belong to trusted host configuration and enforce their own deadlines.
-    Admission repeats the two exact fidelity decisions and the two current
-    rights reviews. The archived proofs and both rights IDs must match those
+    Admission repeats the two exact fidelity decisions, the default independent
+    coverage review of the chosen answer and the two current rights reviews. The archived proofs and both rights IDs must match those
     decisions, including source, edition and locator. Renewal with a different
     ID or proof needs a new admission; a refusal leaves the file untouched.
 
@@ -141,6 +141,7 @@ def revalidate_attested_preference(
             chosen_reference=document["chosen_proof"]["request"]["reference"],
             rejected_reference=document["rejected_proof"]["request"]["reference"],
             validator=validator, rights_review=rights_review,
+            require_coverage=require_coverage, coverage_review=coverage_review,
         )
         if fresh is None:
             return None
