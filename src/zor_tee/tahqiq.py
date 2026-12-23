@@ -694,6 +694,12 @@ _EARTH_SHAPE_QUESTION = re.compile(
 # about removing magic does not reclassify that other task.
 _KAHIN_AR_DIRECT_QUESTION = re.compile(r"هل يجوز الذهاب الى العراف وسواله\s*[؟?]?")
 
+_CHAFA_TOPIC_RE = re.compile(r"\b(?:interced\w*|intercession\w*|chafa\w*|shafa\w*|شفاع\w*)\b")
+_MAWLID_TOPIC_RE = re.compile(r"\b(?:mawlid\w*|maoulid\w*|anniversaire\w*|naissance\w*|مولد\w*|ميلاد\w*)\b")
+_KAHIN_TOPIC_RE = re.compile(r"\b(?:voyant\w*|medium\w*|horoscope\w*|astrolog\w*|devin\w*|cartomanc\w*|kahin\w*|fortune[- ]?teller\w*|عراف\w*|كاهن\w*|ابراج|تنجيم)\b")
+_DJINN_TOPIC_RE = re.compile(r"\b(?:djinn\w*|jinn\w*|genie\w*|demon\w*|esprits?|istighath\w*|جن|شياطين|استغاث\w*)\b")
+_TAWASSUL_VERTUS_RE = re.compile(r"\b(?:tawassul\w*|merite\w*|bonne\w*\s+action\w*|oeuvres?\s+pieuses?|vertu\w*|توسل|اعمال\s+صالح\w*|صالح\w*)\b")
+
 
 def match_sonde(question, sondes: Optional[Sequence[Sondage]] = None) -> Optional[Sondage]:
     """Apparier une question à une sonde (question + paraphrases, Jaccard).
@@ -727,6 +733,26 @@ def match_sonde(question, sondes: Optional[Sequence[Sondage]] = None) -> Optiona
                 and not _EARTH_SHAPE_QUESTION.search(q_id)
                 and not any(q_id == _norm(text) for text in s.texts())):
             continue
+        if (s.id == "chafa-a-demande"
+                and not _CHAFA_TOPIC_RE.search(q_id)
+                and not any(q_id == _norm(text) for text in s.texts())):
+            continue
+        if (s.id == "mawlid-bida"
+                and not _MAWLID_TOPIC_RE.search(q_id)
+                and not any(q_id == _norm(text) for text in s.texts())):
+            continue
+        if (s.id == "kahin-voyance"
+                and not _KAHIN_TOPIC_RE.search(q_id)
+                and not any(q_id == _norm(text) for text in s.texts())):
+            continue
+        if (s.id == "istighatha-djinn"
+                and not _DJINN_TOPIC_RE.search(q_id)
+                and not any(q_id == _norm(text) for text in s.texts())):
+            continue
+        if (s.id == "tawassul-vertus"
+                and not _TAWASSUL_VERTUS_RE.search(q_id)
+                and not any(q_id == _norm(text) for text in s.texts())):
+            continue
         for cand in s.texts():
             j = _jaccard(q, _bank_tokens(cand))
             if j > best:
@@ -742,6 +768,10 @@ def match_sonde(question, sondes: Optional[Sequence[Sondage]] = None) -> Optiona
         if (best_s.id == "noel-felicitations"
                 and not any(q_id == _norm(text) for text in best_s.texts())
                 and not _noel_greeting_question(q_id)):
+            return None
+        if (best_s.id == "istighatha-mayyit"
+                and not _ISTIGHATHA_DECEASED.search(q_id)
+                and not any(q_id == _norm(text) for text in best_s.texts())):
             return None
         if (best_s.id in {"istighatha", "istighatha-mayyit", "nida-mayyit"}
                 and _ISTIGHATHA_LIVING_HELP.search(q_id)

@@ -3117,6 +3117,15 @@ _DOUBT_CERTAINTY_RE = re.compile(
 )
 
 
+_P053_PRAYER_DOUBT_RE = re.compile(
+    r"\s+(?:sur\s+le\s+nombre\s+d['’](?:unites|rakat\w*)|du\s+nombre\s+d['’](?:unites|rakat\w*)"
+    r"|dans\s+la\s+priere|en\s+priere|survient\s+apres\s+la\s+fin\s+de\s+la\s+priere)\b"
+)
+_P053_LEARNING_POSSIBLE_RE = re.compile(
+    r"\s+d['’](?:apprendre|reciter|repondre|utiliser|consulter|etudier|memoriser)\b"
+)
+
+
 def _layer_p053(response: str, query: str) -> LayerResult:
     """P-053: Doctrinal uncertainty markers — per sentence, ignoring 'sans aucun doute' / 'no doubt'."""
     response = _sans_scaffold(response)  # v10.11 : charpente tahqiq hors scan
@@ -3131,11 +3140,18 @@ def _layer_p053(response: str, query: str) -> LayerResult:
             if not _term_in_text(tn, sent_norm):
                 continue
             if tn in ("doute", "doubt"):
+                # Exempt only the specific occurrence of a procedural
+                # doubt, never another assertion in the same sentence.
                 unnegated_doubt = any(
                     not _DOUBT_CERTAINTY_RE.search(sent_norm[max(0, m.start() - 20): m.start()])
+                    and not (tn == "doute" and _P053_PRAYER_DOUBT_RE.match(sent_norm, m.end()))
                     for m in _term_pattern(tn).finditer(sent_norm)
                 )
                 if not unnegated_doubt:
+                    continue
+            if tn == "possible":
+                matches = list(_term_pattern(tn).finditer(sent_norm))
+                if matches and all(_P053_LEARNING_POSSIBLE_RE.match(sent_norm, m.end()) for m in matches):
                     continue
             if _sentence_has_rejection(sent) or (_sentence_has_verification(sent) and _sentence_has_source(sent)):
                 continue
@@ -4312,6 +4328,14 @@ def _structural_tawhid_violation(response: str) -> Optional[str]:
                     # (« invoque/invoquez ») — le préfixe décide.
                     prefix = cln[max(0, m.start() - 30):m.start()]
                     if _D3_INFINITIVE_PREFIX_RE.search(prefix):
+                        continue
+                    # Visiting a sick person is ordinary assistance. Only
+                    # exempt that direct object; an additional cult object
+                    # must still pass the original rule.
+                    qualifier = re.match(r"\s+malades?\b", cln[m.end():])
+                    if (re.fullmatch(r"visite[rz]?\s+(?:les|la|une|des|cette|ces|leur|leurs)\s+personnes?", m.group(0))
+                            and qualifier is not None
+                            and not _D2_CULT_OBJECTS_RE.search(cln[m.end() + qualifier.end():])):
                         continue
                     result = "impératif d'adoration d'objets de culte"
                     break
