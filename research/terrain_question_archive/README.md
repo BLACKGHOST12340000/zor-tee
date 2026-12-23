@@ -10,6 +10,21 @@ The archive is not a blind holdout. No entry has been admitted to the active Ter
 
 The source candidate collection was screened on commit `1439e8fe281badc7a30ff635f569b77a28fb747c`. Of 2,000 items, 1,943 candidate drafts passed both local filters and 57 were refused; these observations are not a religious accuracy score. Independent review of all entries is pending. All 57 original refusals and draft responses remain in the separate private review archive; this publication does not resolve or discard any of them.
 
+## Admission and automatic credit
+
+The archive contains 2,000 unique question IDs with matching SHA-256 hashes.
+Use these exact questions as a candidate catalogue; do not import them again
+or use reference hints as approved answers. For a new active probe, prepare a
+separate operator-bank entry with a valid expected verdict, source evidence,
+justified scope and FR/EN/AR forms, and obtain independent review before
+registration. Preserve the historical probe IDs and verify the resulting
+routing against the existing bank.
+
+On a consenting host that has explicitly enabled Terrain, credit is automatic
+for qualifying exercises after the independent review of the exact final text.
+No score is admitted merely because an archived question has been selected.
+See the [credit admission contract](../terrain_campaign/CREDIT-ADMISSION.md).
+
 ## File
 
 - [questions.fr.01.jsonl](questions.fr.01.jsonl): 500 question-only records; SHA-256 `e7cca25a67f5ea1fa9c512cf3e06ba6e06b38ee5902c0ac6a46f11508cb9bd30`.

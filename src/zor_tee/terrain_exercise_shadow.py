@@ -14,6 +14,7 @@ from time import time_ns
 from . import host_publication, tahqiq
 from .host_observation import Passage, _canonical_review_reference, _passage
 from .source_fidelity import FidelityState
+from .terrain_credit import _same_hook
 
 
 _LANGUAGES = ('fr', 'en', 'ar')
@@ -252,7 +253,10 @@ class ExerciseShadow:
                     tuple((ref, Passage(p.text, replace(p.evidence))) for ref, p in sources.items()),
                     tuple(sorted(evidence)),
                 )
-                agreed = callable(reviewer) and reviewer is not self.judge and reviewer is not self.coverage and reviewer(request) is True
+                agreed = (callable(reviewer)
+                          and not _same_hook(reviewer, self.judge)
+                          and not _same_hook(reviewer, self.coverage)
+                          and reviewer(request) is True)
             except Exception:
                 agreed = False
             if not agreed:

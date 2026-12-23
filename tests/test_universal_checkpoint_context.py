@@ -25,12 +25,13 @@ def mini(command, sid="fixture"):
     return [{"id": sid, "kind": "cmd", "cmd":[executable, "-c", command], "timeout": 3}]
 
 
-@pytest.mark.parametrize("change", ["ids", "command", "revision", "dirty", "opt_out", "semantics", "clause_limit"])
+@pytest.mark.parametrize("change", ["ids", "command", "revision", "dirty", "opt_out", "semantics", "clause_limit", "char_limit"])
 def test_no_old_pass_on_context_change(repo, monkeypatch, change):
     sp = repo / "universal_state.json"
     monkeypatch.setenv("ZOR_DIFFUSE", "0")
     monkeypatch.setenv("ZOR_SEMANTICS", "1")
     monkeypatch.setenv("ZOR_GUARD_MAX_CLAUSES", "2000")
+    monkeypatch.setenv("ZOR_GUARD_MAX_CHARS", "100000")
     monkeypatch.setattr(universal, "plan", lambda _: mini("pass"))
     assert universal.run(str(repo))["verdict"] == "PASS"
     assert universal.compact_report(universal.load_state(str(sp)), repo_root=str(repo))["verdict"] == "PASS"
@@ -47,6 +48,8 @@ def test_no_old_pass_on_context_change(repo, monkeypatch, change):
         monkeypatch.setenv("ZOR_SEMANTICS", "0")
     elif change == "clause_limit":
         monkeypatch.setenv("ZOR_GUARD_MAX_CLAUSES", "100")
+    elif change == "char_limit":
+        monkeypatch.setenv("ZOR_GUARD_MAX_CHARS", "1000")
     else:
         monkeypatch.setenv("ZOR_DIFFUSE", "1")
     reported = universal.compact_report(universal.load_state(str(sp)), repo_root=str(repo))
@@ -63,3 +66,20 @@ def test_legacy_state_and_no_checkout_never_get_saved_pass(tmp_path, monkeypatch
                               "steps":[{"id":"fixture","status":"ok"}]}))
     assert universal.compact_report(universal.load_state(str(sp)), repo_root=str(tmp_path))["verdict"] == "PARTIAL"
     assert universal.run(str(tmp_path))["verdict"] == "FAIL"
+
+
+@pytest.mark.parametrize("kind", ["seed", "broadcast"])
+def test_sys_path_restored_when_stage_fails(tmp_path, monkeypatch, kind):
+    import sys
+    from zor_tee import seed, diffuse
+
+    def fail(*args, **kwargs):
+        raise RuntimeError("simulated fixture failure")
+
+    monkeypatch.setattr(universal, "plan", lambda _: [{"id":kind, "kind":kind, "cmd":[], "timeout":3}])
+    monkeypatch.setenv("ZOR_DIFFUSE", "1")
+    monkeypatch.setattr(seed, "build", fail)
+    monkeypatch.setattr(diffuse, "compose", fail)
+    before = list(sys.path)
+    assert universal.run(str(tmp_path))["verdict"] == "FAIL"
+    assert list(sys.path) == before

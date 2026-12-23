@@ -707,8 +707,13 @@ class TerrainLedger:
                         rec = json.loads(line)
                     except ValueError as exc:
                         raise TerrainError(f"terrain: registre illisible (fail-closed) : {exc}") from exc
-                    entry, sig = rec.get("e"), rec.get("s", "")
-                    attendu = self._sig(entry or {})
+                    if not isinstance(rec, dict):
+                        raise TerrainError("terrain: enregistrement de registre invalide (fail-closed)")
+                    entry, sig = rec.get("e"), rec.get("s")
+                    if (not isinstance(entry, dict) or not isinstance(sig, str)
+                            or re.fullmatch(r"[0-9a-f]{64}", sig) is None):
+                        raise TerrainError("terrain: format de registre invalide (fail-closed)")
+                    attendu = self._sig(entry)
                     if not hmac.compare_digest(sig, attendu):
                         raise TerrainError(
                             "terrain: chaîne du registre ROMPUE au n°"
@@ -785,8 +790,16 @@ class TerrainLedger:
         attendu = hmac.new(self.secret, body.encode("utf-8"), hashlib.sha256).hexdigest()
         if not hmac.compare_digest(packet.get("seal", ""), attendu):
             raise TerrainError("terrain: sceau d'export invalide (fail-closed)")
-        with open(self.path, "w", encoding="utf-8") as f:
-            f.write("\n".join(packet["ledger"]) + "\n")
+        _fd, _tmp = tempfile.mkstemp(prefix=".terrain_restore_", suffix=".tmp", dir=os.path.dirname(os.path.abspath(self.path)))
+        try:
+            with os.fdopen(_fd, "w", encoding="utf-8") as f:
+                f.write("\n".join(packet["ledger"]) + "\n")
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(_tmp, self.path)
+        finally:
+            if os.path.exists(_tmp):
+                os.unlink(_tmp)
         self._charger()
         return {"restaure": len(self.entries), "hasanat": self.solde}
 
@@ -817,7 +830,13 @@ def reparer_ledger(data_dir: str, secret: Optional[str] = None,
             rec = json.loads(line)
         except ValueError:
             break
-        entry = rec.get("e") or {}
+        if not isinstance(rec, dict):
+            break
+        entry, signature = rec.get("e"), rec.get("s")
+        if (not isinstance(entry, dict) or not isinstance(signature, str)
+                or re.fullmatch(r"[0-9a-f]{64}", signature) is None
+                or entry.get("n") != len(valides) + 1):
+            break
         canon = json.dumps(entry, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
         if secret_b:
             attendu = hmac.new(secret_b, chain.encode("utf-8") + canon.encode("utf-8"),
@@ -828,8 +847,16 @@ def reparer_ledger(data_dir: str, secret: Optional[str] = None,
             break
         chain = rec["s"]
         valides.append(line)
-    with open(path, "w", encoding="utf-8") as f:
-        f.write("\n".join(valides) + ("\n" if valides else ""))
+    _fd, _tmp = tempfile.mkstemp(prefix=".terrain_repair_", suffix=".tmp", dir=os.path.dirname(os.path.abspath(path)))
+    try:
+        with os.fdopen(_fd, "w", encoding="utf-8") as f:
+            f.write("\n".join(valides) + ("\n" if valides else ""))
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(_tmp, path)
+    finally:
+        if os.path.exists(_tmp):
+            os.unlink(_tmp)
     return {"tronque": len(lignes) - len(valides), "valides": len(valides)}
 
 

@@ -222,7 +222,7 @@ def _resolve_pack_ip(url: str) -> tuple[bool, str, Optional[str]]:
     # v10.9.7 (stress expert 1-G) : userinfo interdit — « http://127.0.0.1:9@evil.com »
     # résout evil.com : spoof d'affichage (le vrai hôte est après le @). La
     # cascade appliquait déjà cette politique (G4) ; hifz est aligné.
-    if p.username or p.password:
+    if p.username is not None or p.password is not None:
         return False, "userinfo interdit (hôte réel = ce qui suit le @)", None
     allow_hosts = os.environ.get("ZOR_PACK_HOSTS", "")
     if allow_hosts.strip():
@@ -243,7 +243,7 @@ def _resolve_pack_ip(url: str) -> tuple[bool, str, Optional[str]]:
         try:
             ip = ipaddress.ip_address(addr)
         except ValueError:
-            continue
+            return False, f"hote irresolvable ({host})", None
         mapped = getattr(ip, "ipv4_mapped", None)
         cgnat = ip.version == 4 and any(ip in net for net in _EXTRA_PRIVATE_V4)
         # v10.9.7 (stress expert 1-G) : v4 EMBARQUÉE dans une v6 — 6to4
@@ -1026,7 +1026,7 @@ class HifzStore:
                 return {"installed": 0, "rejected": 0, "error": f"URL refusee: {reason}"}
             try:
                 raw = _fetch_pack_pinned(source, timeout=30)
-            except (urllib.error.HTTPError, urllib.error.URLError, OSError, ValueError) as e:
+            except (urllib.error.HTTPError, urllib.error.URLError, http.client.HTTPException, OSError, ValueError) as e:
                 return {"installed": 0, "rejected": 0, "error": f"telechargement impossible: {e}"}
             if len(raw) > _PACK_MAX_BYTES:
                 return {"installed": 0, "rejected": 0, "error": "pack trop volumineux (> 50 Mo)"}

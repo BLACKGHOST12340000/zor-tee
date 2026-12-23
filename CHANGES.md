@@ -1,5 +1,11 @@
 # Changelog
 
+## Security maintenance — 2026-12-23 (11.18.0)
+
+- Hardened Guard processing, Hifz transport error handling, Terrain ledger format validation and atomic replacement, independent exercise review checks, and Universal checkpoint context and import cleanup.
+- Added regression coverage for these boundaries and the integrity of the 2,000-question research archive. The sealed catalogue, scoring rules, and source corpora are unchanged.
+- Positive Terrain credit remains automatic only after a trusted, independent review passes. Unadmitted research questions cannot receive credit. Installing the package does not activate a background worker or an external host.
+
 ## 11.18.0 — 2026-12-20
 
 ### Migration

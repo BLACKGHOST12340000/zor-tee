@@ -26,3 +26,21 @@ can produce diagnostic feedback but cannot settle a positive score.
 This concerns the native test-point ledger. It is not a spiritual reward,
 retraining, a production checkout, or a change to PrivatePoints delivery.
 See the regression tests for the scorer's contract.
+
+
+## Default credit in an explicitly enabled host
+
+The native credit gate needs no separate per-turn credit switch: configure
+an application-owned `TerrainCreditReview` when constructing the host's
+`Terrain`. A qualifying positive score is then settled automatically; missing
+or failed review never settles credit. For an explicitly consented background
+pilot, the operator may set `ZOR_TERRAIN_ENABLED=1` and
+`ZOR_TERRAIN_STRICT=1`, provide a host-managed secret and a dedicated data
+directory, and choose a finite quota. No background activity is started by
+installing or importing the package.
+
+The 2,000 French research questions are already available in
+[the question archive](../terrain_question_archive/README.md). They are not
+admitted probes. Do not weaken the review gate or bulk-register placeholders
+to obtain points. Only independently qualified entries should be admitted
+through the operator bank with the existing routing and direction checks.

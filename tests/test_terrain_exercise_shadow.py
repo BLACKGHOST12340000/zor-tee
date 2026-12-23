@@ -206,3 +206,20 @@ def test_terrain_reviews_language_once_on_final(tmp_path,allowed,status,delta):
     out=h.submit('t','a',FR,FALSE,memory_transport)
     assert (out.review_status,out.delta)==(status,delta)
     assert seen==[(FR,OK,'fr')]
+
+
+def test_independent_credit_refuses_rebound_same_method(tmp_path):
+    class Reviewer:
+        def review(self, *args):
+            if len(args) == 2:
+                request, passage = args
+                return ClaimFinding(request, S.CONFORME, passage.evidence)
+            return True
+
+    reviewer = Reviewer()
+    h = host(tmp_path / 'strict.db', judge=reviewer.review,
+             require_independent_credit=True,
+             independent_credit_review=reviewer.review)
+    assert h.offer('t', 'a', SID) and h.accept('t', 'a')
+    outcome = h.submit('t', 'a', FR, OK, lambda _: pytest.fail('no delivery'))
+    assert (outcome.status, outcome.delta) == ('not_credited', 0)

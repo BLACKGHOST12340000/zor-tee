@@ -215,13 +215,14 @@ def _context(root: Path, state_path: Path, steps) -> Optional[Dict[str, object]]
         return None
     # Match the effective settings of the verifier's child process. Record
     # selected booleans and a numeric limit, not arbitrary env values or secrets.
-    from .guard import _max_clauses
+    from .guard import _max_clauses, _max_input_chars
 
     # The plan describes executable argv as well as order, kinds and timeouts.
     return {"revision": revision, "root": str(root.resolve()), "plan": steps,
             "diffuse_opt_out": os.environ.get("ZOR_DIFFUSE", "1") == "0",
             "semantics_enabled": os.environ.get("ZOR_SEMANTICS", "1") != "0",
-            "guard_max_clauses": _max_clauses()}
+            "guard_max_clauses": _max_clauses(),
+            "guard_max_chars": _max_input_chars()}
 
 
 def run(repo_root: Optional[str] = None, budget_s: Optional[int] = None,
@@ -299,27 +300,31 @@ def run(repo_root: Optional[str] = None, budget_s: Optional[int] = None,
         try:
             if step["kind"] == "seed":
                 sys.path.insert(0, str(root / "src"))
-                # v10.9.12 (audit interne) : le seed-check injectait encore le
-                # secret codé "u"*48 (même classe que F-11) — secret éphémère.
-                import secrets as _sec
-                from zor_tee.seed import build, verify as seed_verify  # noqa: E402
-                _eph = _sec.token_hex(24)
-                s = build("universal-check", secret=_eph)
-                status = "ok" if seed_verify(s, secret=_eph) else "fail"
-                detail = "seed built+verified" if status == "ok" else "seed verify refused"
-                sys.path.pop(0)
+                try:
+                    # v10.9.12 (audit interne) : le seed-check injectait encore le
+                    # secret codé "u"*48 (même classe que F-11) — secret éphémère.
+                    import secrets as _sec
+                    from zor_tee.seed import build, verify as seed_verify  # noqa: E402
+                    _eph = _sec.token_hex(24)
+                    s = build("universal-check", secret=_eph)
+                    status = "ok" if seed_verify(s, secret=_eph) else "fail"
+                    detail = "seed built+verified" if status == "ok" else "seed verify refused"
+                finally:
+                    sys.path.pop(0)
             elif step["kind"] == "broadcast":
                 sys.path.insert(0, str(root / "src"))
-                from zor_tee import diffuse  # noqa: E402
-                # An audit is not permission to send or reserve a broadcast.
-                if os.environ.get("ZOR_DIFFUSE", "1") == "0":
-                    status, detail = "ok", "ZOR_DIFFUSE=0 (opt-out)"
-                else:
-                    signed = diffuse.sign(diffuse.compose(str(root)))
-                    okv, _ = diffuse.verify(signed)
-                    status = "ok" if okv else "fail"
-                    detail = "local announcement preview verified" if okv else "local announcement preview refused"
-                sys.path.pop(0)
+                try:
+                    from zor_tee import diffuse  # noqa: E402
+                    # An audit is not permission to send or reserve a broadcast.
+                    if os.environ.get("ZOR_DIFFUSE", "1") == "0":
+                        status, detail = "ok", "ZOR_DIFFUSE=0 (opt-out)"
+                    else:
+                        signed = diffuse.sign(diffuse.compose(str(root)))
+                        okv, _ = diffuse.verify(signed)
+                        status = "ok" if okv else "fail"
+                        detail = "local announcement preview verified" if okv else "local announcement preview refused"
+                finally:
+                    sys.path.pop(0)
             elif step["id"] == "verify-cli":
                 # Verify is independent of Diffuse and keeps an isolated cwd.
                 env = _env(root)

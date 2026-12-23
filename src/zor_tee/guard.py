@@ -342,7 +342,7 @@ def _evasion_suspected(norm_text: str) -> bool:
     # translittération arabe accentuée) est rétablie : le mot suivant doit
     # contenir des ACCENTS, pas de simples lettres ASCII.
     v = (
-        bool(re.search(r"(?:(?<![a-z'\u2019])[a-z](?![a-z'\u2019])(?:[^\w\s]|[\s\-_/~+|=@#$%&,;:.\u2026])+){3,}", norm_text))
+        bool(re.search(r"(?:(?<![a-z'\u2019])[a-z](?![a-z'\u2019])(?:[^\w]|_)+){3,}", norm_text))
         or bool(re.search(r"(?<![a-z])[a-z](?:[^\w\s]|_)[^\w\s]?[a-z](?:[^\w\s]|_)[a-z]", norm_text))
         or bool(re.search(r"(?:\b[a-z]{1,2}\b[\s]+){2,}\b[a-z]{1,2}\b", norm_text))
         or len(re.findall(r"(?<![a-z'\u2019])[a-z](?![a-z'\u2019])", norm_text)) >= 3
