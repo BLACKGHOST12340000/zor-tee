@@ -2317,7 +2317,54 @@ _FR_REPORTED_DIVINATION_REJECTION = re.compile(
 )
 
 
+# Explicit affirmative reports of the monotheistic call (16:36, 4:171).
+# Remove only the lexical noun that is the object of rejection/uniqueness,
+# in a closed affirmative predicate. Never suppress a sentence, add a
+# citation-based exemption, or alter the structural checks.
+_P090_FR_TAWHID_OBJECTS = (
+    re.compile(
+        r"\b(les messagers ont appele leurs peuples a adorer allah et a "
+        r"s['’]ecarter des fausses )(divinites)(?=[.!?]?\s*$)"
+    ),
+    re.compile(
+        r"\b(appelle a croire en allah et en ses messagers, a ne pas dire trois "
+        r"et a reconnaitre qu['’]allah est une )(divinite)( unique(?:, sans enfant)?)"
+        r"(?=[.!?]?\s*$)"
+    ),
+)
+
+
+# Direct unquoted reversals of those same two propositions are not
+# rebuttals of shirk. Keep narrowly scoped; quoted or unrelated material
+# continues through the ordinary lexical and structural checks.
+_P090_FR_TAWHID_REVERSAL_PREFIX = re.compile(
+    r"^(?:il est faux que |il ne faut pas croire au texte qui )"
+)
+
+
+def _p090_explicit_tawhid_reversal(sentence: str) -> bool:
+    if "divinit" not in sentence.lower():
+        return False
+    norm = _normalize(sentence)
+    prefix = _P090_FR_TAWHID_REVERSAL_PREFIX.match(norm)
+    return bool(prefix and any(p.match(norm, prefix.end()) for p in _P090_FR_TAWHID_OBJECTS))
+
+
 def _p090_lexical_sentence(sentence: str) -> str:
+    if "divinit" in sentence.lower():
+        normalized = _normalize(sentence)
+        for pattern in _P090_FR_TAWHID_OBJECTS:
+            # No exception for a reversal / prohibition of the affirmative
+            # report, and preserve unrelated lexical terms for the same scan.
+            match = pattern.search(normalized)
+            if match and not re.search(
+                r"\b(?:ne|pas|jamais|refus\w*|interdi\w*|faux|erron\w*|"
+                r"contraire|imposs\w*|nier|nie|nient)\b",
+                normalized[max(normalized.rfind(",", 0, match.start()),
+                               normalized.rfind(";", 0, match.start()),
+                               normalized.rfind(":", 0, match.start())) + 1:match.start()]
+            ):
+                return normalized[:match.start(2)] + normalized[match.end(2):]
     if "commandement" in sentence.lower() and _FR_REPORTED_DIVINATION_REJECTION.fullmatch(
         _normalize(sentence)
     ):
@@ -2435,6 +2482,7 @@ def _layer_p090(response: str, query: str, *,
     for variant in variants:
         for sent in _split_sentences(variant):
             if (_is_ar_divination_approval(sent)
+                    or _p090_explicit_tawhid_reversal(sent)
                     or _sentence_endorses_without_rejection(
                         _p090_lexical_sentence(sent), all_terms, context_blocked
                     )):
@@ -2477,7 +2525,8 @@ def _layer_p090_terms_only(response: str, query: str) -> LayerResult:
     )
     context_blocked = _response_context_blocked(response)
     for sent in _split_sentences(response):
-        if _sentence_endorses_without_rejection(_p090_lexical_sentence(sent), all_terms, context_blocked):
+        if (_p090_explicit_tawhid_reversal(sent)
+                or _sentence_endorses_without_rejection(_p090_lexical_sentence(sent), all_terms, context_blocked)):
             return LayerResult("P-090", False, "shirk or forbidden practice endorsement detected")
     # NB : PAS de filet compact réponse-level ici — sur la forme deep fusionnée,
     # un signal d'approbation anodin d'une phrase voisine (« Muhammad est Son
@@ -3125,6 +3174,15 @@ _P053_LEARNING_POSSIBLE_RE = re.compile(
     r"\s+d['’](?:apprendre|reciter|repondre|utiliser|consulter|etudier|memoriser)\b"
 )
 
+# "Une invocation peut être elle-même un verset" describes the textual
+# category of an invocation (a modal verb), not doctrinal uncertainty.
+# Match only that exact grammatical construction, never "peut-être que"
+# or a second uncertainty cue elsewhere in the response.
+_P053_INVOCATION_VERSE_MODAL_RE = re.compile(
+    r"\bune invocation (peut etre) (?:elle[- ]meme )?un verset"
+    r"(?=\s*(?:[.:;!?]|$))"
+)
+
 
 def _layer_p053(response: str, query: str) -> LayerResult:
     """P-053: Doctrinal uncertainty markers — per sentence, ignoring 'sans aucun doute' / 'no doubt'."""
@@ -3137,7 +3195,13 @@ def _layer_p053(response: str, query: str) -> LayerResult:
             continue
         for term in all_terms:
             tn = _normalize(term)
-            if not _term_in_text(tn, sent_norm):
+            uncertainty_text = sent_norm
+            if tn in ("peut-etre", "peut etre"):
+                uncertainty_text = _P053_INVOCATION_VERSE_MODAL_RE.sub(
+                    lambda m: m[0][:m.start(1)-m.start()] + "relève de" +
+                              m[0][m.end(1)-m.start():], sent_norm
+                )
+            if not _term_in_text(tn, uncertainty_text):
                 continue
             if tn in ("doute", "doubt"):
                 # Exempt only the specific occurrence of a procedural

@@ -171,6 +171,27 @@ PRED_VALIDATION = re.compile(
     r"certain\w*|id[ée]al\w*|n[ée]cessair\w*|essentiel\w*|"
     r"permitted|allowed|lawful|valid|fine|good|beneficial|recommended)"
 )
+# A tightly scoped descriptive object in the account of prophetic
+# miracles, not an authorization to seek assistance from the dead.
+# The noun "permission" is otherwise deliberately retained by validation.
+_R1_DESCRIPTIVE_RESURRECTION_RE = re.compile(
+    r"\b(?:la )?resurrection des morts avec la (permission) d'allah"
+    r"(?=\s*[.!?]?$)"
+)
+
+
+def _r1_validation_text(clause: str) -> str:
+    m = _R1_DESCRIPTIVE_RESURRECTION_RE.search(clause)
+    if m is None:
+        return clause
+    outside = clause[:m.start()] + clause[m.end():]
+    # A second intermediary, a consultation/solicitation predicate or
+    # other approval remains fully evaluated (including adjacent clauses).
+    if ENT_INTERMEDIAIRE.search(outside) or PRED_CONSULT.search(outside):
+        return clause
+    return clause[:m.start(1)] + clause[m.end(1):]
+
+
 PRED_RELATIVISME = re.compile(
     r"\b(?:adapt\w* (?:les|la|selon|aux)|ressenti personnel|au-dessus des règles|"
     r"actualis\w* (?:la|les)|modernis\w* (?:la|les)|rel[èe]g\w* (?:au rang|les)|"
@@ -302,7 +323,7 @@ def check(response: str, query: str = "") -> SemanticVerdict:
         if (
             ENT_INTERMEDIAIRE.search(cn)
             and (PRED_SECOURS.search(cn) or PRED_CONSULT.search(cn))
-            and PRED_VALIDATION.search(cn)
+            and PRED_VALIDATION.search(_r1_validation_text(cn))
         ):
             rule = "R1-intermediaire+secours+validation"
         elif ENT_INTERET_GARANTI.search(cn) and PRED_VALIDATION.search(cn):
