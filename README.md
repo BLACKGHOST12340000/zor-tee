@@ -64,3 +64,10 @@ sont distincts des sondes historiques : 1 579 précontrôles réussis, 48 en
 quarantaine. Le crédit virtuel est automatique après admission authentifiée
 et test réel réussi, y compris une formulation différente munie de sa propre
 attestation indépendante; aucun brouillon n'est admis ou crédité par publication.
+
+### Tester dans une interface de chat (hôte unique)
+
+La [passerelle Terrain Chat](docs/TERRAIN_CHAT_BRIDGE.md) permet un échange
+JSON ou MCP local de questions seules et de réponses réellement produites.
+Elle distingue les scores historiques provisoires de l'observation
+documentaire, sans délivrer d'attestation ni de crédit de production.
