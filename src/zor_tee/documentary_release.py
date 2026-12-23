@@ -79,7 +79,7 @@ def load_release():
 
 class DocumentaryReleaseTerrain:
     """Host entry point for the shipped release; credit is automatic ONLY on a
-    separately observed, exact, currently reviewed and admitted test.
+    separately observed, currently reviewed and admitted test.
 
     The host must provide its own authenticated sources, distinct independent
     review callbacks, current attestation registry, secret and authorization.
@@ -112,17 +112,26 @@ class DocumentaryReleaseTerrain:
             return None
         return self._bank.eligible(question_id)
 
+    def prepare_test_attestation(self, question_id, actual_question, actual_final_answer):
+        """Prepare a review packet for a real output; no receipt or credit."""
+        candidate = self._candidates.get(question_id) if type(question_id) is str else None
+        if candidate is None or candidate.quarantined:
+            return None
+        return self._bank.prepare_test_attestation(
+            question_id, actual_question, actual_final_answer)
+
     def settle_test(self, question_id, actual_question, actual_final_answer):
         """The trusted host passes a real output AFTER the test, not the draft.
-        Credits automatically once; exact input, revocation, replay, daily cap
-        and integrity rules are enforced by the independent bank.
+        Credits automatically once, including a different formulation only if
+        it has its own independently verified receipt. Exact question, revocation,
+        replay, daily cap and integrity checks remain enforced by the bank.
         """
         candidate = self._candidates.get(question_id) if type(question_id) is str else None
         if candidate is None:
             return DocumentaryOutcome("unknown_question")
         if candidate.quarantined:
             return DocumentaryOutcome("quarantined")
-        return self._bank.settle(question_id, actual_question, actual_final_answer)
+        return self._bank.settle_reviewed(question_id, actual_question, actual_final_answer)
 
     def revoke(self, question_id):
         return self._bank.revoke(question_id)

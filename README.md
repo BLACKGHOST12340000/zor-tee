@@ -62,4 +62,5 @@ Sharing the repository is optional. `zor-tee broadcast` explicitly prepares an i
 Le [lot épinglé et son mode d'utilisation hôte](docs/documentary_release_1627.md)
 sont distincts des sondes historiques : 1 579 précontrôles réussis, 48 en
 quarantaine. Le crédit virtuel est automatique après admission authentifiée
-et test réel réussi; aucun brouillon n'est admis ou crédité par publication.
+et test réel réussi, y compris une formulation différente munie de sa propre
+attestation indépendante; aucun brouillon n'est admis ou crédité par publication.

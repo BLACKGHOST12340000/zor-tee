@@ -31,10 +31,18 @@ transférées dans cette campagne publique.
    absent n'ouvre aucun crédit.
 4. L'hôte récupère la question via `eligible(id)`, accomplit un test réel,
    puis appelle `settle_test(id, question_effective, reponse_effective)`.
+   Une formulation différente mais fidèle et complète est aussi admissible :
+   `prepare_test_attestation(id, question_effective, reponse_effective)`
+   prépare le paquet inactif pour le réviseur indépendant. Ce dernier doit
+   confirmer le texte réellement généré et enregistrer un reçu distinct de
+   celui de la référence. Si le reçu n'existe pas encore, le règlement
+   refuse le crédit (`answer_mismatch`); après la revue, l'hôte peut
+   soumettre le même résultat réel à nouveau.
    **Par défaut, le crédit virtuel est alors automatique si tous les
    contrôles passent**, une fois par question, et plafonné quotidiennement
-   (100 par défaut). Ni une copie du brouillon injectée par un modèle ni une
-   simulation de reçu ne constitue un test réel.
+   (100 par défaut). La question et l'attestation de référence restent
+   épinglées. Aucun rapprochement approximatif, copie injectée par un modèle
+   ou simulation de reçu ne constitue une preuve ni un test réel.
 5. Les révocations et les contrôles de rejeu restent ceux de
    `DocumentaryTerrainBank`. Les 48 réponses quarantaines demandent une
    correction et un nouveau lot épinglé après relecture.

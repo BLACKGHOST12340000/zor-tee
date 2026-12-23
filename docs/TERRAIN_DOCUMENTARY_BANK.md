@@ -32,10 +32,15 @@ réussite technique dans une campagne isolée, non monétaire et non religieuse.
    (plus références et métadonnées). Une admission réussie rend la question
    éligible; ne crédite pas encore un test.
 6. Un test ultérieur produit la réponse réelle de l'hôte. Le crédit n'est
-   enregistré qu'après nouvelle revue indépendante, avec le même reçu et
-   les mêmes passages. V1 exige la réponse exacte, pas une similitude
-   lexicale. Une autre réponse peut être correcte, mais requiert un autre
-   processus d'attestation; ne pas la déclarer erronée sur cette seule base.
+   enregistré qu'après nouvelle revue indépendante. Le chemin historique
+   `settle` conserve l'exigence de la réponse exacte, du même reçu et des
+   mêmes passages. Le chemin `settle_reviewed` accepte aussi une autre
+   formulation si sa fidélité, sa couverture intégrale, ses preuves et son
+   propre reçu indépendant sont vérifiés. Le reçu de référence doit rester
+   valide; la variante est conservée séparément sous sceau HMAC et ne remplace
+   jamais la réponse admise. Une similitude textuelle, une citation seule ou
+   une déclaration du modèle ne suffit pas. Le reçu de variante est réservé
+   définitivement à sa réponse, même après révocation.
 7. Le crédit documentaire est plafonné à une unité par ID et par campagne,
    même après redémarrage ou appel parallèle. La limite quotidienne UTC est
    configurable (100 par défaut). La révocation est définitive dans cette
@@ -86,12 +91,18 @@ packet = bank.prepare_attestation(question_id, reviewed_reference_response)
 admission = bank.admit(question_id, reviewed_reference_response)
 question = bank.eligible(question_id)  # None si preuves ou autorisation caduques
 # Après un test réellement exécuté par l'hôte et si question n'est pas None :
-result = bank.settle(question_id, question, actual_final_test_answer)
+# Si la réponse diffère de la référence, préparer une revue du texte réel :
+test_packet = bank.prepare_test_attestation(question_id, question, actual_final_test_answer)
+# Après décision authentique enregistrée dans le registre indépendant,
+# le règlement accepte une formulation différente avec son propre reçu :
+result = bank.settle_reviewed(question_id, question, actual_final_test_answer)
+# bank.settle(...) reste disponible pour une campagne à réponse exacte.
 # result.credit_delta vaut 1 seulement si toutes les conditions sont remplies.
 # bank.revoke(question_id) interdit définitivement l'usage dans cette campagne.
 ```
 
-`eligible` et `settle` ne doivent pas être appelés directement par un modèle,
+`eligible`, `prepare_test_attestation`, `settle` et `settle_reviewed` ne doivent
+pas être appelés directement par un modèle,
 une requête externe, ou un simple candidat JSON. Une décision de couverture
 doit examiner la question et la réponse exactes, pas seulement la présence
 des citations. Les callbacks doivent imposer leurs vrais délais de transport.

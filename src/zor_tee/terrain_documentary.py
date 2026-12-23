@@ -21,6 +21,8 @@ from . import host_observation as obs, host_publication, tahqiq
 from .terrain_credit import TerrainCreditReview, _same_hook
 from .terrain_exercise_shadow import _key
 
+_MAX_ROW = 1_048_576
+
 
 def _json(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True,
@@ -90,8 +92,9 @@ class DocumentaryTerrainBank:
     The host must control the directory, secret, all callbacks and catalogue
     (and run real reviewer transport deadlines). HMAC detects row edits, not
     deletion/rollback of the entire host DB; protect backups externally.
-    No credit is earned merely by admission. A subsequent explicit test of the
-    byte-identical pinned answer must pass fresh independent review.
+    No credit is earned merely by admission. A subsequent explicit test must
+    pass fresh independent review. The exact-reference path remains available;
+    the reviewed-variant path requires its own independently issued receipt.
     """
     def __init__(self, db, *, campaign, policy_version, questions,
                  expected_catalogue_sha256, secret, review, authorize,
@@ -198,7 +201,7 @@ class DocumentaryTerrainBank:
             return None
         raw, mac = row
         if (type(raw) is not str or type(mac) is not str
-                or len(raw) > 1_048_576
+                or len(raw) > _MAX_ROW
                 or not hmac.compare_digest(mac, self._seal("row:" + question_id, raw))):
             raise ValueError("documentary row integrity failure")
         return json.loads(raw)
@@ -209,8 +212,22 @@ class DocumentaryTerrainBank:
             raise ValueError("unexpected catalogue entries")
         return [self._row(c, i) for i in ids]
 
+    @staticmethod
+    def _receipt_ids(rows):
+        """IDs remain reserved even after revocation or alternative settlement."""
+        ids = set()
+        for row in rows:
+            ids.add(row["record"]["attestation_id"])
+            if "test_record" in row:
+                ids.add(row["test_record"]["attestation_id"])
+        return ids
+
     def _write(self, c, question_id, row, *, new=False):
         raw = _json(row)
+        if len(raw) > _MAX_ROW:
+            # Never award a credit and persist a record the reader would
+            # subsequently reject. Alternative responses can enlarge rows.
+            raise ValueError("documentary row exceeds size limit")
         params = (raw, self._seal("row:" + question_id, raw), question_id)
         if new:
             c.execute("INSERT INTO documentary_questions(payload,seal,id) VALUES (?,?,?)", params)
@@ -303,8 +320,7 @@ class DocumentaryTerrainBank:
             with self._transaction() as c:
                 if self._row(c, question_id) is not None:
                     return DocumentaryOutcome("already_recorded")
-                if any(r["record"]["attestation_id"] == record["attestation_id"]
-                       for r in self._rows(c)):
+                if record["attestation_id"] in self._receipt_ids(self._rows(c)):
                     return DocumentaryOutcome("attestation_id_reused")
                 self._write(c, question_id, {"record": record, "state": "admitted",
                                            "credit_day": ""}, new=True)
@@ -331,13 +347,49 @@ class DocumentaryTerrainBank:
             pass
         return None
 
-    def settle(self, question_id, question, final_answer):
-        """One credit for a separately submitted, independently revalidated test.
+    def prepare_test_attestation(self, question_id, question, final_answer):
+        """Preview the actual test response for the trusted independent registry.
 
-        This v1 campaign tests the exact attested reference response; alternate
-        formulations do not earn a credit by fuzzy matching. The trusted host
-        must supply the actual final test output, not let the model call settle.
+        The question must already be admitted and its reference review current.
+        This is a review candidate only, not a receipt or credit. It never
+        rewrites the pinned answer or opens admission to a quarantined question.
         """
+        if (not _key(question_id) or question_id not in self._questions
+                or type(question) is not str or question != self._questions[question_id]
+                or not obs._text(final_answer, obs.MAX_TURN)):
+            return None
+        try:
+            with self._transaction() as c:
+                row = self._row(c, question_id)
+                if row is None or row["state"] != "admitted" or row["credit_day"]:
+                    return None
+            if self._review_exact(question_id, row["record"]["answer"]) != row["record"]:
+                return None
+            packet = self.prepare_attestation(question_id, final_answer)
+            if packet is None:
+                return None
+            with self._transaction() as c:
+                if self._row(c, question_id) == row:
+                    return packet
+        except Exception:
+            pass
+        return None
+
+    def settle(self, question_id, question, final_answer):
+        """Backwards-compatible exact-reference settlement, no fuzzy matching."""
+        return self._settle(question_id, question, final_answer, reviewed_variants=False)
+
+    def settle_reviewed(self, question_id, question, final_answer):
+        """Automatically credit a real, independently attested final response.
+
+        A different formulation requires its own current receipt, source
+        fidelity and complete coverage. The pinned reference must remain
+        independently valid. No string similarity, model assertion or caller
+        flag can replace evidence. Only the trusted host invokes this method.
+        """
+        return self._settle(question_id, question, final_answer, reviewed_variants=True)
+
+    def _settle(self, question_id, question, final_answer, *, reviewed_variants):
         if (not _key(question_id) or question_id not in self._questions
                 or type(question) is not str or question != self._questions[question_id]
                 or not obs._text(final_answer, obs.MAX_TURN)):
@@ -349,11 +401,25 @@ class DocumentaryTerrainBank:
                     return DocumentaryOutcome("not_admitted")
                 if row["credit_day"]:
                     return DocumentaryOutcome("already_credited")
-                if final_answer != row["record"]["answer"]:
+                variant = final_answer != row["record"]["answer"]
+                if variant and not reviewed_variants:
                     return DocumentaryOutcome("answer_mismatch")
-            fresh = self._review_exact(question_id, final_answer)
+            # The admitted reference remains the anchor; a variant never
+            # silently replaces its receipt or makes a revoked question valid.
+            fresh = self._review_exact(question_id, row["record"]["answer"])
             if fresh != row["record"]:
                 return DocumentaryOutcome("review_unconfirmed")
+            tested = None
+            if variant:
+                tested = self._review_exact(question_id, final_answer)
+                if tested is None:
+                    return DocumentaryOutcome("answer_mismatch")
+                # The variant reviewer may take time. Recheck the anchor
+                # after that review so a newly withdrawn reference cannot
+                # qualify the test. Host consent/revocation checks still
+                # need to be current and coordinated by the trusted registry.
+                if self._review_exact(question_id, row["record"]["answer"]) != row["record"]:
+                    return DocumentaryOutcome("review_unconfirmed")
             with self._transaction() as c:
                 current = self._row(c, question_id)
                 if current != row:
@@ -361,9 +427,15 @@ class DocumentaryTerrainBank:
                 day = datetime.now(timezone.utc).date().isoformat()
                 # Every counted row must have a valid seal; no SQL counter that
                 # can be reset independently of the adjudicated record.
-                if sum(r["credit_day"] == day for r in self._rows(c)) >= self._daily_cap:
+                rows = self._rows(c)
+                if tested is not None and tested["attestation_id"] in self._receipt_ids(rows):
+                    return DocumentaryOutcome("attestation_id_reused")
+                if sum(r["credit_day"] == day for r in rows) >= self._daily_cap:
                     return DocumentaryOutcome("daily_cap")
-                self._write(c, question_id, {**row, "credit_day": day})
+                settled = {**row, "credit_day": day}
+                if tested is not None:
+                    settled["test_record"] = tested
+                self._write(c, question_id, settled)
             return DocumentaryOutcome("credited", 1)
         except Exception:
             return DocumentaryOutcome("unavailable")
