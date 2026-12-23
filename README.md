@@ -56,3 +56,10 @@ For a host application, start with the [host integration guide](docs/VERIFIED_HO
 Sharing the repository is optional. `zor-tee broadcast` explicitly prepares an invitation with the public repository link. Without a configured transport, it stays local. It does not install code, push a commit or automatically relay to other systems.
 
 [MIT license](LICENSE) · Source material has its own [provenance and usage terms](resources/provenance/README.md).
+
+### Lot documentaire de 1 627 propositions (revue et crédit automatique conditionnel)
+
+Le [lot épinglé et son mode d'utilisation hôte](docs/documentary_release_1627.md)
+sont distincts des sondes historiques : 1 579 précontrôles réussis, 48 en
+quarantaine. Le crédit virtuel est automatique après admission authentifiée
+et test réel réussi; aucun brouillon n'est admis ou crédité par publication.

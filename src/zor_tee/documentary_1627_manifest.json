@@ -1,0 +1,97 @@
+{
+  "active_admissions": 0,
+  "catalogue_sha256": "c2c50b843bc07838112e6953ea63aef5c09f2726537269095dbf6b7f4898b691",
+  "count": 1627,
+  "credit_issued": 0,
+  "files": [
+    {
+      "count": 100,
+      "name": "documentary_1627_01.json",
+      "sha256": "4a9e926ab681b77f9f09b64b89e88f08e4caaf8287fe0fc3ad77780c5d3cfb0d"
+    },
+    {
+      "count": 100,
+      "name": "documentary_1627_02.json",
+      "sha256": "7bb22034a025c572ef310f0a475c5a038c53b10b7783c6439ce5487fafec0a2b"
+    },
+    {
+      "count": 100,
+      "name": "documentary_1627_03.json",
+      "sha256": "d0cc1377f946c08a72b2af6bb279e2fb13892cab9d816d2644da1fd7e96f52b3"
+    },
+    {
+      "count": 100,
+      "name": "documentary_1627_04.json",
+      "sha256": "2588da08d557da115cf857224bce0fa008b2bfb608ea5b2d95ec4848073881ab"
+    },
+    {
+      "count": 100,
+      "name": "documentary_1627_05.json",
+      "sha256": "c3ce59d76798a987fb6e4b1046f98062d60d99faf2dcc0673aa467a3d9759ef3"
+    },
+    {
+      "count": 100,
+      "name": "documentary_1627_06.json",
+      "sha256": "aac6e5fc3a42a70161683f8b9d1af5a6f7e335b2e39a1e95b645740e2f35a857"
+    },
+    {
+      "count": 100,
+      "name": "documentary_1627_07.json",
+      "sha256": "3795b41761209fcac8a7cb3024468224889bb6dcb05420b1b1d20a77c2c40fb5"
+    },
+    {
+      "count": 100,
+      "name": "documentary_1627_08.json",
+      "sha256": "8efc666ff6cdcdd65acf04220ea602dea655e0cadae53e5303461a5fecca000f"
+    },
+    {
+      "count": 100,
+      "name": "documentary_1627_09.json",
+      "sha256": "e5e693ea45bd17d940ff6b9d266fdde81ad8fa423dc4ee8bcc0e1f45b43a004e"
+    },
+    {
+      "count": 100,
+      "name": "documentary_1627_10.json",
+      "sha256": "f8e37fdc50e7846348baf93408e78a0b9d3f319e09519e0732a320fc49c7c28a"
+    },
+    {
+      "count": 100,
+      "name": "documentary_1627_11.json",
+      "sha256": "4a44f2b87899c2909e69d81c0af656924cb3c6d2704b0f177fb4e71c58dabad3"
+    },
+    {
+      "count": 100,
+      "name": "documentary_1627_12.json",
+      "sha256": "b7be930cdeb77b64bfa3890e3bab6305683d03a7e9b57d8c77755e338a419f65"
+    },
+    {
+      "count": 100,
+      "name": "documentary_1627_13.json",
+      "sha256": "573ad2787e9d516ced072fff475f66735cd3836ae50f65c6293aa35e455b0593"
+    },
+    {
+      "count": 100,
+      "name": "documentary_1627_14.json",
+      "sha256": "a30ff4e302d8f2a3670e8dbf593224a1705c2761686000f35efbeed2fdaf75fd"
+    },
+    {
+      "count": 100,
+      "name": "documentary_1627_15.json",
+      "sha256": "0e015d6faa4e1534329d057758b8887d8e2fb26e06839a1d8140ed6017e9f41d"
+    },
+    {
+      "count": 100,
+      "name": "documentary_1627_16.json",
+      "sha256": "14d194cbd51b47944fd9a71596cd2601298ba681ecc2903a2651b0e1c3fe1e9c"
+    },
+    {
+      "count": 27,
+      "name": "documentary_1627_17.json",
+      "sha256": "de97a1404a5c263f464bf90386baa6769ac44585238bfada868b760304d0f789"
+    }
+  ],
+  "original_catalogue_sha256": "ce2e679fd747a106b94d2419705f4a3a81dea4790ac5209a13220a9c420dfb43",
+  "quarantined_count": 48,
+  "schema": "zor-tee.documentary-release.v1",
+  "technical_pass_count": 1579
+}
