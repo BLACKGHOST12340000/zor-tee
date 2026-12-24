@@ -11,16 +11,18 @@ import json
 import os
 from pathlib import Path
 from typing import Dict, Tuple
-from ._local_storage import checked_path, regular_fd
+from ._local_storage import checked_path, regular_fd, read_regular
 
 _CRITICAL_MODULES = (
     "guard.py", "manhaj.py", "semantics.py", "_textnorm.py", "m10.py",
     "citation_observation.py", "tahqiq.py", "terrain.py", "terrain_chat.py",
     "documentary_release.py", "terrain_documentary.py", "policy_anchor.py",
     "guardian_journal.py", "host_session.py", "_local_storage.py",
+    "axiome.py", "tawhid.py",
 )
 _CORPUS_FILES = ("m10_corpus.json", "m10_whitelist_overlay.json",
-                 "tahqiq_sondes.json", "documentary_1627_manifest.json")
+                 "tahqiq_sondes.json", "documentary_1627_manifest.json",
+                 "axiome_core.json", "axiome_piliers.json")
 
 
 def _canonical(obj):
@@ -42,11 +44,42 @@ def _file_sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+def _unique_pairs(pairs):
+    out = {}
+    for k, v in pairs:
+        if k in out:
+            raise ValueError("duplicate policy JSON key")
+        out[k] = v
+    return out
+
+
+def _invalid_constant(_):
+    raise ValueError("nonfinite policy JSON")
+
+
+def _sealed_axiome_sha256(path, pin):
+    # Hash and validate the exact same safely read bytes. A new session
+    # must not simply pin an already modified axiome as its new policy.
+    raw = read_regular(path, 1024 * 1024)
+    obj = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_pairs,
+                     parse_constant=_invalid_constant)
+    if type(obj) is not dict or not hmac.compare_digest(hashlib.sha256(_canonical(obj)).hexdigest(), pin):
+        raise ValueError("sealed axiome integrity failure")
+    return hashlib.sha256(raw).hexdigest()
+
+
 def anchor_snapshot() -> Dict[str, object]:
     """Return a fresh independent snapshot; required missing files fail closed."""
-    from . import __version__ as version, guard, m10
+    from . import __version__ as version, guard, m10, axiome
     pkg_dir = checked_path(__file__).parent
-    components = {name: _file_sha256(pkg_dir / name)
+    sealed = {"axiome_core.json": axiome.PINNED_CORE_SHA256,
+              "axiome_piliers.json": axiome.PINNED_PILIERS_SHA256}
+    # No hidden alternate axiome path is bound under the packaged filename.
+    if (checked_path(axiome._CORE_PATH) != pkg_dir / "axiome_core.json"
+            or checked_path(axiome._PILIERS_PATH) != pkg_dir / "axiome_piliers.json"):
+        raise ValueError("unexpected active axiome path")
+    components = {name: (_sealed_axiome_sha256(pkg_dir / name, sealed[name])
+                         if name in sealed else _file_sha256(pkg_dir / name))
                   for name in _CRITICAL_MODULES + _CORPUS_FILES}
     # Bind the loaded tables (including validated local imports) rather than
     # leaking data-directory paths or the operator's secret.

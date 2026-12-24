@@ -155,22 +155,37 @@ class GuardianJournal:
             except (OSError, ValueError, TypeError, RecursionError, OverflowError):
                 return False, "journal unavailable or malformed"
 
-    def append(self, guardian: str, decision: Dict[str, object]) -> Dict[str, object]:
-        """Append only after verifying the actual on-disk prefix under lock."""
+    def append(self, guardian: str, decision: Dict[str, object], *,
+               expected_policy_sha256: Optional[str] = None,
+               expected_checkpoint: Optional[Dict[str, object]] = None,
+               with_checkpoint: bool = False) -> Dict[str, object]:
+        """Append under lock, optionally requiring the exact tip and policy.
+        
+        with_checkpoint returns the checkpoint of this entry before releasing
+        the writer lock, avoiding a checkpoint from a different writer.
+        """
         if type(guardian) is not str or not 1 <= len(guardian) <= 64 or type(decision) is not dict:
             raise ValueError("invalid guardian or decision")
+        if (expected_policy_sha256 is not None and not _hex(expected_policy_sha256)) or type(with_checkpoint) is not bool:
+            raise ValueError("invalid expected policy or checkpoint option")
         payload = _canonical(decision)
         if len(payload) > _MAX_LINE // 2:
             raise ValueError("decision too large")
         safe_decision = _read(payload)
         with self._lock, self._file_lock():
-            ok, why = self._scan()
+            ok, why = self._scan(expected_checkpoint)
             if not ok:
                 raise ValueError(f"guardian journal integrity failure: {why}")
+            if expected_checkpoint is not None and (expected_checkpoint["last_seq"] != self._last_seq
+                                                     or expected_checkpoint["tip_hash"] != self._tip_hash):
+                raise ValueError("journal tip changed")
+            policy = policy_sha256()
+            if expected_policy_sha256 is not None and not hmac.compare_digest(policy, expected_policy_sha256):
+                raise ValueError("policy changed before journal append")
             seq = self._last_seq + 1
             body = {
                 "seq": seq, "ts": datetime.now(timezone.utc).isoformat(),
-                "guardian": guardian, "policy_sha256": policy_sha256(),
+                "guardian": guardian, "policy_sha256": policy,
                 "decision": safe_decision, "prev_hash": self._tip_hash,
             }
             entry_hash = hashlib.sha256(_canonical(body)).hexdigest()
@@ -187,6 +202,11 @@ class GuardianJournal:
                 fh.flush()
                 os.fsync(fh.fileno())
             self._last_seq, self._tip_hash, self._last_record = seq, entry_hash, rec
+            if with_checkpoint:
+                cp = {"last_seq": seq, "tip_hash": entry_hash, "policy_sha256": policy}
+                if self._secret is not None:
+                    cp["mac"] = self._sign(_CHECKPOINT_DOMAIN, _canonical(cp))
+                return {**rec, "checkpoint": cp}
             return rec
 
     def export_checkpoint(self) -> Dict[str, object]:
