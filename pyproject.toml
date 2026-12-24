@@ -37,6 +37,7 @@ classifiers = [
 zor-tee = "zor_tee.cli:main"
 zor-tee-bekko = "zor_tee.bekko_search:main"
 zor-tee-chat = "zor_tee.terrain_chat:main"
+zor-tee-host = "zor_tee.host_session:main"
 
 [project.optional-dependencies]
 mesh = ["aiohttp>=3.9"]

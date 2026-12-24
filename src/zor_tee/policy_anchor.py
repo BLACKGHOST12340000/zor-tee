@@ -11,11 +11,13 @@ import json
 import os
 from pathlib import Path
 from typing import Dict, Tuple
+from ._local_storage import checked_path, regular_fd
 
 _CRITICAL_MODULES = (
     "guard.py", "manhaj.py", "semantics.py", "_textnorm.py", "m10.py",
     "citation_observation.py", "tahqiq.py", "terrain.py", "terrain_chat.py",
     "documentary_release.py", "terrain_documentary.py", "policy_anchor.py",
+    "guardian_journal.py", "host_session.py", "_local_storage.py",
 )
 _CORPUS_FILES = ("m10_corpus.json", "m10_whitelist_overlay.json",
                  "tahqiq_sondes.json", "documentary_1627_manifest.json")
@@ -28,8 +30,14 @@ def _canonical(obj):
 
 def _file_sha256(path: Path) -> str:
     h = hashlib.sha256()
-    with path.open("rb") as fh:
+    with os.fdopen(regular_fd(path, os.O_RDONLY), "rb") as fh:
+        if os.fstat(fh.fileno()).st_size > 64 * 1024 * 1024:
+            raise ValueError("policy component too large")
+        total = 0
         for chunk in iter(lambda: fh.read(1 << 16), b""):
+            total += len(chunk)
+            if total > 64 * 1024 * 1024:
+                raise ValueError("policy component too large")
             h.update(chunk)
     return h.hexdigest()
 
@@ -37,7 +45,7 @@ def _file_sha256(path: Path) -> str:
 def anchor_snapshot() -> Dict[str, object]:
     """Return a fresh independent snapshot; required missing files fail closed."""
     from . import __version__ as version, guard, m10
-    pkg_dir = Path(__file__).resolve().parent
+    pkg_dir = checked_path(__file__).parent
     components = {name: _file_sha256(pkg_dir / name)
                   for name in _CRITICAL_MODULES + _CORPUS_FILES}
     # Bind the loaded tables (including validated local imports) rather than

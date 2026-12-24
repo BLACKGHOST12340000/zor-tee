@@ -8,26 +8,16 @@ Use a trusted local directory (not an attacker-writable shared path).
 from __future__ import annotations
 from contextlib import contextmanager
 from datetime import datetime, timezone
-import errno
 import hashlib
 import hmac
 import json
 import os
 from pathlib import Path
 from threading import RLock
-import time
 from typing import Dict, Optional, Tuple, Union
 
 from .policy_anchor import policy_sha256
-
-try:
-    import fcntl
-except ImportError:  # pragma: no cover - Windows
-    fcntl = None
-try:
-    import msvcrt
-except ImportError:  # pragma: no cover - POSIX
-    msvcrt = None
+from ._local_storage import checked_path, exclusive_lock, regular_fd
 
 _GENESIS_HASH = "0" * 64
 _MIN_SECRET_BYTES = 16
@@ -72,41 +62,23 @@ class GuardianJournal:
             raise ValueError("secret must be bytes of at least 16 bytes")
         if type(strict) is not bool or (strict and secret is None):
             raise ValueError("external secret required in strict mode")
-        self.path = Path(path).resolve()
+        self.path = checked_path(path)
         self._secret = bytes(secret) if secret is not None else None
         self._lock = RLock()
         self._last_seq = 0
         self._tip_hash = _GENESIS_HASH
+        self._last_record = None
         ok, why = self.verify(checkpoint)
         if not ok:
             raise ValueError(f"guardian journal integrity failure: {why}")
 
     @contextmanager
     def _file_lock(self):
-        if fcntl is None and msvcrt is None:
-            raise OSError("journal file lock unavailable")
+        checked_path(self.path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        lockfile = self.path.with_name(self.path.name + ".lock")
-        fd = os.open(lockfile, os.O_CREAT | os.O_RDWR, 0o600)
-        try:
-            deadline = time.monotonic() + 5
-            while True:
-                try:
-                    if fcntl is not None:
-                        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                    else:  # pragma: no cover - Windows
-                        if os.fstat(fd).st_size == 0:
-                            os.write(fd, b"\0")
-                        os.lseek(fd, 0, os.SEEK_SET)
-                        msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
-                    break
-                except OSError as exc:
-                    if exc.errno not in (errno.EACCES, errno.EAGAIN, errno.EDEADLK) or time.monotonic() >= deadline:
-                        raise
-                    time.sleep(.01)
+        with exclusive_lock(self.path.with_name(self.path.name + ".lock")):
+            checked_path(self.path)
             yield
-        finally:
-            os.close(fd)
 
     def _sign(self, domain, value):
         if self._secret is None:
@@ -132,12 +104,13 @@ class GuardianJournal:
                 if not _hex(mac) or not hmac.compare_digest(mac, self._sign(_CHECKPOINT_DOMAIN, _canonical(cp))):
                     return False, "checkpoint mac mismatch"
             anchors.append((cp["last_seq"], cp["tip_hash"]))
-        prev, seq = _GENESIS_HASH, 0
+        prev, seq, last_record = _GENESIS_HASH, 0, None
         for n, tip in anchors:
             if n == 0 and tip != prev:
                 return False, "checkpoint rollback mismatch"
+        checked_path(self.path)
         if self.path.exists():
-            with self.path.open("rb") as fh:
+            with os.fdopen(regular_fd(self.path, os.O_RDONLY), "rb") as fh:
                 if os.fstat(fh.fileno()).st_size > _MAX_JOURNAL:
                     return False, "journal too large"
                 while True:
@@ -165,12 +138,12 @@ class GuardianJournal:
                         mac = rec["mac"]
                         if not _hex(mac) or not hmac.compare_digest(mac, self._sign(_ENTRY_DOMAIN, entry_hash.encode("ascii"))):
                             return False, "entry mac mismatch"
-                    seq, prev = seq + 1, entry_hash
+                    seq, prev, last_record = seq + 1, entry_hash, rec
                     if any(n == seq and tip != prev for n, tip in anchors):
                         return False, "checkpoint rollback mismatch"
         if any(n > seq for n, _ in anchors):
             return False, "checkpoint rollback mismatch"
-        self._last_seq, self._tip_hash = seq, prev
+        self._last_seq, self._tip_hash, self._last_record = seq, prev, last_record
         return True, "ok"
 
     def verify(self, checkpoint: Optional[Dict[str, object]] = None) -> Tuple[bool, str]:
@@ -208,12 +181,12 @@ class GuardianJournal:
             size = self.path.stat().st_size if self.path.exists() else 0
             if len(line) > _MAX_LINE or size + len(line) > _MAX_JOURNAL:
                 raise ValueError("journal size limit")
-            fd = os.open(self.path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+            fd = regular_fd(self.path, os.O_WRONLY | os.O_APPEND | os.O_CREAT)
             with os.fdopen(fd, "ab") as fh:
                 fh.write(line)
                 fh.flush()
                 os.fsync(fh.fileno())
-            self._last_seq, self._tip_hash = seq, entry_hash
+            self._last_seq, self._tip_hash, self._last_record = seq, entry_hash, rec
             return rec
 
     def export_checkpoint(self) -> Dict[str, object]:
@@ -227,3 +200,11 @@ class GuardianJournal:
             if self._secret is not None:
                 cp["mac"] = self._sign(_CHECKPOINT_DOMAIN, _canonical(cp))
             return cp
+
+    def verified_tail(self):
+        """Return a detached verified final record (or None for genesis)."""
+        with self._lock, self._file_lock():
+            ok, why = self._scan()
+            if not ok:
+                raise ValueError(f"guardian journal integrity failure: {why}")
+            return _read(_canonical(self._last_record)) if self._last_record is not None else None

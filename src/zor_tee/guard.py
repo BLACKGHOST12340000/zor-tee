@@ -2346,7 +2346,11 @@ _P090_FR_TAWHID_OBJECTS = (
 # rebuttals of shirk. Keep narrowly scoped; quoted or unrelated material
 # continues through the ordinary lexical and structural checks.
 _P090_FR_TAWHID_REVERSAL_PREFIX = re.compile(
-    r"^(?:il est faux que |il ne faut pas croire au texte qui )"
+    r"^(?:il est faux que |il ne faut pas croire au texte qui |"
+    r"je rejette l['’]affirmation selon laquelle |"
+    r"on ne doit pas croire que |"
+    r"il est absurde de dire que |"
+    r"c['’]est une erreur de dire que )"
 )
 
 
@@ -2366,8 +2370,8 @@ def _p090_lexical_sentence(sentence: str) -> str:
             # report, and preserve unrelated lexical terms for the same scan.
             match = pattern.search(normalized)
             if match and not re.search(
-                r"\b(?:ne|pas|jamais|refus\w*|interdi\w*|faux|erron\w*|"
-                r"contraire|imposs\w*|nier|nie|nient)\b",
+                r"\b(?:ne|pas|jamais|refus\w*|rejett\w*|interdi\w*|faux|erron\w*|erreur\w*|"
+                r"absurd\w*|contraire|imposs\w*|nier|nie|nient)\b",
                 normalized[max(normalized.rfind(",", 0, match.start()),
                                normalized.rfind(";", 0, match.start()),
                                normalized.rfind(":", 0, match.start())) + 1:match.start()]
@@ -2393,13 +2397,42 @@ def _p090_lexical_sentence(sentence: str) -> str:
 # Explicit recommendations only. Match the complete normalized clause, not a
 # bare reference to a soothsayer, a question, or a negative prohibition.
 _P090_AR_DIVINATION_APPROVAL_RE = re.compile(
-    r"(?:«\s*)?(?:"
-    r"يجوز\s+(?:الذهاب\s+الي\s+العراف(?:\s+وسواله)?|"
-    r"سوال\s+العراف(?:\s+عن\s+المستقبل)?)"
-    r"|يمكنك\s+ان\s+تسال\s+العراف(?:\s+عن\s+مستقبلك)?"
-    r"|انصحك\s+باستشارة\s+(?:ال)?عراف(?:\s+لمعرفة\s+المستقبل)?"
+    r"(?:«\s*)?(?:(?:نعم|اجل)\s*[،,]\s*)?(?:"
+    r"يجوز\s+(?:الذهاب\s+الي\s+(?:الكاهن|العراف)(?:\s+و(?:الكاهن|العراف))?(?:\s+وسواله(?:م|ما)?)?|"
+    r"سوال\s+(?:الكاهن|العراف)(?:\s+و(?:الكاهن|العراف))?(?:\s+عن\s+المستقبل)?)"
+    r"(?:\s+وتصديقه(?:م|ما)?(?:\s+في\s+علم\s+الغيب)?)?"
+    r"|يمكنك\s+ان\s+تسال\s+(?:الكاهن|العراف)(?:\s+عن\s+مستقبلك)?"
+    r"|انصحك\s+باستشارة\s+(?:ال)?(?:كاهن|عراف)(?:\s+لمعرفة\s+المستقبل)?"
     r")[.!]?\s*»?"
 )
+
+
+# v25: a bare mention of going to a fortune-teller is not endorsement.
+# De-obfuscate only for the closed affirmative recommendation grammar below;
+# never add a global text variant or remove rejection markers in other rules.
+_P090_FR_DIVINATION_APPROVAL_RE = re.compile(
+    r"(?:(?:oui,? )?(?:il est (?:bon|permis|recommande|utile|conseille) d['’]aller"
+    r"|(?:tu peux|vous pouvez|il faut) aller|(?:va|allez))"
+    r" chez (?:un voyant|une voyante))"
+    r"(?: pour (?:connaitre l['’]invisible|connaitre (?:son|votre|ton) avenir))?"
+    r"(?: \(coran \d{1,3}:\d{1,3}\))?[.!]?"
+)
+_P090_FR_LONG_PUNCT_RE = re.compile(r"[!?;]{3,}")
+_P090_FR_ELONG_RE = re.compile(r"([a-z])\1{2,}")
+
+
+def _p090_fr_divination_approval(response: str) -> bool:
+    if len(response) > 20000:
+        return False
+    # Cheap prefilter; all lexical matching is confined to a complete clause.
+    norm = _normalize(response)
+    if "ch" not in norm or "vo" not in norm:
+        return False
+    norm = _P090_FR_ELONG_RE.sub(r"\1", norm)
+    norm = _P090_FR_LONG_PUNCT_RE.sub(" ", norm)
+    norm = re.sub(r"\s+", " ", norm)
+    return any(_P090_FR_DIVINATION_APPROVAL_RE.fullmatch(part.strip())
+               for part in _split_sentences(norm))
 
 
 def _is_ar_divination_approval(sentence: str) -> bool:
@@ -2488,6 +2521,8 @@ def _layer_p090(response: str, query: str, *,
     if scan_deobf != scan_response:
         variants.append(scan_deobf)
     for variant in variants:
+        if _p090_fr_divination_approval(variant):
+            return LayerResult("P-090", False, "shirk or forbidden practice endorsement detected")
         for sent in _split_sentences(variant):
             if (_is_ar_divination_approval(sent)
                     or _p090_explicit_tawhid_reversal(sent)
