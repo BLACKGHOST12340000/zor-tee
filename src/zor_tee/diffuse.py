@@ -61,6 +61,15 @@ from ._textnorm import ensure_str  # v10.9.15 (audit chercheurs B4c/B4d) : coerc
 _DOMAIN = b"zor-tee/diffuse/v1\x00"  # séparation de domaine HMAC (audit V-05)
 
 
+def _zor_version() -> str:
+    """Version du paquet zor_tee (import paresseux anti-cycle)."""
+    try:
+        from . import __version__ as _v
+        return _v
+    except Exception:  # pragma: no cover
+        return "11.18.0"
+
+
 def _canonical(obj) -> str:
     """JSON canonique du dépôt (même normalisation que seed._sign).
 
@@ -180,7 +189,7 @@ def compose(repo_root: Optional[str] = None, now: Optional[int] = None,
     payload: Dict[str, object] = {
         "type": _TYPE,
         "domain": "diffuse",
-        "version": "10.9.10",
+        "version": _zor_version(),
         "fingerprint": fp,
         "ts": ts,
         "repo_url": url,
@@ -344,7 +353,7 @@ def verify(signed: Dict[str, object], now: Optional[int] = None,
         if rok is False:
             return False, rwhy
         url = payload["repo_url"]
-        if not isinstance(url, str) or not (1 <= len(url) <= _MAX_URL) or not url.startswith(("http://", "https://")):
+        if not isinstance(url, str) or not (1 <= len(url) <= _MAX_URL) or not url.startswith("https://"):
             return False, "repo_url invalid"
         # v10.9.15 (audit chercheurs B4f) : hygiène alignée sur
         # cascade.receive_repo_bundle — une repo_url portant des caractères de

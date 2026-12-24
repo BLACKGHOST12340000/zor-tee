@@ -18,6 +18,7 @@ from threading import RLock
 from typing import Literal
 
 from . import guard, tahqiq, terrain
+from .policy_anchor import anchor_snapshot, attach_anchor, verify_anchor
 from .documentary_release import load_release, MANIFEST_SHA256
 
 SCHEMA = "zor-tee.terrain-chat-observation.v1"
@@ -25,6 +26,7 @@ HISTORICAL_SHA256 = "267e9c2387ddebf9237bb383da347355c32e6302bd9f03fc1640c0aee44
 MAX_PAGE = 100
 MAX_MCP_BATCH = 20
 MAX_SESSIONS = 4
+MAX_CLOSED_SESSIONS = 16
 MAX_INPUT_BYTES = 16 * 1024 * 1024
 
 
@@ -53,13 +55,26 @@ def _bank(bank):
     raise BridgeError("unknown bank; use historical or documentary")
 
 
-def _meta(bank, questions, excluded, fingerprint):
-    return {"schema": SCHEMA, "bank": bank, "catalogue_sha256": fingerprint,
+def _snapshot():
+    try:
+        return anchor_snapshot()
+    except (OSError, ValueError, RuntimeError):
+        raise BridgeError("policy snapshot unavailable") from None
+
+
+def _check_anchor(snapshot):
+    ok, why = verify_anchor(snapshot["policy_sha256"])
+    if not ok:
+        raise BridgeError(why)
+
+
+def _meta(bank, questions, excluded, fingerprint, snapshot=None):
+    return attach_anchor({"schema": SCHEMA, "bank": bank, "catalogue_sha256": fingerprint,
             "catalogue_count": len(questions), "quarantined_excluded": len(excluded),
             "observation_available": len(questions) - len(excluded),
             "mode": "single_host_observation_only",
             "independent_review": False, "production_credit": 0,
-            "generation_authenticated": False}
+            "generation_authenticated": False}, snapshot=snapshot if snapshot is not None else _snapshot())
 
 
 def public_questions(bank, offset=0, limit=10):
@@ -150,8 +165,11 @@ def _score_loaded(bank, answers, questions, excluded):
                     # bank. Guard and M10 recognition do not prove fidelity.
             except BridgeError:
                 raise
-            except Exception:
+            except Exception as exc:
                 r["status"] = "technical_error"
+                r["error_type"] = (type(exc).__name__ if type(exc) in
+                                   (ValueError, TypeError, OSError, RuntimeError, TimeoutError)
+                                   else "OtherError")
             records.append(r)
         if native is not None and native.solde()["hasanat"] != 0:
             raise BridgeError("unexpected ledger credit in observation mode")
@@ -177,16 +195,20 @@ def _summary(rows):
 
 def observe_answers(bank, answers):
     """Stateless file mode: a report for one bounded batch only."""
+    snapshot = _snapshot()
     questions, excluded, stamp = _bank(bank)
     _validate(answers, questions, excluded)
     rows = _score_loaded(bank, answers, questions, excluded)
-    return {**_meta(bank, questions, excluded, stamp), "summary": _summary(rows), "results": rows}
+    _check_anchor(snapshot)
+    return {**_meta(bank, questions, excluded, stamp, snapshot), "summary": _summary(rows), "results": rows}
 
 
 class ChatSession:
     """Private process-local session. No callbacks, credentials or scoring controls from chat."""
     def __init__(self, bank, limit=0):
+        self.anchor = _snapshot()
         questions, excluded, stamp = _bank(bank)
+        _check_anchor(self.anchor)
         available = [k for k in questions if k not in excluded]
         if type(limit) is not int or limit < 0 or limit > len(available):
             raise BridgeError("invalid session limit; 0 means full observation bank")
@@ -201,25 +223,30 @@ class ChatSession:
         with self.lock:
             if type(offset) is not int or offset < 0 or type(limit) is not int or not 1 <= limit <= MAX_PAGE:
                 raise BridgeError("invalid report page; limit 1..100")
+            _check_anchor(self.anchor)
             results = list(self.rows.values())
             page = results[offset:offset + limit]
-            return {**_meta(self.bank, self.questions, self.excluded, self.stamp),
+            return {**_meta(self.bank, self.questions, self.excluded, self.stamp, self.anchor),
                     "selected": len(self.ids), "remaining": len(self.ids) - len(results),
                     "closed": self.closed, "summary": _summary(results), "results": page,
                     "offset": offset,
                     "next_offset": offset + len(page) if offset + len(page) < len(results) else None}
 
     def next(self, count=10):
+        """Return pending batch (ignoring count until submitted) or offer up to count questions."""
         with self.lock:
             if self.closed:
                 raise BridgeError("session closed")
             if type(count) is not int or not 1 <= count <= MAX_MCP_BATCH:
                 raise BridgeError("invalid page; count 1..20")
+            _check_anchor(self.anchor)
             if not self.pending:
                 self.pending = [i for i in self.ids if i not in self.rows][:count]
             return {"questions": [{"id": i, "question": self.questions[i]} for i in self.pending],
                     "remaining": len(self.ids) - len(self.rows),
-                    "mode": "single_host_observation_only"}
+                    "mode": "single_host_observation_only",
+                    "policy_version": self.anchor["version"],
+                    "policy_sha256": self.anchor["policy_sha256"]}
 
     def submit(self, answers):
         with self.lock:
@@ -229,14 +256,20 @@ class ChatSession:
             if not ids <= set(self.pending) or ids & self.rows.keys():
                 raise BridgeError("answer was not offered or already submitted")
             # Validate and score entire batch before updating the progress.
+            _check_anchor(self.anchor)
             rows = _score_loaded(self.bank, answers, self.questions, self.excluded)
+            _check_anchor(self.anchor)
             self.rows.update((r["id"], r) for r in rows)
             self.pending = [i for i in self.pending if i not in ids]
             return {"results": rows, "summary": _summary(list(self.rows.values())),
-                    "remaining": len(self.ids) - len(self.rows)}
+                    "remaining": len(self.ids) - len(self.rows),
+                    "policy_version": self.anchor["version"],
+                    "policy_sha256": self.anchor["policy_sha256"]}
 
     def close(self):
         with self.lock:
+            # A drifted session cannot publish a report, but must still
+            # release its active slot.
             self.closed = True
             return self.report()
 
@@ -264,12 +297,14 @@ def mcp_server():
     def terrain_start(bank: Literal["historical", "documentary"], limit: int = 0) -> dict:
         """Open isolated observation session; limit 0 uses all non-quarantined questions."""
         with lock:
-            if len(sessions) >= MAX_SESSIONS:
-                raise BridgeError("session limit reached")
+            active = sum(1 for item in sessions.values() if not item.closed)
+            if active >= MAX_SESSIONS:
+                raise BridgeError("active session limit reached")
             s = ChatSession(bank, limit)
             key = secrets.token_hex(16)
+            report = s.report()
             sessions[key] = s
-            return {"session": key, **s.report()}
+            return {"session": key, **report}
 
     @app.tool()
     def terrain_next(session: str, count: int = 10) -> dict:
@@ -289,7 +324,19 @@ def mcp_server():
     @app.tool()
     def terrain_close(session: str) -> dict:
         """Close session and return final report; cannot submit again."""
-        return get(session).close()
+        with lock:
+            item = get(session)
+            was_closed = item.closed
+            try:
+                return item.close()
+            finally:
+                if not was_closed:
+                    # Dict insertion order is close order for closed entries.
+                    sessions.pop(session)
+                    sessions[session] = item
+                    closed_keys = [k for k, value in sessions.items() if value.closed]
+                    while len(closed_keys) > MAX_CLOSED_SESSIONS:
+                        sessions.pop(closed_keys.pop(0), None)
 
     return app
 

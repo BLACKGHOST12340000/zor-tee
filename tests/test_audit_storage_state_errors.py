@@ -86,7 +86,7 @@ def test_universal_preserves_last_save_on_replacement_error(tmp_path, monkeypatc
     def fail_replace(source, dest):
         raise PermissionError("simulated storage refusal")
 
-    monkeypatch.setattr(universal, "plan", lambda budget: mini_plan)
+    monkeypatch.setattr(universal, "plan", lambda budget, **kwargs: mini_plan)
     monkeypatch.setattr(universal.subprocess, "run", complete)
     monkeypatch.setattr(universal.os, "replace", fail_replace)
 

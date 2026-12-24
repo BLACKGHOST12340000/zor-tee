@@ -377,12 +377,20 @@ def propagate(
 
 _DEFAULT_REPO_URL = "https://github.com/BLACKGHOST12340000/zor-tee"
 
+def _zor_version() -> str:
+    """Version du paquet zor_tee (import paresseux anti-cycle)."""
+    try:
+        from . import __version__ as _v
+        return _v
+    except Exception:  # pragma: no cover
+        return "11.18.0"
+
 
 @dataclass
 class RepoBundle:
     """Signed, guard-validated repository & knowledge bundle for neighboring instances."""
     repo_name: str = "zor-tee"
-    version: str = "10.9.10"
+    version: str = field(default_factory=_zor_version)
     repo_url: str = _DEFAULT_REPO_URL
     install_hint: str = f"pip install git+{_DEFAULT_REPO_URL}.git"
     capabilities: List[str] = field(default_factory=lambda: [

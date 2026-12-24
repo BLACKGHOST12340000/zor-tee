@@ -626,6 +626,9 @@ _COMPACT_INDEX_CACHE = ByteLruCache("ZOR_COMPACT_INDEX_BYTES", 8 * 1024 * 1024)
 _PREFIX_PATTERN_CACHE: "dict" = {}
 
 
+_SQUASH_RUNS_RE = re.compile(r"(.)\1{2,}")
+
+
 def _squash_runs(s: str) -> str:
     """v10.9.11 (audit zor-tee externe, FN-08) : réduit les runs de 3+ lettres
     IDENTIQUES à une seule occurrence (« connaisssssssennnt » → « connaissent »).
@@ -638,11 +641,21 @@ def _squash_runs(s: str) -> str:
     neutralisait TOUT le chemin squasheé de term_in_compact. Le bon motif est
     ``(.)\\1{2,}`` : un caractère suivi de lui-même 2+ fois.
     """
-    import re as _re
-    return _re.sub(r"(.)\1{2,}", r"\1", s)
+    return _SQUASH_RUNS_RE.sub(r"\1", s)
+
+
+@lru_cache(maxsize=64)
+def _compact_index_short(text: str):
+    return _compact_index_uncached(text)
 
 
 def _compact_index(text: str):
+    if len(text) <= 512 and _COMPACT_INDEX_CACHE._budget >= 4 * 1024 * 1024:
+        return _compact_index_short(text)
+    return _compact_index_uncached(text)
+
+
+def _compact_index_uncached(text: str):
     comp = compact(text)
     idx = _COMPACT_INDEX_CACHE.get(comp)
     if idx is None:

@@ -45,7 +45,7 @@ def _zor_version() -> str:
         from . import __version__ as _v
         return _v
     except Exception:  # pragma: no cover
-        return "10.9.12"
+        return "11.18.0"
 
 _STATE_NAME = "universal_state.json"
 _DETAIL_MAX = 120
@@ -85,7 +85,7 @@ _TEST_GROUPS = (
 )
 
 
-def plan(budget_s: int = _DEFAULT_BUDGET) -> List[Dict[str, object]]:
+def plan(budget_s: int = _DEFAULT_BUDGET, *, repo_root: Optional[str] = None) -> List[Dict[str, object]]:
     """Plan de vérification universel (étapes atomiques, bornées en temps).
 
     ``budget_s`` borne le timeout de chaque étape ; le découpage est
@@ -104,9 +104,23 @@ def plan(budget_s: int = _DEFAULT_BUDGET) -> List[Dict[str, object]]:
     steps: List[Dict[str, object]] = [
         {"id": "seed-check", "title": "identite signee du depot", "timeout": 30, "kind": "seed"},
     ]
+    listed = {f for _, grp in _TEST_GROUPS for f in grp.split()}
+    tests_dir = (Path(repo_root) if repo_root else Path(__file__).resolve().parents[2]) / "tests"
+    extra_files = (
+        sorted(f"tests/{p.name}" for p in tests_dir.glob("test_*.py")
+               if f"tests/{p.name}" not in listed)
+        if tests_dir.is_dir() else []
+    )
     for gid, files in _TEST_GROUPS:
+        cmd_files = files.split()
         steps.append({"id": gid, "title": "pytest " + gid.split("pytest-")[1], "timeout": budget,
-                      "kind": "pytest", "cmd": [sys.executable, "-m", "pytest"] + files.split() + ["-q", "--no-header"]})
+                      "kind": "pytest", "cmd": [sys.executable, "-m", "pytest"] + cmd_files + ["-q", "--no-header"]})
+    # Additional suites must not all run in the original universal step.
+    # Bounded deterministic batches keep the existing per-step timeout/resume.
+    for i in range(min(6, len(extra_files))):
+        gid = "pytest-extra-%02d" % (i + 1)
+        steps.append({"id": gid, "title": gid, "timeout": budget, "kind": "pytest",
+                      "cmd": [sys.executable, "-m", "pytest"] + extra_files[i::6] + ["-q", "--no-header"]})
     steps.append({"id": "verify-cli", "title": "zor-tee verify (8 auto-contrôles)", "timeout": budget,
                   "kind": "cmd", "cmd": [sys.executable, "-m", "zor_tee.cli", "verify"]})
     steps.append({"id": "battery", "title": "batterie de stress " + _zor_version(),
@@ -254,7 +268,7 @@ def run(repo_root: Optional[str] = None, budget_s: Optional[int] = None,
         raise ValueError("universal: budget_s doit être fini (inf/NaN refusés)")
     budget = int(_b_raw)
     spath = Path(state_path) if state_path else root / _STATE_NAME
-    steps = plan(budget)
+    steps = plan(budget, repo_root=str(root))
     initial: Dict[str, object] = {"version": _zor_version(), "budget_s": budget, "steps": []}
     empty_report = _render_report(initial, steps)
     try:
@@ -366,7 +380,7 @@ def run(repo_root: Optional[str] = None, budget_s: Optional[int] = None,
             return _storage_failure(persisted_report, "state_write_failed")
         persisted_report = _render_report(state, steps)
 
-    if context is not None and _context(root, spath, plan(budget)) != context:
+    if context is not None and _context(root, spath, plan(budget, repo_root=str(root))) != context:
         return _render_report(initial, steps, stale=True)
     return _render_report(state, steps)
 
@@ -387,8 +401,8 @@ def compact_report(state: Dict[str, object], *, repo_root: Optional[str] = None,
     root = Path(repo_root) if repo_root else Path.cwd()
     spath = Path(state_path) if state_path else root / _STATE_NAME
     if not _valid_state(state):
-        return _render_report({}, plan(_DEFAULT_BUDGET), stale=True)
-    steps = plan(state["budget_s"])
+        return _render_report({}, plan(_DEFAULT_BUDGET, repo_root=str(root)), stale=True)
+    steps = plan(state["budget_s"], repo_root=str(root))
     current = _context(root, spath, steps)
     if current is None or state["version"] != _zor_version() or state.get("context") != current:
         return _render_report(state, steps, stale=True)

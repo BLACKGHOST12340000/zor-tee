@@ -1,0 +1,78 @@
+"""Local policy fingerprint, not a signature or provider/answer attestation.
+
+File hashes are re-read at each check: a stale cached snapshot cannot hide a
+change. Runtime settings and the active M10 tables are bound as well. This is
+a local drift detector, not a defence against arbitrary process compromise.
+"""
+from __future__ import annotations
+import hashlib
+import hmac
+import json
+import os
+from pathlib import Path
+from typing import Dict, Tuple
+
+_CRITICAL_MODULES = (
+    "guard.py", "manhaj.py", "semantics.py", "_textnorm.py", "m10.py",
+    "citation_observation.py", "tahqiq.py", "terrain.py", "terrain_chat.py",
+    "documentary_release.py", "terrain_documentary.py", "policy_anchor.py",
+)
+_CORPUS_FILES = ("m10_corpus.json", "m10_whitelist_overlay.json",
+                 "tahqiq_sondes.json", "documentary_1627_manifest.json")
+
+
+def _canonical(obj):
+    return json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+                      allow_nan=False).encode("utf-8")
+
+
+def _file_sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 16), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def anchor_snapshot() -> Dict[str, object]:
+    """Return a fresh independent snapshot; required missing files fail closed."""
+    from . import __version__ as version, guard, m10
+    pkg_dir = Path(__file__).resolve().parent
+    components = {name: _file_sha256(pkg_dir / name)
+                  for name in _CRITICAL_MODULES + _CORPUS_FILES}
+    # Bind the loaded tables (including validated local imports) rather than
+    # leaking data-directory paths or the operator's secret.
+    with m10._M10_IMPORT_LOCK:
+        components["active_m10"] = hashlib.sha256(_canonical({
+            "ids": sorted(m10._VALID_TEXTIDS),
+            "grades": dict(m10._PER_HADITH_GRADES),
+            "integrity": m10.corpus_integrity(),
+        })).hexdigest()
+    config = {
+        "semantics": bool(guard._SEMANTICS_ENABLED and os.environ.get("ZOR_SEMANTICS", "1") != "0"),
+        "max_chars": guard._max_input_chars(), "max_clauses": guard._max_clauses(),
+    }
+    content = {"version": version, "components": components, "config": config}
+    return {**content, "policy_sha256": hashlib.sha256(_canonical(content)).hexdigest()}
+
+
+def policy_sha256() -> str:
+    return str(anchor_snapshot()["policy_sha256"])
+
+
+def verify_anchor(expected_sha256: str) -> Tuple[bool, str]:
+    if (type(expected_sha256) is not str or len(expected_sha256) != 64
+            or not all(c in "0123456789abcdef" for c in expected_sha256)):
+        return False, "invalid expected policy_sha256"
+    try:
+        actual = policy_sha256()
+    except (OSError, ValueError, RuntimeError):
+        return False, "policy snapshot unavailable"
+    if not hmac.compare_digest(actual, expected_sha256):
+        return False, "policy_sha256 mismatch"
+    return True, "ok"
+
+
+def attach_anchor(payload: Dict[str, object], *, snapshot=None) -> Dict[str, object]:
+    snap = anchor_snapshot() if snapshot is None else snapshot
+    return {**payload, "policy_version": snap["version"], "policy_sha256": snap["policy_sha256"]}

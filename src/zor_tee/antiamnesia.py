@@ -154,6 +154,15 @@ def _ensure_str(value) -> str:
     return value
 
 
+def _zor_version() -> str:
+    """Version du paquet zor_tee (import paresseux anti-cycle)."""
+    try:
+        from . import __version__ as _v
+        return _v
+    except Exception:  # pragma: no cover
+        return "11.18.0"
+
+
 def _now_utc() -> str:
     """Horodatage UTC canonique (comparable, sans microsecondes flottantes)."""
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -282,7 +291,7 @@ class MemoryStore:
     def _save(self) -> None:
         payload = {
             "tool": "zor-tee-antiamnesia",
-            "version": "10.9.14",
+            "version": _zor_version(),
             "records": [r.to_dict() for r in self._records.values()],
             "saved_utc": _now_utc(),
         }
@@ -558,7 +567,7 @@ class MemoryStore:
         """Pack scellé pour transfert (cascade) — re-vérifiable à l'arrivée."""
         payload = {
             "tool": "zor-tee-antiamnesia-pack",
-            "version": "10.9.14",
+            "version": _zor_version(),
             "records": [r.to_dict() for r in self._records.values()],
             "exported_utc": _now_utc(),
         }

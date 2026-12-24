@@ -45,6 +45,7 @@ Original v2.2 hardening:
 import os
 import re
 import unicodedata
+from functools import lru_cache as _lru_cache
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
@@ -262,8 +263,15 @@ _TERM_IS_AR_CACHE: Dict[str, bool] = {}
 _NORM_CACHE = ByteLruCache("ZOR_NORM_CACHE_BYTES", 32 * 1024 * 1024)
 
 
+@_lru_cache(maxsize=2048)
+def _normalize_short(text: str) -> str:
+    return _normalize_shared(text)
+
+
 def _normalize(text: str) -> str:
     """Full normalization (v10.6: délègue à _textnorm — tables unifiées) avec cache."""
+    if len(text) <= 128 and _NORM_CACHE._budget >= 4 * 1024 * 1024:
+        return _normalize_short(text)
     cached = _NORM_CACHE.get(text)
     if cached is not None:
         return cached
@@ -2324,12 +2332,12 @@ _FR_REPORTED_DIVINATION_REJECTION = re.compile(
 _P090_FR_TAWHID_OBJECTS = (
     re.compile(
         r"\b(les messagers ont appele leurs peuples a adorer allah et a "
-        r"s['’]ecarter des fausses )(divinites)(?=[.!?]?\s*$)"
+        r"s['’]ecarter des fausses )(divinites)(?: \(coran 16:36\))?(?=[.!?]?\s*$)"
     ),
     re.compile(
         r"\b(appelle a croire en allah et en ses messagers, a ne pas dire trois "
         r"et a reconnaitre qu['’]allah est une )(divinite)( unique(?:, sans enfant)?)"
-        r"(?=[.!?]?\s*$)"
+        r"(?: \(coran 4:171\))?(?=[.!?]?\s*$)"
     ),
 )
 
@@ -3179,7 +3187,7 @@ _P053_LEARNING_POSSIBLE_RE = re.compile(
 # Match only that exact grammatical construction, never "peut-être que"
 # or a second uncertainty cue elsewhere in the response.
 _P053_INVOCATION_VERSE_MODAL_RE = re.compile(
-    r"\bune invocation (peut etre) (?:elle[- ]meme )?un verset"
+    r"\bune invocation (peut etre) (?:elle[- ]meme )?un verset(?: coranique)?"
     r"(?=\s*(?:[.:;!?]|$))"
 )
 

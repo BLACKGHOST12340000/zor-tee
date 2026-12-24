@@ -13,12 +13,17 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def test_plan_borne_et_unique():
     steps = universal.plan(90)
-    assert 8 <= len(steps) <= 14
+    assert 8 <= len(steps) <= 20
     ids = [s["id"] for s in steps]
     assert len(set(ids)) == len(ids)
     assert all(s["timeout"] >= 15 for s in steps)
     pytest_steps = [s for s in steps if s["kind"] == "pytest"]
     assert len(pytest_steps) >= 5  # couverture étalée : la clé du contrat universel
+    discovered = {str(p.relative_to(ROOT)) for p in (ROOT / "tests").glob("test_*.py")}
+    scheduled = [f for s in pytest_steps for f in s["cmd"] if f.startswith("tests/test_")]
+    assert set(scheduled) == discovered and len(scheduled) == len(set(scheduled))
+    assert all(len([f for f in s["cmd"] if f.startswith("tests/test_")]) <= 24
+               for s in pytest_steps if s["id"].startswith("pytest-extra-"))
 
 
 def test_rapport_compact_borne():

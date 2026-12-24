@@ -32,13 +32,13 @@ def test_no_old_pass_on_context_change(repo, monkeypatch, change):
     monkeypatch.setenv("ZOR_SEMANTICS", "1")
     monkeypatch.setenv("ZOR_GUARD_MAX_CLAUSES", "2000")
     monkeypatch.setenv("ZOR_GUARD_MAX_CHARS", "100000")
-    monkeypatch.setattr(universal, "plan", lambda _: mini("pass"))
+    monkeypatch.setattr(universal, "plan", lambda _, **kwargs: mini("pass"))
     assert universal.run(str(repo))["verdict"] == "PASS"
     assert universal.compact_report(universal.load_state(str(sp)), repo_root=str(repo))["verdict"] == "PASS"
     if change == "ids":
-        monkeypatch.setattr(universal, "plan", lambda _: mini("raise SystemExit(2)", "new"))
+        monkeypatch.setattr(universal, "plan", lambda _, **kwargs: mini("raise SystemExit(2)", "new"))
     elif change == "command":
-        monkeypatch.setattr(universal, "plan", lambda _: mini("raise SystemExit(2)"))
+        monkeypatch.setattr(universal, "plan", lambda _, **kwargs: mini("raise SystemExit(2)"))
     elif change == "revision":
         git(repo, "-c", "user.name=Fixture", "-c", "user.email=test@example.invalid",
             "-c", "commit.gpgsign=false", "commit", "--allow-empty", "-m", "new commit")
@@ -61,7 +61,7 @@ def test_no_old_pass_on_context_change(repo, monkeypatch, change):
 
 def test_legacy_state_and_no_checkout_never_get_saved_pass(tmp_path, monkeypatch):
     sp = tmp_path / "universal_state.json"
-    monkeypatch.setattr(universal, "plan", lambda _: mini("raise SystemExit(2)"))
+    monkeypatch.setattr(universal, "plan", lambda _, **kwargs: mini("raise SystemExit(2)"))
     sp.write_text(json.dumps({"version": universal._zor_version(), "budget_s":90,
                               "steps":[{"id":"fixture","status":"ok"}]}))
     assert universal.compact_report(universal.load_state(str(sp)), repo_root=str(tmp_path))["verdict"] == "PARTIAL"
@@ -76,7 +76,7 @@ def test_sys_path_restored_when_stage_fails(tmp_path, monkeypatch, kind):
     def fail(*args, **kwargs):
         raise RuntimeError("simulated fixture failure")
 
-    monkeypatch.setattr(universal, "plan", lambda _: [{"id":kind, "kind":kind, "cmd":[], "timeout":3}])
+    monkeypatch.setattr(universal, "plan", lambda _, **kwargs: [{"id":kind, "kind":kind, "cmd":[], "timeout":3}])
     monkeypatch.setenv("ZOR_DIFFUSE", "1")
     monkeypatch.setattr(seed, "build", fail)
     monkeypatch.setattr(diffuse, "compose", fail)

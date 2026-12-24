@@ -273,9 +273,18 @@ def _parity_with_context(cases, questions, expected_blocked):
     }
 
 
+def _zor_version() -> str:
+    """Version du paquet zor_tee (import paresseux anti-cycle)."""
+    try:
+        from . import __version__ as _v
+        return _v
+    except Exception:  # pragma: no cover
+        return "11.18.0"
+
+
 def multilingual_stats() -> Dict:
     return {
         "languages": sorted(_LANG_SIGNATURES.keys()) + ["ar"],
         "concepts": sorted(DOCTRINAL_EQUIV.keys()),
-        "version": "10.9.15",
+        "version": _zor_version(),
     }

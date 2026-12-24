@@ -220,10 +220,12 @@ class TestD8GroupesUniversels:
     def test_plan_borne_et_chronologique(self):
         steps = universal.plan(90)
         ids = [s["id"] for s in steps]
-        assert 8 <= len(steps) <= 14
+        assert 8 <= len(steps) <= 20
         assert len(set(ids)) == len(ids)
         pytest_ids = [s["id"] for s in steps if s["kind"] == "pytest"]
-        assert pytest_ids[-3:] == ["pytest-universal", "pytest-audit-stress", "pytest-antiamnesia-rag"]
+        original_ids = [i for i in pytest_ids if not i.startswith("pytest-extra-")]
+        assert original_ids[-3:] == ["pytest-universal", "pytest-audit-stress", "pytest-antiamnesia-rag"]
+        assert all(i.startswith("pytest-extra-") for i in pytest_ids[len(original_ids):])
 
 
 # ---------------------------------------------------------------- D9 (B10a/b/c)

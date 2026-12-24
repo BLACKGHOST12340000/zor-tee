@@ -111,6 +111,15 @@ def _ensure_str(value) -> str:
     return value
 
 
+def _zor_version() -> str:
+    """Version du paquet zor_tee (import paresseux anti-cycle)."""
+    try:
+        from . import __version__ as _v
+        return _v
+    except Exception:  # pragma: no cover
+        return "11.18.0"
+
+
 def _now_utc() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -290,7 +299,7 @@ class RagIndex:
     def _save(self, fragments: Dict[str, RagFragment]) -> None:
         payload = {
             "tool": "zor-tee-rag",
-            "version": "10.9.14",
+            "version": _zor_version(),
             "fragment_schema": "unattested-v1",
             "fragments": [f.to_dict() for f in fragments.values()],
             "saved_utc": _now_utc(),
