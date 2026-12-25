@@ -91,7 +91,7 @@ class TestHelpComplete:
     """v10.18.1 : l'aide reflète la surface CLI réelle (12 commandes)."""
 
     _COMMANDES = ("verify", "guard", "seed", "import-m10", "axiome", "broadcast",
-                  "universal", "report", "antiamnesia", "rag", "ikhtilaf", "ancrage")
+                  "universal", "report", "antiamnesia", "rag", "ikhtilaf", "ancrage", "m10-library", "m10-evidence")
 
     def test_help_liste_toutes_les_commandes(self, monkeypatch, capsys):
         code, out, _err = _run_cli(monkeypatch, capsys, ["--help"])

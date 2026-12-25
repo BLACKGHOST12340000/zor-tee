@@ -26,7 +26,7 @@ _CRITICAL_MODULES = (
 )
 _CORPUS_FILES = ("m10_corpus.json", "m10_whitelist_overlay.json",
                  "tahqiq_sondes.json", "documentary_1627_manifest.json",
-                 "axiome_core.json", "axiome_piliers.json")
+                 "axiome_core.json", "axiome_piliers.json", "m10_documentary_library.json")
 
 
 def _canonical(obj):
@@ -93,6 +93,9 @@ def anchor_snapshot() -> Dict[str, object]:
             "grades": dict(m10._PER_HADITH_GRADES),
             "integrity": m10.corpus_integrity(),
         })).hexdigest()
+    if not hmac.compare_digest(components["m10_documentary_library.json"],
+                               m10._DOCUMENTARY_LIBRARY_SHA256):
+        raise ValueError("M10 documentary library integrity failure")
     config = {
         "semantics": bool(guard._SEMANTICS_ENABLED and os.environ.get("ZOR_SEMANTICS", "1") != "0"),
         "max_chars": guard._max_input_chars(), "max_clauses": guard._max_clauses(),

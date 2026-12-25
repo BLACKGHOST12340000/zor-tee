@@ -343,11 +343,13 @@ def _cmd_help() -> int:
     (v10.16) sont listés — l'aide doit refléter la surface réelle du CLI,
     chaque commande doit y apparaître exactement une fois."""
     print("Usage: zor-tee <verify|guard|seed|import-m10|axiome|broadcast|universal|report"
-          "|antiamnesia|rag|ikhtilaf|ancrage> [args]")
+          "|antiamnesia|rag|ikhtilaf|ancrage|m10-library|m10-evidence> [args]")
     print("  verify                 run the 8 self-checks (exit 0 if all pass)")
     print("  guard <response> <query>   19-layer doctrinal verdict + SEM (JSON)")
     print("  seed                   issue a HMAC-signed seed token")
     print("  import-m10 <file.json> --trusted-source [--book B] [--min-grade G]")
+    print("  m10-library            list the sealed documentary source catalogue (no grade imports)")
+    print("  m10-evidence <ref>     show one exact reference review record (JSON)")
     print("  axiome                 verify the axiome core hash + scenes")
     print("  broadcast              prepare one public-link invitation in outbox/ (no default delivery)")
     print("  universal [--budget N] [--reset]   universal verification protocol (atomic bounded steps, resume)")
@@ -484,6 +486,19 @@ def main() -> int:
         return _cmd_seed()
     elif cmd == "import-m10":
         return _cmd_import_m10(sys.argv[2:])
+    elif cmd in ("m10-library", "m10-evidence"):
+        args = sys.argv[2:]
+        if len(args) != (0 if cmd == "m10-library" else 1):
+            print("invalid M10 documentary arguments", file=sys.stderr)
+            return 1
+        try:
+            data = (m10.documentary_library() if cmd == "m10-library"
+                    else m10.documentary_evidence(args[0]))
+            print(json.dumps(data, ensure_ascii=False, allow_nan=False))
+            return 0 if data is not None else 1
+        except (OSError, ValueError, RuntimeError) as exc:
+            print("M10 documentary library unavailable: %s" % exc, file=sys.stderr)
+            return 1
     elif cmd == "axiome":
         return _cmd_axiome(sys.argv[2:])
     elif cmd == "broadcast":

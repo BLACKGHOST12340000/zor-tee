@@ -1,0 +1,1133 @@
+{
+  "lot": 1,
+  "references": {
+    "abudawud:1573": {
+      "base_reference": "abudawud:1573",
+      "book_id": "arabic-edition-07",
+      "digital_source_url": "https://sunnah.com/abudawud:1573",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "Matn et numéro retrouvés visuellement. L'annotateur juge l'isnad hasan (إسناده حسن كسابقه). Il explique dans la note précédente que Asim ibn Damra est fiable au niveau indiqué, tandis qu'al-Harith al-Awar est faible mais soutenu par une autre voie. Al-Albani classe sahih sur la page numérique ; Zubair Ali Zai daif selon le miroir.",
+      "pdf_file": "06-05.pdf",
+      "printed_locator": "Abu Dawud, tome 3, p. 24, note 2 (note 1 pour chaîne précédente)",
+      "reference": "abudawud:1573",
+      "state": "disputed_grade_pending_review",
+      "text_sha256": "7a6cf1be533f0ad429da4857816273cef174a49ba57d987cd1fbc0d8b25f4d77"
+    },
+    "abudawud:4403": {
+      "base_reference": "abudawud:4403",
+      "book_id": "arabic-edition-07",
+      "digital_source_url": "https://sunnah.com/abudawud:4403",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "Le texte principal et le numéro exact sont confirmés visuellement. L'annotateur classe le hadith sahih, mais juge l'isnad particulier interrompu : Abu ad-Duha n'a pas rencontré Ali. La note suivante p. 456 distingue l'ajout concernant le vieillard atteint de démence, transmis par une chaîne interrompue ; ne pas l'assimiler au matn principal. Al-Albani : sahih ; Zubair Ali Zai : daif selon le miroir.",
+      "pdf_file": "06-08.pdf",
+      "printed_locator": "Abu Dawud, tome 6, p. 455-456, note 2 puis continuation",
+      "reference": "abudawud:4403",
+      "state": "disputed_grade_pending_review",
+      "text_sha256": "3638f9b25de93281b7d64fac5712833cb7753fddfe7352e41bfc8fa9d7261a2e"
+    },
+    "bukhari:2856": {
+      "base_reference": "bukhari:2856",
+      "book_id": "arabic-edition-05",
+      "digital_source_url": "https://sunnah.com/bukhari:2856",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "Récit de Muadh sur les droits réciproques : numéro et formulation retrouvés dans le fac-similé. Bukhari 128 présente un récit distinct, à ne pas substituer.",
+      "pdf_file": "04-08.pdf",
+      "printed_locator": "Tawq an-Najat, volume imprimé 4, p. 29",
+      "reference": "bukhari:2856",
+      "state": "existing_reference_documented"
+    },
+    "muslim:1154a": {
+      "base_reference": "muslim:1154",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:1154a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:1154a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "9c933e2fb707eee0ecd8ffb5009d79d84878df666b430e51fd74c1070b1f9724"
+    },
+    "muslim:1162b": {
+      "base_reference": "muslim:1162",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:1162b",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:1162b",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "0c05e8782a0019f92c1cee7ba8b570625c6cb2e742ad871e7ca92a693ee64072"
+    },
+    "muslim:1164a": {
+      "base_reference": "muslim:1164",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:1164a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:1164a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "164a26d9b501081cc2eff5ed7859d573444ffc5d9f6ef0eb70b6db54c2ef4c27"
+    },
+    "muslim:1587c": {
+      "base_reference": "muslim:1587",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:1587c",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:1587c",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "f127001b3584af1e91412a0b28916f8bb814421bc5be7e5d7e595a92041ad485"
+    },
+    "muslim:2018a": {
+      "base_reference": "muslim:2018",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:2018a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:2018a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "09118d6988b7d36e2c2989879b7b01d6cf1adf3e5284632e80bf2b4ba8edf822"
+    },
+    "muslim:224a": {
+      "base_reference": "muslim:224",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:224a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:224a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "ea0acabd06078294f0d46e2d76e58cca2d79894f724fe0a925bf6a77655bcdf8"
+    },
+    "muslim:233a": {
+      "base_reference": "muslim:233",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:233a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:233a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "2487f7f9188d69e54ba8c674478c7dad856afa3eb7649f73ab95bd6f13416191"
+    },
+    "muslim:234a": {
+      "base_reference": "muslim:234",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:234a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:234a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "6be672cdc2b217875b4e5f611461bc56cf9f45bfab0c2fbf9f4a7719887054d6"
+    },
+    "muslim:251a": {
+      "base_reference": "muslim:251",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:251a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:251a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "df9b3882c4085ea9138acfb944a25a9e73ac561b25dcbfaa1d5175098af16410"
+    },
+    "muslim:2553a": {
+      "base_reference": "muslim:2553",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:2553a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:2553a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "3d341feafcf58d693505fe6f6dedc0999d9aa39093d1d5d9a1086ee6de065fbd"
+    },
+    "muslim:2564c": {
+      "base_reference": "muslim:2564",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:2564c",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:2564c",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "83277cf41f109ef7ac38edd3130bf78d22a40de54e9072b3afc4df053dc68fb5"
+    },
+    "muslim:2586a": {
+      "base_reference": "muslim:2586",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:2586a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:2586a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "b5fa7b2fefe69725678641438bdb2ca6021236ed47c99cb44442b604796913ef"
+    },
+    "muslim:2594a": {
+      "base_reference": "muslim:2594",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:2594a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:2594a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "bbd42b031c60e605336a38190159cd65b4466f3a6d57928b552eb4bc220e760a"
+    },
+    "muslim:2618a": {
+      "base_reference": "muslim:2618",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:2618a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:2618a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "fc8b3a555f08e8c7f400b2923b955c7e5c9ef471fa3475c96be776c311fe7c91"
+    },
+    "muslim:261a": {
+      "base_reference": "muslim:261",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:261a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:261a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "d45d10e19612434be4d7550a0d993c13e614a5d4e03d4b7ae65af9a05c45b9a2"
+    },
+    "muslim:262a": {
+      "base_reference": "muslim:262",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:262a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:262a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "c0150681ab4719c42b49e76b7f992a1602f86348a121408cdd06ccc9d861be01"
+    },
+    "muslim:2699a": {
+      "base_reference": "muslim:2699",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:2699a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:2699a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "27d8e8f0dc057643c396b0e6073270729828910830ccfa49adcf245a18f5f5cf"
+    },
+    "muslim:2699b": {
+      "base_reference": "muslim:2699",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:2699b",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:2699b",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "63261bc2c0af76b1111700f49ec68a95080ec0d97a5796c67e7e78d6653b4054"
+    },
+    "muslim:271a": {
+      "base_reference": "muslim:271",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:271a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:271a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "3cb71b4759571a4b66e2e77aee605f80ac6042d781aae894fd7534e34b2df0e7"
+    },
+    "muslim:2721a": {
+      "base_reference": "muslim:2721",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:2721a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:2721a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "c5e35fef3ad12126b7c85ac0b57e0de68090a3e0abbd05f300b127f8cb13026e"
+    },
+    "muslim:2723a": {
+      "base_reference": "muslim:2723",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:2723a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:2723a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "e02a36daa8398a955f817c845f2c18c80936ba4bde020360fc31584420c3e992"
+    },
+    "muslim:2732a": {
+      "base_reference": "muslim:2732",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:2732a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:2732a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "484d59706ca60b3d025eb8e85cf4b4c7c2f7ec55fadbc5b8675df50d048f3ca4"
+    },
+    "muslim:2735a": {
+      "base_reference": "muslim:2735",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:2735a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:2735a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "0cec325010d5d7aa47a1751df0e3775b68f3676d7c376a03903d692f9605dc84"
+    },
+    "muslim:276a": {
+      "base_reference": "muslim:276",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:276a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:276a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "de45aeb4ca170a005592ed0a7298e46ca6f16b30aa8e19b8105072a204c6da68"
+    },
+    "muslim:279a": {
+      "base_reference": "muslim:279",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:279a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:279a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "74eea3eeb5e9ec8c547a5924516d44dd3b58885d7b8eba838dffe48223cf7cad"
+    },
+    "muslim:298a": {
+      "base_reference": "muslim:298",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:298a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:298a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "c28a33ec136999f5899583896aca3a2d325bbaea02e1d14dc5d9a02e3bc8eb12"
+    },
+    "muslim:303a": {
+      "base_reference": "muslim:303",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:303a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:303a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "cd353f7b1488b95c002aa23b26e9c1a62e3cfe1623c1576a0a8f901ac6a3f23d"
+    },
+    "muslim:306a": {
+      "base_reference": "muslim:306",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:306a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:306a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "f297ad81523df63838467d0559edc0646245f970e84c4ca31ad49e6a2afb3061"
+    },
+    "muslim:307a": {
+      "base_reference": "muslim:307",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:307a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:307a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "21f786f9d2b1c1c44f1c209ecbd63f880318665bc7d73abf6884514889d0306f"
+    },
+    "muslim:30b": {
+      "base_reference": "muslim:30",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:30b",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "finding": "Formulation analogue au récit de Muadh de Bukhari 2856 ; découpage exact à confirmer.",
+      "reference": "muslim:30b",
+      "state": "candidate_alias_pending_print_mapping"
+    },
+    "muslim:330a": {
+      "base_reference": "muslim:330",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:330a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:330a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "6810318b5f602b728aeb1a74698947a96412dc2792758f2e93a42aca9606072e"
+    },
+    "muslim:334a": {
+      "base_reference": "muslim:334",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:334a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:334a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "04cf5ddd1800b482021a4bc3692d27c2f3c42ed9dccce477664625bbce79ca0f"
+    },
+    "muslim:335a": {
+      "base_reference": "muslim:335",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:335a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:335a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "3d9c06547f8f463bb5c6cfe48edfc4c6209bf490cb8562656331c6a32a64c719"
+    },
+    "muslim:335c": {
+      "base_reference": "muslim:335",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:335c",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:335c",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "e6551210aa90ca676cddc55ecd8ec2c58a1d2b62a6439f53f25fc02cfffb1ea3"
+    },
+    "muslim:336a": {
+      "base_reference": "muslim:336",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:336a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:336a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "059eecfb85401df2f9c91062c4d3211150e0e5f7f75582c99631cc5edfd29510"
+    },
+    "muslim:338a": {
+      "base_reference": "muslim:338",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:338a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:338a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "5f07ca9d0e00010989f611895e8897e59fc8300f4540c0cb6b70ac397c3b4251"
+    },
+    "muslim:354a": {
+      "base_reference": "muslim:354",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:354a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:354a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "28164f3507adf9f76a05546405e1f6f7f2c826d88f01ca68fa9c234ff0625d5a"
+    },
+    "muslim:358a": {
+      "base_reference": "muslim:358",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:358a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:358a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "b7d6d8d95e2b7cf41526372e82baf045b2e4d504bfe60354bb8e1b9fe02532e2"
+    },
+    "muslim:360a": {
+      "base_reference": "muslim:360",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:360a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:360a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "d2873c969bb0de73f561630d3e442a714f2822cbaa8a3e1a9f02c4b0de1d1643"
+    },
+    "muslim:366a": {
+      "base_reference": "muslim:366",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:366a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:366a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "c771ea9a3714954126531a7e2d1680aeb7d982ad5edf9512f7d28f9db3d1838e"
+    },
+    "muslim:367a": {
+      "base_reference": "muslim:367",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:367a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:367a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "54689889d9228eff449527ab5960927106f6c02e5c1299e6987f17ca51a823b6"
+    },
+    "muslim:376b": {
+      "base_reference": "muslim:376",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:376b",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:376b",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "b0ed3fa6acc1b2dc1e0d4b7c8f11910f4b62d2b75d4c973404073ed5e35a8e4a"
+    },
+    "muslim:380a": {
+      "base_reference": "muslim:380",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:380a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:380a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "368350ac45fd9f47a589df77fa6dda06050447942e54a0badc59458e12de4986"
+    },
+    "muslim:389a": {
+      "base_reference": "muslim:389",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:389a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:389a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "f044a9acbe5403b195b9bf44ef283224eb13b071ca62e8575e6a34c148380b46"
+    },
+    "muslim:391a": {
+      "base_reference": "muslim:391",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:391a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:391a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "9016d4d604a4cb4ccfadc8304bd688db5f71d3bfa4972a4c30a634b4be3ddf79"
+    },
+    "muslim:394a": {
+      "base_reference": "muslim:394",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:394a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:394a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "0bb0098a5bc30616703cf7f54e28b1d6712de61e56d276e97b36cc30077a1115"
+    },
+    "muslim:395a": {
+      "base_reference": "muslim:395",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:395a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:395a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "e6fac175e320d2dc54836c35d70551978f75bd2a88b7f5b7b12fa8167a118a8f"
+    },
+    "muslim:399a": {
+      "base_reference": "muslim:399",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:399a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:399a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "43d1c67e8093b833b61742a625bf896ef68e5510771ad3a70df66cee026e8960"
+    },
+    "muslim:400a": {
+      "base_reference": "muslim:400",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:400a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:400a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "561dbc0053f247be1808f68c90ad19edd13e2300b81eca81e6053f969c920fa5"
+    },
+    "muslim:402a": {
+      "base_reference": "muslim:402",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:402a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:402a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "238b27be903a5857d431253926396805269bed976238b0a63f9be813f046e3b1"
+    },
+    "muslim:403a": {
+      "base_reference": "muslim:403",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:403a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:403a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "a1a089b1d7ac1dace41fc030125a8053825286b7fa791d8d5398cf5ebeb271aa"
+    },
+    "muslim:404a": {
+      "base_reference": "muslim:404",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:404a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:404a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "5159e2a3c91c03ae33539abe8a072d22782d57c52b9fadb239913cf3510985ff"
+    },
+    "muslim:409a": {
+      "base_reference": "muslim:409",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:409a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:409a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "b105157f6fe02638819ea62b4dfa2e30533ab6113a57a1a6c6b44fc2aea4670c"
+    },
+    "muslim:411a": {
+      "base_reference": "muslim:411",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:411a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:411a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "2f6df02e08e5f01451848ce23a102eb3f594858a4b1e8d1ffe0e2ff7ec78271d"
+    },
+    "muslim:412a": {
+      "base_reference": "muslim:412",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:412a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:412a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "00cae0a6d2c88a098e9f51eeef1c7f523b15f61fa560f7c03eb8bbf44161aba1"
+    },
+    "muslim:418a": {
+      "base_reference": "muslim:418",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:418a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:418a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "9d886298a4726f27816595869566951fabf50f11b7d1b0e35a4855db3bb3166a"
+    },
+    "muslim:419a": {
+      "base_reference": "muslim:419",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:419a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:419a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "043f2fcaced78309d827ea30f59ecfcb4bb6fc4c92be0f19bf3a064634409f1e"
+    },
+    "muslim:422a": {
+      "base_reference": "muslim:422",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:422a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:422a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "795df52037f65aec5852416d4d6c9858534a16b4fbe0abc77fe0b0a295fdbb0a"
+    },
+    "muslim:430a": {
+      "base_reference": "muslim:430",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:430a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:430a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "363020441157e3582f8f83dfa68c47f5d74326f6b056f654b35c2b8b661ffc1f"
+    },
+    "muslim:431a": {
+      "base_reference": "muslim:431",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:431a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:431a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "4bd56e35b7e347ab61eba01074c758cbd584300ca22735275e8dfe685a82b7a3"
+    },
+    "muslim:432a": {
+      "base_reference": "muslim:432",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:432a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:432a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "315b842c91d075c23f8f2222e6a89841b426bc04f8aec10080b7622de0071d87"
+    },
+    "muslim:442a": {
+      "base_reference": "muslim:442",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:442a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:442a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "67129cd83cbe732b94253058abb034f9783fe5642d0161e39d1b016055bb3828"
+    },
+    "muslim:443a": {
+      "base_reference": "muslim:443",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:443a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:443a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "10e6df0ce20947b27645d30be698282df11a23d912b81a82c4f5852ae3eceef0"
+    },
+    "muslim:448a": {
+      "base_reference": "muslim:448",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:448a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:448a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "a90b3bea40d8706a1c89bbc026858a611ffd4787ab27d1eaa04672fb08041c33"
+    },
+    "muslim:571a": {
+      "base_reference": "muslim:571",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:571a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:571a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "e9f90d1fee3bb90f7eedd4e65201e45a3a2549edd08844aa0422cf0a2da12b9a"
+    },
+    "muslim:597a": {
+      "base_reference": "muslim:597",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:597a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:597a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "3a7c166ac61141b0c20733d407968c4c1bfbda6d4f05e6f6392fe918f578d0b7"
+    },
+    "muslim:614a": {
+      "base_reference": "muslim:614",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:614a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:614a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "7dd0953012e46b2dc3d8b14e47b4d136763b345e4d072b86992b1f3e21cdd912"
+    },
+    "muslim:684d": {
+      "base_reference": "muslim:684",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:684d",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:684d",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "9d732a0bf6e07f27a7a24d960d19a32796b6adec5d31a92e1c6b4ffdc7808d0f"
+    },
+    "muslim:686a": {
+      "base_reference": "muslim:686",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:686a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:686a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "c511f0ea90e5ac8e6a7384913fc4617fcbee44fb1e38396328a4ac3beb136e48"
+    },
+    "muslim:705a": {
+      "base_reference": "muslim:705",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:705a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:705a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "e51b310597722f777b84975fee6b8681516d28e4f5d95fe64c7a01cf02b7b393"
+    },
+    "muslim:713a": {
+      "base_reference": "muslim:713",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:713a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:713a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "956d4e25d01a0b693bcfc9aedb946aa24209880f979f26caabb7f384ac21bb48"
+    },
+    "muslim:728a": {
+      "base_reference": "muslim:728",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:728a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:728a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "0e292db397b227c4b6e9a99f5c575d0bba0da665428fc9581532d0d750d3fc6c"
+    },
+    "muslim:755a": {
+      "base_reference": "muslim:755",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:755a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:755a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "703bb9d57f6453ffb7d0e76b3af2272326f7ad31068e7f0a43b5e226f956bf43"
+    },
+    "muslim:798a": {
+      "base_reference": "muslim:798",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:798a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:798a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "9e10b1b5101bebe347e192d961b5fc41c0127e3a26646f606a2a8d8b54ea7035"
+    },
+    "muslim:91a": {
+      "base_reference": "muslim:91",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:91a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:91a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "35d721b4ed7dd105eb8f7c41166ab6ead268940d6bf59a5571f81e2744f8cddf"
+    },
+    "muslim:963a": {
+      "base_reference": "muslim:963",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:963a",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "La page imprimée contient le récit de Awf ibn Malik et la seconde chaîne introduite immédiatement après ; [2232] les regroupe. Le numéro [2233] est une autre variante. La page numérique Sunnah.com regroupe elle aussi 963a et 963b. La substance est localisée, le découpage individuel des suffixes n'est pas établi par l'édition imprimée.",
+      "pdf_file": "05-01.pdf",
+      "printed_locator": "Muslim, p. 387 [2232], 963",
+      "reference": "muslim:963a",
+      "state": "combined_reference_pending_split",
+      "text_sha256": null
+    },
+    "muslim:963b": {
+      "base_reference": "muslim:963",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:963b",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "La page imprimée contient le récit de Awf ibn Malik et la seconde chaîne introduite immédiatement après ; [2232] les regroupe. Le numéro [2233] est une autre variante. La page numérique Sunnah.com regroupe elle aussi 963a et 963b. La substance est localisée, le découpage individuel des suffixes n'est pas établi par l'édition imprimée.",
+      "pdf_file": "05-01.pdf",
+      "printed_locator": "Muslim, p. 387 [2232], 963",
+      "reference": "muslim:963b",
+      "state": "combined_reference_pending_split",
+      "text_sha256": "17eccc4a00d40ea45200a32d4094f5dd8805e78332c6b9c3657fdf9062ee2da9"
+    },
+    "muslim:974a": {
+      "base_reference": "muslim:974",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:974a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:974a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "3f00e06a589a79763942e022cd28c83b128995275a8129c41c2a2782e3c04ada"
+    },
+    "muslim:977a": {
+      "base_reference": "muslim:977",
+      "book_id": "arabic-edition-06",
+      "digital_source_url": "https://sunnah.com/muslim:977a",
+      "evidence_level": "digital_comparison_pending_independent_review",
+      "reference": "muslim:977a",
+      "state": "candidate_alias_pending_print_mapping",
+      "text_sha256": "1773c4345d59f6844e11fd8fdaeecf00c1f4a656e7f584ac087b010d1bfa1061"
+    },
+    "tirmidhi:3070": {
+      "base_reference": "tirmidhi:3070",
+      "book_id": "arabic-edition-08",
+      "digital_source_url": "https://sunnah.com/tirmidhi:3070",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "Athar d’Ibn Masud, pas de parole prophétique directe. At-Tirmidhi le qualifie de hasan gharib ; l’éditeur conteste la faiblesse de l’isnad attribuée à al-Albani. Avis divergents à conserver séparément.",
+      "pdf_file": "07-06.pdf",
+      "printed_locator": "Bashshar Awwad Maruf, vol. 5, p. 155, notes 1-2",
+      "reference": "tirmidhi:3070",
+      "state": "existing_reference_grade_disputed"
+    }
+  },
+  "schema": "zor-tee.m10-documentary-library.v1",
+  "scope": "bibliography_and_evidence_only",
+  "source_review": "individual_reference_review_required",
+  "works": [
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "كتاب التوحيد الذي هو حق الله على العبيد",
+      "author": "Muhammad ibn Abd al-Wahhab",
+      "edition_target": "Édition collationnée sur manuscrits, proposée sur IslamHouse",
+      "files": [
+        {
+          "bytes": 12144989,
+          "file": "01-01.pdf",
+          "pages": 396,
+          "sha256": "534cc0acf81276560dfa6fdf08be2fc921fe7738fe5479e64c6694c4f29d9f74",
+          "url": "https://d1.islamhouse.com/data/ar/ih_books/single_01/ar_The_Book_of_Tawheed.pdf"
+        }
+      ],
+      "id": "arabic-edition-01",
+      "kind": "Tawhid / matn",
+      "notice_url": "https://islamhouse.com/ar/books/1898/",
+      "title": "Kitab at-Tawhid"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "الأصول الثلاثة وأدلتها",
+      "author": "Muhammad ibn Abd al-Wahhab",
+      "edition_target": "Édition du ministère saoudien des Affaires islamiques (avec les quatre règles)",
+      "files": [
+        {
+          "bytes": 685156,
+          "file": "02-01.pdf",
+          "pages": 28,
+          "sha256": "a1308305a5429c25506f373b39765e3352bca99f2d3180e2569055f0df8e106b",
+          "url": "https://www.khizanat.com/pdf/ibn-abd-al-whab-al-asul-al-thlatha-wadltha-wiliha-shrut-al-slaa-wwajbatha-warkanha/1?dl=1"
+        }
+      ],
+      "id": "arabic-edition-02",
+      "kind": "Tawhid / matn",
+      "notice_url": "https://www.khizanat.com/book/ibn-abd-al-whab-al-asul-al-thlatha-wadltha-wiliha-shrut-al-slaa-wwajbatha-warkanha",
+      "title": "Al-Usul ath-Thalatha wa Adillatuha"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "القواعد الأربع",
+      "author": "Muhammad ibn Abd al-Wahhab",
+      "edition_target": "Peut être acquis dans le même volume ; version séparée IslamHouse",
+      "files": [
+        {
+          "bytes": 76267,
+          "file": "03-01.pdf",
+          "pages": 11,
+          "sha256": "4996665c721e9f15d20dbccab91eb0fe411b0a9bcc669e3ccc5fffbe5ba0bac9",
+          "url": "https://d1.islamhouse.com/data/ar/ih_books/single8/ar_maten_el_kawa3id_el_arba3a.pdf"
+        }
+      ],
+      "id": "arabic-edition-03",
+      "kind": "Tawhid / matn",
+      "notice_url": "https://islamhouse.com/ar/books/497019",
+      "title": "Al-Qawaid al-Arba"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "صحيح البخاري",
+      "author": "Al-Bukhari",
+      "edition_target": "Dar Tawq an-Najat, Muhammad Zuhayr an-Nasir",
+      "files": [
+        {
+          "bytes": 708328,
+          "file": "04-01.pdf",
+          "pages": 1,
+          "sha256": "c086e25bf230ccfa25c9dcad4ecd480785c05395682bb84148cd319d85625206",
+          "url": "https://archive.org/download/waq54495waq/00_54495.pdf"
+        },
+        {
+          "bytes": 10761263,
+          "file": "04-02.pdf",
+          "pages": 189,
+          "sha256": "8e8625d540e425b9b6264320dea83168490cfeb2a8c2bd99dfed8a53e638a1cf",
+          "url": "https://archive.org/download/waq54495waq/01_54495.pdf"
+        },
+        {
+          "bytes": 82442,
+          "file": "04-03.pdf",
+          "pages": 3,
+          "sha256": "a1f6afd20946d876eef666da96b3289be938ec3c661ca0686c0fc3bf17cc945a",
+          "url": "https://archive.org/download/waq54495waq/01_54495p1.pdf"
+        },
+        {
+          "bytes": 1046160,
+          "file": "04-04.pdf",
+          "pages": 48,
+          "sha256": "42893caf0a0412af619a1840f8798cde9116585059da90ccb5a9c81b88185098",
+          "url": "https://archive.org/download/waq54495waq/01_54495p2.pdf"
+        },
+        {
+          "bytes": 175446,
+          "file": "04-05.pdf",
+          "pages": 7,
+          "sha256": "1c2fdc4881f06f93a12a14c48d1233cd273d35aa84997b9857d10287a517b4a3",
+          "url": "https://archive.org/download/waq54495waq/01_54495p3.pdf"
+        },
+        {
+          "bytes": 7656667,
+          "file": "04-06.pdf",
+          "pages": 197,
+          "sha256": "d2515bafcd12ecc9464d37c71984ff2e36fffe72a6fb917c5007797687389911",
+          "url": "https://archive.org/download/waq54495waq/02_54496.pdf"
+        },
+        {
+          "bytes": 9025422,
+          "file": "04-07.pdf",
+          "pages": 218,
+          "sha256": "526aff9536d894098b957f9e0afedd1a8884ce29cd6d1effde2f8ac4e1d9da7f",
+          "url": "https://archive.org/download/waq54495waq/03_54504.pdf"
+        },
+        {
+          "bytes": 8644079,
+          "file": "04-08.pdf",
+          "pages": 220,
+          "sha256": "41fbaeeb26cef7a9ab115bca9e8cfbd1d0c8a571b891746c9167a618a60cc0e1",
+          "url": "https://archive.org/download/waq54495waq/04_54505.pdf"
+        },
+        {
+          "bytes": 7123782,
+          "file": "04-09.pdf",
+          "pages": 188,
+          "sha256": "cf9dc3d48b0cc38c4e1fa0b2fefc64d805afb7275288991f6b8dd28037463584",
+          "url": "https://archive.org/download/waq54495waq/05_54497.pdf"
+        },
+        {
+          "bytes": 8038592,
+          "file": "04-10.pdf",
+          "pages": 215,
+          "sha256": "007d66026d6fccde110203728241a646ff3445e80b50c1a4f597fb76cd9296f9",
+          "url": "https://archive.org/download/waq54495waq/06_54498.pdf"
+        },
+        {
+          "bytes": 7239067,
+          "file": "04-11.pdf",
+          "pages": 184,
+          "sha256": "f26f51d39144b690e65c88f30b0e9353e3c4c3b2f8d2ebb70c99405600100571",
+          "url": "https://archive.org/download/waq54495waq/07_54506.pdf"
+        },
+        {
+          "bytes": 7222242,
+          "file": "04-12.pdf",
+          "pages": 189,
+          "sha256": "ca05f42b866ce9dc27a9ca778ee96c414b6a30a1d5548a34c986e50e92f400d0",
+          "url": "https://archive.org/download/waq54495waq/08_54507.pdf"
+        },
+        {
+          "bytes": 6774183,
+          "file": "04-13.pdf",
+          "pages": 175,
+          "sha256": "297ab333c77172757c19590df2a46b020c545dc9c02bd7ae120b1c75311b345b",
+          "url": "https://archive.org/download/waq54495waq/09_54508.pdf"
+        }
+      ],
+      "id": "arabic-edition-05",
+      "kind": "Hadith / chaîne",
+      "notice_url": "https://waqfeya.net/books/صحيح-البخاري-ط-طوق-النجاة-عن-الطبعة-الأميرية-نسخة-اليونيني-بروايات-الأصيلي-وأبي-ذر-الهروي-والسجزي-وابن-عساكر-معزوا-إلى-تحفة-الأشراف-وفتح-الباري-وتغليق-التعليق-وعمدة-القاري-وإرشاد-الساري/3713fa9fd45b4404973818d99e232837",
+      "title": "Sahih al-Bukhari"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "صحيح مسلم",
+      "author": "Muslim",
+      "edition_target": "Édition Muhammad Fuad Abd al-Baqi, ou ministère saoudien comparant les numérotations",
+      "files": [
+        {
+          "bytes": 49114065,
+          "file": "05-01.pdf",
+          "pages": 1492,
+          "sha256": "4a1503070b90e026f1124338c6169da6ce7e32774d8d5b6ec5a3dabf18f4b8a8",
+          "url": "https://archive.org/download/fp121852_202507/121852.pdf"
+        }
+      ],
+      "id": "arabic-edition-06",
+      "kind": "Hadith / chaîne",
+      "notice_url": "https://waqfeya.net/books/صحيح-مسلم-ط-الأوقاف-السعودية-4d266cfa59bd4d45a999a65184679a5b",
+      "title": "Sahih Muslim"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "سنن أبي داود",
+      "author": "Abu Dawud",
+      "edition_target": "Dar ar-Risala al-Alamiyya, Shuayb al-Arnaut et Muhammad Kamil Qara Balli",
+      "files": [
+        {
+          "bytes": 97045,
+          "file": "06-01.pdf",
+          "pages": 1,
+          "sha256": "b8eb53849f5a97a36502e820993ff942e837a0c71736c4c17d218abb2af4a80a",
+          "url": "https://files.turath.io/pdf//waq105201/00_105201.pdf"
+        },
+        {
+          "bytes": 8454117,
+          "file": "06-02.pdf",
+          "pages": 505,
+          "sha256": "4f17aeb8f896f956e0f09272c07032117a86fd54567f802524c91e3dd627d599",
+          "url": "https://files.turath.io/pdf//waq105201/01_105201.pdf"
+        },
+        {
+          "bytes": 2198236,
+          "file": "06-03.pdf",
+          "pages": 132,
+          "sha256": "9705bb1a5f216eeac9907516eabd144ee85053ff83418007969e4bc7cb78c877",
+          "url": "https://files.turath.io/pdf//waq105201/01_105201p.pdf"
+        },
+        {
+          "bytes": 10617439,
+          "file": "06-04.pdf",
+          "pages": 672,
+          "sha256": "261dcf15ca2649144c787f41c5328300100f9518568062b35c6e45b74df1c839",
+          "url": "https://files.turath.io/pdf//waq105201/02_105202.pdf"
+        },
+        {
+          "bytes": 10187521,
+          "file": "06-05.pdf",
+          "pages": 632,
+          "sha256": "36570eb9213cf120d657f3e1a2769c0f5eefaab7e7800134ea50d9a3851127e6",
+          "url": "https://files.turath.io/pdf//waq105201/03_105203.pdf"
+        },
+        {
+          "bytes": 11751149,
+          "file": "06-06.pdf",
+          "pages": 716,
+          "sha256": "b438ba926bb0276eb52ebd0be8683b44dcedd437feefcca75a68b0e226f88b0a",
+          "url": "https://files.turath.io/pdf//waq105201/04_105204.pdf"
+        },
+        {
+          "bytes": 10919086,
+          "file": "06-07.pdf",
+          "pages": 678,
+          "sha256": "9374a0fe6bad5fc518ce816b9c320dd650c07dd56ce4ce61792c6f92a24a6014",
+          "url": "https://files.turath.io/pdf//waq105201/05_105205.pdf"
+        },
+        {
+          "bytes": 10721419,
+          "file": "06-08.pdf",
+          "pages": 661,
+          "sha256": "ca5fcc5a112439f16950c84f5bf7ce2957463e20027fc56fd1e208dd8990da09",
+          "url": "https://files.turath.io/pdf//waq105201/06_105206.pdf"
+        },
+        {
+          "bytes": 13146533,
+          "file": "06-09.pdf",
+          "pages": 876,
+          "sha256": "c9015c2335a0a51fad2a3985b175ce9b6130dc33c3a539afd6d2a5ab768aa37e",
+          "url": "https://files.turath.io/pdf//waq105201/07_105207.pdf"
+        }
+      ],
+      "id": "arabic-edition-07",
+      "kind": "Hadith / chaîne",
+      "notice_url": "https://turath.io/book/117359",
+      "title": "Sunan Abi Dawud"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "الجامع الكبير - سنن الترمذي",
+      "author": "At-Tirmidhi",
+      "edition_target": "Bashshar Awwad Maruf, Dar al-Gharb al-Islami",
+      "files": [
+        {
+          "bytes": 158516,
+          "file": "07-01.pdf",
+          "pages": 1,
+          "sha256": "365eee9cd22c556c2a69c2aa8d3a17e3ce2c4e43cfc17a73be41424d2ffad6a6",
+          "url": "https://archive.org/download/FP36293/gkt0.pdf"
+        },
+        {
+          "bytes": 9739847,
+          "file": "07-02.pdf",
+          "pages": 622,
+          "sha256": "203f1aa2f7b226c2f119968bd6d8cccd12c1e4c154ea0cd81132e8095cda9d76",
+          "url": "https://archive.org/download/FP36293/gkt1.pdf"
+        },
+        {
+          "bytes": 9057650,
+          "file": "07-03.pdf",
+          "pages": 612,
+          "sha256": "54bfdb32229b2e2090507c4e5ababfa271d1af82ddac576df6ecae614a01076b",
+          "url": "https://archive.org/download/FP36293/gkt2.pdf"
+        },
+        {
+          "bytes": 9804600,
+          "file": "07-04.pdf",
+          "pages": 652,
+          "sha256": "6fa30d1f9578905d10fd60d37db020254abb619cbc941c693af6a9ac8f45499b",
+          "url": "https://archive.org/download/FP36293/gkt3.pdf"
+        },
+        {
+          "bytes": 8905557,
+          "file": "07-05.pdf",
+          "pages": 576,
+          "sha256": "31db57c3d90cad537c0cc5ca87504d7cad8a1fbea32679093ac3278c401be4fa",
+          "url": "https://archive.org/download/FP36293/gkt4.pdf"
+        },
+        {
+          "bytes": 9508784,
+          "file": "07-06.pdf",
+          "pages": 576,
+          "sha256": "7e41098f4cc1adfee1b0ec3b4c7c0012a3788cc5af075e522cdb4b5f019ff552",
+          "url": "https://archive.org/download/FP36293/gkt5.pdf"
+        },
+        {
+          "bytes": 10704237,
+          "file": "07-07.pdf",
+          "pages": 911,
+          "sha256": "e8e78d75c742305871d05e3d614140e00584af75fedb5af3e705ecf5b22d73b9",
+          "url": "https://archive.org/download/FP36293/gkt6.pdf"
+        }
+      ],
+      "id": "arabic-edition-08",
+      "kind": "Hadith / chaîne",
+      "notice_url": "https://waqfeya.net/books/سنن-الترمذي-الجامع-الكبير-ت-معروف/b46449c49646479c944f598bf5112113",
+      "title": "Al-Jami al-Kabir / Sunan"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "معرفة أنواع علوم الحديث - مقدمة ابن الصلاح",
+      "author": "Ibn as-Salah",
+      "edition_target": "Nur ad-Din Itr, édition 1406 H / 1986",
+      "files": [
+        {
+          "bytes": 8569290,
+          "file": "08-01.pdf",
+          "pages": 471,
+          "sha256": "94c64a214ccd7c69df077c114be1c8914550a0f8c5f1d1096c33790ccded1fad",
+          "url": "https://archive.org/download/2508070657FP/molsal.pdf"
+        },
+        {
+          "bytes": 1456808,
+          "file": "08-02.pdf",
+          "pages": 48,
+          "sha256": "d8c4bf0ad272361b14b8757c748ecd9d615b04b43fb1537ba43078f972ece338",
+          "url": "https://archive.org/download/2508070657FP/molsalp.pdf"
+        }
+      ],
+      "id": "arabic-edition-09",
+      "kind": "Méthode du hadith",
+      "notice_url": "https://www.waqfeya.net/books/معرفة-أنواع-علوم-الحديث-مقدمة-ابن-الصلاح-ت-عتر-96698a69a2474177abd804a998a8d68a",
+      "title": "Muqaddima Ibn as-Salah"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "نزهة النظر في توضيح نخبة الفكر في مصطلح أهل الأثر",
+      "author": "Ibn Hajar al-Asqalani",
+      "edition_target": "Abd Allah ibn Dayf Allah ar-Ruhayli, 2e édition",
+      "files": [
+        {
+          "bytes": 3050203,
+          "file": "09-01.pdf",
+          "pages": 269,
+          "sha256": "cc9d09fbc68a720d64bb25a681bbe1909db042c3f38afe384c94c9b9474ad72a",
+          "url": "https://files.turath.io/pdf/nznkb/nznkb.pdf"
+        }
+      ],
+      "id": "arabic-edition-10",
+      "kind": "Méthode du hadith",
+      "notice_url": "https://waqfeya.net/books/نزهة-النظر-في-توضيح-نخبة-الفكر-في-مصطلح-أهل-الأثر-ت-الرحيلي-ط-2/750e044bfc3244fb9e6b9e5e9e59d6e7",
+      "title": "Nuzhat an-Nazar"
+    }
+  ]
+}

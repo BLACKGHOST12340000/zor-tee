@@ -35,6 +35,45 @@ _M10_MAX_JSON_DEPTH = 64
 _M10_IMPORT_LOCK = Lock()
 
 
+
+# Documentary catalogue deliberately disjoint from _VALID_TEXTIDS and grades.
+# The sealed bytes identify a reviewed acquisition record, never a hadith grade
+# or an independent religious attestation.
+_DOCUMENTARY_LIBRARY_SHA256 = "faf1959908428c5532a198d47630e5bcea77554806001e85881098ed4315b77b"
+_DOCUMENTARY_LIBRARY_PATH = os.path.join(os.path.dirname(__file__), "m10_documentary_library.json")
+
+
+def _documentary_library_data() -> Dict:
+    from ._local_storage import read_regular
+    raw = read_regular(_DOCUMENTARY_LIBRARY_PATH, 1024 * 1024)
+    if not hmac.compare_digest(hashlib.sha256(raw).hexdigest(), _DOCUMENTARY_LIBRARY_SHA256):
+        raise ValueError("M10 documentary library integrity failure")
+    # Exact byte pinning includes the schema and every field of the review
+    # record; this cannot be replaced by an environment-provided trust file.
+    data = json.loads(raw.decode("utf-8"))
+    if (data.get("schema") != "zor-tee.m10-documentary-library.v1"
+            or data.get("scope") != "bibliography_and_evidence_only"):
+        raise ValueError("invalid M10 documentary library")
+    return data
+
+
+def documentary_library() -> Dict:
+    """Read the pinned offline bibliography and evidence queue.
+
+    A new detached object is returned on every call. No catalogue entry is
+    inserted into M10's active IDs or grades, or used for Terrain rewards.
+    """
+    return _documentary_library_data()
+
+
+def documentary_evidence(textid: str) -> Optional[Dict]:
+    """Exact reference lookup, without alias fallback or inferred grades."""
+    if type(textid) is not str or len(textid) > 128:
+        raise ValueError("invalid M10 documentary reference")
+    ref = textid.strip().lower()
+    return _documentary_library_data()["references"].get(ref)
+
+
 def _m10_secret() -> Optional[bytes]:
     """Secret dédié au signement des grades (ZOR_HIFZ_SECRET puis ZOR_HMAC_SECRET)."""
     for var in ("ZOR_HIFZ_SECRET", "ZOR_HMAC_SECRET"):
