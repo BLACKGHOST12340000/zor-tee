@@ -82,3 +82,27 @@ Le catalogue documentaire conserve 83 fiches. Il ne modifie ni le corpus
 actif, ni les grades, ni les admissions Terrain. Les deux références Abu
 Dawud en désaccord et toutes les variantes en revue restent sans nouvelle
 admission. Les 25 correspondances demandent encore une revue indépendante.
+
+## Lot 4 – clôture de l'acquisition documentaire
+
+Les deux ouvrages d'Ibn Uthaymin ont finalement été obtenus dans des
+éditions arabes anciennes identifiées, distinctes des éditions récentes
+commercialisées par la fondation officielle :
+
+- Al-Qawl al-Mufid ala Kitab at-Tawhid, Dar al-Asima, première édition,
+  1415 H, trois volumes (et fichier de couverture). La reproduction
+  manuscrite d'autorisation d'édition se trouve en p. 2 du premier volume.
+  L'introduction des éditeurs explique la transcription et leur takhrij.
+- Al-Qawaid al-Muthla, Maktabat as-Sunna, deuxième édition 1414 H/1994,
+  contrôle du titre, du nom de l'auteur et de l'éditeur, préface reproduite
+  attribuée à Ibn Baz en p. 3. L'édition indique les droits réservés à
+  l'éditeur ; les fichiers ne sont pas redistribués.
+
+Cinq PDF ouverts, empreintes et tailles vérifiées. Le catalogue cumule
+désormais **36 ouvrages sur 36**, 279 fichiers, 137 503 pages PDF physiques
+et 83 fiches de références. Les notices de l'édition acquise et celles
+des éditions actuelles sont séparées ; l'attestation individuelle de
+chaque citation et les permissions de redistribution restent distinctes
+de l'acquisition. Aucun PDF ou commentaire moderne n'est reproduit dans
+le dépôt. Aucun changement des identifiants actifs, des grades, des
+admissions Terrain ou des crédits.

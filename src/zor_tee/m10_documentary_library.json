@@ -1,5 +1,5 @@
 {
-  "lot": 3,
+  "lot": 4,
   "references": {
     "abudawud:1573": {
       "base_reference": "abudawud:1573",
@@ -3290,6 +3290,74 @@
       "lot": 3,
       "notice_url": "https://waqfeya.net/books/متن-الورقات--نظم-الورقات-428a99922f5740669215bcce7647cae4",
       "title": "Al-Waraqat"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "القول المفيد على كتاب التوحيد",
+      "author": "Muhammad ibn Salih al-Uthaymin",
+      "edition_target": "Dar al-Asima, 1re édition, 1415 H ; trois tomes, éditeurs Sulayman ibn Abd Allah ibn Hamud Aba al-Khayl et Khalid ibn Ali ibn Muhammad al-Mushayqih",
+      "editorial_evidence": "Tome 1, PDF p. 2 : reproduction manuscrite datée du 22/7/1414 H, au nom de Muhammad ibn Salih al-Uthaymin, autorisant les deux éditeurs à préparer la publication et la diffusion gratuite de l’ouvrage. P. 3–4, introduction des éditeurs : exposition du travail de transcription, de référencement des versets et de takhrij. Couvertures des trois tomes et fin de chaque volume inspectées.",
+      "files": [
+        {
+          "bytes": 22222,
+          "file": "23-0.pdf",
+          "pages": 1,
+          "sha256": "6da5e4f3f896d9a2ae11360a150170a130218a2c436f8ca797575b10aa26768e",
+          "url": "https://huggingface.co/datasets/ieasybooks-org/waqfeya-library/resolve/main/pdf/3%D9%80%20214.0%20%28561%29%20%D8%A7%D9%84%D8%AA%D9%88%D8%AD%D9%8A%D8%AF%20%D9%88%D8%A7%D9%84%D8%B9%D9%82%D9%8A%D8%AF%D8%A9/01304%D9%80%20%D8%A7%D9%84%D9%82%D9%88%D9%84%20%D8%A7%D9%84%D9%85%D9%81%D9%8A%D8%AF%20%D8%B9%D9%84%D9%89%20%D9%83%D8%AA%D8%A7%D8%A8%20%D8%A7%D9%84%D8%AA%D9%88%D8%AD%D9%8A%D8%AF%20---%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%A8%D9%86%20%D8%B5%D8%A7%D9%84%D8%AD%20%D8%A7%D9%84%D8%B9%D8%AB%D9%8A%D9%85%D9%8A%D9%86.PDF/%D8%A7%D9%84%D9%88%D8%A7%D8%AC%D9%87%D8%A9.pdf"
+        },
+        {
+          "bytes": 8546611,
+          "file": "23-1.pdf",
+          "pages": 551,
+          "sha256": "20520691cf7676537bbd619370e7453aa4476ed4bf6432ece74e6052b64e41bd",
+          "url": "https://huggingface.co/datasets/ieasybooks-org/waqfeya-library/resolve/main/pdf/3%D9%80%20214.0%20%28561%29%20%D8%A7%D9%84%D8%AA%D9%88%D8%AD%D9%8A%D8%AF%20%D9%88%D8%A7%D9%84%D8%B9%D9%82%D9%8A%D8%AF%D8%A9/01304%D9%80%20%D8%A7%D9%84%D9%82%D9%88%D9%84%20%D8%A7%D9%84%D9%85%D9%81%D9%8A%D8%AF%20%D8%B9%D9%84%D9%89%20%D9%83%D8%AA%D8%A7%D8%A8%20%D8%A7%D9%84%D8%AA%D9%88%D8%AD%D9%8A%D8%AF%20---%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%A8%D9%86%20%D8%B5%D8%A7%D9%84%D8%AD%20%D8%A7%D9%84%D8%B9%D8%AB%D9%8A%D9%85%D9%8A%D9%86.PDF/%D8%A7%D9%84%D8%AC%D8%B2%D8%A1%2001.pdf"
+        },
+        {
+          "bytes": 5985309,
+          "file": "23-2.pdf",
+          "pages": 400,
+          "sha256": "4c39dad364eab5c86b8b849325ca8328e238eefbf2444c4a6c67f23fe439b9e0",
+          "url": "https://huggingface.co/datasets/ieasybooks-org/waqfeya-library/resolve/main/pdf/3%D9%80%20214.0%20%28561%29%20%D8%A7%D9%84%D8%AA%D9%88%D8%AD%D9%8A%D8%AF%20%D9%88%D8%A7%D9%84%D8%B9%D9%82%D9%8A%D8%AF%D8%A9/01304%D9%80%20%D8%A7%D9%84%D9%82%D9%88%D9%84%20%D8%A7%D9%84%D9%85%D9%81%D9%8A%D8%AF%20%D8%B9%D9%84%D9%89%20%D9%83%D8%AA%D8%A7%D8%A8%20%D8%A7%D9%84%D8%AA%D9%88%D8%AD%D9%8A%D8%AF%20---%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%A8%D9%86%20%D8%B5%D8%A7%D9%84%D8%AD%20%D8%A7%D9%84%D8%B9%D8%AB%D9%8A%D9%85%D9%8A%D9%86.PDF/%D8%A7%D9%84%D8%AC%D8%B2%D8%A1%2002.pdf"
+        },
+        {
+          "bytes": 5297221,
+          "file": "23-3.pdf",
+          "pages": 352,
+          "sha256": "f3dec95e2f9e86fb9e4061a6ef7caec2985595a0fe0309f417292a359de8d0d9",
+          "url": "https://huggingface.co/datasets/ieasybooks-org/waqfeya-library/resolve/main/pdf/3%D9%80%20214.0%20%28561%29%20%D8%A7%D9%84%D8%AA%D9%88%D8%AD%D9%8A%D8%AF%20%D9%88%D8%A7%D9%84%D8%B9%D9%82%D9%8A%D8%AF%D8%A9/01304%D9%80%20%D8%A7%D9%84%D9%82%D9%88%D9%84%20%D8%A7%D9%84%D9%85%D9%81%D9%8A%D8%AF%20%D8%B9%D9%84%D9%89%20%D9%83%D8%AA%D8%A7%D8%A8%20%D8%A7%D9%84%D8%AA%D9%88%D8%AD%D9%8A%D8%AF%20---%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%A8%D9%86%20%D8%B5%D8%A7%D9%84%D8%AD%20%D8%A7%D9%84%D8%B9%D8%AB%D9%8A%D9%85%D9%8A%D9%86.PDF/%D8%A7%D9%84%D8%AC%D8%B2%D8%A1%2003.pdf"
+        }
+      ],
+      "id": "arabic-edition-23",
+      "kind": "Aqida / commentaire",
+      "lot": 4,
+      "mirror_notice": "https://turath.io/book/1003447",
+      "notice_url": "https://waqfeya.net/books/القول-المفيد-على-كتاب-التوحيد-f709394fd872481c9dc8901d2420f4bf",
+      "official_current_notice": "https://foundation.binothaimeen.net/ar/books/show/2b96b6b3-2a40-40b2-a7bf-9b1e3c219601",
+      "rights_note": "Mention de permission de publication et diffusion gratuite observée sur la page reproduite ; ne pas supposer que les fichiers numériques ou annotations modernes sont sous licence libre. Aucun scan publié.",
+      "title": "Al-Qawl al-Mufid ala Kitab at-Tawhid"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "القواعد المثلى في صفات الله وأسمائه الحسنى",
+      "author": "Muhammad ibn Salih al-Uthaymin",
+      "edition_target": "Maktabat as-Sunna, Le Caire, 2e édition, 1414 H/1994 ; éditeur et takhrij Ashraf ibn Abd al-Maqsud ibn Abd ar-Rahim",
+      "editorial_evidence": "PDF p. 1 : titre, auteur et éditeur ; p. 2 : lieu, édition et date ; p. 3 : préface reproduite attribuée à Abd al-Aziz ibn Baz datée du 5/11/1404 H. Table des matières et fin du volume contrôlées.",
+      "files": [
+        {
+          "bytes": 1854259,
+          "file": "24-01.pdf",
+          "pages": 112,
+          "sha256": "908346cdf05497b230c7549dc42e7b6286d70542c3e9f45da8eab210ed2ef3c9",
+          "url": "https://archive.org/download/waq18458waq/18458.pdf"
+        }
+      ],
+      "id": "arabic-edition-24",
+      "kind": "Aqida / commentaire",
+      "lot": 4,
+      "notice_url": "https://waqfeya.net/books/القواعد-المثلى-في-صفات-الله-وأسمائه-الحسنى-6ee838cb736c4bb5ae5dddf280b6e900",
+      "official_current_notice": "https://foundation.binothaimeen.net/ar/books/show/e53e28b8-25a6-498e-8204-67b3dd161a51",
+      "rights_note": "Page 2 : droits réservés à l’éditeur. Consultation et contrôle privés uniquement ; aucun scan ni annotation reproduits.",
+      "title": "Al-Qawaid al-Muthla"
     }
   ]
 }

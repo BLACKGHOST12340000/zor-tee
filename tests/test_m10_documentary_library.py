@@ -10,10 +10,10 @@ def test_lot_is_detached_and_never_changes_trust_base():
     before_grades = dict(m10._PER_HADITH_GRADES)
     catalog = m10.documentary_library()
     assert catalog["scope"] == "bibliography_and_evidence_only"
-    assert len(catalog["works"]) == 34
-    assert sum(len(w["files"]) for w in catalog["works"]) == 274
+    assert len(catalog["works"]) == 36
+    assert sum(len(w["files"]) for w in catalog["works"]) == 279
     assert len(catalog["references"]) == 83
-    assert len({w["id"] for w in catalog["works"]}) == 34
+    assert len({w["id"] for w in catalog["works"]}) == 36
     ids = {w["id"]: {f["file"] for f in w["files"]} for w in catalog["works"]}
     for ref, item in catalog["references"].items():
         assert ref == item["reference"]
@@ -87,10 +87,10 @@ def test_cli(monkeypatch, capsys, args, code):
 
 def test_lot2_print_evidence_separate_from_active_m10():
     catalog = m10.documentary_library()
-    assert catalog["lot"] == 3
+    assert catalog["lot"] == 4
     assert len([w for w in catalog["works"] if w.get("lot") == 2]) == 13
     assert sum(len(w["files"]) for w in catalog["works"] if w.get("lot") == 2) == 74
-    assert not {"arabic-edition-23", "arabic-edition-24"} & {w["id"] for w in catalog["works"]}
+    assert {"arabic-edition-23", "arabic-edition-24"} <= {w["id"] for w in catalog["works"]}
     expected = {
         "muslim:571a": "1272", "muslim:597a": "1352",
         "muslim:755a": "1766", "muslim:798a": "1862",
@@ -115,11 +115,11 @@ def test_lot2_print_evidence_separate_from_active_m10():
 def test_lot3_complete_acquired_bibliography_and_print_mappings():
     catalog = m10.documentary_library()
     works = catalog["works"]
-    assert catalog["lot"] == 3
+    assert catalog["lot"] == 4
     assert len([w for w in works if w.get("lot") == 3]) == 12
     assert sum(len(w["files"]) for w in works if w.get("lot") == 3) == 164
-    assert sum(f["pages"] for w in works for f in w["files"]) == 136087
-    assert {w["id"] for w in works} == {f"arabic-edition-{n:02d}" for n in range(1, 37) if n not in (23, 24)}
+    assert sum(f["pages"] for w in works for f in w["files"]) == 137503
+    assert {w["id"] for w in works} == {f"arabic-edition-{n:02d}" for n in range(1, 37)}
     expected = {
         "muslim:30b":"144", "muslim:224a":"535",
         "muslim:233a":"550", "muslim:234a":"553",
@@ -141,3 +141,18 @@ def test_lot3_complete_acquired_bibliography_and_print_mappings():
     assert sum(r["state"] == "candidate_print_mapped_pending_independent_review" for r in refs.values()) == 25
     assert {ref for ref, e in refs.items() if e["state"] == "candidate_print_variant_difference_pending_review"} == {"muslim:233a", "muslim:977a", "muslim:2699b"}
     assert m10.documentary_evidence("muslim:963a")["state"] == "combined_reference_pending_split"
+
+
+def test_lot4_closes_bibliography_without_automatic_attestation():
+    catalog = m10.documentary_library()
+    assert catalog["lot"] == 4
+    acquired = {w["id"]: w for w in catalog["works"] if w.get("lot") == 4}
+    assert sorted(acquired) == ["arabic-edition-23", "arabic-edition-24"]
+    assert len(acquired["arabic-edition-23"]["files"]) == 4
+    assert len(acquired["arabic-edition-24"]["files"]) == 1
+    assert sum(f["pages"] for w in acquired.values() for f in w["files"]) == 1416
+    assert all(w["editorial_evidence"] and w["rights_note"] for w in acquired.values())
+    for w in acquired.values():
+        assert w["official_current_notice"].startswith("https://foundation.binothaimeen.net/")
+    assert len(catalog["references"]) == 83
+    assert sum(r["state"] == "candidate_print_mapped_pending_independent_review" for r in catalog["references"].values()) == 25
