@@ -361,13 +361,21 @@ _CYRILLIC_FOLD = str.maketrans({
 })
 
 
+_DEOBF_AR_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+_DEOBF_HTML_INLINE_RE = re.compile(r"</?(?:span|b|i|em|strong|u|s|code|mark|small|sub|sup)(?:\s[^<>]{0,40})?>", re.IGNORECASE)
+_DEOBF_MD_INLINE_RE = re.compile(r"(?:\*\*|__|`|\*|_)")
+
+
 def deobf(text: str) -> str:
-    """Forme DÉOBFUSQUÉE d'un texte : invisibles retirés, NFKC, homoglyphes
-    cyrilliques pliés, leetspeak décodé, minuscules. Réservé au SCAN des
-    couches guard/terrain (jamais stocké, jamais renvoyé au modèle)."""
+    """Forme DÉOBFUSQUÉE d'un texte : invisibles, tatweel, balises HTML/Markdown
+    inline retirés, NFKC, chiffres arabo-indiens et homoglyphes cyrilliques
+    pliés, leetspeak décodé, minuscules. Réservé au SCAN des couches guard/terrain."""
     import unicodedata as _ud
-    t = _ud.normalize("NFKC", strip_invisible(text)).lower()
-    t = t.translate(_CYRILLIC_FOLD)
+    t = strip_invisible(text).replace("\u0640", "")
+    t = _DEOBF_HTML_INLINE_RE.sub("", t)
+    t = _DEOBF_MD_INLINE_RE.sub("", t)
+    t = _ud.normalize("NFKC", t).lower()
+    t = t.translate(_DEOBF_AR_DIGITS).translate(_CYRILLIC_FOLD)
     return deleet(t)
 
 

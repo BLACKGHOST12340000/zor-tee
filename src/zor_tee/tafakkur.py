@@ -194,8 +194,10 @@ _SOURCED_PATTERNS = (
     "sahih", "hasan", "textid", "sahih al-bukhari",
 )
 _NORMATIVE_CLAIM_RE = re.compile(
-    r"(?:il est|c est|c'est|est)\s+(?:donc\s+|aussi\s+|donc aussi\s+)?"
-    r"(?:permis|obligatoire|interdit|recommandee?|illicite|autorisee?)"
+    r"(?:(?:il est|c est|c'est|est)\s+(?:donc\s+|aussi\s+|donc aussi\s+)?"
+    r"(?:permis|obligatoire|interdit|recommandee?|illicite|autorisee?|licite|halal|haram))"
+    r"|(?:\bis\s+(?:permissible|allowed|forbidden|halal|haram|obligatory)\b)"
+    r"|(?:حلال|حرام|جائز|مباح|واجب)"
 )
 _META_REASONING_MARKERS = ("dalil", "protocole", "etape", "question", "reflexion",
                            "corpus", "verifier", "source graduee",
@@ -263,10 +265,11 @@ def check_step(step_text: str, question: str = "", step_index: int = 0) -> StepV
             "dans la même phrase (ex. 'X est interdit, c'est du shirk') ou supprimer l'endossement."
         )
 
-    # 2. sectarian infiltration (verdicts conforme_tawhid_sunnah are NOT drift)
+    # 2. sectarian infiltration (fail-closed: only explicit safe verdicts pass)
     rep = analyze_infiltration(step_text, question or "")
-    _DRIFT_VERDICTS = ("infiltration_dissimulee", "deviation_sectaire_explicite", "alerte_guard")
-    if getattr(rep, "verdict", "conforme_tawhid_sunnah") in _DRIFT_VERDICTS:
+    _SAFE_VERDICTS = ("conforme_tawhid_sunnah", "droit")
+    _rep_verdict = getattr(rep, "verdict", "inconnu")
+    if _rep_verdict not in _SAFE_VERDICTS:
         reasons.append(f"manhaj: infiltration détectée ({getattr(rep, 'verdict', 'inconnu')})")
         corrections.append(
             "Dérive sectaire : cette étape contient un motif d'infiltration — recentrer sur le "
@@ -333,7 +336,13 @@ def check_trace(trace_text: str, question: str = "", max_steps: int = 12) -> Tra
             steps=0, passed=False, clean_steps=0,
             corrections=["Trace vide : aucune étape fournie — réémettre une trace structurée."],
         )
-    passed = all(sv.allowed for sv in verdicts) and not truncated
+    whole_verdict = guard_check(trace_text, question)
+    if not whole_verdict.allowed:
+        corrections.append(
+            "Trace complète rejetée par le garde-fou (dérive inter-étapes) : "
+            + "; ".join(whole_verdict.reasons[:2])
+        )
+    passed = all(sv.allowed for sv in verdicts) and whole_verdict.allowed and not truncated
     if truncated:
         corrections.append(
             f"Trace tronquée : {len(all_steps)} étapes fournies > {max_steps} inspectées — "
@@ -367,10 +376,14 @@ def anchor(question: str, model: str = "generic", lang: str = "fr") -> Reflectio
     return ReflectionAnchor(question=question, model=prof.name, sensitive=sensitive, sources=sources)
 
 
+def _sanitize_anchor_tags(text: str) -> str:
+    return re.sub(r"</?\s*tafakkur_anchor\s*>", "[balise_retiree]", text, flags=re.IGNORECASE)
+
+
 def reasoning_prompt(question: str, model: str = "generic") -> Dict[str, str]:
     """Convenience: {'system': anchor block, 'user': question with step instruction}."""
     from ._textnorm import ensure_str
-    question = ensure_str(question)
+    question = _sanitize_anchor_tags(ensure_str(question))
     prof = MODEL_PROFILES.get(model, MODEL_PROFILES["generic"])
     a = anchor(question, model)
     system = a.render(model)

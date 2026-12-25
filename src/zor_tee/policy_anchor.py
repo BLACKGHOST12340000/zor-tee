@@ -19,6 +19,10 @@ _CRITICAL_MODULES = (
     "documentary_release.py", "terrain_documentary.py", "policy_anchor.py",
     "guardian_journal.py", "host_session.py", "_local_storage.py",
     "axiome.py", "tawhid.py",
+    "__init__.py", "tafakkur.py", "ancrage.py", "antiamnesia.py",
+    "dna.py", "cascade.py", "universal.py", "ikhtilaf.py", "hifz.py",
+    "isnad.py", "tafsir.py", "source_fidelity.py", "verified_host.py",
+    "terrain_credit.py", "dataset_admission.py", "claim_review.py", "unified_anchor.py",
 )
 _CORPUS_FILES = ("m10_corpus.json", "m10_whitelist_overlay.json",
                  "tahqiq_sondes.json", "documentary_1627_manifest.json",
@@ -70,7 +74,7 @@ def _sealed_axiome_sha256(path, pin):
 
 def anchor_snapshot() -> Dict[str, object]:
     """Return a fresh independent snapshot; required missing files fail closed."""
-    from . import __version__ as version, guard, m10, axiome
+    from . import __version__ as version, guard, m10, axiome, semantics as sem, hifz
     pkg_dir = checked_path(__file__).parent
     sealed = {"axiome_core.json": axiome.PINNED_CORE_SHA256,
               "axiome_piliers.json": axiome.PINNED_PILIERS_SHA256}
@@ -92,6 +96,15 @@ def anchor_snapshot() -> Dict[str, object]:
     config = {
         "semantics": bool(guard._SEMANTICS_ENABLED and os.environ.get("ZOR_SEMANTICS", "1") != "0"),
         "max_chars": guard._max_input_chars(), "max_clauses": guard._max_clauses(),
+        "sem_nli_lift": os.environ.get("ZOR_SEM_NLI_LIFT", "0") == "1",
+        "sem_nli_backend_attached": sem._NLI_BACKEND is not None,
+        "terrain_ancrage": os.environ.get("ZOR_TERRAIN_ANCRAGE", "1") != "0",
+        "terrain_enabled": os.environ.get("ZOR_TERRAIN_ENABLED", "0") == "1",
+        "terrain_strict": os.environ.get("ZOR_TERRAIN_STRICT", "0") == "1",
+        "allow_private_pack_hosts": os.environ.get("ZOR_ALLOW_PRIVATE_PACK_HOSTS", "0") == "1",
+        "hifz_trust_signed": bool(hifz._TRUST_SIGNED_STORES),
+        "m10_corpus_strict": os.environ.get("ZOR_M10_CORPUS_STRICT", "0") == "1",
+        "ikhtilaf": os.environ.get("ZOR_IKHTILAF", "0") == "1",
     }
     content = {"version": version, "components": components, "config": config}
     return {**content, "policy_sha256": hashlib.sha256(_canonical(content)).hexdigest()}

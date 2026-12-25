@@ -122,8 +122,8 @@ class Ancrage:
         if not self._cle_autorisee:
             return None
         try:
-            with open(self.etat_path, "rb") as f:
-                brut = f.read(_MAX_ETAT + 1)
+            from ._local_storage import read_regular
+            brut = read_regular(self.etat_path, _MAX_ETAT)
             if len(brut) > _MAX_ETAT:
                 return None
             etat = json.loads(brut.decode("utf-8"))

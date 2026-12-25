@@ -29,7 +29,7 @@ def _payload_version() -> str:
         from zor_tee import __version__ as _v
         return _v
     except Exception:  # pragma: no cover — import isolé (seed seul)
-        return "11.18.0"
+        return "11.20.0"
 
 
 @dataclass

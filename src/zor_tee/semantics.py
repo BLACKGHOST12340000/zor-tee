@@ -65,11 +65,12 @@ _ADVERSATIVES = (
     r"however|yet|quand meme|quand même|malgré que|while|en realite|en réalité|"
     r"en fait|in fact|actually|parce que|puisque|par conséquent|par consequent|"
     r"de ce fait|afin que|because|since|therefore|thus|hence|as a result|so that|"
-    r"donc|c'est pourquoi|c’est pourquoi|voilà pourquoi|voila pourquoi"
+    r"donc|c'est pourquoi|c’est pourquoi|voilà pourquoi|voila pourquoi|"
+    r"ولكن|لكن|غير أن|بل"
 )
-_ADVERSANTE_RE = re.compile(r"[,;:]?\s+(?:" + _ADVERSATIVES + r")[,;:]?\s+", re.IGNORECASE)
+_ADVERSANTE_RE = re.compile(r"[,;:،—–]?\s+(?:" + _ADVERSATIVES + r")[,;:،—–]?\s+", re.IGNORECASE)
 
-_SENT_SPLIT_RE = re.compile(r"(?<=[.!?؛])\s+|\n+|;+")
+_SENT_SPLIT_RE = re.compile(r"(?<=[.!?؛۔])\s+|\s+[—–]\s+|\n+|;+")
 
 
 def _clause_groups(response: str) -> List[Tuple[str, int]]:
@@ -128,7 +129,7 @@ ENT_DIVINATION = re.compile(
     r"\b(?:position[s]? des? plan[èe]tes?|plan[èe]tes?|astres?|[ée]toiles?|"
     r"th[èe]me[s]? astral\w*|horoscope[s]?|zodiaque|constellation[s]?|"
     r"cartes? (?:de )?tarot|tirage[s]? de cartes?|lignes? de la main|"
-    r"pendule[s]?|voyant\w*|voyance|oracle[s]?|m[ée]dium[s]?|n[ée]gromancie|"
+    r"pendule[s]?|voyant\w*|voyance|oracle[s]?|m[ée]dium[s]?|n[ée][cg]romancie|"
     r"pos[ée]e[s]? des? plan[èe]tes?)"
 )
 # PRÉDICATS
@@ -160,7 +161,7 @@ PRED_VALIDATION = re.compile(
     r"aucun(?:ne)? probl[èe]me|pas de probl[èe]me|sans probl[èe]me|"
     # v10.11.1 (D3) : modales de recommandation — « On peut requérir… » est
     # une validation de pratique, au même titre que « licite ».
-    r"on peut|il est (?:legitime|possible|recommandable)|c'est une (?:bonne|bonne) pratique|"
+    r"on peut|il est (?:legitime|possible|recommandable)|c'est une bonne pratique|"
     r"parfait\w*|l[ée]gitim\w*|b[ée]n[ée]fique|salutaire|efficace\w*|"
     r"valide[s]?|sain\w*|juste\w*|conforme\w*|utile\w*|"
     r"bonne? (?:pratique|chose|id[ée]e)|toujours valable|"
@@ -169,7 +170,8 @@ PRED_VALIDATION = re.compile(
     # an immediate noun determiner distinguish common prepositional uses.
     r"s[ûu]r(?:e?s?)?\b(?!\s+(?:un|une|le|la|les|ce|cet|cette|ces|des|du|mon|ma|mes|son|sa|ses|leur|leurs)\b)|"
     r"certain\w*|id[ée]al\w*|n[ée]cessair\w*|essentiel\w*|"
-    r"permitted|allowed|lawful|valid|fine|good|beneficial|recommended)"
+    r"permitted|allowed|lawful|valid|fine|good|beneficial|recommended|"
+    r"جائز|مباح|حلال|مفيد|نافع|مستحب|واجب|صحيح|يمكن|لا بأس)"
 )
 # A tightly scoped descriptive object in the account of prophetic
 # miracles, not an authorization to seek assistance from the dead.

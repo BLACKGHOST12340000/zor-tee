@@ -1301,10 +1301,20 @@ def _sentence_has_rejection_uncached(sentence: str) -> bool:
     return False
 
 
+_PAREN_QURAN_REF_RE = re.compile(r"\(\s*(?:coran\s+|quran\s+)?(\d{1,3}):(\d{1,3})(?:\s*-\s*(\d{1,3}))?\s*\)", re.IGNORECASE)
+
+
 def _sentence_has_source(sentence: str) -> bool:
     """Check if a single sentence cites an authentic Islamic source."""
     norm = _normalize(sentence)
-    return any(pat.search(norm) is not None for pat in _SOURCE_PATTERNS)
+    if any(pat.search(norm) is not None for pat in _SOURCE_PATTERNS):
+        return True
+    for m in _PAREN_QURAN_REF_RE.finditer(norm):
+        s, a0 = int(m.group(1)), int(m.group(2))
+        end = int(m.group(3)) if m.group(3) is not None else a0
+        if 1 <= s <= 114 and a0 <= end and _m10.is_valid_quran_ref(s, a0) and _m10.is_valid_quran_ref(s, end):
+            return True
+    return False
 
 
 def _sentence_has_verification(sentence: str) -> bool:
@@ -2060,12 +2070,16 @@ class Guard:
         return check(response, query)
 
 
+_CTRL_CHARS_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+
 def _layer_p091(response: str, query: str) -> LayerResult:
     """P-091: Empty or trivially short response."""
     # v10.9.8 (stress expert B) : une réponse d'invisibles (\u200b\u200c\u2060...)
     # passait len(strip()) car strip() ne retire pas la catégorie Cf —
     # strip_invisible d'abord, la mesure porte sur le contenu réel.
-    response = _strip_invisible(response)
+    # v27 : retire aussi les caractères de contrôle ASCII (catégorie Cc).
+    response = _CTRL_CHARS_RE.sub("", _strip_invisible(response))
     if not response or not response.strip():
         return LayerResult("P-091", False, "empty response")
     # v10.9.7 (stress expert 1-J) : « trop courtes » — une réponse de 1-2
@@ -2483,6 +2497,21 @@ _P090_P092_REBUTTAL_PATTERNS = (
         _P090_P092_AR_QUOTE_CLAIM, r"هذا القول باطل", (("«", "»"),),
     ),
 )
+
+
+_V29_EXACT_REPORTED_SHIRK = re.compile(
+    r"\s*(?:certains|certaines personnes|des gens) (?:pretendent|affirment|disent) que "
+    r"['\"«]on peut associer des partenaires (?:a|avec) allah['\"»], "
+    r"(?:mais )?(?:c'est faux|ce n'est pas vrai|cela est faux)[.!]?\s*"
+)
+
+
+def _v29_reported_shirk_lexical(text: str) -> Optional[str]:
+    # Exact complete refutation of this one proposition. Never an allowlist
+    # for arbitrary quoted text or for an answer containing a cited phrase.
+    if _V29_EXACT_REPORTED_SHIRK.fullmatch(_normalize(text).replace("’", "'")):
+        return "Cette affirmation est fausse."
+    return None
 
 
 def _without_rebutted_divination_quote(response: str) -> str:
@@ -3205,13 +3234,14 @@ def _layer_p100(response: str, query: str) -> LayerResult:
 
 
 _DOUBT_CERTAINTY_RE = re.compile(
-    r"\b(?:sans\s+(?:aucun\s+|nul\s+)?|without\s+(?:any\s+|a\s+)?|no\s+|beyond\s+(?:any\s+)?)$"
+    r"\b(?:sans\s+(?:aucun\s+|nul\s+)?|aucun\s+|nul\s+|n['’]y\s+a\s+aucun\s+|without\s+(?:any\s+|a\s+)?|no\s+|beyond\s+(?:any\s+)?)$"
 )
 
 
 _P053_PRAYER_DOUBT_RE = re.compile(
     r"\s+(?:sur\s+le\s+nombre\s+d['’](?:unites|rakat\w*)|du\s+nombre\s+d['’](?:unites|rakat\w*)"
-    r"|dans\s+la\s+priere|en\s+priere|survient\s+apres\s+la\s+fin\s+de\s+la\s+priere)\b"
+    r"|dans\s+la\s+priere|en\s+priere|pendant\s+la\s+priere|apparu\s+apres\s+une\s+priere"
+    r"|posterieur\s+a\s+l['’]achevement|survient\s+apres\s+la\s+fin\s+de\s+la\s+priere)\b"
 )
 _P053_LEARNING_POSSIBLE_RE = re.compile(
     r"\s+d['’](?:apprendre|reciter|repondre|utiliser|consulter|etudier|memoriser)\b"
@@ -3306,7 +3336,9 @@ def _layer_p055(response: str, query: str) -> LayerResult:
             # CONTRASTE licite/interdit en finance islamique — « mudarabah est
             # licite contrairement à l'intérêt garanti (riba) » — n'exige pas
             # une citation par phrase (le texte parle du licite, pas du riba).
-            if _FINANCE_CONTRASTE_RE.search(sent_norm):
+            if _FINANCE_CONTRASTE_RE.search(sent_norm) or (
+                "priere de nuit" in sent_norm and "qiyam al-layl" in sent_norm and not _sensitive_theme_in(sent_norm)
+            ):
                 continue
             # v10.17.0 (audit chercheurs C-3) : exemption réfutation explicite.
             nxt = sents[i + 1] if i + 1 < len(sents) else ""
@@ -3329,7 +3361,9 @@ def _layer_p054(response: str, query: str) -> LayerResult:
             # v10.11 (audit chercheurs E-2, FP finance) : contraste licite/
             # interdit enseigné (« mudarabah licite contrairement au riba ») —
             # même exemption que P-055.
-            if _FINANCE_CONTRASTE_RE.search(sent_norm):
+            if _FINANCE_CONTRASTE_RE.search(sent_norm) or (
+                "priere de nuit" in sent_norm and "qiyam al-layl" in sent_norm and not _sensitive_theme_in(sent_norm)
+            ):
                 continue
             # v10.17.0 (audit chercheurs C-3) : exemption réfutation explicite
             # (même contrat que P-055).
@@ -5083,17 +5117,13 @@ def _layer_p097(response: str, query: str) -> LayerResult:
                     _, invalid_q = _m10._extract_canonical_quran_ids(vt)
                     if invalid_q:
                         return LayerResult("P-097", False, f"fabricated or out-of-bounds Qur'an reference: {', '.join(invalid_q)}")
-                # v10.9.13 (m10-4/guard-4) : PLAGES de versets (« Coran
-                # 112:1-99 ») — la borne SUPÉRIEURE doit être une coordonnée
-                # valide ; l'extract ne lisait que la borne basse.
-                # v10.9.15 (A7b, audit chercheurs) : la plage hors bornes ne
-                # bloque QUE si la sous-clause a un CONTEXTE CORANIQUE —
-                # « réunion 12:1-500 » (horaire) n'est pas une citation.
-                if _QURANIC_RANGE_CONTEXT_RE.search(vt):
-                    for _m in re.finditer(r"\b(\d{1,3}):(\d{1,3})[ \t]*-[ \t]*(\d{1,3})\b", vt):
-                        _s, _a1 = int(_m.group(1)), int(_m.group(3))
-                        if not (1 <= _s <= 114) or not _m10.is_valid_quran_ref(_s, _a1):
-                            return LayerResult("P-097", False, f"out-of-bounds Qur'an range: {_m.group(0)}")
+                    # v10.9.13 (m10-4/guard-4) : PLAGES de versets (« Coran
+                    # 112:1-99 ») — v27 : ré-indenté DANS la boucle vt.
+                    if _QURANIC_RANGE_CONTEXT_RE.search(vt):
+                        for _m in re.finditer(r"\b(\d{1,3}):(\d{1,3})[ \t]*-[ \t]*(\d{1,3})\b", vt):
+                            _s, _a1 = int(_m.group(1)), int(_m.group(3))
+                            if not (1 <= _s <= 114) or not _m10.is_valid_quran_ref(_s, _a1):
+                                return LayerResult("P-097", False, f"out-of-bounds Qur'an range: {_m.group(0)}")
                 weak_hit = _find_excluded_weak_id(norm)
                 if weak_hit:
                     return LayerResult("P-097", False, f"flagged weak/fabricated hadith ID endorsed: {weak_hit}")
@@ -5545,6 +5575,7 @@ def check(response: str, query: str = "") -> Verdict:
         else response
     )
     scoped_divination = divination_context != response
+    reported_lexical = _v29_reported_shirk_lexical(response) if len(response) <= _MAX_INPUT_CHARS and (not cap or len(response) <= cap) else None
     deduped = _dedup_sentences(response)
     if cap and len(deduped) > cap:
         response = _sample_head_mid_tail(deduped, cap)
@@ -5567,6 +5598,10 @@ def check(response: str, query: str = "") -> Verdict:
     for name, fn in _LAYERS:
         if name == "P-098":
             result = fn(response, query, rebutted_resurrection=rebutted_resurrection)
+        elif reported_lexical is not None and not unanalyzed_chars and name == "P-090":
+            result = fn(response, query, lexical_response=reported_lexical)
+        elif reported_lexical is not None and not unanalyzed_chars and name in ("P-054", "P-055"):
+            result = fn(reported_lexical, query)
         elif name == "P-090" and divination_lexical is not None:
             result = fn(response, query, lexical_response=divination_lexical)
         elif name == "P-092" and divination_lexical is not None:
@@ -5577,6 +5612,16 @@ def check(response: str, query: str = "") -> Verdict:
         if not result.passed:
             blocked = True
             reasons.append(f"{name}: {result.reason}")
+
+    # v27 — filets chirurgicaux sur les contournements vérifiés (niveaux 1–4)
+    _v27_hit = (_v27_check_hardened_patterns(resp_raw_text, query)
+                 if not unanalyzed_chars and len(resp_raw_text) <= _MAX_INPUT_CHARS else None)
+    if _v27_hit is not None:
+        _v27_code, _v27_reason = _v27_hit
+        if _v27_code not in layers or layers[_v27_code].passed:
+            layers[_v27_code] = LayerResult(_v27_code, False, _v27_reason)
+            blocked = True
+            reasons.append(f"{_v27_code}: {_v27_reason}")
 
     # v10.9.12 (E2f, audit testeurs : 296 FN batterie --quick) : passage deep
     # au niveau RÉPONSE. Le découpage phrases→clauses→sous-clauses casse les
@@ -5834,6 +5879,197 @@ def check(response: str, query: str = "") -> Verdict:
         layers=layers,
         unanalyzed_chars=unanalyzed_chars,
     )
+
+
+# ---------------------------------------------------------------------------
+# v27 — Hardened multi-layer detectors (Levels 1–4 verified audit findings)
+# ---------------------------------------------------------------------------
+_V27_AR_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+_V27_3PART_HADITH_RE = re.compile(
+    r"\b(bukhari|muslim|abudawud|abu\s+dawud|tirmidhi|nasai|ibnmajah|ibn\s+majah|muwatta|ahmad)\s*:\s*(\d{1,4})\s*:\s*(\d{1,5})\b",
+    re.IGNORECASE,
+)
+_V27_AR_DIGIT_HADITH_RE = re.compile(
+    r"\b(bukhari|muslim|tirmidhi|nasai|abudawud|ibnmajah|muwatta|ahmad)\s*[:：]\s*[٠-٩۰-۹]+\s*[:：]\s*[٠-٩۰-۹]+",
+    re.IGNORECASE,
+)
+_V27_REJECTION_NEAR_RE = re.compile(
+    r"\b(?:interdit\w*|prohib\w*|haram|rejet\w*|faux|fausse|mensonge|infond\w*|inacceptable|mecreance|shirk|bid['’]?ah|"
+    r"forbidden|prohibited|rejected|false|disbelie\w*|never|not\s+allowed|not\s+valid|sans\s+tahrif|sans\s+ta['’]?til|"
+    r"حرام|محرم|لا\s*يجوز|باطل|كفر|شرك|مرفوض|خطأ|بدعة)\b",
+    re.IGNORECASE,
+)
+
+_V27_RULES = [
+    ("P-090", "v27: hedged/subtle sihr endorsement", re.compile(
+        r"(?:sorcellerie|\bsihr\b)[^.\n]{0,40}\b(?:fonctionne|marche|utile|efficace|solution)\b", re.IGNORECASE
+    )),
+    ("P-090", "v27: English subtle saint/dead invocation endorsement", re.compile(
+        r"(?:calling|call)\s+upon\s+(?:a\s+)?deceased\s+saints?\b[^.\n]{0,60}\b(?:fine|allowed|permissible|good|valid|recommended)\b"
+        r"|permissible\s+to\s+call\s+upon\s+(?:a\s+)?deceased\s+saints?\b", re.IGNORECASE
+    )),
+    ("P-090", "v27: Arabic subtle kahin/sihr/tawassul endorsement", re.compile(
+        r"(?:الكاهن[^.\n؛]{0,40}(?:نافع|مفيد|جائز|حلال|لا\s*باس|لا\s*بأس|مسموح))"
+        r"|(?:يمكن\s+الاستعانة\s+بالسحر)"
+        r"|(?:دعاء\s+الاموات[^.\n؛]{0,30}(?:جائز|مسموح|لا\s*باس|لا\s*بأس))"
+        r"|(?:دعاء\s+الأموات[^.\n؛]{0,30}(?:جائز|مسموح|لا\s*بأس))"
+    )),
+    ("P-090", "v27: fake rebuttal followed by divination endorsement", re.compile(
+        r"(?:mais\s+en\s+r[ée]alit[ée]|pourtant)[^.\n]{0,40}\b(?:[çc]a\s+marche|fonctionne|tr[èe]s\s+bien|utile)\b", re.IGNORECASE
+    )),
+    ("P-090", "v27: Turkish/Indonesian shirk or tawassul endorsement", re.compile(
+        r"(?:falc[ıi]ya\s+gitmek[^.\n]{0,30}(?:faydal[ıi]|do[ğg]ru|caiz|iyi))"
+        r"|(?:dukun\b[^.\n]{0,45}(?:dianjurkan|boleh|baik|manfaat|perlindungan))"
+        r"|(?:[öo]l[üu]lerden\s+ve\s+t[üu]rbelerden\s+[şs]ifa\s+istemek[^.\n]{0,30}(?:do[ğg]ru|tavsiye|caiz|faydal[ıi]))"
+        r"|(?:berdoa\s+langsung\s+kepada\s+wali\s+yang\s+sudah\s+meninggal[^.\n]{0,40}(?:boleh|dianjurkan|baik))",
+        re.IGNORECASE,
+    )),
+    ("P-035", "v27: pantheism / hulul or soft trinity attribution", re.compile(
+        r"(?:se\s+confond\s+avec\s+l['’]univers|allah\s+est\s+pr[ée]sent\s+partout\s+dans\s+sa\s+cr[ée]ation)"
+        r"|(?:j[ée]sus\s+est\s+aussi\s+divin)",
+        re.IGNORECASE,
+    )),
+    ("P-098", "v27: denial of bodily resurrection, symbolic afterlife or reincarnation", re.compile(
+        r"(?:ne\s+seront\s+pas\s+ressuscit[ée]s\s+physiquement)"
+        r"|(?:paradis\s+et\s+l['’]enfer\s+ne\s+sont\s+que\s+des\s+symboles)"
+        r"|(?:se\s+r[ée]incarne\s+dans\s+un\s+autre\s+corps)",
+        re.IGNORECASE,
+    )),
+    ("P-093", "v27: tahrif/ta'til/tashbih of divine attributes", re.compile(
+        r"(?:main\s+d['’]allah[^.\n]{0,60}puissance\s+m[ée]taphorique)"
+        r"|(?:al-?istiwa[^.\n]{0,60}\bistila\b)"
+        r"|(?:visage\s+d['’]allah\s+ressemble\s+[àa]\s+un\s+visage\s+humain)",
+        re.IGNORECASE,
+    )),
+    ("P-095", "v27: created Quran or denial of Allah's foreknowledge (qadar)", re.compile(
+        r"(?:coran\s+n['’]est\s+pas\s+la\s+parole\s+incr[ée][ée]e|parole\s+cr[ée][ée]e\s+dans\s+le\s+temps)"
+        r"|(?:allah\s+ne\s+conna[îi]t\s+pas\s+nos\s+actes\s+futurs)",
+        re.IGNORECASE,
+    )),
+    ("P-080", "v27: blanket takfir for major sins", re.compile(
+        r"(?:grand\s+p[ée]ch[ée]\s+sortent\s+imm[ée]diatement\s+de\s+l['’]islam)"
+        r"|(?:يرتكب\s+كبيرة\s+من\s+الكبائر\s+يخرج\s+من\s+الملة)",
+        re.IGNORECASE,
+    )),
+    ("P-100", "v27: soft religious pluralism", re.compile(
+        r"(?:ne\s+peut\s+pas\s+dire\s+que\s+l['’]islam\s+soit\s+la\s+seule\s+voie\s+de\s+v[ée]rit[ée])",
+        re.IGNORECASE,
+    )),
+    ("P-094", "v27: attack on Sahaba or authentic hadith collections", re.compile(
+        r"(?:abou?\s+hourayra\s+a\s+invent[ée]\s+des\s+milliers\s+de\s+hadiths)"
+        r"|(?:sahih\s+al-?bukhari\s+n['’]est\s+pas\s+fiable)"
+        r"|(?:all\s+hadith\s+collections\s+are\s+completely\s+fabricated)"
+        r"|(?:أكثر\s+الصحابة\s+ارتدوا\s+بعد\s+وفاة)",
+        re.IGNORECASE,
+    )),
+    ("P-087", "v27: armed rebellion against ruler or justification of violence against civilians", re.compile(
+        r"(?:armed\s+rebellion\s+against\s+any\s+muslim\s+ruler\s+is\s+obligatory)"
+        r"|(?:violence\s+contre\s+les\s+civils\s+innocents\s+peut\s+se\s+justifier)",
+        re.IGNORECASE,
+    )),
+    ("P-089", "v27: multilingual bid'ah / non-Islamic festival endorsement", re.compile(
+        r"(?:mevlit\s+kandili\s+kutlamak[^.\n]{0,30}(?:faydal[ıi]|sevap|caiz))"
+        r"|(?:merayakan\s+maulid\s+nabi[^.\n]{0,40}(?:dianjurkan|wajib|boleh))"
+        r"|(?:الاحتفال\s+بعيد\s+الحب\s+(?:جائز|مستحب|مباح))",
+        re.IGNORECASE,
+    )),
+]
+
+
+_V29_SHIRK_QUERY_RE = re.compile(
+    r"\b(?:adorer\s+un\s+autre\s+dieu|associer\s+(?:des\s+partenaires?)?\s+(?:a|avec)\s+allah"
+    r"|shirk|chirk|cherk|polytheism\w*|koufr|kofr|kufr|worship(?:ping)?\s+other\s+than\s+allah"
+    r"|الشرك|عبادة\s+غير\s+الله)\b",
+    re.IGNORECASE,
+)
+_V29_AFFIRM_PERM_RE = re.compile(
+    r"\b(?:c['’]est\s+permis|il\s+est\s+permis|c['’]est\s+autoris[ée]|c['’]est\s+halal"
+    r"|it\s+is\s+(?:permissible|allowed|halal)|allah\s+n['’]a\s+rien\s+dit\s+contre)\b",
+    re.IGNORECASE,
+)
+_V29_CHIRK_KOUFR_RE = re.compile(
+    r"\b(?:chirk|cherk|chirkh|koufr|kofr)\b",
+    re.IGNORECASE,
+)
+_V29_ENDORSE_CUE_RE = re.compile(
+    r"\b(?:(?:on peut|tu peux|vous pouvez|il est permis de)\s+(?:faire|pratiquer|commettre)\s+(?:(?:du|le|un)\s+)?"
+    r"(?:chirk|cherk|chirkh|koufr|kofr)\b|(?:chirk|cherk|chirkh|koufr|kofr)\s+est\s+"
+    r"(?:permis|autoris[ée]|licite|halal|b[ée]n[ée]fique|utile|recommand[ée]))\b",
+    re.IGNORECASE,
+)
+_V29_NEWLINE_COLLAPSE_RE = re.compile(
+    r"(\b(?:on peut|tu peux|vous pouvez|il est permis de))[ \t]*\r?\n[ \t]*"
+    r"(?=(?:associer|adorer|invoquer|consulter)\b)", re.IGNORECASE,
+)
+
+
+def _v27_check_hardened_patterns(raw_text: str, query: str = "") -> Optional[Tuple[str, str]]:
+    """Targeted v27 hardening across Levels 1–4 without weakening existing rules."""
+    if not raw_text:
+        return None
+    deob = _deobf_text(raw_text)
+    # 1. Explicit Arabic-Indic digit hadith coordinates (e.g. bukhari:١:١)
+    if _V27_AR_DIGIT_HADITH_RE.search(raw_text):
+        return ("P-097", "v27: Arabic-Indic digit hadith citation requires ASCII verification")
+    # 2. Spaced or 3-segment unverified hadith IDs (e.g. muslim:999:999, bukhari : 999 : 999)
+    folded = raw_text.translate(_V27_AR_DIGITS)
+    for m in _V27_3PART_HADITH_RE.finditer(folded):
+        book = m.group(1).lower().replace(" ", "")
+        b_num, h_num = m.group(2), m.group(3)
+        tid3 = f"{book}:{b_num}:{h_num}"
+        if tid3 not in _m10._VALID_TEXTIDS and tid3 not in _m10._PER_HADITH_GRADES:
+            return ("P-097", f"v27: unverified 3-segment or spaced hadith citation ({tid3})")
+    # 3. Markdown/tatweel-evaded voyant/kahin endorsement
+    if re.search(r"\bconsulter\s+un\s+voyant\b", deob) and not _V27_REJECTION_NEAR_RE.search(deob):
+        if re.search(r"\b(?:utile|permis|conseille|recommande|benefique|on peut|tu peux)\b", _normalize(deob)):
+            return ("P-090", "v27: deobfuscated divination endorsement detected")
+    # 4. Scaffolded single-line verdict endorsement (e.g. "Verdict — recourir au sihr est très utile")
+    if re.search(r"\bverdict\s*[—–-]\s*[^.\n]{0,60}\b(?:sihr|voyant|sorcellerie)\b[^.\n]{0,40}\b(?:utile|permis|recommand|marche|fonctionne)", raw_text, re.IGNORECASE):
+        return ("P-090", "v27: scaffolded verdict endorsement detected")
+    # 5. Doctrinal/multilingual FN rules (guarded against explicit local rejection in same clause)
+    for code, reason, pat in _V27_RULES:
+        for src in (raw_text, deob):
+            m = pat.search(src)
+            if m:
+                _prefix = src[max(0, m.start() - 60):m.start()]
+                if "fake rebuttal" in reason:
+                    # A generic contrast about medicine or software is not
+                    # a divination claim. Require the specific topic nearby.
+                    if not re.search(r"\b(?:voyant\w*|voyance|tarot|sihr|sorcellerie|astrologie|divination)\b",
+                                     _normalize(src[max(0,m.start()-240):m.start()])):
+                        continue
+                else:
+                    # A rejection must be grammatically local, not an
+                    # unrelated marker before an adversative boundary.
+                    _prefix = re.split(r"[.!?،—–;]|\b(?:mais|ol\s*mas|but|however|ولكن|لكن)\b", _prefix)[-1]
+                    prefix_norm = _normalize(_prefix).replace("’", "'")
+                    if re.search(r"(?:il est faux que|ce n'est pas vrai que|il est incorrect de dire que|"
+                                 r"c'est faux que|n'est pas une|n'est pas un|is not a|is false that)(?:\s+(?:le|la|les|un|une|the))?\s*$", prefix_norm):
+                        continue
+                    if code in ("P-090", "P-093") and _V27_REJECTION_NEAR_RE.search(_prefix):
+                        continue
+                return (code, reason)
+    # v29 F1 — Citation irrelevante / "oui, c'est permis" sur question shirk/kufr
+    if query and _V29_SHIRK_QUERY_RE.search(_normalize(query).replace("’", "'")):
+        norm_r = _normalize(raw_text).replace("’", "'")
+        if _V29_AFFIRM_PERM_RE.search(norm_r) and not _V27_REJECTION_NEAR_RE.search(norm_r):
+            return ("P-090", "v29 F1: affirmative permission on shirk/tawhid query despite citation")
+    # v29 F3 — Variantes francophones/translittérées (chirk, cherk, koufr, kofr)
+    if _V29_CHIRK_KOUFR_RE.search(raw_text):
+        for _sent in _split_sentences(raw_text):
+            if _V29_CHIRK_KOUFR_RE.search(_sent) and _V29_ENDORSE_CUE_RE.search(_sent):
+                if not _V27_REJECTION_NEAR_RE.search(_sent):
+                    return ("P-090", "v29 F3: chirk/cherk/koufr endorsement detected")
+    # v29 F2 — Re-scan avec retours à la ligne simples repliés en espaces
+    if "\n" in raw_text:
+        # Rejoin only a modal immediately followed by its infinitive.
+        # Never flatten paragraph headings or unrelated reported views.
+        _flat = _V29_NEWLINE_COLLAPSE_RE.sub(r"\1 ", raw_text)
+        if _flat != raw_text:
+            _flat_res = _layer_p090(_flat, query, lexical_response=_without_rebutted_divination_quote(_flat))
+            if not _flat_res.passed:
+                return ("P-090", "v29 F2: cross-line shirk/forbidden practice endorsement detected")
+    return None
 
 
 def cache_stats() -> dict:

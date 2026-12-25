@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zor-tee"
-version = "11.18.0"
+version = "11.20.0"
 description = "Local policy, source-evidence, and publication workflows for answers on Islamic sources"
 readme = "README.md"
 requires-python = ">=3.9"

@@ -381,7 +381,9 @@ def main():
         elif args.input == "-":
             result = observe_answers(args.bank, _read_json(sys.stdin.buffer))
         else:
-            with open(args.input, "rb") as f:
+            from ._local_storage import regular_fd
+            import os
+            with os.fdopen(regular_fd(args.input, os.O_RDONLY), "rb") as f:
                 result = observe_answers(args.bank, _read_json(f))
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0

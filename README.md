@@ -5,7 +5,7 @@
 
 ZOR-TEE is a Python toolkit for reviewing generated answers about Islamic sources. It separates policy checks, reference lookup, evidence, and the decision to publish an answer. The core runs locally with the Python standard library.
 
-**Package version: 11.18.0** · [Quick start](docs/QUICKSTART.md) · [Documentation](docs/README.md) · [Architecture](docs/ARCHITECTURE.md) · [Changelog](CHANGES.md)
+**Package version: 11.20.0** · [Quick start](docs/QUICKSTART.md) · [Documentation](docs/README.md) · [Architecture](docs/ARCHITECTURE.md) · [Changelog](CHANGES.md)
 
 ## Get started
 

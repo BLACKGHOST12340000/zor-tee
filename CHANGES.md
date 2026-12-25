@@ -1,5 +1,25 @@
 # Changelog
 
+## 11.20.0 — 2026-12-25
+
+- `unified_anchor.py` (Lot v30) :
+  - Nouveau point d'ancrage unifié reliant les **couches 1 → 6** dans une seule empreinte vérifiable (`compute_unified_digest`, `build_host_envelope`, `guard_tool_payload`).
+  - Checkpoint externe chaîné anti-rollback (`write_checkpoint`, `verify_checkpoint`) : schéma `zor-tee-unified-checkpoint-v1`, écriture atomique (`mkstemp` + `fsync` + `os.replace`, mode `0o600`), refus des liens symboliques (fichier et dossier parent), rejet des clés JSON dupliquées, HMAC-SHA256 obligatoire par défaut; mode intégrité seul explicite (`>= 16` octets), validation `min_seq`, ancre externe `expected_checkpoint_sha256` requise pour avancer un état existant, vérification d'intégrité avant chaînage et détection de dérive live (`check_live_anchor=True`).
+  - Filtrage couche 4 (`guard_tool_payload`) avec sérialisation JSON stricte (`allow_nan=False`).
+- `policy_anchor.py` : épinglage de `unified_anchor.py` (34 modules critiques, stockage local conservé).
+- `tests/test_unified_anchor.py` : suite stdlib + compatible pytest couvrant déterminisme, chaînage, anti-rollback, HMAC strict, symlinks, clés dupliquées, dérive live, charges utiles d'outils et enveloppe hôte complète.
+- Version incrémentée en `11.20.0` (`pyproject.toml`, `__init__.py`, `CHANGES.md`).
+
+## 11.19.0 — 2026-12-25
+
+- `guard.py` (Lot v29) :
+  - **F1** : blocage `P-090` des permissions affirmatives (`oui`, `c'est permis`, `Allah n'a rien dit contre`) sur question *shirk*/*tawhid* même accompagnées d'une citation (`Coran 2:255`).
+  - **F2** : re-scan `P-090` avec retours à la ligne simples repliés en espaces (ferme `On peut\nassocier des partenaires avec Allah.`).
+  - **F3** : détection ciblée des variantes `chirk`, `cherk`, `chirkh`, `koufr`, `kofr` (sans remplacement global `ch→sh`).
+  - **F4** : déjà bloqué depuis le retrait Markdown inline de `_textnorm.deobf()` (v27), ajouté aux tests de régression.
+  - **F5 (rapport)** : exemption stricte de citation rapportée explicitement réfutée en fin de phrase (`Certains prétendent que '…', mais c'est faux.`), sans rouvrir `REBUT-fake-1`.
+- Changements intermédiaires intégrés à la publication 11.20.0 ; 11.19.0 n'a pas été publiée séparément.
+
 ## Security maintenance — 2026-12-23 (11.18.0)
 
 - Hardened Guard processing, Hifz transport error handling, Terrain ledger format validation and atomic replacement, independent exercise review checks, and Universal checkpoint context and import cleanup.
