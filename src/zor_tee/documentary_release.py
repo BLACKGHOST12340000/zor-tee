@@ -77,6 +77,55 @@ def load_release():
     return candidates
 
 
+def reference_review_queue():
+    """Read-only triage of unresolved exact citations in the pinned release.
+
+    No Guard decision, catalogue admission, or credit is changed. An external
+    reference requires its own evidence type; it is not an invalid hadith.
+    Existing grades disputed in documentary evidence remain separately flagged.
+    """
+    from . import m10
+    release = load_release()
+    refs = sorted({ref for candidate in release.values() for ref in candidate.references})
+    # Read the active state and the documentary metadata only for this report.
+    # Never infer equivalence of suffixes or use a collection default as a
+    # positive grade for an absent reference.
+    catalog = m10.documentary_library()["references"]
+    with m10._M10_IMPORT_LOCK:
+        ids = set(m10._VALID_TEXTIDS)
+        grades = dict(m10._PER_HADITH_GRADES)
+        excluded = dict(m10._EXCLUDED_WEAK_IDS)
+    findings = {}
+    for ref in refs:
+        prefix = ref.partition(":")[0]
+        if prefix == "quran":
+            parts = ref.split(":")
+            try:
+                indexed = len(parts) == 3 and m10.is_valid_quran_ref(int(parts[1]), int(parts[2]))
+            except ValueError:
+                indexed = False
+        else:
+            indexed = ref in ids
+        documentary_state = catalog.get(ref, {}).get("state")
+        if ref in excluded or grades.get(ref) in ("daif", "daif_jiddan", "mawdu"):
+            reason = "explicit_weak_or_excluded"
+        elif not indexed:
+            reason = ("missing_exact_index_reference" if prefix in m10._COLLECTION_CATALOG
+                      else "external_source_review")
+        elif documentary_state == "existing_reference_grade_disputed":
+            reason = "indexed_grade_disputed"
+        else:
+            continue
+        findings[ref] = {"reference": ref, "reason": reason,
+                         "indexed": indexed, "documentary_state": documentary_state}
+    dossiers = [{"id": c.id, "precheck": "quarantined" if c.quarantined else "passed",
+                 "references": [findings[ref] for ref in c.references if ref in findings]}
+                for c in release.values() if any(ref in findings for ref in c.references)]
+    return {"schema": "zor-tee.documentary-reference-review-queue.v1",
+            "scope": "review_only_no_admission_or_credit",
+            "references": list(findings.values()), "dossiers": dossiers}
+
+
 class DocumentaryReleaseTerrain:
     """Host entry point for the shipped release; credit is automatic ONLY on a
     separately observed, currently reviewed and admitted test.

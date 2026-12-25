@@ -110,3 +110,29 @@ chaque citation et les permissions de redistribution restent distinctes
 de l'acquisition. Aucun PDF ou commentaire moderne n'est reproduit dans
 le dépôt. Aucun changement des identifiants actifs, des grades, des
 admissions Terrain ou des crédits.
+
+## Revue ciblée après l'audit global (lot distinct)
+
+`zor-tee m10-reference-status <textid>` expose la présence exacte dans l'index,
+l'origine du degré (exclusion explicite, grade opérateur, valeur héritée du
+recueil, ou aucune) et l'état documentaire. Un suffixe absent n'hérite pas
+d'un grade dans cette interface. L'API historique de couverture ne change
+pas; aucune des étiquettes de ce rapport ne constitue une attestation
+indépendante ni une décision de crédit.
+
+`zor-tee m10-review-queue` relit les 17 fragments épinglés du lot Terrain
+et recense les références à revoir : identifiants exacts absents, références
+externes à vérifier séparément, exclusions explicites et grades disputés
+déjà indexés. Les 46 dossiers signalés dans la photographie initiale
+(37 précontrôles réussis, 9 quarantaines) restent des brouillons, pas une
+nouvelle banque. Les 14 références exactes absentes ont une fiche
+documentaire, dont les 12 variantes Muslim localisées (10 concordances
+visuelles, 2 différences) et deux Abu Dawud avec divergence de degré.
+Ne pas promouvoir ces références automatiquement. Les 11 références
+externes ne sont pas des hadiths et exigent leur propre type de preuve.
+
+Les deux commandes sont en lecture seule. Une attestation indépendante
+reste indispensable, notamment pour toute admission ou tout crédit.
+
+Les localisateurs des 14 hadiths et 11 sources externes sont détaillés
+dans [le registre de revue ciblé](M10_REFERENCE_REVIEW_LOT.md).

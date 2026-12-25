@@ -35,7 +35,7 @@ _CORE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "axiome_co
 _PRESENTATION_CACHE: Dict[tuple, Dict] = {}
 
 # Empreinte du noyau scellé (canonicalisation JSON triée, séparateurs compacts).
-PINNED_CORE_SHA256 = "1db9bcee82544ebbc0f718b7b10746082a7edc14c5f04eb2cf5fdc838c9c58e0"
+PINNED_CORE_SHA256 = "122cf86b9e9e5ba8a8780cf19ad19797fa53bfa9e1016a0fa5fbf753a9bba479"
 
 # Position d'amorçage : l'axiome précède toutes les autres couches.
 AXIOME_BOOT_PRIORITY = 0

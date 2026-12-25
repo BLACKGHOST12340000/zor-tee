@@ -74,6 +74,51 @@ def documentary_evidence(textid: str) -> Optional[Dict]:
     return _documentary_library_data()["references"].get(ref)
 
 
+def reference_status(textid: str) -> Dict:
+    """Read-only exact membership and provenance, never an attestation.
+
+    Legacy get_source_grade() reports collection-level defaults; an absent
+    variant must not inherit a grade in this documentary API. The explicit
+    operator grade table is also not independent proof of a quoted passage.
+    """
+    if type(textid) is not str or len(textid) > 128:
+        raise ValueError("invalid M10 reference")
+    ref = textid.strip().lower()
+    if not re.fullmatch(r"[a-z_]+:[a-z0-9_:-]+", ref, flags=re.ASCII):
+        raise ValueError("expected exact canonical reference")
+    evidence = documentary_evidence(ref)
+    with _M10_IMPORT_LOCK:
+        coord = re.fullmatch(r"quran:([1-9][0-9]{0,2}):([1-9][0-9]{0,2})", ref)
+        indexed = (is_valid_quran_ref(int(coord[1]), int(coord[2]))
+                   if coord else ref in _VALID_TEXTIDS)
+        if ref in _EXCLUDED_WEAK_IDS:
+            grade = _EXCLUDED_WEAK_IDS[ref]
+            origin = "explicit_exclusion"
+            state = "excluded"
+        elif not indexed:
+            grade = None
+            origin = "none"
+            state = "not_indexed"
+        elif ref in _PER_HADITH_GRADES:
+            grade = _PER_HADITH_GRADES[ref]
+            origin = "operator_grade_record"
+            state = "excluded" if grade in ("daif", "daif_jiddan", "mawdu") else "indexed"
+        else:
+            grade = _source_grade(ref, _PER_HADITH_GRADES)
+            origin = "collection_default"
+            state = "indexed"
+    return {
+        "reference": ref,
+        "index_state": state,
+        "indexed": indexed,
+        "grade": grade,
+        "grade_origin": origin,
+        "documentary_state": evidence["state"] if evidence else None,
+        "independent_attestation": False,
+        "credit_eligible": False,
+    }
+
+
 def _m10_secret() -> Optional[bytes]:
     """Secret dédié au signement des grades (ZOR_HIFZ_SECRET puis ZOR_HMAC_SECRET)."""
     for var in ("ZOR_HIFZ_SECRET", "ZOR_HMAC_SECRET"):
@@ -665,7 +710,11 @@ def normalize_hadith_grade(raw_grade: str) -> str:
 
 
 def get_source_grade(textid: str) -> str:
-    """Return the authenticity grade of a textid."""
+    """Return the legacy grade label (which may be a collection default).
+
+    For exact index membership and grade provenance use reference_status().
+    Neither function independently attests the quoted passage.
+    """
     return _source_grade(textid, _PER_HADITH_GRADES)
 
 

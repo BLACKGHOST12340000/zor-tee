@@ -4973,7 +4973,7 @@ _HADITH_REFERENCE_HINT_RE = re.compile(
 _HADITH_PRINTED_TITLES = {
     "muslim": r"(?:sahih[ \t]+muslim|صحيح[ \t]+مسلم)",
     "bukhari": r"(?:sahih[ \t]+(?:al[- ]+)?b(?:o)?ukhari|صحيح[ \t]+البخاري)",
-    "abudawud": r"(?:sunan[ \t]+(?:abi|abu|abou)[ \t]+(?:dawud|daoud)|سنن[ \t]+(?:ابي|ابو)[ \t]+داود)",
+    "abudawud": r"(?:(?:sunan[ \t]+)?(?:abi|abu|abou)[ \t]+(?:dawud|dawoud|daoud)|(?:سنن[ \t]+)?(?:ابي|ابو)[ \t]+داود)",
     "tirmidhi": r"(?:jami[ \t]+(?:at[- ]+)?tirmidhi|جامع[ \t]+الترمذي)",
     "nasai": r"(?:sunan[ \t]+(?:an[- ]+)?nasa['’]?i|سنن[ \t]+النسائي)",
     "ibnmajah": r"(?:sunan[ \t]+ibn[ \t]+majah|سنن[ \t]+ابن[ \t]+ماجه)",
@@ -5003,7 +5003,7 @@ _HADITH_PRINTED_PATTERNS = tuple(
         rf"{_HADITH_CITATION_FRAME}{title}{_HADITH_PRINTED_SEPARATOR}{_HADITH_PRINTED_SIMPLE_NUMBER}"))
     for book, title in _HADITH_PRINTED_SHORT_TITLES.items()
 )
-_HADITH_PRINTED_HINT_RE = re.compile(r"\b(?:sahih|sunan|jami|boukhari|صحيح|سنن|جامع|مسلم|البخاري)\b")
+_HADITH_PRINTED_HINT_RE = re.compile(r"\b(?:sahih|sunan|jami|boukhari|dawud|dawoud|daoud|صحيح|سنن|جامع|مسلم|البخاري|داود)\b")
 _HADITH_PRINTED_LIST_START = re.compile(
     r"\b(?:(?:bibliographic[ \t]+)?references?(?:[ \t]+bibliographiques?)?|المرجع|المراجع)"
     r"[ \t]*[:：][ \t]*"

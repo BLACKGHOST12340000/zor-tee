@@ -88,3 +88,11 @@ Préserver les secrets hors dépôt; aucun partage ou import automatique.
 - [Architecture](ARCHITECTURE.md) : répertoire des modules.
 - [Provenance](../resources/provenance/README.md) : candidats en quarantaine.
 - [Audits](README.md) : historique et contrats actuels à distinguer.
+
+### Diagnostic documentaire précis
+
+Pour distinguer une référence exacte absente d'un degré hérité du recueil,
+utiliser `zor-tee m10-reference-status muslim:2699a`. Pour la file
+de 1 627 propositions Terrain, `zor-tee m10-review-queue` indique les
+dossiers qui demandent une revue de leurs références, sans ouvrir de crédit
+ni modifier la banque. Les états de ce rapport ne sont pas des attestations.
