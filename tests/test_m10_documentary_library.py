@@ -10,10 +10,10 @@ def test_lot_is_detached_and_never_changes_trust_base():
     before_grades = dict(m10._PER_HADITH_GRADES)
     catalog = m10.documentary_library()
     assert catalog["scope"] == "bibliography_and_evidence_only"
-    assert len(catalog["works"]) == 9
-    assert sum(len(w["files"]) for w in catalog["works"]) == 36
+    assert len(catalog["works"]) == 22
+    assert sum(len(w["files"]) for w in catalog["works"]) == 110
     assert len(catalog["references"]) == 83
-    assert len({w["id"] for w in catalog["works"]}) == 9
+    assert len({w["id"] for w in catalog["works"]}) == 22
     ids = {w["id"]: {f["file"] for f in w["files"]} for w in catalog["works"]}
     for ref, item in catalog["references"].items():
         assert ref == item["reference"]
@@ -83,3 +83,30 @@ def test_cli(monkeypatch, capsys, args, code):
     if code == 0:
         obj = json.loads(out)
         assert obj
+
+
+def test_lot2_print_evidence_separate_from_active_m10():
+    catalog = m10.documentary_library()
+    assert catalog["lot"] == 2
+    assert len([w for w in catalog["works"] if w.get("lot") == 2]) == 13
+    assert sum(len(w["files"]) for w in catalog["works"] if w.get("lot") == 2) == 74
+    assert not {"arabic-edition-23", "arabic-edition-24"} & {w["id"] for w in catalog["works"]}
+    expected = {
+        "muslim:571a": "1272", "muslim:597a": "1352",
+        "muslim:755a": "1766", "muslim:798a": "1862",
+        "muslim:974a": "2255", "muslim:977a": "2260",
+        "muslim:1162b": "2747", "muslim:2564c": "6543",
+        "muslim:2594a": "6602", "muslim:2699a": "6853",
+        "muslim:2699b": "6854", "muslim:2735a": "6934",
+    }
+    for ref, entry in expected.items():
+        e = m10.documentary_evidence(ref)
+        assert e["edition_entry"] == entry
+        assert e["pdf_file"] == "05-01.pdf"
+        assert e["evidence_level"] == "printed_locator_recorded_pending_independent_review"
+        assert ref not in m10._VALID_TEXTIDS
+        assert not m10.coverage("référence exacte", ref).covered
+    assert m10.documentary_evidence("muslim:2699a")["state"] == "candidate_print_mapped_pending_independent_review"
+    assert m10.documentary_evidence("muslim:2699b")["state"] == "candidate_print_variant_difference_pending_review"
+    assert m10.documentary_evidence("muslim:977a")["state"] == "candidate_print_variant_difference_pending_review"
+    assert m10.documentary_evidence("muslim:963b")["state"] == "combined_reference_pending_split"

@@ -1,5 +1,5 @@
 {
-  "lot": 1,
+  "lot": 2,
   "references": {
     "abudawud:1573": {
       "base_reference": "abudawud:1573",
@@ -49,9 +49,15 @@
       "base_reference": "muslim:1162",
       "book_id": "arabic-edition-06",
       "digital_source_url": "https://sunnah.com/muslim:1162b",
-      "evidence_level": "digital_comparison_pending_independent_review",
+      "edition_entry": "2747",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "Seconde transmission du groupe 1162, par Muhammad ibn al-Muthanna/Muhammad ibn Bashshar et Shu’ba. Récit d’Abu Qatada sur les jeûnes ; la précision finale concernant le jeudi est attribuée explicitement à Muslim dans l’édition et ne doit pas être traitée comme parole prophétique.",
+      "pdf_file": "05-01.pdf",
+      "print_assessment": "printed_correspondence",
+      "printed_locator": "Édition Al-Awqaf saoudiennes, p. 477 [2747]",
+      "printed_pdf_pages": "477",
       "reference": "muslim:1162b",
-      "state": "candidate_alias_pending_print_mapping",
+      "state": "candidate_print_mapped_pending_independent_review",
       "text_sha256": "0c05e8782a0019f92c1cee7ba8b570625c6cb2e742ad871e7ca92a693ee64072"
     },
     "muslim:1164a": {
@@ -130,9 +136,15 @@
       "base_reference": "muslim:2564",
       "book_id": "arabic-edition-06",
       "digital_source_url": "https://sunnah.com/muslim:2564c",
-      "evidence_level": "digital_comparison_pending_independent_review",
+      "edition_entry": "6543",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "Troisième chaîne du groupe, par Amr an-Naqid puis Kathir ibn Hisham, Jafar ibn Burqan et Yazid ibn al-Asamm ; formule sur les cœurs et les actes distincte des deux chaînes précédentes.",
+      "pdf_file": "05-01.pdf",
+      "print_assessment": "printed_correspondence",
+      "printed_locator": "Édition Al-Awqaf saoudiennes, p. 1124 [6543]",
+      "printed_pdf_pages": "1124",
       "reference": "muslim:2564c",
-      "state": "candidate_alias_pending_print_mapping",
+      "state": "candidate_print_mapped_pending_independent_review",
       "text_sha256": "83277cf41f109ef7ac38edd3130bf78d22a40de54e9072b3afc4df053dc68fb5"
     },
     "muslim:2586a": {
@@ -148,9 +160,16 @@
       "base_reference": "muslim:2594",
       "book_id": "arabic-edition-06",
       "digital_source_url": "https://sunnah.com/muslim:2594a",
-      "evidence_level": "digital_comparison_pending_independent_review",
+      "edition_entry": "6602",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "Chaîne d’Ubayd Allah ibn Muadh par son père et Shu'ba, récit d’Aisha sur la douceur. La variante [6603] ajoute le contexte du chameau ; ne pas confondre les deux.",
+      "institutional_url": "https://sunna.alifta.gov.sa/BookToc/ViewMatnPage?MainID=19463",
+      "pdf_file": "05-01.pdf",
+      "print_assessment": "printed_correspondence",
+      "printed_locator": "Édition Al-Awqaf saoudiennes, p. 1133 [6602]",
+      "printed_pdf_pages": "1133",
       "reference": "muslim:2594a",
-      "state": "candidate_alias_pending_print_mapping",
+      "state": "candidate_print_mapped_pending_independent_review",
       "text_sha256": "bbd42b031c60e605336a38190159cd65b4466f3a6d57928b552eb4bc220e760a"
     },
     "muslim:2618a": {
@@ -184,18 +203,31 @@
       "base_reference": "muslim:2699",
       "book_id": "arabic-edition-06",
       "digital_source_url": "https://sunnah.com/muslim:2699a",
-      "evidence_level": "digital_comparison_pending_independent_review",
+      "edition_entry": "6853",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "Chaîne de Yahya ibn Yahya, Abu Bakr ibn Abi Shayba et Muhammad ibn al-Ala, version d’Abu Muawiya ; récit complet comprenant l’aide au débiteur.",
+      "institutional_url": "https://sunna.alifta.gov.sa/BookToc/ViewMatnPage?MainID=19783",
+      "pdf_file": "05-01.pdf",
+      "print_assessment": "printed_correspondence",
+      "printed_locator": "Édition Al-Awqaf saoudiennes, p. 1173 [6853]",
+      "printed_pdf_pages": "1173",
       "reference": "muslim:2699a",
-      "state": "candidate_alias_pending_print_mapping",
+      "state": "candidate_print_mapped_pending_independent_review",
       "text_sha256": "27d8e8f0dc057643c396b0e6073270729828910830ccfa49adcf245a18f5f5cf"
     },
     "muslim:2699b": {
       "base_reference": "muslim:2699",
       "book_id": "arabic-edition-06",
       "digital_source_url": "https://sunnah.com/muslim:2699b",
-      "evidence_level": "digital_comparison_pending_independent_review",
+      "edition_entry": "6854",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "La deuxième transmission est localisée séparément. Elle précise que la version d’Abu Usama omet l’aide au débiteur. L’expression de la chaîne intermédiaire diffère de la transcription numérique ; ne pas copier le matn de 2699a sous 2699b.",
+      "pdf_file": "05-01.pdf",
+      "print_assessment": "printed_variant_difference",
+      "printed_locator": "Édition Al-Awqaf saoudiennes, p. 1173 [6854]",
+      "printed_pdf_pages": "1173",
       "reference": "muslim:2699b",
-      "state": "candidate_alias_pending_print_mapping",
+      "state": "candidate_print_variant_difference_pending_review",
       "text_sha256": "63261bc2c0af76b1111700f49ec68a95080ec0d97a5796c67e7e78d6653b4054"
     },
     "muslim:271a": {
@@ -238,9 +270,15 @@
       "base_reference": "muslim:2735",
       "book_id": "arabic-edition-06",
       "digital_source_url": "https://sunnah.com/muslim:2735a",
-      "evidence_level": "digital_comparison_pending_independent_review",
+      "edition_entry": "6934",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "Première chaîne de Malik par Ibn Shihab et Abu Ubayd. Formule de réponse à l’invocation tant que le demandeur n’est pas impatient ; distinguer [6935] et [6936].",
+      "pdf_file": "05-01.pdf",
+      "print_assessment": "printed_correspondence",
+      "printed_locator": "Édition Al-Awqaf saoudiennes, p. 1186 [6934]",
+      "printed_pdf_pages": "1186",
       "reference": "muslim:2735a",
-      "state": "candidate_alias_pending_print_mapping",
+      "state": "candidate_print_mapped_pending_independent_review",
       "text_sha256": "0cec325010d5d7aa47a1751df0e3775b68f3676d7c376a03903d692f9605dc84"
     },
     "muslim:276a": {
@@ -616,18 +654,32 @@
       "base_reference": "muslim:571",
       "book_id": "arabic-edition-06",
       "digital_source_url": "https://sunnah.com/muslim:571a",
-      "evidence_level": "digital_comparison_pending_independent_review",
+      "edition_entry": "1272",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "Isnad de Muhammad ibn Ahmad ibn Abi Khalaf, par Musa ibn Dawud et Sulayman ibn Bilal ; matn sur le doute entre trois et quatre rakaat, avec les deux prosternations avant le salut, localisé intégralement.",
+      "institutional_url": "https://sunna.alifta.gov.sa/BookToc/ViewMatnPage?bookId=2&mainId=13062",
+      "pdf_file": "05-01.pdf",
+      "print_assessment": "printed_correspondence",
+      "printed_locator": "Édition Al-Awqaf saoudiennes, p. 230 [1272]",
+      "printed_pdf_pages": "230",
       "reference": "muslim:571a",
-      "state": "candidate_alias_pending_print_mapping",
+      "state": "candidate_print_mapped_pending_independent_review",
       "text_sha256": "e9f90d1fee3bb90f7eedd4e65201e45a3a2549edd08844aa0422cf0a2da12b9a"
     },
     "muslim:597a": {
       "base_reference": "muslim:597",
       "book_id": "arabic-edition-06",
       "digital_source_url": "https://sunnah.com/muslim:597a",
-      "evidence_level": "digital_comparison_pending_independent_review",
+      "edition_entry": "1352",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "La chaîne d’Abd al-Hamid ibn Bayan et le récit de la formule de rappel après la prière, jusqu’à la mention de l’écume de mer, concordent visuellement.",
+      "institutional_url": "https://sunna.alifta.gov.sa/BookToc/ViewMatnPage?MainID=13149",
+      "pdf_file": "05-01.pdf",
+      "print_assessment": "printed_correspondence",
+      "printed_locator": "Édition Al-Awqaf saoudiennes, p. 242 [1352]",
+      "printed_pdf_pages": "242",
       "reference": "muslim:597a",
-      "state": "candidate_alias_pending_print_mapping",
+      "state": "candidate_print_mapped_pending_independent_review",
       "text_sha256": "3a7c166ac61141b0c20733d407968c4c1bfbda6d4f05e6f6392fe918f578d0b7"
     },
     "muslim:614a": {
@@ -688,18 +740,30 @@
       "base_reference": "muslim:755",
       "book_id": "arabic-edition-06",
       "digital_source_url": "https://sunnah.com/muslim:755a",
-      "evidence_level": "digital_comparison_pending_independent_review",
+      "edition_entry": "1766",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "Version d’Abu Bakr ibn Abi Shayba par Hafs et Abu Muawiya, et récit de Jabir sur le witr au début ou à la fin de la nuit. La précision d’Abu Muawiya est bien présente.",
+      "pdf_file": "05-01.pdf",
+      "print_assessment": "printed_correspondence",
+      "printed_locator": "Édition Al-Awqaf saoudiennes, p. 306 [1766]",
+      "printed_pdf_pages": "306",
       "reference": "muslim:755a",
-      "state": "candidate_alias_pending_print_mapping",
+      "state": "candidate_print_mapped_pending_independent_review",
       "text_sha256": "703bb9d57f6453ffb7d0e76b3af2272326f7ad31068e7f0a43b5e226f956bf43"
     },
     "muslim:798a": {
       "base_reference": "muslim:798",
       "book_id": "arabic-edition-06",
       "digital_source_url": "https://sunnah.com/muslim:798a",
-      "evidence_level": "digital_comparison_pending_independent_review",
+      "edition_entry": "1862",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "Chaîne de Qutayba ibn Said et Muhammad ibn Ubayd, par Abu Awana ; récit d’Aisha sur le lecteur accompli du Coran et celui qui peine à le lire. La seconde voie [1863] reste distincte.",
+      "pdf_file": "05-01.pdf",
+      "print_assessment": "printed_correspondence",
+      "printed_locator": "Édition Al-Awqaf saoudiennes, p. 323 [1862]",
+      "printed_pdf_pages": "323",
       "reference": "muslim:798a",
-      "state": "candidate_alias_pending_print_mapping",
+      "state": "candidate_print_mapped_pending_independent_review",
       "text_sha256": "9e10b1b5101bebe347e192d961b5fc41c0127e3a26646f606a2a8d8b54ea7035"
     },
     "muslim:91a": {
@@ -739,18 +803,30 @@
       "base_reference": "muslim:974",
       "book_id": "arabic-edition-06",
       "digital_source_url": "https://sunnah.com/muslim:974a",
-      "evidence_level": "digital_comparison_pending_independent_review",
+      "edition_entry": "2255",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "Première chaîne du groupe 974. L’invocation au cimetière d’al-Baqi et la précision sur le mot omis par Qutayba sont présentes ; le récit qui suit [2256] est distinct.",
+      "pdf_file": "05-01.pdf",
+      "print_assessment": "printed_correspondence",
+      "printed_locator": "Édition Al-Awqaf saoudiennes, p. 391 [2255]",
+      "printed_pdf_pages": "391",
       "reference": "muslim:974a",
-      "state": "candidate_alias_pending_print_mapping",
+      "state": "candidate_print_mapped_pending_independent_review",
       "text_sha256": "3f00e06a589a79763942e022cd28c83b128995275a8129c41c2a2782e3c04ada"
     },
     "muslim:977a": {
       "base_reference": "muslim:977",
       "book_id": "arabic-edition-06",
       "digital_source_url": "https://sunnah.com/muslim:977a",
-      "evidence_level": "digital_comparison_pending_independent_review",
+      "edition_entry": "2260",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "Même récit et chaîne identifiables. L’édition imprimée commence avec كنت avant نهيتكم, absent du texte numérique retenu : conserver la variante et ne pas prétendre à une correspondance lettre à lettre.",
+      "pdf_file": "05-01.pdf",
+      "print_assessment": "printed_variant_difference",
+      "printed_locator": "Édition Al-Awqaf saoudiennes, p. 392–393 [2260]",
+      "printed_pdf_pages": "392–393",
       "reference": "muslim:977a",
-      "state": "candidate_alias_pending_print_mapping",
+      "state": "candidate_print_variant_difference_pending_review",
       "text_sha256": "1773c4345d59f6844e11fd8fdaeecf00c1f4a656e7f584ac087b010d1bfa1061"
     },
     "tirmidhi:3070": {
@@ -1128,6 +1204,693 @@
       "kind": "Méthode du hadith",
       "notice_url": "https://waqfeya.net/books/نزهة-النظر-في-توضيح-نخبة-الفكر-في-مصطلح-أهل-الأثر-ت-الرحيلي-ط-2/750e044bfc3244fb9e6b9e5e9e59d6e7",
       "title": "Nuzhat an-Nazar"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "كشف الشبهات",
+      "author": "Muhammad ibn Abd al-Wahhab",
+      "edition_target": "Plusieurs éditions critiques proposées sur IslamHouse",
+      "files": [
+        {
+          "bytes": 2727886,
+          "file": "04-01.pdf",
+          "pages": 106,
+          "sha256": "2d3e15bb6f523c58a028d3391c7d5aa671fbc74b8955bf79e481504145088cb2",
+          "url": "https://d1.islamhouse.com/data/ar/ih_books/single_01/ar_Kashf_Alshubuhat.pdf"
+        }
+      ],
+      "id": "arabic-edition-04",
+      "kind": "Tawhid / matn",
+      "lot": 2,
+      "notice_url": "https://islamhouse.com/ar/books/1875/",
+      "title": "Kashf ash-Shubuhat"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "تهذيب الكمال في أسماء الرجال",
+      "author": "Al-Mizzi",
+      "edition_target": "Édition de référence Bashshar Awwad Maruf ; scan bibliographique",
+      "files": [
+        {
+          "bytes": 6049602,
+          "file": "11-01.pdf",
+          "pages": 449,
+          "sha256": "ea45b5928f09a50053aeccd0f92da003bdd6944fedd2f687be893ad43ae07f85",
+          "url": "https://archive.org/download/fp15392_20250306/tkar35.pdf"
+        },
+        {
+          "bytes": 7529340,
+          "file": "11-02.pdf",
+          "pages": 533,
+          "sha256": "d9a11726df9bb7bce298b3f2d2237657fcdd140f03b8f02e788deb7b54c333cf",
+          "url": "https://archive.org/download/fp15392_20250306/tkar34.pdf"
+        },
+        {
+          "bytes": 6695349,
+          "file": "11-03.pdf",
+          "pages": 479,
+          "sha256": "6ea224419319f6508b70f7a5d110daebe2ec28da258dd9244601a6db7acaf19a",
+          "url": "https://archive.org/download/fp15392_20250306/tkar33.pdf"
+        },
+        {
+          "bytes": 8361401,
+          "file": "11-04.pdf",
+          "pages": 575,
+          "sha256": "791abf014ebd43088ecaf5e617d539f7e7836c6d817ab8f4def0e0a5b5ba1668",
+          "url": "https://archive.org/download/fp15392_20250306/tkar32.pdf"
+        },
+        {
+          "bytes": 9203940,
+          "file": "11-05.pdf",
+          "pages": 584,
+          "sha256": "6c57f23665765031504710f7a24daa735d5d9666111b46c1b8629f8c181f9d7e",
+          "url": "https://archive.org/download/fp15392_20250306/tkar31.pdf"
+        },
+        {
+          "bytes": 7650261,
+          "file": "11-06.pdf",
+          "pages": 497,
+          "sha256": "a05d5b252f9a828bf32c99065a6c1231e000468fdf080dcfa230b7049fb4a69c",
+          "url": "https://archive.org/download/fp15392_20250306/tkar30.pdf"
+        },
+        {
+          "bytes": 7762527,
+          "file": "11-07.pdf",
+          "pages": 513,
+          "sha256": "15c21dc13f12d62ea0ee30eae5dbb6bb8bd421fe68d4df24f8d98b1b0248fe2b",
+          "url": "https://archive.org/download/fp15392_20250306/tkar29.pdf"
+        },
+        {
+          "bytes": 9239537,
+          "file": "11-08.pdf",
+          "pages": 614,
+          "sha256": "9a0d37acd40ab1968c8ce419cc10cbea99d5b47ed05b0331cf4ada667ef75cc3",
+          "url": "https://archive.org/download/fp15392_20250306/tkar28.pdf"
+        },
+        {
+          "bytes": 8608582,
+          "file": "11-09.pdf",
+          "pages": 602,
+          "sha256": "bee7d2fc741474b29f2da15cac26b54b4e3aa6c259733f0656a2fad60d1fb8f8",
+          "url": "https://archive.org/download/fp15392_20250306/tkar27.pdf"
+        },
+        {
+          "bytes": 9756269,
+          "file": "11-10.pdf",
+          "pages": 663,
+          "sha256": "3a34648529027e7c6f34cf980e974e8af7401fe9dab8b215355c6c0028158d56",
+          "url": "https://archive.org/download/fp15392_20250306/tkar26.pdf"
+        },
+        {
+          "bytes": 9566477,
+          "file": "11-11.pdf",
+          "pages": 678,
+          "sha256": "3d85743ffe5cf6782272969c4928cd33afbb40a13f5589ffa4f96d4cd9a40d5e",
+          "url": "https://archive.org/download/fp15392_20250306/tkar25.pdf"
+        },
+        {
+          "bytes": 8893175,
+          "file": "11-12.pdf",
+          "pages": 598,
+          "sha256": "3f72ba3750ac064d259b129b5ed911a32a2149e6a88c18df8d8b526c6327dbbe",
+          "url": "https://archive.org/download/fp15392_20250306/tkar24.pdf"
+        },
+        {
+          "bytes": 9205061,
+          "file": "11-13.pdf",
+          "pages": 643,
+          "sha256": "713fb8c1b99c2654de9aaf268d4af92518e2c38fa84924687289252c2f3a8f40",
+          "url": "https://archive.org/download/fp15392_20250306/tkar23.pdf"
+        },
+        {
+          "bytes": 9714097,
+          "file": "11-14.pdf",
+          "pages": 650,
+          "sha256": "2ce56c165e1f8ea681237b8d52f0598353a60696c42dce7b917a2156765f48d0",
+          "url": "https://archive.org/download/fp15392_20250306/tkar22.pdf"
+        },
+        {
+          "bytes": 9035222,
+          "file": "11-15.pdf",
+          "pages": 620,
+          "sha256": "9c16c8d5b0374d3ac6342b1667c2445dff40a81190f24c7f5c6b7875ff8af682",
+          "url": "https://archive.org/download/fp15392_20250306/tkar21.pdf"
+        },
+        {
+          "bytes": 7661786,
+          "file": "11-16.pdf",
+          "pages": 530,
+          "sha256": "4dd9f9407ec8566e7f769f034ad7161d1d44c2e2f10cff67ab47f37bfefb0a93",
+          "url": "https://archive.org/download/fp15392_20250306/tkar20.pdf"
+        },
+        {
+          "bytes": 8505152,
+          "file": "11-17.pdf",
+          "pages": 571,
+          "sha256": "22fd7a8d83b51cd2e90d5081d053beaff770aa9d5d9e0c0552d9f5bcf1bb531b",
+          "url": "https://archive.org/download/fp15392_20250306/tkar19.pdf"
+        },
+        {
+          "bytes": 8481146,
+          "file": "11-18.pdf",
+          "pages": 556,
+          "sha256": "ae1590485b82d57cd65d4abdd4b4e6760ee800ff84c6f804e439a388fe6ddcc7",
+          "url": "https://archive.org/download/fp15392_20250306/tkar18.pdf"
+        },
+        {
+          "bytes": 7938804,
+          "file": "11-19.pdf",
+          "pages": 496,
+          "sha256": "b73f1b351b85e3030f092c774a308b75c482421b21e91d858e30f60c88e1cd6f",
+          "url": "https://archive.org/download/fp15392_20250306/tkar17.pdf"
+        },
+        {
+          "bytes": 8204739,
+          "file": "11-20.pdf",
+          "pages": 572,
+          "sha256": "3f95d40a38384d666ac3756fe5d37c50eefe06a8e11bdfa5a4be8ea7ca3ab966",
+          "url": "https://archive.org/download/fp15392_20250306/tkar16.pdf"
+        },
+        {
+          "bytes": 7736802,
+          "file": "11-21.pdf",
+          "pages": 524,
+          "sha256": "5c1a2d7ec4d250c53a39f0d41bb5b6463ec1ff9a2c304b83e125ac15fc23558b",
+          "url": "https://archive.org/download/fp15392_20250306/tkar15.pdf"
+        },
+        {
+          "bytes": 8468699,
+          "file": "11-22.pdf",
+          "pages": 571,
+          "sha256": "75df4812d10bd2122383209921cca3434fe1eb3c5a73f78871c0e0755e1e5ec7",
+          "url": "https://archive.org/download/fp15392_20250306/tkar14.pdf"
+        },
+        {
+          "bytes": 8424992,
+          "file": "11-23.pdf",
+          "pages": 560,
+          "sha256": "e3494b551c38e9e7765c90c03435acd9a6069d78adf575c8ad37e91f14e7652a",
+          "url": "https://archive.org/download/fp15392_20250306/tkar13.pdf"
+        },
+        {
+          "bytes": 9389001,
+          "file": "11-24.pdf",
+          "pages": 623,
+          "sha256": "a66ee9fd6b44251e5f63cfe31ae8e1feaf1fdf6b35dbfd6ed00cb2b2337152ad",
+          "url": "https://archive.org/download/fp15392_20250306/tkar12.pdf"
+        },
+        {
+          "bytes": 7612584,
+          "file": "11-25.pdf",
+          "pages": 467,
+          "sha256": "db3770d2c174c348680bb8e4df79ce880e3b2f96f9dd3c6506a3f06fc159c871",
+          "url": "https://archive.org/download/fp15392_20250306/tkar11.pdf"
+        },
+        {
+          "bytes": 8969439,
+          "file": "11-26.pdf",
+          "pages": 561,
+          "sha256": "c8ea2ec67ce8b368ceeda7881fbfe7553f04840f8950b82fc6113116ccd3a9bc",
+          "url": "https://archive.org/download/fp15392_20250306/tkar10.pdf"
+        },
+        {
+          "bytes": 9280495,
+          "file": "11-27.pdf",
+          "pages": 547,
+          "sha256": "257e7861d8e82afe20fe37f24c79812f3a3ded6a3a779ecaf8bf613e749e5d73",
+          "url": "https://archive.org/download/fp15392_20250306/tkar09.pdf"
+        },
+        {
+          "bytes": 8668335,
+          "file": "11-28.pdf",
+          "pages": 544,
+          "sha256": "60e9ed4f0e985cae84360e8411108af39d1544578c73c1204a3f3ab761a9a02d",
+          "url": "https://archive.org/download/fp15392_20250306/tkar08.pdf"
+        },
+        {
+          "bytes": 7760935,
+          "file": "11-29.pdf",
+          "pages": 506,
+          "sha256": "59653f9b4e23e3586af6d7174ee8562eba04d95ed1d5f515e2630dcfaf186089",
+          "url": "https://archive.org/download/fp15392_20250306/tkar07.pdf"
+        },
+        {
+          "bytes": 8511101,
+          "file": "11-30.pdf",
+          "pages": 573,
+          "sha256": "9d90b49c79354edd0422ca536b29bbc911b6c9bdc0e1b7260e0ca340386f1e24",
+          "url": "https://archive.org/download/fp15392_20250306/tkar06.pdf"
+        },
+        {
+          "bytes": 9709224,
+          "file": "11-31.pdf",
+          "pages": 608,
+          "sha256": "1d8925e830ad223b4da2a48f1d0f5c7c5e69a921bcde35b4b3cba5637ac83d2e",
+          "url": "https://archive.org/download/fp15392_20250306/tkar05.pdf"
+        },
+        {
+          "bytes": 9114341,
+          "file": "11-32.pdf",
+          "pages": 570,
+          "sha256": "3cfce46ac917aac5f3d8dfd632715a1aac425b831433549b3706ecde8890b074",
+          "url": "https://archive.org/download/fp15392_20250306/tkar04.pdf"
+        },
+        {
+          "bytes": 8233747,
+          "file": "11-33.pdf",
+          "pages": 504,
+          "sha256": "990c9b500fd581a76c147b18c34886b3851d5b2767464df1c96e7f3d8f02054c",
+          "url": "https://archive.org/download/fp15392_20250306/tkar03.pdf"
+        },
+        {
+          "bytes": 9335579,
+          "file": "11-34.pdf",
+          "pages": 537,
+          "sha256": "3ffe9221d6a8c83879c6aa792ef2203669a0aed89c252acccceb77ebfe482dd9",
+          "url": "https://archive.org/download/fp15392_20250306/tkar02.pdf"
+        },
+        {
+          "bytes": 11900212,
+          "file": "11-35.pdf",
+          "pages": 527,
+          "sha256": "6ff5a5ffccd8b7cb59c15f4362f0a8202d40a56e7b36f223733cef7719e9ad03",
+          "url": "https://archive.org/download/fp15392_20250306/tkar01.pdf"
+        },
+        {
+          "bytes": 535629,
+          "file": "11-36.pdf",
+          "pages": 1,
+          "sha256": "ac67a424d2ace731e05e434015b3212633ae1df55f749b4a0e7f01a93f377708",
+          "url": "https://archive.org/download/fp15392_20250306/tkar00.pdf"
+        }
+      ],
+      "id": "arabic-edition-11",
+      "kind": "Chaînes / transmetteurs",
+      "lot": 2,
+      "notice_url": "https://waqfeya.net/books/تهذيب-الكمال-في-أسماء-الرجال-a6ec361d13804de99635a5542892fad1",
+      "title": "Tahdhib al-Kamal"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "تذهيب تهذيب الكمال في أسماء الرجال",
+      "author": "Adh-Dhahabi",
+      "edition_target": "Édition numérisée repérée",
+      "files": [
+        {
+          "bytes": 4045841,
+          "file": "12-01.pdf",
+          "pages": 335,
+          "sha256": "425e23916fcd4dd87c633f5ce3afc33f0f5b50655310d4499964042a03974d6f",
+          "url": "https://archive.org/download/FPttkar/ttkar11.pdf"
+        },
+        {
+          "bytes": 5755806,
+          "file": "12-02.pdf",
+          "pages": 442,
+          "sha256": "06c1e3f0c3c96d537ec65a161fdcce3f707a846db79873bcc78329b14f58ad13",
+          "url": "https://archive.org/download/FPttkar/ttkar10.pdf"
+        },
+        {
+          "bytes": 6608515,
+          "file": "12-03.pdf",
+          "pages": 460,
+          "sha256": "5693c96a56c6f5514c8f12186671896976c90494c213cb5a2cdad9562ea31abd",
+          "url": "https://archive.org/download/FPttkar/ttkar09.pdf"
+        },
+        {
+          "bytes": 7477804,
+          "file": "12-04.pdf",
+          "pages": 452,
+          "sha256": "a514899a6323f91776a6ef9f7b7f7c90363065588444d887d21c915243b8b2c9",
+          "url": "https://archive.org/download/FPttkar/ttkar08.pdf"
+        },
+        {
+          "bytes": 7393700,
+          "file": "12-05.pdf",
+          "pages": 474,
+          "sha256": "a740cbfc904a60ef604aac72d4bac76e345c10a8389c24b85877f711651c7e85",
+          "url": "https://archive.org/download/FPttkar/ttkar07.pdf"
+        },
+        {
+          "bytes": 7957758,
+          "file": "12-06.pdf",
+          "pages": 472,
+          "sha256": "a6ece70a1b405780259e5cca55b5ecea10198502e7e5bdf96826630f60b4ff02",
+          "url": "https://archive.org/download/FPttkar/ttkar06.pdf"
+        },
+        {
+          "bytes": 8729053,
+          "file": "12-07.pdf",
+          "pages": 431,
+          "sha256": "e9d2e706338aa25fea8d375040f6bd2fb891aee92dee66ff26270122279ee7c6",
+          "url": "https://archive.org/download/FPttkar/ttkar05.pdf"
+        },
+        {
+          "bytes": 7561901,
+          "file": "12-08.pdf",
+          "pages": 416,
+          "sha256": "57e462cbb98065d02c63d0c64b56a4db4d591b0ac0a4aebba53493f82171c5e0",
+          "url": "https://archive.org/download/FPttkar/ttkar04.pdf"
+        },
+        {
+          "bytes": 5981078,
+          "file": "12-09.pdf",
+          "pages": 447,
+          "sha256": "f8332962ca64060c63beb725bfae82fd0774283a91774dedf31f1632d39e3787",
+          "url": "https://archive.org/download/FPttkar/ttkar03.pdf"
+        },
+        {
+          "bytes": 5875603,
+          "file": "12-10.pdf",
+          "pages": 432,
+          "sha256": "2acc8391a060d77d43ce1d1060dcf39749740299c3ea5ecd5e838874ad968f72",
+          "url": "https://archive.org/download/FPttkar/ttkar02.pdf"
+        },
+        {
+          "bytes": 6946501,
+          "file": "12-11.pdf",
+          "pages": 445,
+          "sha256": "c7dbd768f3f63e22eeeefc2101d8614d1df33901d4a39f1b0ec8cda66de867a6",
+          "url": "https://archive.org/download/FPttkar/ttkar01.pdf"
+        },
+        {
+          "bytes": 645395,
+          "file": "12-12.pdf",
+          "pages": 1,
+          "sha256": "ccf4947200b4684ec00d4c80c7e130e08d4213a8692c5d20c0a25ff76179601c",
+          "url": "https://archive.org/download/FPttkar/ttkar00.pdf"
+        }
+      ],
+      "id": "arabic-edition-12",
+      "kind": "Chaînes / transmetteurs",
+      "lot": 2,
+      "notice_url": "https://waqfeya.net/books/تذهيب-تهذيب-الكمال-في-أسماء-الرجال/8a467ad5602d46a1baed6a33a116352b",
+      "title": "Tadhhib Tahdhib al-Kamal"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "كتاب التوحيد وإثبات صفات الرب عز وجل",
+      "author": "Ibn Khuzayma",
+      "edition_target": "Abd al-Aziz ibn Ibrahim ash-Shahwan, Maktabat ar-Rushd",
+      "files": [
+        {
+          "bytes": 14357521,
+          "file": "13-01.pdf",
+          "pages": 1020,
+          "sha256": "0c668f16e597f71f104aeee72837e1e26ae15fb4cd3deb6e4f1fdccac8c1a3f8",
+          "url": "https://files.turath.io/pdf/%D9%85%D8%AA%D9%88%D9%86%20%D8%A7%D9%84%D8%AD%D8%AF%D9%8A%D8%AB/%D8%A7%D9%84%D8%AA%D9%88%D8%AD%D9%8A%D8%AF%20%D9%88%D8%A5%D8%AB%D8%A8%D8%A7%D8%AA%20%D8%B5%D9%81%D8%A7%D8%AA%20%D8%A7%D9%84%D8%B1%D8%A8%20%D8%B9%D8%B2%20%D9%88%D8%AC%D9%84%20-%20%D8%A7%D8%A8%D9%86%20%D8%AE%D8%B2%D9%8A%D9%85%D8%A9%20-%20%D8%AA%20%D8%A7%D9%84%D8%B4%D9%87%D9%88%D8%A7%D9%86%20-%20%D8%B7%206%20-%201-2/42140.pdf"
+        }
+      ],
+      "id": "arabic-edition-13",
+      "kind": "Aqida / chaînes anciennes",
+      "lot": 2,
+      "notice_url": "https://turath.io/book/13011",
+      "title": "Kitab at-Tawhid wa Ithbat Sifat ar-Rabb"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "كتاب التوحيد ومعرفة أسماء الله عز وجل وصفاته",
+      "author": "Ibn Mandah",
+      "edition_target": "Ali ibn Muhammad al-Faqihi, édition critique",
+      "files": [
+        {
+          "bytes": 20194,
+          "file": "14-01.pdf",
+          "pages": 1,
+          "sha256": "e3007f5d86fb9642b602e0dd9b456e4e1daeac4fb5f4386c841289e5b24f5785",
+          "url": "https://huggingface.co/datasets/ieasybooks-org/prophet-mosque-library/resolve/main/pdf/3%D9%80%20214.0%20%D8%A7%D9%84%D8%AA%D9%88%D8%AD%D9%8A%D8%AF%20%D9%88%D8%A7%D9%84%D8%B9%D9%82%D9%8A%D8%AF%D8%A9/00947%D9%80%20%D8%A7%D9%84%D8%AA%D9%88%D8%AD%D9%8A%D8%AF%20%D9%88%D9%85%D8%B9%D8%B1%D9%81%D8%A9%20%D8%A3%D8%B3%D9%85%D8%A7%D8%A1%20%D8%A7%D9%84%D9%84%D9%87%20%D8%B9%D8%B2%20%D9%88%D8%AC%D9%84%20%D9%88%D8%B5%D9%81%D8%A7%D8%AA%D9%87%20-%20%D8%A7%D8%A8%D9%86%20%D9%85%D9%86%D8%AF%D9%87%20-%20%D8%AA%20%D9%81%D9%82%D9%8A%D9%87%D9%8A%201-3%20---%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%A8%D9%86%20%D8%A5%D8%B3%D8%AD%D8%A7%D9%82%20%D8%A8%D9%86%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%A8%D9%86%20%D9%8A%D8%AD%D9%8A%20%D8%A8%D9%86%20%D9%85%D9%86%D8%AF%D9%87%20%D8%A3%D8%A8%D9%88%20%D8%B9%D8%A8%D8%AF%20%D8%A7%D9%84%D9%84%D9%87.PDF/00_ktmaa_0002060.pdf?download=true"
+        },
+        {
+          "bytes": 5523687,
+          "file": "14-02.pdf",
+          "pages": 364,
+          "sha256": "b8ac969b7797d2cb7e805486828f1562d902e03683cc5e613ed5f1c7b134f51f",
+          "url": "https://huggingface.co/datasets/ieasybooks-org/prophet-mosque-library/resolve/main/pdf/3%D9%80%20214.0%20%D8%A7%D9%84%D8%AA%D9%88%D8%AD%D9%8A%D8%AF%20%D9%88%D8%A7%D9%84%D8%B9%D9%82%D9%8A%D8%AF%D8%A9/00947%D9%80%20%D8%A7%D9%84%D8%AA%D9%88%D8%AD%D9%8A%D8%AF%20%D9%88%D9%85%D8%B9%D8%B1%D9%81%D8%A9%20%D8%A3%D8%B3%D9%85%D8%A7%D8%A1%20%D8%A7%D9%84%D9%84%D9%87%20%D8%B9%D8%B2%20%D9%88%D8%AC%D9%84%20%D9%88%D8%B5%D9%81%D8%A7%D8%AA%D9%87%20-%20%D8%A7%D8%A8%D9%86%20%D9%85%D9%86%D8%AF%D9%87%20-%20%D8%AA%20%D9%81%D9%82%D9%8A%D9%87%D9%8A%201-3%20---%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%A8%D9%86%20%D8%A5%D8%B3%D8%AD%D8%A7%D9%82%20%D8%A8%D9%86%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%A8%D9%86%20%D9%8A%D8%AD%D9%8A%20%D8%A8%D9%86%20%D9%85%D9%86%D8%AF%D9%87%20%D8%A3%D8%A8%D9%88%20%D8%B9%D8%A8%D8%AF%20%D8%A7%D9%84%D9%84%D9%87.PDF/01_ktmaa_0002060.pdf?download=true"
+        },
+        {
+          "bytes": 3557768,
+          "file": "14-03.pdf",
+          "pages": 238,
+          "sha256": "fa0113a7e3dc15f5cc07eb972ec41fbb61fb36a5357ea36dffbbc8675a4f78de",
+          "url": "https://huggingface.co/datasets/ieasybooks-org/prophet-mosque-library/resolve/main/pdf/3%D9%80%20214.0%20%D8%A7%D9%84%D8%AA%D9%88%D8%AD%D9%8A%D8%AF%20%D9%88%D8%A7%D9%84%D8%B9%D9%82%D9%8A%D8%AF%D8%A9/00947%D9%80%20%D8%A7%D9%84%D8%AA%D9%88%D8%AD%D9%8A%D8%AF%20%D9%88%D9%85%D8%B9%D8%B1%D9%81%D8%A9%20%D8%A3%D8%B3%D9%85%D8%A7%D8%A1%20%D8%A7%D9%84%D9%84%D9%87%20%D8%B9%D8%B2%20%D9%88%D8%AC%D9%84%20%D9%88%D8%B5%D9%81%D8%A7%D8%AA%D9%87%20-%20%D8%A7%D8%A8%D9%86%20%D9%85%D9%86%D8%AF%D9%87%20-%20%D8%AA%20%D9%81%D9%82%D9%8A%D9%87%D9%8A%201-3%20---%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%A8%D9%86%20%D8%A5%D8%B3%D8%AD%D8%A7%D9%82%20%D8%A8%D9%86%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%A8%D9%86%20%D9%8A%D8%AD%D9%8A%20%D8%A8%D9%86%20%D9%85%D9%86%D8%AF%D9%87%20%D8%A3%D8%A8%D9%88%20%D8%B9%D8%A8%D8%AF%20%D8%A7%D9%84%D9%84%D9%87.PDF/02_ktmaa_.pdf?download=true"
+        },
+        {
+          "bytes": 5607108,
+          "file": "14-04.pdf",
+          "pages": 344,
+          "sha256": "2607cef681595ba35684a1bfcfc9c95eeea83183171420ae98ab8add778564a1",
+          "url": "https://huggingface.co/datasets/ieasybooks-org/prophet-mosque-library/resolve/main/pdf/3%D9%80%20214.0%20%D8%A7%D9%84%D8%AA%D9%88%D8%AD%D9%8A%D8%AF%20%D9%88%D8%A7%D9%84%D8%B9%D9%82%D9%8A%D8%AF%D8%A9/00947%D9%80%20%D8%A7%D9%84%D8%AA%D9%88%D8%AD%D9%8A%D8%AF%20%D9%88%D9%85%D8%B9%D8%B1%D9%81%D8%A9%20%D8%A3%D8%B3%D9%85%D8%A7%D8%A1%20%D8%A7%D9%84%D9%84%D9%87%20%D8%B9%D8%B2%20%D9%88%D8%AC%D9%84%20%D9%88%D8%B5%D9%81%D8%A7%D8%AA%D9%87%20-%20%D8%A7%D8%A8%D9%86%20%D9%85%D9%86%D8%AF%D9%87%20-%20%D8%AA%20%D9%81%D9%82%D9%8A%D9%87%D9%8A%201-3%20---%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%A8%D9%86%20%D8%A5%D8%B3%D8%AD%D8%A7%D9%82%20%D8%A8%D9%86%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%A8%D9%86%20%D9%8A%D8%AD%D9%8A%20%D8%A8%D9%86%20%D9%85%D9%86%D8%AF%D9%87%20%D8%A3%D8%A8%D9%88%20%D8%B9%D8%A8%D8%AF%20%D8%A7%D9%84%D9%84%D9%87.PDF/03_ktmaa_.pdf?download=true"
+        }
+      ],
+      "id": "arabic-edition-14",
+      "kind": "Aqida / chaînes anciennes",
+      "lot": 2,
+      "notice_url": "https://www.waqfeya.net/books/كتاب-التوحيد-ومعرفة-أسماء-الله-عز-وجل-وصفاته-على-الاتفاق-والتفرد-ت-الفقيهي-6a47889dff944f2f833dfa423d458f5c",
+      "title": "Kitab at-Tawhid"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "السنة",
+      "author": "Abd Allah ibn Ahmad ibn Hanbal",
+      "edition_target": "Édition Muhammad ibn Said al-Qahtani",
+      "files": [
+        {
+          "bytes": 13134354,
+          "file": "15-01.pdf",
+          "pages": 764,
+          "sha256": "4ade0593365ac05ebf9570d3875be48917056de240fc996c28166d982d2bca6c",
+          "url": "https://archive.org/download/waq16040/16040.pdf"
+        }
+      ],
+      "id": "arabic-edition-15",
+      "kind": "Aqida / chaînes anciennes",
+      "lot": 2,
+      "notice_url": "https://waqfeya.net/books/السنة-ت-القحطاني-f7f7f3f5cd50400685b14ebb3de32e53",
+      "title": "As-Sunna"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "الشريعة",
+      "author": "Al-Ajurri",
+      "edition_target": "Édition Abd Allah ibn Umar ad-Dumayji",
+      "files": [
+        {
+          "bytes": 32493839,
+          "file": "16-01.pdf",
+          "pages": 2920,
+          "sha256": "69e2035a1dc368b3d8600f5fc682277463ea8079ce6daf82984b56dc910b185e",
+          "url": "https://archive.org/download/ksagFP/ksag.pdf"
+        }
+      ],
+      "id": "arabic-edition-16",
+      "kind": "Aqida / chaînes anciennes",
+      "lot": 2,
+      "notice_url": "https://waqfeya.net/books/الشريعة-ت-الدميجي-c4310d2042ab48e7a01483ae26590fab",
+      "title": "Ash-Sharia"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "شرح أصول اعتقاد أهل السنة والجماعة",
+      "author": "Al-Lalakai",
+      "edition_target": "Édition Ahmad ibn Sad al-Hamdân al-Ghamidi ; ministère saoudien",
+      "files": [
+        {
+          "bytes": 8085073,
+          "file": "17-01.pdf",
+          "pages": 289,
+          "sha256": "a15bdacd1f2c775d187c5388e08d68dc933418d7e411324b37f5f173e8cfb445",
+          "url": "https://archive.org/download/FP16154/kaaag.pdf"
+        },
+        {
+          "bytes": 1686073,
+          "file": "17-02.pdf",
+          "pages": 142,
+          "sha256": "91e0a445ee43b0b2409bda0a87bbd9401b301cc5848e73a34f1f2d5dd821dee4",
+          "url": "https://archive.org/download/FP16154/16154p.pdf"
+        },
+        {
+          "bytes": 28156856,
+          "file": "17-03.pdf",
+          "pages": 1770,
+          "sha256": "4d4516b256cc6f0636cbf9ffc40b8b6f3875c8ffb17a15b87c5fa684ce5825b8",
+          "url": "https://archive.org/download/FP16154/16154.pdf"
+        }
+      ],
+      "id": "arabic-edition-17",
+      "kind": "Aqida / chaînes anciennes",
+      "lot": 2,
+      "notice_url": "https://waqfeya.net/books/شرح-أصول-اعتقاد-أهل-السنة-والجماعة-من-الكتاب-والسنة-وإجماع-الصحابة-والتابعين-ومن-بعدهم-ويليه-كرامات-أولياء-الله-عز-وجل-ط-الأوقاف-السعودية-97da2d7bd5cf4d3a80c0b1a5057cfb32",
+      "title": "Sharh Usul Itiqad Ahl as-Sunna"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "الأسماء والصفات",
+      "author": "Al-Bayhaqi",
+      "edition_target": "Abd Allah ibn Muhammad al-Hashidi, Maktabat as-Sawadi",
+      "files": [
+        {
+          "bytes": 11992560,
+          "file": "18-01.pdf",
+          "pages": 628,
+          "sha256": "02af8b3b21802c2e1b14e24acac6c57a3fa944f688209de1bd3e4c3d18516500",
+          "url": "https://files.turath.io/pdf/%D9%85%D8%AA%D9%88%D9%86%20%D8%A7%D9%84%D8%AD%D8%AF%D9%8A%D8%AB/%D8%A7%D9%84%D8%A3%D8%B3%D9%85%D8%A7%D8%A1%20%D9%88%D8%A7%D9%84%D8%B5%D9%81%D8%A7%D8%AA%20-%20%D8%A7%D9%84%D8%A8%D9%8A%D9%87%D9%82%D9%8A%20-%20%D8%AA%20%D8%A7%D9%84%D9%88%D8%A7%D8%AF%D8%B9%D9%8A%20-%20%D8%B7%20%D8%A7%D9%84%D8%B3%D9%88%D8%A7%D8%AF%D9%8A%201-2/01_36144.pdf"
+        },
+        {
+          "bytes": 9478044,
+          "file": "18-02.pdf",
+          "pages": 568,
+          "sha256": "260ad9b9a1e9d5c6b394f8e74341d3e370535835da731e9113ddb4aa4e17966b",
+          "url": "https://files.turath.io/pdf/%D9%85%D8%AA%D9%88%D9%86%20%D8%A7%D9%84%D8%AD%D8%AF%D9%8A%D8%AB/%D8%A7%D9%84%D8%A3%D8%B3%D9%85%D8%A7%D8%A1%20%D9%88%D8%A7%D9%84%D8%B5%D9%81%D8%A7%D8%AA%20-%20%D8%A7%D9%84%D8%A8%D9%8A%D9%87%D9%82%D9%8A%20-%20%D8%AA%20%D8%A7%D9%84%D9%88%D8%A7%D8%AF%D8%B9%D9%8A%20-%20%D8%B7%20%D8%A7%D9%84%D8%B3%D9%88%D8%A7%D8%AF%D9%8A%201-2/02_36145.pdf"
+        }
+      ],
+      "id": "arabic-edition-18",
+      "kind": "Aqida / chaînes anciennes",
+      "lot": 2,
+      "notice_url": "https://turath.io/book/9270",
+      "title": "Al-Asma was-Sifat"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "العقيدة الواسطية",
+      "author": "Ibn Taymiyya",
+      "edition_target": "Édition Ashraf Abd al-Maqsud",
+      "files": [
+        {
+          "bytes": 2306321,
+          "file": "19-01.pdf",
+          "pages": 160,
+          "sha256": "b0aac7ca4263f8689e3905a7f17b801d0115065f9bafe61fde96021dfddb42fa",
+          "url": "https://archive.org/download/waq43575/43575.pdf"
+        }
+      ],
+      "id": "arabic-edition-19",
+      "kind": "Aqida / commentaire",
+      "lot": 2,
+      "notice_url": "https://waqfeya.net/books/العقيدة-الواسطية-ط-أضواء-السلف/6cf31385cce64800aaf8c44c459e9d4c",
+      "title": "Al-Aqida al-Wasitiyya"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "فتح المجيد شرح كتاب التوحيد",
+      "author": "Abd ar-Rahman ibn Hasan Al ash-Shaykh",
+      "edition_target": "Édition d'al-Arnaut",
+      "files": [
+        {
+          "bytes": 11122573,
+          "file": "21-01.pdf",
+          "pages": 651,
+          "sha256": "be443252fc29fcc3fdb79b09b2d30092f672c7b7ced0b4018fcf397534fa7bc5",
+          "url": "https://archive.org/download/FP30194/30194.pdf"
+        }
+      ],
+      "id": "arabic-edition-21",
+      "kind": "Aqida / commentaire",
+      "lot": 2,
+      "notice_url": "https://waqfeya.net/books/فتح-المجيد-شرح-كتاب-التوحيد-ت-الأرناؤوط/79010b8df7b441269c6c0779601c3c06",
+      "title": "Fath al-Majid"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "شرح كتاب التوحيد",
+      "author": "Ibn Baz",
+      "edition_target": "Site officiel Ibn Baz, cours et transcription",
+      "files": [
+        {
+          "bytes": 7485517,
+          "file": "22-01.pdf",
+          "pages": 544,
+          "sha256": "1e953ba64b0e09f918a13ccfab568156cf72b737ecc7254743262d476a96a89a",
+          "url": "https://al-moslim.com/sites/default/files/books1/chr%20kitab%20tawhid.pdf"
+        }
+      ],
+      "id": "arabic-edition-22",
+      "kind": "Aqida / commentaire",
+      "lot": 2,
+      "notice_url": "https://binbaz.org.sa/books/216/شرح-كتاب-التوحيد",
+      "title": "Sharh Kitab at-Tawhid"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "سلسلة الأحاديث الصحيحة",
+      "author": "Al-Albani",
+      "edition_target": "Édition numérisée, volumes et index",
+      "files": [
+        {
+          "bytes": 33238,
+          "file": "25-01.pdf",
+          "pages": 1,
+          "sha256": "02d8c53d8e949ea25f0dc6f1cc0e399ff37f5e616543d91199e1bcf62580c78e",
+          "url": "https://archive.org/download/waq47652/sahiah00.pdf"
+        },
+        {
+          "bytes": 258441,
+          "file": "25-02.pdf",
+          "pages": 16,
+          "sha256": "75ef9809044218fb8b747c4ec8988d29157947f8300b38b30867894d90814dad",
+          "url": "https://archive.org/download/waq47652/sahiha04p.pdf"
+        },
+        {
+          "bytes": 178512,
+          "file": "25-03.pdf",
+          "pages": 10,
+          "sha256": "45c94cd8f5c398fb9c1a3342451a950e6265fd09f2d6d24f5b5fda0ae8d30a32",
+          "url": "https://archive.org/download/waq47652/sahiha03p.pdf"
+        },
+        {
+          "bytes": 26618890,
+          "file": "25-04.pdf",
+          "pages": 2030,
+          "sha256": "90fae269bf577349e4c89c8fa2a9ae4673b0686df3234f5097c642cb8f3fda59",
+          "url": "https://archive.org/download/waq47652/sahiha07.pdf"
+        },
+        {
+          "bytes": 20240318,
+          "file": "25-05.pdf",
+          "pages": 1469,
+          "sha256": "2719de8e2de5e71966468646bb1b82455c9501458182cf4a242fb2664a78d035",
+          "url": "https://archive.org/download/waq47652/sahiha06.pdf"
+        },
+        {
+          "bytes": 10515775,
+          "file": "25-06.pdf",
+          "pages": 779,
+          "sha256": "4e247b8ec3c5df45d0c141fde3a7cf477a7878ea01eafb5320b93517109636bd",
+          "url": "https://archive.org/download/waq47652/sahiha05.pdf"
+        },
+        {
+          "bytes": 10479944,
+          "file": "25-07.pdf",
+          "pages": 766,
+          "sha256": "34f82761d6be6194908560665f1970a6ab8ef1e7d12296e79cd3984fb68b1635",
+          "url": "https://archive.org/download/waq47652/sahiha04.pdf"
+        },
+        {
+          "bytes": 9167033,
+          "file": "25-08.pdf",
+          "pages": 568,
+          "sha256": "c271ac87fc2974478b98d20bcb58c30b503b6ad2d45625ce765f096e3f4e7bbb",
+          "url": "https://archive.org/download/waq47652/sahiha03.pdf"
+        },
+        {
+          "bytes": 12414991,
+          "file": "25-09.pdf",
+          "pages": 883,
+          "sha256": "01f08fee763b73efa3cdc0e54df9f97a22a758f0e3149ca7a863c135029fe597",
+          "url": "https://archive.org/download/waq47652/sahiha02.pdf"
+        },
+        {
+          "bytes": 14153378,
+          "file": "25-10.pdf",
+          "pages": 1064,
+          "sha256": "ac0dc17be8240316aa8575e046edc0af112d04ef99de792a8e9c3ddd2894c334",
+          "url": "https://archive.org/download/waq47652/sahiha01.pdf"
+        }
+      ],
+      "id": "arabic-edition-25",
+      "kind": "Takhrij / grades",
+      "lot": 2,
+      "notice_url": "https://waqfeya.net/books/سلسلة-الأحاديث-الصحيحة-وشيء-من-فقهها-وفوائدها-السلسلة-الصحيحة/55878d074b044688bbdb9217f8105559",
+      "title": "As-Silsila as-Sahiha"
     }
   ]
 }
