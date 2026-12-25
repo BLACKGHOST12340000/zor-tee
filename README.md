@@ -7,7 +7,7 @@ ZOR-TEE is a Python toolkit for reviewing generated answers about Islamic source
 
 **Package version: 11.20.0** · [Quick start](docs/QUICKSTART.md) · [Documentation](docs/README.md) · [Architecture](docs/ARCHITECTURE.md) · [Changelog](CHANGES.md)
 
-**Pour les LLM et les intégrateurs :** [ordre de lecture des ressources](docs/LLM_READING_ORDER.md) · [index JSON des ressources](docs/LLM_RESOURCE_INDEX.json).
+**Resource navigation:** [ordered reading guide for language-model hosts and integrators](docs/README.md#start-here-for-a-language-model).
 
 ## Get started
 
