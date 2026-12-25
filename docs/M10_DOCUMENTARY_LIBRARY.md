@@ -56,3 +56,29 @@ Ces douze fiches restent des candidats, distincts du registre actif et des
 grades. Les 66 autres références Muslim initiales restent en revue, dont
 963a/963b qui doivent toujours être distinguées. Le candidat additionnel
 30b n'est pas qualifié par ce lot. Aucun crédit ou admission n'est déclenché.
+
+## Lot 3
+
+Douze dernières notices déjà acquises : Madarij as-Salikin, Musnad Ahmad,
+Al-Muwatta, As-Sunan as-Sughra, Sunan Ibn Majah, Sahih Ibn Khuzayma,
+Al-Ihsan fi Taqrib Sahih Ibn Hibban, Tafsir al-Quran al-Azim, Jami al-Bayan,
+Maalim at-Tanzil, Al-Minhaj Sharh Sahih Muslim et Al-Waraqat.
+
+Cumul des trois lots : **34 ouvrages sur 36**, 274 fichiers identifiés par
+empreinte SHA-256 et 136 087 pages PDF physiques répertoriées (y compris
+préfaces, annexes, notes et index). Les deux ouvrages manquants d'Ibn
+Uthaymin sont explicitement hors catalogue. Les PDF eux-mêmes ne sont pas
+redistribués et leurs empreintes ne certifient pas l'authenticité religieuse.
+
+Seize autres variantes Muslim sont localisées dans l'édition Al-Awqaf,
+dont 30b au p. 36, entrée [144] : le récit de Muadh sur les droits,
+distinct de 30a. La référence 233a présente une différence de formulation
+entre le témoin imprimé et le texte numérique. Cumul des lots 2–3 : 28
+variantes localisées individuellement, dont 25 concordances visuelles
+et 3 différences. Les 2 suffixes combinés 963a/963b restent hors de cette
+qualification individuelle.
+
+Le catalogue documentaire conserve 83 fiches. Il ne modifie ni le corpus
+actif, ni les grades, ni les admissions Terrain. Les deux références Abu
+Dawud en désaccord et toutes les variantes en revue restent sans nouvelle
+admission. Les 25 correspondances demandent encore une revue indépendante.

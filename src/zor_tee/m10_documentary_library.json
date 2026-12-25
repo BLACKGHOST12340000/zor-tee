@@ -1,5 +1,5 @@
 {
-  "lot": 2,
+  "lot": 3,
   "references": {
     "abudawud:1573": {
       "base_reference": "abudawud:1573",
@@ -40,9 +40,15 @@
       "base_reference": "muslim:1154",
       "book_id": "arabic-edition-06",
       "digital_source_url": "https://sunnah.com/muslim:1154a",
-      "evidence_level": "digital_comparison_pending_independent_review",
+      "edition_entry": "2714",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "Voie d’Abu Kamil (Fudayl ibn Husayn), par Abd al-Wahid ibn Ziyad, Talha ibn Yahya et Aisha bint Talha ; récit du jeûne surérogatoire et du repas offert. Le propos final de Mujahid rapporté par Talha est distinct du matn prophétique.",
+      "pdf_file": "05-01.pdf",
+      "print_assessment": "printed_correspondence",
+      "printed_locator": "Édition Al-Awqaf saoudiennes, p. 470 [2714]",
+      "printed_pdf_pages": "470",
       "reference": "muslim:1154a",
-      "state": "candidate_alias_pending_print_mapping",
+      "state": "candidate_print_mapped_pending_independent_review",
       "text_sha256": "9c933e2fb707eee0ecd8ffb5009d79d84878df666b430e51fd74c1070b1f9724"
     },
     "muslim:1162b": {
@@ -64,9 +70,15 @@
       "base_reference": "muslim:1164",
       "book_id": "arabic-edition-06",
       "digital_source_url": "https://sunnah.com/muslim:1164a",
-      "evidence_level": "digital_comparison_pending_independent_review",
+      "edition_entry": "2758",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "Chaîne de Yahya ibn Ayyub, Qutayba et Ali ibn Hujr, via Ismail ibn Jafar. Récit d’Abu Ayyub relatif aux six jours de Shawwal après Ramadan ; autres voies [2759–2760] distinctes.",
+      "pdf_file": "05-01.pdf",
+      "print_assessment": "printed_correspondence",
+      "printed_locator": "Édition Al-Awqaf saoudiennes, p. 479 [2758]",
+      "printed_pdf_pages": "479",
       "reference": "muslim:1164a",
-      "state": "candidate_alias_pending_print_mapping",
+      "state": "candidate_print_mapped_pending_independent_review",
       "text_sha256": "164a26d9b501081cc2eff5ed7859d573444ffc5d9f6ef0eb70b6db54c2ef4c27"
     },
     "muslim:1587c": {
@@ -91,45 +103,75 @@
       "base_reference": "muslim:224",
       "book_id": "arabic-edition-06",
       "digital_source_url": "https://sunnah.com/muslim:224a",
-      "evidence_level": "digital_comparison_pending_independent_review",
+      "edition_entry": "535",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "Chaîne de Said ibn Mansur, Qutayba et Abu Kamil, par Abu Awana et Simak ibn Harb, jusqu’à Musab ibn Sad. Récit d’Ibn Umar sur la prière sans purification et l’aumône provenant d’un détournement. La note de l’édition signale une variante verbale.",
+      "pdf_file": "05-01.pdf",
+      "print_assessment": "printed_correspondence",
+      "printed_locator": "Édition Al-Awqaf saoudiennes, p. 114 [535]",
+      "printed_pdf_pages": "114",
       "reference": "muslim:224a",
-      "state": "candidate_alias_pending_print_mapping",
+      "state": "candidate_print_mapped_pending_independent_review",
       "text_sha256": "ea0acabd06078294f0d46e2d76e58cca2d79894f724fe0a925bf6a77655bcdf8"
     },
     "muslim:233a": {
       "base_reference": "muslim:233",
       "book_id": "arabic-edition-06",
       "digital_source_url": "https://sunnah.com/muslim:233a",
-      "evidence_level": "digital_comparison_pending_independent_review",
+      "edition_entry": "550",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "Même chaîne et même condition de ne pas commettre de grands péchés. Le fac-similé emploie le pluriel الصلوات الخمس là où le texte numérique retenu écrit الصلاة الخمس. Ne pas déclarer une égalité littérale.",
+      "pdf_file": "05-01.pdf",
+      "print_assessment": "printed_variant_difference",
+      "printed_locator": "Édition Al-Awqaf saoudiennes, p. 117 [550]",
+      "printed_pdf_pages": "117",
       "reference": "muslim:233a",
-      "state": "candidate_alias_pending_print_mapping",
+      "state": "candidate_print_variant_difference_pending_review",
       "text_sha256": "2487f7f9188d69e54ba8c674478c7dad856afa3eb7649f73ab95bd6f13416191"
     },
     "muslim:234a": {
       "base_reference": "muslim:234",
       "book_id": "arabic-edition-06",
       "digital_source_url": "https://sunnah.com/muslim:234a",
-      "evidence_level": "digital_comparison_pending_independent_review",
+      "edition_entry": "553",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "Voie de Muhammad ibn Hatim ibn Maymun par Abd ar-Rahman ibn Mahdi et Muawiya ibn Salih ; récit de Uqba ibn Amir, deux rakaat après les ablutions, puis la parole rapportée par Umar sur le témoignage. La voie [554] comporte une variante distincte.",
+      "pdf_file": "05-01.pdf",
+      "print_assessment": "printed_correspondence",
+      "printed_locator": "Édition Al-Awqaf saoudiennes, p. 117–118 [553]",
+      "printed_pdf_pages": "117–118",
       "reference": "muslim:234a",
-      "state": "candidate_alias_pending_print_mapping",
+      "state": "candidate_print_mapped_pending_independent_review",
       "text_sha256": "6be672cdc2b217875b4e5f611461bc56cf9f45bfab0c2fbf9f4a7719887054d6"
     },
     "muslim:251a": {
       "base_reference": "muslim:251",
       "book_id": "arabic-edition-06",
       "digital_source_url": "https://sunnah.com/muslim:251a",
-      "evidence_level": "digital_comparison_pending_independent_review",
+      "edition_entry": "587",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "Première voie de Yahya ibn Ayyub, Qutayba et Ibn Hujr par Ismail ibn Jafar et al-Ala, d’Abu Hurayra ; ablution malgré les difficultés, marche vers les mosquées, attente de la prière. La voie [588] a des variantes.",
+      "pdf_file": "05-01.pdf",
+      "print_assessment": "printed_correspondence",
+      "printed_locator": "Édition Al-Awqaf saoudiennes, p. 123 [587]",
+      "printed_pdf_pages": "123",
       "reference": "muslim:251a",
-      "state": "candidate_alias_pending_print_mapping",
+      "state": "candidate_print_mapped_pending_independent_review",
       "text_sha256": "df9b3882c4085ea9138acfb944a25a9e73ac561b25dcbfaa1d5175098af16410"
     },
     "muslim:2553a": {
       "base_reference": "muslim:2553",
       "book_id": "arabic-edition-06",
       "digital_source_url": "https://sunnah.com/muslim:2553a",
-      "evidence_level": "digital_comparison_pending_independent_review",
+      "edition_entry": "6516",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "Chaîne de Muhammad ibn Hatim ibn Maymun, Ibn Mahdi et Muawiya ibn Salih ; récit d’an-Nawwas ibn Saman sur le bien et la faute, première version. La transmission suivante [6517] contient une formulation différente.",
+      "pdf_file": "05-01.pdf",
+      "print_assessment": "printed_correspondence",
+      "printed_locator": "Édition Al-Awqaf saoudiennes, p. 1120 [6516]",
+      "printed_pdf_pages": "1120",
       "reference": "muslim:2553a",
-      "state": "candidate_alias_pending_print_mapping",
+      "state": "candidate_print_mapped_pending_independent_review",
       "text_sha256": "3d341feafcf58d693505fe6f6dedc0999d9aa39093d1d5d9a1086ee6de065fbd"
     },
     "muslim:2564c": {
@@ -151,9 +193,15 @@
       "base_reference": "muslim:2586",
       "book_id": "arabic-edition-06",
       "digital_source_url": "https://sunnah.com/muslim:2586a",
-      "evidence_level": "digital_comparison_pending_independent_review",
+      "edition_entry": "6586",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "Voie de Muhammad ibn Abd Allah ibn Numayr par son père, Zakariya, ash-Sha'bi et an-Numan ibn Bashir. Comparaison des croyants solidaires à un corps, avec fièvre et insomnie.",
+      "pdf_file": "05-01.pdf",
+      "print_assessment": "printed_correspondence",
+      "printed_locator": "Édition Al-Awqaf saoudiennes, p. 1131 [6586]",
+      "printed_pdf_pages": "1131",
       "reference": "muslim:2586a",
-      "state": "candidate_alias_pending_print_mapping",
+      "state": "candidate_print_mapped_pending_independent_review",
       "text_sha256": "b5fa7b2fefe69725678641438bdb2ca6021236ed47c99cb44442b604796913ef"
     },
     "muslim:2594a": {
@@ -176,27 +224,45 @@
       "base_reference": "muslim:2618",
       "book_id": "arabic-edition-06",
       "digital_source_url": "https://sunnah.com/muslim:2618a",
-      "evidence_level": "digital_comparison_pending_independent_review",
+      "edition_entry": "6673",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "Chaîne de Zuhayr ibn Harb, Yahya ibn Said, Aban ibn Sam'a et Abu al-Wazi, par Abu Barza ; récit sur le retrait du tort du chemin des musulmans. La voie [6674] est séparée.",
+      "pdf_file": "05-01.pdf",
+      "print_assessment": "printed_correspondence",
+      "printed_locator": "Édition Al-Awqaf saoudiennes, p. 1143 [6673]",
+      "printed_pdf_pages": "1143",
       "reference": "muslim:2618a",
-      "state": "candidate_alias_pending_print_mapping",
+      "state": "candidate_print_mapped_pending_independent_review",
       "text_sha256": "fc8b3a555f08e8c7f400b2923b955c7e5c9ef471fa3475c96be776c311fe7c91"
     },
     "muslim:261a": {
       "base_reference": "muslim:261",
       "book_id": "arabic-edition-06",
       "digital_source_url": "https://sunnah.com/muslim:261a",
-      "evidence_level": "digital_comparison_pending_independent_review",
+      "edition_entry": "604",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "Voie de Qutayba, Abu Bakr ibn Abi Shayba et Zuhayr ibn Harb par Waki et Zakariya ; récit d’Aisha sur les pratiques de fitra. L’oubli du dixième élément est bien attribué au transmetteur Musab, le commentaire sur l’eau à Waki.",
+      "pdf_file": "05-01.pdf",
+      "print_assessment": "printed_correspondence",
+      "printed_locator": "Édition Al-Awqaf saoudiennes, p. 125 [604]",
+      "printed_pdf_pages": "125",
       "reference": "muslim:261a",
-      "state": "candidate_alias_pending_print_mapping",
+      "state": "candidate_print_mapped_pending_independent_review",
       "text_sha256": "d45d10e19612434be4d7550a0d993c13e614a5d4e03d4b7ae65af9a05c45b9a2"
     },
     "muslim:262a": {
       "base_reference": "muslim:262",
       "book_id": "arabic-edition-06",
       "digital_source_url": "https://sunnah.com/muslim:262a",
-      "evidence_level": "digital_comparison_pending_independent_review",
+      "edition_entry": "606",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "Voie d’Abu Bakr ibn Abi Shayba et Yahya ibn Yahya par Abu Muawiya, al-Amash et Ibrahim. Récit de Salman sur les règles de purification après les besoins naturels ; la transmission [607] est séparée.",
+      "pdf_file": "05-01.pdf",
+      "print_assessment": "printed_correspondence",
+      "printed_locator": "Édition Al-Awqaf saoudiennes, p. 125 [606]",
+      "printed_pdf_pages": "125",
       "reference": "muslim:262a",
-      "state": "candidate_alias_pending_print_mapping",
+      "state": "candidate_print_mapped_pending_independent_review",
       "text_sha256": "c0150681ab4719c42b49e76b7f992a1602f86348a121408cdd06ccc9d861be01"
     },
     "muslim:2699a": {
@@ -234,36 +300,60 @@
       "base_reference": "muslim:271",
       "book_id": "arabic-edition-06",
       "digital_source_url": "https://sunnah.com/muslim:271a",
-      "evidence_level": "digital_comparison_pending_independent_review",
+      "edition_entry": "620",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "Chaîne d’Abu Bakr ibn Abi Shayba et Muhammad ibn al-Muthanna, par Shu’ba et Ata ibn Abi Maymuna ; récit d’Anas sur l’eau apportée pour la purification. La voie [621] est distinguée.",
+      "pdf_file": "05-01.pdf",
+      "print_assessment": "printed_correspondence",
+      "printed_locator": "Édition Al-Awqaf saoudiennes, p. 127 [620]",
+      "printed_pdf_pages": "127",
       "reference": "muslim:271a",
-      "state": "candidate_alias_pending_print_mapping",
+      "state": "candidate_print_mapped_pending_independent_review",
       "text_sha256": "3cb71b4759571a4b66e2e77aee605f80ac6042d781aae894fd7534e34b2df0e7"
     },
     "muslim:2721a": {
       "base_reference": "muslim:2721",
       "book_id": "arabic-edition-06",
       "digital_source_url": "https://sunnah.com/muslim:2721a",
-      "evidence_level": "digital_comparison_pending_independent_review",
+      "edition_entry": "6904",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "Voie de Muhammad ibn al-Muthanna et Muhammad ibn Bashshar par Muhammad ibn Jafar, Shu'ba, Abu Ishaq et Abu al-Ahwas ; invocation pour la guidance, la piété, la chasteté et le contentement. Distinguer la formulation de [6905].",
+      "pdf_file": "05-01.pdf",
+      "print_assessment": "printed_correspondence",
+      "printed_locator": "Édition Al-Awqaf saoudiennes, p. 1181 [6904]",
+      "printed_pdf_pages": "1181",
       "reference": "muslim:2721a",
-      "state": "candidate_alias_pending_print_mapping",
+      "state": "candidate_print_mapped_pending_independent_review",
       "text_sha256": "c5e35fef3ad12126b7c85ac0b57e0de68090a3e0abbd05f300b127f8cb13026e"
     },
     "muslim:2723a": {
       "base_reference": "muslim:2723",
       "book_id": "arabic-edition-06",
       "digital_source_url": "https://sunnah.com/muslim:2723a",
-      "evidence_level": "digital_comparison_pending_independent_review",
+      "edition_entry": "6907",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "Voie de Qutayba ibn Said par Abd al-Wahid ibn Ziyad, al-Hasan ibn Ubayd Allah et Ibrahim ibn Suwayd. Le rappel du soir et le complément rapporté par al-Hasan sont identifiés séparément ; [6908] et [6909] sont des voies voisines.",
+      "pdf_file": "05-01.pdf",
+      "print_assessment": "printed_correspondence",
+      "printed_locator": "Édition Al-Awqaf saoudiennes, p. 1181–1182 [6907]",
+      "printed_pdf_pages": "1181–1182",
       "reference": "muslim:2723a",
-      "state": "candidate_alias_pending_print_mapping",
+      "state": "candidate_print_mapped_pending_independent_review",
       "text_sha256": "e02a36daa8398a955f817c845f2c18c80936ba4bde020360fc31584420c3e992"
     },
     "muslim:2732a": {
       "base_reference": "muslim:2732",
       "book_id": "arabic-edition-06",
       "digital_source_url": "https://sunnah.com/muslim:2732a",
-      "evidence_level": "digital_comparison_pending_independent_review",
+      "edition_entry": "6927",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "Voie d’Ahmad ibn Umar ibn Hafs al-Wakii par Muhammad ibn Fudayl, son père et Talha ibn Ubayd Allah ibn Kariz, par Umm ad-Darda et Abu ad-Darda. Invocation pour un frère absent ; ne pas amalgamer les ajouts des voies [6928–6931].",
+      "pdf_file": "05-01.pdf",
+      "print_assessment": "printed_correspondence",
+      "printed_locator": "Édition Al-Awqaf saoudiennes, p. 1185 [6927]",
+      "printed_pdf_pages": "1185",
       "reference": "muslim:2732a",
-      "state": "candidate_alias_pending_print_mapping",
+      "state": "candidate_print_mapped_pending_independent_review",
       "text_sha256": "484d59706ca60b3d025eb8e85cf4b4c7c2f7ec55fadbc5b8675df50d048f3ca4"
     },
     "muslim:2735a": {
@@ -338,11 +428,16 @@
     "muslim:30b": {
       "base_reference": "muslim:30",
       "book_id": "arabic-edition-06",
-      "digital_source_url": "https://sunnah.com/muslim:30b",
-      "evidence_level": "digital_comparison_pending_independent_review",
-      "finding": "Formulation analogue au récit de Muadh de Bukhari 2856 ; découpage exact à confirmer.",
+      "digital_source_url": "https://sunnah.com/muslim/1/51",
+      "edition_entry": "144",
+      "evidence_level": "printed_locator_recorded_pending_independent_review",
+      "finding": "La seconde transmission du groupe 30, par Abu Bakr ibn Abi Shayba et Abu al-Ahwas, est localisée. Muadh rapporte les deux droits et la prudence de ne pas annoncer la bonne nouvelle de façon à conduire à la négligence. La version [143] est distincte ; les ajouts entre crochets de l’édition doivent être conservés comme tels.",
+      "pdf_file": "05-01.pdf",
+      "print_assessment": "printed_correspondence",
+      "printed_locator": "Édition Al-Awqaf saoudiennes, p. 36 [144]",
+      "printed_pdf_pages": "36",
       "reference": "muslim:30b",
-      "state": "candidate_alias_pending_print_mapping"
+      "state": "candidate_print_mapped_pending_independent_review"
     },
     "muslim:330a": {
       "base_reference": "muslim:330",
@@ -1891,6 +1986,1310 @@
       "lot": 2,
       "notice_url": "https://waqfeya.net/books/سلسلة-الأحاديث-الصحيحة-وشيء-من-فقهها-وفوائدها-السلسلة-الصحيحة/55878d074b044688bbdb9217f8105559",
       "title": "As-Silsila as-Sahiha"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "مدارج السالكين",
+      "author": "Ibn al-Qayyim",
+      "edition_target": "Édition as-Sumay'i, travail collectif de recherche",
+      "files": [
+        {
+          "bytes": 62919020,
+          "file": "20-01.pdf",
+          "pages": 4268,
+          "sha256": "cd13453c8d0f8f082b3890d8774746ed9d6a76eb728646dbb831f6315e10ee78",
+          "url": "https://archive.org/download/WAQ121763/121763.pdf"
+        }
+      ],
+      "id": "arabic-edition-20",
+      "kind": "Aqida / commentaire",
+      "lot": 3,
+      "notice_url": "https://www.waqfeya.net/books/مدارج-السالكين-ط-الصميعي-92e61becdc1343bca24a57fd990d927d",
+      "title": "Madarij as-Salikin"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "مسند الإمام أحمد بن حنبل",
+      "author": "Ahmad ibn Hanbal",
+      "edition_target": "Shuayb al-Arnaut et équipe",
+      "files": [
+        {
+          "bytes": 5953881,
+          "file": "26-01.pdf",
+          "pages": 559,
+          "sha256": "beef5d5ce5694ae04d8c86771496942abc6071fb30ba271f2a726250889bd33d",
+          "url": "https://archive.org/download/FP47507/msnda50.pdf"
+        },
+        {
+          "bytes": 6168422,
+          "file": "26-02.pdf",
+          "pages": 464,
+          "sha256": "450edb4635e37f81564f7a2e637f340e93dcadb28bf2c6f81eb059aeac64ba04",
+          "url": "https://archive.org/download/FP47507/msnda49.pdf"
+        },
+        {
+          "bytes": 7106702,
+          "file": "26-03.pdf",
+          "pages": 502,
+          "sha256": "4e2e191976e1fb7307c0f828ff58fbded4f442257a9dfe672de5e3f0ecf02afa",
+          "url": "https://archive.org/download/FP47507/msnda48.pdf"
+        },
+        {
+          "bytes": 7266036,
+          "file": "26-04.pdf",
+          "pages": 492,
+          "sha256": "856fb04e0c1384f8b70c9bfeba961b8951de4f2d92f496a8d97c8d59eb41045a",
+          "url": "https://archive.org/download/FP47507/msnda47.pdf"
+        },
+        {
+          "bytes": 6818681,
+          "file": "26-05.pdf",
+          "pages": 472,
+          "sha256": "f43799d657eb07db547e1ba234b7d4224d332304746cb1f940f18fb8ae5ffe78",
+          "url": "https://archive.org/download/FP47507/msnda46.pdf"
+        },
+        {
+          "bytes": 9112568,
+          "file": "26-06.pdf",
+          "pages": 633,
+          "sha256": "3a010d5d35aca06c8b17069e5f19b430d938a89547fafcfc93a53c288edf56e7",
+          "url": "https://archive.org/download/FP47507/msnda45.pdf"
+        },
+        {
+          "bytes": 9659360,
+          "file": "26-07.pdf",
+          "pages": 636,
+          "sha256": "f0c0d3b22772a264696525e805b3a8793a7b711646de59990fffaf5167b59c5c",
+          "url": "https://archive.org/download/FP47507/msnda44.pdf"
+        },
+        {
+          "bytes": 6691880,
+          "file": "26-08.pdf",
+          "pages": 458,
+          "sha256": "fe2126a37e897ab6bc5f73c6753566d513c8309773ef9cde76b2f374905e6e5d",
+          "url": "https://archive.org/download/FP47507/msnda43.pdf"
+        },
+        {
+          "bytes": 7924009,
+          "file": "26-09.pdf",
+          "pages": 523,
+          "sha256": "dd72cd503991677b48fec46cd545b8c474aa98734c762d94a24b8b793dc0f4ab",
+          "url": "https://archive.org/download/FP47507/msnda42.pdf"
+        },
+        {
+          "bytes": 8346635,
+          "file": "26-10.pdf",
+          "pages": 525,
+          "sha256": "2879c839b3e21113f4448b1cbbddb43aeaf769e04b2243e101299805a6202e3c",
+          "url": "https://archive.org/download/FP47507/msnda41.pdf"
+        },
+        {
+          "bytes": 7785265,
+          "file": "26-11.pdf",
+          "pages": 515,
+          "sha256": "29683bdb68ca310a451dd790e98c41cbf28f684b8d9975a259ff326a23a78d79",
+          "url": "https://archive.org/download/FP47507/msnda40.pdf"
+        },
+        {
+          "bytes": 8405939,
+          "file": "26-12.pdf",
+          "pages": 589,
+          "sha256": "c0f504348eb69ed66e68d70884bca9c8cedde1a765ec50a18eb39febef77dbef",
+          "url": "https://archive.org/download/FP47507/msnda39.pdf"
+        },
+        {
+          "bytes": 8726673,
+          "file": "26-13.pdf",
+          "pages": 568,
+          "sha256": "7a36bed5d0a85178fa8d0a8be0af6ded8f821e789e7a769098aff21215a2ec3d",
+          "url": "https://archive.org/download/FP47507/msnda38.pdf"
+        },
+        {
+          "bytes": 8541311,
+          "file": "26-14.pdf",
+          "pages": 547,
+          "sha256": "9b5e5ba1ee7e4dba80e5524003875793a7b093d823f8b7b284728d4e5911c866",
+          "url": "https://archive.org/download/FP47507/msnda37.pdf"
+        },
+        {
+          "bytes": 11067330,
+          "file": "26-15.pdf",
+          "pages": 661,
+          "sha256": "2e63b0484da4735129951f3ba5e16f7798ccda33520021b6ab1e44f1bea84f6d",
+          "url": "https://archive.org/download/FP47507/msnda36.pdf"
+        },
+        {
+          "bytes": 8497572,
+          "file": "26-16.pdf",
+          "pages": 525,
+          "sha256": "e6434118fd16915e01f358c87d3850c21a9fca6d800afc38a0818cb9f851042f",
+          "url": "https://archive.org/download/FP47507/msnda35.pdf"
+        },
+        {
+          "bytes": 9431403,
+          "file": "26-17.pdf",
+          "pages": 595,
+          "sha256": "a89f6f9de57cf04a55252050f950026433586c417184a062ad06d31d39a9dfc8",
+          "url": "https://archive.org/download/FP47507/msnda34.pdf"
+        },
+        {
+          "bytes": 7274858,
+          "file": "26-18.pdf",
+          "pages": 476,
+          "sha256": "93dd7b7e39b534c59869f31339f07867dc83ed43ca4520dbacfa55590786527c",
+          "url": "https://archive.org/download/FP47507/msnda33.pdf"
+        },
+        {
+          "bytes": 8554605,
+          "file": "26-19.pdf",
+          "pages": 568,
+          "sha256": "236c6a18c72f73052f746979c9a1fba81a2da0d8891e500b4bc91def4cec48fc",
+          "url": "https://archive.org/download/FP47507/msnda32.pdf"
+        },
+        {
+          "bytes": 8737412,
+          "file": "26-20.pdf",
+          "pages": 575,
+          "sha256": "1b5c7294b2f620b433fb6faadc02ed0f918f7073f537228988608f7e26ed07c5",
+          "url": "https://archive.org/download/FP47507/msnda31.pdf"
+        },
+        {
+          "bytes": 9955302,
+          "file": "26-21.pdf",
+          "pages": 638,
+          "sha256": "b74a85a7af30cdded600d690d1b37ca941d6d615b55dc4ee0b27aaecc271e3d0",
+          "url": "https://archive.org/download/FP47507/msnda30.pdf"
+        },
+        {
+          "bytes": 9362404,
+          "file": "26-22.pdf",
+          "pages": 650,
+          "sha256": "35520cb5d3a57ccd8379125cc8b485c8d759bf3b23c4f5611afaccebc3a81e02",
+          "url": "https://archive.org/download/FP47507/msnda29.pdf"
+        },
+        {
+          "bytes": 10206911,
+          "file": "26-23.pdf",
+          "pages": 659,
+          "sha256": "d7aaf576e52753de6877ecded62eace3434b0b393c0e55b6c80c246e38509624",
+          "url": "https://archive.org/download/FP47507/msnda28.pdf"
+        },
+        {
+          "bytes": 5721788,
+          "file": "26-24.pdf",
+          "pages": 386,
+          "sha256": "0102e30fc02f5492bad43bce780bf83cfa8b6affb873343845bf70cb3929d6d4",
+          "url": "https://archive.org/download/FP47507/msnda27.pdf"
+        },
+        {
+          "bytes": 6168130,
+          "file": "26-25.pdf",
+          "pages": 404,
+          "sha256": "7fda40a85cf38e5871750046ebebe819ccf9cd282c142187eb9e5c0679e360d1",
+          "url": "https://archive.org/download/FP47507/msnda26.pdf"
+        },
+        {
+          "bytes": 7994719,
+          "file": "26-26.pdf",
+          "pages": 517,
+          "sha256": "7b138a2664f7f71848cd8ba96818287a2f8ef44e6b60a1ad69095e26ed2b7934",
+          "url": "https://archive.org/download/FP47507/msnda25.pdf"
+        },
+        {
+          "bytes": 7852792,
+          "file": "26-27.pdf",
+          "pages": 511,
+          "sha256": "712c2bf4b022668a45c453c68259622fbd7f78f69b673bd02f0585e9ddd966f7",
+          "url": "https://archive.org/download/FP47507/msnda24.pdf"
+        },
+        {
+          "bytes": 6713439,
+          "file": "26-28.pdf",
+          "pages": 453,
+          "sha256": "ef5c0f1d647b3e8a10c73a113c2dd5943e32ab5dd6a9757ec258d965b4aa70a1",
+          "url": "https://archive.org/download/FP47507/msnda23.pdf"
+        },
+        {
+          "bytes": 7462197,
+          "file": "26-29.pdf",
+          "pages": 471,
+          "sha256": "cf7fa49cf96c20df87373620839d72691b61a6358f0b6e98c656d575020cc575",
+          "url": "https://archive.org/download/FP47507/msnda22.pdf"
+        },
+        {
+          "bytes": 7225277,
+          "file": "26-30.pdf",
+          "pages": 512,
+          "sha256": "e15d9a45641dd6e5aa6e74e159751115a8639981bf7186323706b21840948d03",
+          "url": "https://archive.org/download/FP47507/msnda21.pdf"
+        },
+        {
+          "bytes": 6766755,
+          "file": "26-31.pdf",
+          "pages": 467,
+          "sha256": "884eb897c0bf4c062db718b64c1a27f914c6da68db759ada8588d3ff8b1cbbad",
+          "url": "https://archive.org/download/FP47507/msnda20.pdf"
+        },
+        {
+          "bytes": 7341439,
+          "file": "26-32.pdf",
+          "pages": 500,
+          "sha256": "c6bc41b5bea030f76c39d5188ad988c3e6bdd89c1d77d15e048c5f23251785cb",
+          "url": "https://archive.org/download/FP47507/msnda19.pdf"
+        },
+        {
+          "bytes": 6400314,
+          "file": "26-33.pdf",
+          "pages": 446,
+          "sha256": "65ce1aeb5be7148e88544a04a4e2253aa6977d00851c6b0808fa94c15b5b0b92",
+          "url": "https://archive.org/download/FP47507/msnda18.pdf"
+        },
+        {
+          "bytes": 7273705,
+          "file": "26-34.pdf",
+          "pages": 491,
+          "sha256": "365acf937a2cecedd78d1886968b751f29a8ff5b55d1e4cbe18947affb718857",
+          "url": "https://archive.org/download/FP47507/msnda17.pdf"
+        },
+        {
+          "bytes": 8753743,
+          "file": "26-35.pdf",
+          "pages": 646,
+          "sha256": "d8fd664e10eb849bfc6bcb7e4cf1773f5ccead1f66e0477a69446d352fcd8e2d",
+          "url": "https://archive.org/download/FP47507/msnda16.pdf"
+        },
+        {
+          "bytes": 7838337,
+          "file": "26-36.pdf",
+          "pages": 554,
+          "sha256": "429b8cc5749f37421db70bcd0f57b40b11fadb42b4816392dbc1d124dd10225e",
+          "url": "https://archive.org/download/FP47507/msnda15.pdf"
+        },
+        {
+          "bytes": 8115696,
+          "file": "26-37.pdf",
+          "pages": 559,
+          "sha256": "fc79d40c6f7aa7522a9dd6ab645df0df30f7a016bb92af89892f7e37660187be",
+          "url": "https://archive.org/download/FP47507/msnda14.pdf"
+        },
+        {
+          "bytes": 7931642,
+          "file": "26-38.pdf",
+          "pages": 548,
+          "sha256": "f36a3709cf9354a1e50c98f49b109b633d688ebdcfee4720b61eed327e7f5693",
+          "url": "https://archive.org/download/FP47507/msnda13.pdf"
+        },
+        {
+          "bytes": 7730242,
+          "file": "26-39.pdf",
+          "pages": 520,
+          "sha256": "2a25ac5167826857ba9d77862408cc2b8ca49b21ee16004acec1446b346aca6f",
+          "url": "https://archive.org/download/FP47507/msnda12.pdf"
+        },
+        {
+          "bytes": 7700638,
+          "file": "26-40.pdf",
+          "pages": 538,
+          "sha256": "066860b2fef98fbdce027dcc79316ccfd62e4cf6b0de7ff2f2cf163e170e0ad6",
+          "url": "https://archive.org/download/FP47507/msnda10.pdf"
+        },
+        {
+          "bytes": 7604938,
+          "file": "26-41.pdf",
+          "pages": 525,
+          "sha256": "f3a8a62b40926b29316766d6a9ed64a055b92a61769d2ededf3e919b5d03e8a7",
+          "url": "https://archive.org/download/FP47507/msnda09.pdf"
+        },
+        {
+          "bytes": 7894147,
+          "file": "26-42.pdf",
+          "pages": 528,
+          "sha256": "a920cb23c35fe1ea5b4d282824f95c4981a8cc7ddcc48e11fb199a39af3f7060",
+          "url": "https://archive.org/download/FP47507/msnda08.pdf"
+        },
+        {
+          "bytes": 6832442,
+          "file": "26-43.pdf",
+          "pages": 462,
+          "sha256": "6ed71a9d4633906dcc9e69e3985df06e66836d33cb2daafb459839fb8ff5d84e",
+          "url": "https://archive.org/download/FP47507/msnda07.pdf"
+        },
+        {
+          "bytes": 6593528,
+          "file": "26-44.pdf",
+          "pages": 433,
+          "sha256": "adfa53d0a31c7e3988d3ad1f2add1d4015e439eeda5f7b47bf6086c1696fc100",
+          "url": "https://archive.org/download/FP47507/msnda06.pdf"
+        },
+        {
+          "bytes": 7713746,
+          "file": "26-45.pdf",
+          "pages": 496,
+          "sha256": "b25583f77679f6a709aaf81a873b9e3944e33c89e3ec9ab04c0b4e30f959c9b9",
+          "url": "https://archive.org/download/FP47507/msnda05.pdf"
+        },
+        {
+          "bytes": 8322609,
+          "file": "26-46.pdf",
+          "pages": 516,
+          "sha256": "3dd9e891155277935667b5b78543a75fd9ab99222c71d01f59a4a83ef3b31a77",
+          "url": "https://archive.org/download/FP47507/msnda04.pdf"
+        },
+        {
+          "bytes": 8405106,
+          "file": "26-47.pdf",
+          "pages": 526,
+          "sha256": "ae920c705018de3bfc818913443135f1c553daeb0a504c8a6baf482af2f6f49c",
+          "url": "https://archive.org/download/FP47507/msnda03.pdf"
+        },
+        {
+          "bytes": 7808740,
+          "file": "26-48.pdf",
+          "pages": 487,
+          "sha256": "76284b8b081907dd558b93f1f941a77d24787a0b014f37ecf4247b9bb54cd480",
+          "url": "https://archive.org/download/FP47507/msnda02.pdf"
+        },
+        {
+          "bytes": 9879876,
+          "file": "26-49.pdf",
+          "pages": 575,
+          "sha256": "4213d7439326c295a3c52201f2cb0ae064d0afe8c646a5318821175d36f21a72",
+          "url": "https://archive.org/download/FP47507/msnda01.pdf"
+        },
+        {
+          "bytes": 642875,
+          "file": "26-50.pdf",
+          "pages": 1,
+          "sha256": "86a9e45d7bbd919953e38afe6b5c942fd4484a029a35fbe92a9119c582f0c15b",
+          "url": "https://archive.org/download/FP47507/msnda00.pdf"
+        }
+      ],
+      "id": "arabic-edition-26",
+      "kind": "Hadith / chaîne",
+      "lot": 3,
+      "notice_url": "https://waqfeya.net/books/مسند-الإمام-أحمد-بن-حنبل-ت-الأرناؤوط-cb3e4ea97f7e4b19ab344fecbcd2bb71",
+      "title": "Musnad Ahmad"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "الموطأ",
+      "author": "Malik ibn Anas",
+      "edition_target": "Riwaya Yahya al-Laythi, Bashshar Awwad Maruf",
+      "files": [
+        {
+          "bytes": 262255,
+          "file": "27-01.pdf",
+          "pages": 1,
+          "sha256": "b4f4ff53a31a2e38ac859d6e21d3714579353f7a0827868ada11bda0f77c5036",
+          "url": "https://archive.org/download/fp39214_202506/00_39214.pdf"
+        },
+        {
+          "bytes": 11252568,
+          "file": "27-02.pdf",
+          "pages": 720,
+          "sha256": "f0743087410d7b284c4fe427b0a4607eb06c18d1c3c40fcd3a9ccac3a0607f55",
+          "url": "https://archive.org/download/fp39214_202506/02_39215.pdf"
+        },
+        {
+          "bytes": 10886272,
+          "file": "27-03.pdf",
+          "pages": 664,
+          "sha256": "2b5c281a5acfe0d0a1d7eba3767c591b7cecaa636f13bca68677d7316703f075",
+          "url": "https://archive.org/download/fp39214_202506/01_39214.pdf"
+        }
+      ],
+      "id": "arabic-edition-27",
+      "kind": "Hadith / chaîne",
+      "lot": 3,
+      "notice_url": "https://waqfeya.net/books/الموطأ-لإمام-دار-الهجرة-مالك-بن-أنس-رواية-يحيى-بن-يحيى-الليثي--ت-بشار-c7aea7234bc846b2aad4a1f67f55325f",
+      "title": "Al-Muwatta"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "السنن الصغرى - المجتبى",
+      "author": "An-Nasai",
+      "edition_target": "Rechercher Abd al-Fattah Abu Ghudda ; consultation numérique collection",
+      "files": [
+        {
+          "bytes": 17020,
+          "file": "28-01.pdf",
+          "pages": 1,
+          "sha256": "c9d0f17e939c476b0e3ca7b3847c41d88cbbd046dc646a079c973d58170c1ab8",
+          "url": "https://files.turath.io/pdf/mjtbamsr/00_106636.pdf"
+        },
+        {
+          "bytes": 6135177,
+          "file": "28-02.pdf",
+          "pages": 309,
+          "sha256": "5b5e512440e99dfe6f269d92f16648316ae42f8c93638544dd2b09d903c37abe",
+          "url": "https://files.turath.io/pdf/mjtbamsr/01_106636.pdf"
+        },
+        {
+          "bytes": 149836,
+          "file": "28-03.pdf",
+          "pages": 10,
+          "sha256": "eef44a1d15bdb51dc26e71c73551de42d6e62ff538ff380eb21ba8dfcec12d2d",
+          "url": "https://files.turath.io/pdf/mjtbamsr/01_106636p.pdf"
+        },
+        {
+          "bytes": 4881933,
+          "file": "28-04.pdf",
+          "pages": 255,
+          "sha256": "e15887b7bcb258dbefb78b48b84d412991ad7c9122521fa8a5529472e95d6dec",
+          "url": "https://files.turath.io/pdf/mjtbamsr/02_106636.pdf"
+        },
+        {
+          "bytes": 5323868,
+          "file": "28-05.pdf",
+          "pages": 277,
+          "sha256": "efa8974eabc72b90fa040aa1e292e8404f99cb431e3dc30f186f3843c0d57b83",
+          "url": "https://files.turath.io/pdf/mjtbamsr/03_106637.pdf"
+        },
+        {
+          "bytes": 4599575,
+          "file": "28-06.pdf",
+          "pages": 232,
+          "sha256": "22d8f278f3bf6ddfe125ded3cb5c4761f1f717b94e2e2fbf0bee7ec759cdcbc4",
+          "url": "https://files.turath.io/pdf/mjtbamsr/04_106637.pdf"
+        },
+        {
+          "bytes": 5820493,
+          "file": "28-07.pdf",
+          "pages": 286,
+          "sha256": "591100451cf0676dbf5e06f58e184bb581399dcfa6e7eab9c94488d5acdf5e3b",
+          "url": "https://files.turath.io/pdf/mjtbamsr/05_106638.pdf"
+        },
+        {
+          "bytes": 5736077,
+          "file": "28-08.pdf",
+          "pages": 288,
+          "sha256": "965df755498265a172b5fe53b0bfe8e82afff4ce783aa776c6b1e1e916912d36",
+          "url": "https://files.turath.io/pdf/mjtbamsr/06_106638.pdf"
+        },
+        {
+          "bytes": 6373029,
+          "file": "28-09.pdf",
+          "pages": 332,
+          "sha256": "9cde5c9cd3d8b0bd817a85703bfccd2ceecea0fa3c2b809fe70632fd378b0cb3",
+          "url": "https://files.turath.io/pdf/mjtbamsr/07_106639.pdf"
+        },
+        {
+          "bytes": 6719085,
+          "file": "28-10.pdf",
+          "pages": 348,
+          "sha256": "29a77faabe9ba3cde009b301f0c8c856c65e1d52b7ce36acb89799f231e269c6",
+          "url": "https://files.turath.io/pdf/mjtbamsr/08_106639.pdf"
+        },
+        {
+          "bytes": 3780546,
+          "file": "28-11.pdf",
+          "pages": 367,
+          "sha256": "0bbc26e211c592eb21474026ccc726928f34087a41c5138e70a42430b843acae",
+          "url": "https://files.turath.io/pdf/mjtbamsr/09_106640.pdf"
+        }
+      ],
+      "id": "arabic-edition-28",
+      "kind": "Hadith / chaîne",
+      "lot": 3,
+      "notice_url": "https://sunnah.com/nasai",
+      "title": "As-Sunan as-Sughra (Al-Mujtaba)"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "سنن ابن ماجه",
+      "author": "Ibn Majah",
+      "edition_target": "Édition Shuayb al-Arnaut et équipe",
+      "files": [
+        {
+          "bytes": 14800,
+          "file": "29-01.pdf",
+          "pages": 1,
+          "sha256": "0e0c1e320423093663daa4bda78e09c18be2ffa9330ef2e78b965ffe014958a9",
+          "url": "https://archive.org/download/waq98841/00_98841.pdf"
+        },
+        {
+          "bytes": 1120791,
+          "file": "29-02.pdf",
+          "pages": 60,
+          "sha256": "430c51c3dd5d391d813163ebd9c03ea09b41575e8c793f40a2ba87b5a3909253",
+          "url": "https://archive.org/download/waq98841/01_98841p.pdf"
+        },
+        {
+          "bytes": 10367916,
+          "file": "29-03.pdf",
+          "pages": 750,
+          "sha256": "08e3cc14d9956e6122cf9fbd879a95c1a559e39aa75d39e111d025a314fe7646",
+          "url": "https://archive.org/download/waq98841/05_98845.pdf"
+        },
+        {
+          "bytes": 10912625,
+          "file": "29-04.pdf",
+          "pages": 720,
+          "sha256": "a2bdc256d01fe262b1b18b75dfe703f131c9b8cf907537eb65a438106bd35d21",
+          "url": "https://archive.org/download/waq98841/03_98843.pdf"
+        },
+        {
+          "bytes": 11232124,
+          "file": "29-05.pdf",
+          "pages": 750,
+          "sha256": "2c9e402d27e8b46b0704e19d17481cfa6f16b13f9f159d3d6204be0e40d1c0d7",
+          "url": "https://archive.org/download/waq98841/04_98844.pdf"
+        },
+        {
+          "bytes": 10356838,
+          "file": "29-06.pdf",
+          "pages": 676,
+          "sha256": "69d5920c68c51346470c8498460cc984e85a7090924a9cfa2d499cf4c104b6a3",
+          "url": "https://archive.org/download/waq98841/02_98842.pdf"
+        },
+        {
+          "bytes": 8055312,
+          "file": "29-07.pdf",
+          "pages": 526,
+          "sha256": "cc1156e49d13a58e8a04b7d37b132f0530a4c12ad522507d72b3ad68a9392f3f",
+          "url": "https://archive.org/download/waq98841/01_98841.pdf"
+        }
+      ],
+      "id": "arabic-edition-29",
+      "kind": "Hadith / chaîne",
+      "lot": 3,
+      "notice_url": "https://waqfeya.net/books/السنن--سنن-ابن-ماجه--ت-الأرناؤوط/460db51aefc34b17a0863982b58036c0",
+      "title": "Sunan Ibn Majah"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "صحيح ابن خزيمة",
+      "author": "Ibn Khuzayma",
+      "edition_target": "Édition Muhammad Mustafa al-Azami avec annotations al-Albani",
+      "files": [
+        {
+          "bytes": 103407,
+          "file": "30-01.pdf",
+          "pages": 1,
+          "sha256": "7139d0f937328de1b832d85da34ac341b881cd7acbcebafc976244423c62a01c",
+          "url": "https://archive.org/download/waq69577/shuzaima0.pdf"
+        },
+        {
+          "bytes": 846904,
+          "file": "30-02.pdf",
+          "pages": 37,
+          "sha256": "f9283c0afaf0ba0b6e38d83d856f3dff44a95c2529204231301d103537647415",
+          "url": "https://archive.org/download/waq69577/shuzaima1p.pdf"
+        },
+        {
+          "bytes": 6425566,
+          "file": "30-03.pdf",
+          "pages": 404,
+          "sha256": "daddec75612ab65def9e91c4773b81d77f71ff7bd7cc61fd0af81baf20769a1b",
+          "url": "https://archive.org/download/waq69577/shuzaima1.pdf"
+        },
+        {
+          "bytes": 6793555,
+          "file": "30-04.pdf",
+          "pages": 389,
+          "sha256": "8c649b2aea76f988b7ca18f748b2622890777711e569d9844df65909b496f6e1",
+          "url": "https://archive.org/download/waq69577/shuzaima4.pdf"
+        },
+        {
+          "bytes": 6807550,
+          "file": "30-05.pdf",
+          "pages": 383,
+          "sha256": "d150443ad1191b3635382266eae41a5e9ecd6f330f6b6fc859b86fb1ae746e45",
+          "url": "https://archive.org/download/waq69577/shuzaima3.pdf"
+        },
+        {
+          "bytes": 6026819,
+          "file": "30-06.pdf",
+          "pages": 399,
+          "sha256": "4b469976200fe8fc62500ea22b4428c900344214530d524d4de0e2b529904668",
+          "url": "https://archive.org/download/waq69577/shuzaima2.pdf"
+        }
+      ],
+      "id": "arabic-edition-30",
+      "kind": "Hadith / chaîne",
+      "lot": 3,
+      "notice_url": "https://waqfeya.net/books/صحيح-ابن-خزيمة-ط-1-ت-الأعظمي-ت-الألباني-9d5c635fe387437ab45eed2eb22f2398",
+      "title": "Sahih Ibn Khuzayma"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "الإحسان في تقريب صحيح ابن حبان",
+      "author": "Ibn Hibban",
+      "edition_target": "Arrangement d'Ibn Balban, édition Shuayb al-Arnaut",
+      "files": [
+        {
+          "bytes": 172502,
+          "file": "31-01.pdf",
+          "pages": 1,
+          "sha256": "ff6e9ce5d573863533bb85863d80e936e59d595b923da18acc8b70e444bea2f4",
+          "url": "https://archive.org/download/waq6110/00_6110.pdf"
+        },
+        {
+          "bytes": 4547672,
+          "file": "31-02.pdf",
+          "pages": 435,
+          "sha256": "d540c3fbcc943154a090f98d484071804f01b0bd2aa8ac5e00f7f6dc662f54aa",
+          "url": "https://archive.org/download/waq6110/18_6127.pdf"
+        },
+        {
+          "bytes": 6638344,
+          "file": "31-03.pdf",
+          "pages": 601,
+          "sha256": "b04bcd8c1d39874b8891fe1090f0cade98e43fb8a935b2ce08d99ce8e9bfe04f",
+          "url": "https://archive.org/download/waq6110/17_6126.pdf"
+        },
+        {
+          "bytes": 8670193,
+          "file": "31-04.pdf",
+          "pages": 539,
+          "sha256": "7c2055610ab3e9f33b8a01cbc5a17fc68a22563af9b088917a13e125eaa7fd1c",
+          "url": "https://archive.org/download/waq6110/16_6125.pdf"
+        },
+        {
+          "bytes": 9481118,
+          "file": "31-05.pdf",
+          "pages": 568,
+          "sha256": "93f84345d1c17b785d8b5cd13a91d36efcb378d544539089c2181b2719562f30",
+          "url": "https://archive.org/download/waq6110/15_6124.pdf"
+        },
+        {
+          "bytes": 9991724,
+          "file": "31-06.pdf",
+          "pages": 603,
+          "sha256": "f96c4b1b22bf89b4391abf143415f87eef27c33e278431c070b8cd924afb0094",
+          "url": "https://archive.org/download/waq6110/14_6123.pdf"
+        },
+        {
+          "bytes": 8125050,
+          "file": "31-07.pdf",
+          "pages": 510,
+          "sha256": "bbf458bd57de20b3a45774215ffce4a93eff26a1de3e9bd3634c089b89561279",
+          "url": "https://archive.org/download/waq6110/13_6122.pdf"
+        },
+        {
+          "bytes": 7838159,
+          "file": "31-08.pdf",
+          "pages": 511,
+          "sha256": "d4b61bbd2c433ce3f66d4567aba84b668cb6a70ea53619755c271a52bf96df1a",
+          "url": "https://archive.org/download/waq6110/12_6121.pdf"
+        },
+        {
+          "bytes": 9465487,
+          "file": "31-09.pdf",
+          "pages": 620,
+          "sha256": "b4e0125b0f93c38eb9c31c119bdd685c9af3a2ced6b357ee42fcde935edba80b",
+          "url": "https://archive.org/download/waq6110/11_6120.pdf"
+        },
+        {
+          "bytes": 8580361,
+          "file": "31-10.pdf",
+          "pages": 558,
+          "sha256": "0ead61a274195598ac24dcea92b7636fb5a71f2cc4e27bfa9aed4d8e89f571be",
+          "url": "https://archive.org/download/waq6110/10_6119.pdf"
+        },
+        {
+          "bytes": 8148409,
+          "file": "31-11.pdf",
+          "pages": 520,
+          "sha256": "ec3522ec27f844597afad84cc59c989821c78be67175a08035247eba896cc0ff",
+          "url": "https://archive.org/download/waq6110/09_6118.pdf"
+        },
+        {
+          "bytes": 7101008,
+          "file": "31-12.pdf",
+          "pages": 450,
+          "sha256": "d47fb63c1965b7559532625eb7dc4aca7d9e019b06014b2b1b23b0b3722804cd",
+          "url": "https://archive.org/download/waq6110/08_6117.pdf"
+        },
+        {
+          "bytes": 8031040,
+          "file": "31-13.pdf",
+          "pages": 526,
+          "sha256": "36cd27c1045652b5bffd8b8b1425bfa88b426d7a3db4da41bd92dee8dc1be2bd",
+          "url": "https://archive.org/download/waq6110/07_6116.pdf"
+        },
+        {
+          "bytes": 8052634,
+          "file": "31-14.pdf",
+          "pages": 525,
+          "sha256": "82c1838d8cf26baef12a2584c38413ebf67af733368b6b1645ca78330c9b9ee2",
+          "url": "https://archive.org/download/waq6110/06_6115.pdf"
+        },
+        {
+          "bytes": 10025781,
+          "file": "31-15.pdf",
+          "pages": 651,
+          "sha256": "4d460f6974e7b10e9d3ded276a2b06a5f8532d576231e6d1fe19c629e14e1002",
+          "url": "https://archive.org/download/waq6110/05_6114.pdf"
+        },
+        {
+          "bytes": 10170688,
+          "file": "31-16.pdf",
+          "pages": 661,
+          "sha256": "6cce0c8ae721520e747eba6e83686ebbb2d4dc775043c76dfce97db422e2ed40",
+          "url": "https://archive.org/download/waq6110/04_6113.pdf"
+        },
+        {
+          "bytes": 8475442,
+          "file": "31-17.pdf",
+          "pages": 508,
+          "sha256": "65679f8ef008f7282b74f1c6033a6500d2591ca2b6e61f88661225d70ea4550c",
+          "url": "https://archive.org/download/waq6110/03_6112.pdf"
+        },
+        {
+          "bytes": 8249172,
+          "file": "31-18.pdf",
+          "pages": 544,
+          "sha256": "423c0e3bb07e428f9bf2c67d6811559eaad5fdc3ce340aefd90ffb938f4de08b",
+          "url": "https://archive.org/download/waq6110/02_6111.pdf"
+        },
+        {
+          "bytes": 9817197,
+          "file": "31-19.pdf",
+          "pages": 560,
+          "sha256": "6b55ddbc1dc55a362abf5b78f995b81c861e9aab0a4e30be9dc5f32e15b41b54",
+          "url": "https://archive.org/download/waq6110/01_6110.pdf"
+        }
+      ],
+      "id": "arabic-edition-31",
+      "kind": "Hadith / chaîne",
+      "lot": 3,
+      "notice_url": "https://waqfeya.net/books/الإحسان-في-تقريب-صحيح-ابن-حبان-ت-الأرناؤوط/fd792a977559461d96971f7d26d17ec7",
+      "title": "Al-Ihsan fi Taqrib Sahih Ibn Hibban"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "تفسير القرآن العظيم",
+      "author": "Ibn Kathir",
+      "edition_target": "Édition Sami ibn Muhammad Salama, Dar Tayba",
+      "files": [
+        {
+          "bytes": 672597,
+          "file": "32-01.pdf",
+          "pages": 1,
+          "sha256": "ecbbe7be84de5ea828b7dd650e95b98cd6f59a0563465a6102ab3355b6c51026",
+          "url": "https://archive.org/download/FP43005/tqa0.pdf"
+        },
+        {
+          "bytes": 1794477,
+          "file": "32-02.pdf",
+          "pages": 75,
+          "sha256": "b658693fcdd9294810ee25ff36c2a852e1c38b790a0e08f97b1306196827d204",
+          "url": "https://archive.org/download/FP43005/tqa1p.pdf"
+        },
+        {
+          "bytes": 12772709,
+          "file": "32-03.pdf",
+          "pages": 544,
+          "sha256": "0ada890fc622ed5a0ddb960b203297578f77138c693779af0b29dac516cf9be4",
+          "url": "https://archive.org/download/FP43005/tqa8.pdf"
+        },
+        {
+          "bytes": 14878500,
+          "file": "32-04.pdf",
+          "pages": 554,
+          "sha256": "3e40c6dc5d22cfd1d813420f7c71b8d75adcb1c0c2f424bfc1697acad0a27845",
+          "url": "https://archive.org/download/FP43005/tqa7.pdf"
+        },
+        {
+          "bytes": 15138789,
+          "file": "32-05.pdf",
+          "pages": 600,
+          "sha256": "79e8b947f26ca95f4504498fa193ec712559a87af2dc5af9c93bb30ca519bd84",
+          "url": "https://archive.org/download/FP43005/tqa6.pdf"
+        },
+        {
+          "bytes": 12936848,
+          "file": "32-06.pdf",
+          "pages": 504,
+          "sha256": "c7be938d24c47bc78e4d63161384da037dfaf40e18f16d11e95a7a2d17bc3a00",
+          "url": "https://archive.org/download/FP43005/tqa5.pdf"
+        },
+        {
+          "bytes": 16056445,
+          "file": "32-07.pdf",
+          "pages": 618,
+          "sha256": "c4811a6e756a818fd7e76dd2e87747cb620c600b6d8d6a1d37e153528688eb63",
+          "url": "https://archive.org/download/FP43005/tqa4.pdf"
+        },
+        {
+          "bytes": 14068567,
+          "file": "32-08.pdf",
+          "pages": 541,
+          "sha256": "39adbc0697a6b7ba40edbd5f6e1a54a46d94e4d595b1099c1b924341bf6ab7c3",
+          "url": "https://archive.org/download/FP43005/tqa3.pdf"
+        },
+        {
+          "bytes": 12970390,
+          "file": "32-09.pdf",
+          "pages": 488,
+          "sha256": "e1f345f2e48910540234b40a5f0f2dd58d96c1df31e193937ef558827ecf0f5b",
+          "url": "https://archive.org/download/FP43005/tqa2.pdf"
+        },
+        {
+          "bytes": 19781901,
+          "file": "32-10.pdf",
+          "pages": 739,
+          "sha256": "7b2cc052f4834fd9fe10dff58e2c1f440114479589b42bd275573584aed74c6c",
+          "url": "https://archive.org/download/FP43005/tqa1.pdf"
+        }
+      ],
+      "id": "arabic-edition-32",
+      "kind": "Tafsir",
+      "lot": 3,
+      "notice_url": "https://waqfeya.net/books/تفسير-القرآن-العظيم-تفسير-ابن-كثير-ط-طيبة-a9419796dbfe447c8d790445a209bbe3",
+      "title": "Tafsir al-Quran al-Azim"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "جامع البيان عن تأويل آي القرآن",
+      "author": "At-Tabari",
+      "edition_target": "Édition Abd Allah ibn Abd al-Muhsin at-Turki",
+      "files": [
+        {
+          "bytes": 874904,
+          "file": "33-01.pdf",
+          "pages": 1,
+          "sha256": "5fa501b5770e6bda78b8ca21a14097ae54d5dd796aa719d26837672b56c2965c",
+          "url": "https://archive.org/download/FP59561/taftabry00.pdf"
+        },
+        {
+          "bytes": 4747016,
+          "file": "33-02.pdf",
+          "pages": 192,
+          "sha256": "e05832208714b49f21a14bb5056c7aa9fbad46c2801ce24befe7c9669c927d61",
+          "url": "https://archive.org/download/FP59561/taftabry01p.pdf"
+        },
+        {
+          "bytes": 18789552,
+          "file": "33-03.pdf",
+          "pages": 1410,
+          "sha256": "b4b5478b34be5caec5fb79efc591b0d91bfb11b8b78b93876240ce3407d88de4",
+          "url": "https://archive.org/download/FP59561/taftabry25_26.pdf"
+        },
+        {
+          "bytes": 11845661,
+          "file": "33-04.pdf",
+          "pages": 764,
+          "sha256": "e588275b77515d734c7d9e01ded251c81d4deb8accedb3972fa1acafaa8a274a",
+          "url": "https://archive.org/download/FP59561/taftabry24.pdf"
+        },
+        {
+          "bytes": 10912258,
+          "file": "33-05.pdf",
+          "pages": 625,
+          "sha256": "78997d3ac43d22c12b67e12bd31ce34933ce87f274d0c2e15a07fcc7fd301496",
+          "url": "https://archive.org/download/FP59561/taftabry23.pdf"
+        },
+        {
+          "bytes": 12225628,
+          "file": "33-06.pdf",
+          "pages": 687,
+          "sha256": "b00a98e5bed790c6694ec03dfc81cf2f28361c7ae0c9ec0fe9dda9b3f3ad7da5",
+          "url": "https://archive.org/download/FP59561/taftabry22.pdf"
+        },
+        {
+          "bytes": 10381833,
+          "file": "33-07.pdf",
+          "pages": 623,
+          "sha256": "f0826624f091f39f69751e98c8262e752df9ddf4e6e5c68be3f0baaae2ffb2a0",
+          "url": "https://archive.org/download/FP59561/taftabry21.pdf"
+        },
+        {
+          "bytes": 11554613,
+          "file": "33-08.pdf",
+          "pages": 684,
+          "sha256": "960495e098e8b4c029ab63f4a0a39f76f075b93e9cd27d1892042d8647b97e9d",
+          "url": "https://archive.org/download/FP59561/taftabry20.pdf"
+        },
+        {
+          "bytes": 11571423,
+          "file": "33-09.pdf",
+          "pages": 675,
+          "sha256": "fcfe728f147b04880d1408262e40c340b787c95dfbf57d3d6e205f9887169e96",
+          "url": "https://archive.org/download/FP59561/taftabry19.pdf"
+        },
+        {
+          "bytes": 11097695,
+          "file": "33-10.pdf",
+          "pages": 666,
+          "sha256": "94f969d2313d97a4dc1c3e324394db07d8b773361b794a621970f110fead45ab",
+          "url": "https://archive.org/download/FP59561/taftabry18.pdf"
+        },
+        {
+          "bytes": 11585005,
+          "file": "33-11.pdf",
+          "pages": 701,
+          "sha256": "ba0575eec2cc047a3d00c609ac635c873fa26f9ea5ae2045433d975f56bcb46e",
+          "url": "https://archive.org/download/FP59561/taftabry17.pdf"
+        },
+        {
+          "bytes": 13077826,
+          "file": "33-12.pdf",
+          "pages": 662,
+          "sha256": "feb9799d29108ba99b2a3dcc19d9ffc1cd70716b0732ae7bca08a5b454a23a58",
+          "url": "https://archive.org/download/FP59561/taftabry16.pdf"
+        },
+        {
+          "bytes": 10900992,
+          "file": "33-13.pdf",
+          "pages": 665,
+          "sha256": "cf680d2068d6fbce447ab3a0236f66d08b50450b8226d54523b1c1fa25f99dfa",
+          "url": "https://archive.org/download/FP59561/taftabry15.pdf"
+        },
+        {
+          "bytes": 12797420,
+          "file": "33-14.pdf",
+          "pages": 693,
+          "sha256": "390f1c3e37aaa21156d41694d7e8c4349f0f22f5dbc12cfea40038c11c21c99a",
+          "url": "https://archive.org/download/FP59561/taftabry14.pdf"
+        },
+        {
+          "bytes": 12677767,
+          "file": "33-15.pdf",
+          "pages": 763,
+          "sha256": "84c160739c9a296b091604ac346a23acba2516c609b7396394aeba349e3a2a0b",
+          "url": "https://archive.org/download/FP59561/taftabry13.pdf"
+        },
+        {
+          "bytes": 12054645,
+          "file": "33-16.pdf",
+          "pages": 671,
+          "sha256": "e7a8681db8db4c7005c08bf1ad29559cb57c4be8e1eec9cf127aafa24e4717f5",
+          "url": "https://archive.org/download/FP59561/taftabry12.pdf"
+        },
+        {
+          "bytes": 13595529,
+          "file": "33-17.pdf",
+          "pages": 720,
+          "sha256": "4c5d15180d6fc530d76188c7a977329be0bcccf1cd19b6a694f2012a1be4ee28",
+          "url": "https://archive.org/download/FP59561/taftabry11.pdf"
+        },
+        {
+          "bytes": 12530369,
+          "file": "33-18.pdf",
+          "pages": 693,
+          "sha256": "49cc1cf91eacc63339a4231088b5bfb7872b0d96cdd8413a7b37e92646119988",
+          "url": "https://archive.org/download/FP59561/taftabry10.pdf"
+        },
+        {
+          "bytes": 13263129,
+          "file": "33-19.pdf",
+          "pages": 700,
+          "sha256": "9fb01ba6335ca9863c9a5c1de4cd5d1c8beaaee1557776d365a9059bcdbeef83",
+          "url": "https://archive.org/download/FP59561/taftabry09.pdf"
+        },
+        {
+          "bytes": 13240458,
+          "file": "33-20.pdf",
+          "pages": 768,
+          "sha256": "8c7494697b05a2705ac4dfff46abfc30c602dabcde74b00c359382f10ae54640",
+          "url": "https://archive.org/download/FP59561/taftabry08.pdf"
+        },
+        {
+          "bytes": 14744172,
+          "file": "33-21.pdf",
+          "pages": 742,
+          "sha256": "5ac3e5b5998f4daa4ec1caa750fb06b54318267519b5d0b940ad21a805825023",
+          "url": "https://archive.org/download/FP59561/taftabry07.pdf"
+        },
+        {
+          "bytes": 13496575,
+          "file": "33-22.pdf",
+          "pages": 744,
+          "sha256": "31456384c2902d63cda9693899da5d47dba96e13c6f0e952c14e88dbee67cf9f",
+          "url": "https://archive.org/download/FP59561/taftabry06.pdf"
+        },
+        {
+          "bytes": 12930382,
+          "file": "33-23.pdf",
+          "pages": 742,
+          "sha256": "b72314359c9a6c14475380d81ef79422fd76083bebdf22ee32657db39c0f5626",
+          "url": "https://archive.org/download/FP59561/taftabry05.pdf"
+        },
+        {
+          "bytes": 12450708,
+          "file": "33-24.pdf",
+          "pages": 722,
+          "sha256": "5fa3634d93d62146a1a4db664f5a3da5798b70b1a3f356a42d4ad5ab525f3d0e",
+          "url": "https://archive.org/download/FP59561/taftabry04.pdf"
+        },
+        {
+          "bytes": 13048729,
+          "file": "33-25.pdf",
+          "pages": 774,
+          "sha256": "4654a29cfd1a4e507d5bc9ae351d47284e388af6a196668078a2a78453c49e0e",
+          "url": "https://archive.org/download/FP59561/taftabry03.pdf"
+        },
+        {
+          "bytes": 13129756,
+          "file": "33-26.pdf",
+          "pages": 765,
+          "sha256": "eb6aa4e76da687a8af4d8ee17eebb761343aa07bc1680a1d58c0ffdf13726032",
+          "url": "https://archive.org/download/FP59561/taftabry02.pdf"
+        },
+        {
+          "bytes": 12792246,
+          "file": "33-27.pdf",
+          "pages": 742,
+          "sha256": "4fa3a72bb40b44400cb68644783165105ea79af1cf7dc341f84854a48db2a9a7",
+          "url": "https://archive.org/download/FP59561/taftabry01.pdf"
+        }
+      ],
+      "id": "arabic-edition-33",
+      "kind": "Tafsir",
+      "lot": 3,
+      "notice_url": "https://waqfeya.net/books/جامع-البيان-عن-تأويل-آي-القرآن-تفسير-الطبري-ت-التركي/d3521452cecd44759809dd9a2f3fc5a1",
+      "title": "Jami al-Bayan"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "معالم التنزيل",
+      "author": "Al-Baghawi",
+      "edition_target": "Édition an-Nimr, Dumayriyya, al-Harsh, Dar Tayba",
+      "files": [
+        {
+          "bytes": 246317,
+          "file": "34-01.pdf",
+          "pages": 1,
+          "sha256": "345763beb8828e98b57ef8d2d2e720c9f64f18ffe311cddd7b9da7ab12e390bf",
+          "url": "https://archive.org/download/FP3457/malimt0.pdf"
+        },
+        {
+          "bytes": 12990460,
+          "file": "34-02.pdf",
+          "pages": 655,
+          "sha256": "fe6634ff9c9392e39146a9534ccde51dbdff0190adb018d8c268848d4b81de01",
+          "url": "https://archive.org/download/FP3457/malimt8.pdf"
+        },
+        {
+          "bytes": 11327986,
+          "file": "34-03.pdf",
+          "pages": 459,
+          "sha256": "685cd9c7821caa61954689193833801ca9e33699f69fea6a552927b929c31fcf",
+          "url": "https://archive.org/download/FP3457/malimt7.pdf"
+        },
+        {
+          "bytes": 10775814,
+          "file": "34-04.pdf",
+          "pages": 427,
+          "sha256": "3dad5ea958b22f8c5a86000285a700c7900262053a5463224b13b6d8cbe0472d",
+          "url": "https://archive.org/download/FP3457/malimt6.pdf"
+        },
+        {
+          "bytes": 10724947,
+          "file": "34-05.pdf",
+          "pages": 433,
+          "sha256": "a9191af575d27ca9b959d06a537ca02ac18fa6ec84e0516906a5490e5ab7692f",
+          "url": "https://archive.org/download/FP3457/malimt5.pdf"
+        },
+        {
+          "bytes": 10135514,
+          "file": "34-06.pdf",
+          "pages": 398,
+          "sha256": "47827b933655a7d725b8dc4c3cdeded7d99b77188f353e690d35240c94b4b056",
+          "url": "https://archive.org/download/FP3457/malimt4.pdf"
+        },
+        {
+          "bytes": 9722957,
+          "file": "34-07.pdf",
+          "pages": 381,
+          "sha256": "dce84a464b7917f22ba34d1e28665d13f24df625d25438c316f35bb8b37a32f4",
+          "url": "https://archive.org/download/FP3457/malimt3.pdf"
+        },
+        {
+          "bytes": 8187121,
+          "file": "34-08.pdf",
+          "pages": 317,
+          "sha256": "20bfd9003ac4306dc5c9e8512b819ebd4c18bb32b601237ab65fddc5729fa1bb",
+          "url": "https://archive.org/download/FP3457/malimt2.pdf"
+        },
+        {
+          "bytes": 9723748,
+          "file": "34-09.pdf",
+          "pages": 359,
+          "sha256": "8dbc8b163661f16fabdf1f22c6f360a5c4f7ba3a5281a7e9494289691fd57e87",
+          "url": "https://archive.org/download/FP3457/malimt1.pdf"
+        }
+      ],
+      "id": "arabic-edition-34",
+      "kind": "Tafsir",
+      "lot": 3,
+      "notice_url": "https://waqfeya.net/books/معالم-التنزيل-تفسير-البغوي-ط-دار-طيبة-62a02391d9854b00bceb37bd84e94365",
+      "title": "Maalim at-Tanzil"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "المنهاج في شرح صحيح مسلم بن الحجاج",
+      "author": "An-Nawawi",
+      "edition_target": "Édition égyptienne ancienne, scan bibliographique",
+      "files": [
+        {
+          "bytes": 575794,
+          "file": "35-01.pdf",
+          "pages": 1,
+          "sha256": "e58c699ceeb4552d52970a3f2fbf9070cf524c9b310fab436ab6538d39c6053e",
+          "url": "https://archive.org/download/FP48131/00_48131.pdf"
+        },
+        {
+          "bytes": 4221785,
+          "file": "35-02.pdf",
+          "pages": 173,
+          "sha256": "dee3ed0abb33b974462f0ecf6e0c576d39e68c76fb2e95aeaea67d7d5e4b0aeb",
+          "url": "https://archive.org/download/FP48131/18_48138-3.pdf"
+        },
+        {
+          "bytes": 5451561,
+          "file": "35-03.pdf",
+          "pages": 212,
+          "sha256": "4b98b35528749338b802358b5c3d6fa9c36f6e7d2d995257e26e850249ea717f",
+          "url": "https://archive.org/download/FP48131/17_48138-2.pdf"
+        },
+        {
+          "bytes": 5889269,
+          "file": "35-04.pdf",
+          "pages": 231,
+          "sha256": "c04cd72acfbe8704c63f501f96e9018222aaca1f45a0feb214b6243aafd9575b",
+          "url": "https://archive.org/download/FP48131/16_48138-1.pdf"
+        },
+        {
+          "bytes": 5704893,
+          "file": "35-05.pdf",
+          "pages": 222,
+          "sha256": "16f2b7c26277cafa2bc6caf4facbd16277b46be2ee7f71b45b0cb9c98c7a6490",
+          "url": "https://archive.org/download/FP48131/15_48137-2.pdf"
+        },
+        {
+          "bytes": 6299955,
+          "file": "35-06.pdf",
+          "pages": 244,
+          "sha256": "b38f9d18a9fd16d968a67217ec1df88933cad4b09edae1f657949fdd0b02b577",
+          "url": "https://archive.org/download/FP48131/14_48137-1.pdf"
+        },
+        {
+          "bytes": 5982606,
+          "file": "35-07.pdf",
+          "pages": 232,
+          "sha256": "cf2a53029d6ddcaa2b5c4c0b42ba8100c9af19bc56e0fcbf64099c47c287b521",
+          "url": "https://archive.org/download/FP48131/13_48136-2.pdf"
+        },
+        {
+          "bytes": 6350495,
+          "file": "35-08.pdf",
+          "pages": 248,
+          "sha256": "0d612059704729e0ecaf3878ad989364aeb71de322500010d3735f8c1d0726e5",
+          "url": "https://archive.org/download/FP48131/12_48136-1.pdf"
+        },
+        {
+          "bytes": 5888686,
+          "file": "35-09.pdf",
+          "pages": 227,
+          "sha256": "38e1de48c837cfba67a02f132d8803ec618b64c6b4395d0236dfc97e42fc9acc",
+          "url": "https://archive.org/download/FP48131/11_48135-2.pdf"
+        },
+        {
+          "bytes": 6290230,
+          "file": "35-10.pdf",
+          "pages": 244,
+          "sha256": "6163b511c5b838b22abb9558698179cb36ec5b9421e1a2de893091eb01a5e101",
+          "url": "https://archive.org/download/FP48131/10_48135-1.pdf"
+        },
+        {
+          "bytes": 6226946,
+          "file": "35-11.pdf",
+          "pages": 240,
+          "sha256": "b6ba006caa0a3ffd3ef6f06e8687606c577f09c184c47f42c082f473d085ccf3",
+          "url": "https://archive.org/download/FP48131/09_48134-3.pdf"
+        },
+        {
+          "bytes": 6164510,
+          "file": "35-12.pdf",
+          "pages": 239,
+          "sha256": "c3b8e5459a2c7baad50448a5d11634f3baa7299e6a4518821d300c52d6c5251f",
+          "url": "https://archive.org/download/FP48131/08_48134-2.pdf"
+        },
+        {
+          "bytes": 6011383,
+          "file": "35-13.pdf",
+          "pages": 240,
+          "sha256": "9a307dafd0825c8b06bec3d7ace9a65397af5ce32a403dd5f2dc90eb582be85b",
+          "url": "https://archive.org/download/FP48131/07_48134-1.pdf"
+        },
+        {
+          "bytes": 6235618,
+          "file": "35-14.pdf",
+          "pages": 240,
+          "sha256": "962c0b8c8b17e2445530ee451598d3ffdbdc56baef30aebeef737949dfda1365",
+          "url": "https://archive.org/download/FP48131/06_48133-2.pdf"
+        },
+        {
+          "bytes": 6237791,
+          "file": "35-15.pdf",
+          "pages": 239,
+          "sha256": "d39ba9f5d776763ef6166ad94940a1827dac8dee1538b342de85679c563d1acf",
+          "url": "https://archive.org/download/FP48131/05_48133-1.pdf"
+        },
+        {
+          "bytes": 6179178,
+          "file": "35-16.pdf",
+          "pages": 238,
+          "sha256": "e7f27dbffc3d07c82e9f2f313c5cb84583c20683a02a8ac2c30eccd33031bca8",
+          "url": "https://archive.org/download/FP48131/04_48132-2.pdf"
+        },
+        {
+          "bytes": 6420522,
+          "file": "35-17.pdf",
+          "pages": 236,
+          "sha256": "d1535273d2b48680fdb87987bde2ddec5a9db58c3a8eb5fb99789e931acf2e46",
+          "url": "https://archive.org/download/FP48131/03_48132-1.pdf"
+        },
+        {
+          "bytes": 6336300,
+          "file": "35-18.pdf",
+          "pages": 240,
+          "sha256": "57f8cde7afd0e21b82f80c93c40908ee81706c1d542f421860b71090013f3933",
+          "url": "https://archive.org/download/FP48131/02_48131-2.pdf"
+        },
+        {
+          "bytes": 6596600,
+          "file": "35-19.pdf",
+          "pages": 248,
+          "sha256": "5983a5325ff06bf89a48af0588fd12449a52a2e6491d4fb8b93044cb0ccc485f",
+          "url": "https://archive.org/download/FP48131/01_48131-1.pdf"
+        },
+        {
+          "bytes": 204448,
+          "file": "35-20.pdf",
+          "pages": 8,
+          "sha256": "3f93e2da2845066fb43d950700e42d62bc0199c083fb5b27825ae9c985b825e6",
+          "url": "https://archive.org/download/FP48131/01_48131-1p.pdf"
+        }
+      ],
+      "id": "arabic-edition-35",
+      "kind": "Commentaire du hadith",
+      "lot": 3,
+      "notice_url": "https://www.waqfeya.net/books/المنهاج-في-شرح-صحيح-مسلم-بن-الحجاج-صحيح-مسلم-بشرح-النووي-ط-المصرية-القديمة-b7b7a03127aa47649b524930316e1aca",
+      "title": "Al-Minhaj Sharh Sahih Muslim"
+    },
+    {
+      "acquisition_state": "recorded_acquisition_pdf_fingerprint",
+      "arabic_title": "الورقات في أصول الفقه",
+      "author": "Al-Juwayni",
+      "edition_target": "Volume du matn d'al-Juwayni avec versification al-Imriti",
+      "files": [
+        {
+          "bytes": 428612,
+          "file": "36-01.pdf",
+          "pages": 30,
+          "sha256": "8dce6325b661bc23c7618b4cb6a657f7196058823266c446728d6bf9738828f5",
+          "url": "https://archive.org/download/FP126991/126991.pdf"
+        }
+      ],
+      "id": "arabic-edition-36",
+      "kind": "Méthodologie du fiqh",
+      "lot": 3,
+      "notice_url": "https://waqfeya.net/books/متن-الورقات--نظم-الورقات-428a99922f5740669215bcce7647cae4",
+      "title": "Al-Waraqat"
     }
   ]
 }

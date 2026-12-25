@@ -10,10 +10,10 @@ def test_lot_is_detached_and_never_changes_trust_base():
     before_grades = dict(m10._PER_HADITH_GRADES)
     catalog = m10.documentary_library()
     assert catalog["scope"] == "bibliography_and_evidence_only"
-    assert len(catalog["works"]) == 22
-    assert sum(len(w["files"]) for w in catalog["works"]) == 110
+    assert len(catalog["works"]) == 34
+    assert sum(len(w["files"]) for w in catalog["works"]) == 274
     assert len(catalog["references"]) == 83
-    assert len({w["id"] for w in catalog["works"]}) == 22
+    assert len({w["id"] for w in catalog["works"]}) == 34
     ids = {w["id"]: {f["file"] for f in w["files"]} for w in catalog["works"]}
     for ref, item in catalog["references"].items():
         assert ref == item["reference"]
@@ -38,7 +38,7 @@ def test_evidence_is_not_an_admission_or_a_grade():
     assert m10.documentary_evidence("tirmidhi:3070")["state"] == "existing_reference_grade_disputed"
     assert m10.documentary_evidence("muslim:963") is None
     assert m10.documentary_evidence("muslim:963c") is None
-    assert m10.documentary_evidence("muslim:1154a")["state"] == "candidate_alias_pending_print_mapping"
+    assert m10.documentary_evidence("muslim:1154a")["state"] == "candidate_print_mapped_pending_independent_review"
     assert not m10.coverage("référence exacte", "muslim:1154a").covered
     catalog = load_release()
     assert len(catalog) == 1627
@@ -87,7 +87,7 @@ def test_cli(monkeypatch, capsys, args, code):
 
 def test_lot2_print_evidence_separate_from_active_m10():
     catalog = m10.documentary_library()
-    assert catalog["lot"] == 2
+    assert catalog["lot"] == 3
     assert len([w for w in catalog["works"] if w.get("lot") == 2]) == 13
     assert sum(len(w["files"]) for w in catalog["works"] if w.get("lot") == 2) == 74
     assert not {"arabic-edition-23", "arabic-edition-24"} & {w["id"] for w in catalog["works"]}
@@ -110,3 +110,34 @@ def test_lot2_print_evidence_separate_from_active_m10():
     assert m10.documentary_evidence("muslim:2699b")["state"] == "candidate_print_variant_difference_pending_review"
     assert m10.documentary_evidence("muslim:977a")["state"] == "candidate_print_variant_difference_pending_review"
     assert m10.documentary_evidence("muslim:963b")["state"] == "combined_reference_pending_split"
+
+
+def test_lot3_complete_acquired_bibliography_and_print_mappings():
+    catalog = m10.documentary_library()
+    works = catalog["works"]
+    assert catalog["lot"] == 3
+    assert len([w for w in works if w.get("lot") == 3]) == 12
+    assert sum(len(w["files"]) for w in works if w.get("lot") == 3) == 164
+    assert sum(f["pages"] for w in works for f in w["files"]) == 136087
+    assert {w["id"] for w in works} == {f"arabic-edition-{n:02d}" for n in range(1, 37) if n not in (23, 24)}
+    expected = {
+        "muslim:30b":"144", "muslim:224a":"535",
+        "muslim:233a":"550", "muslim:234a":"553",
+        "muslim:251a":"587", "muslim:261a":"604",
+        "muslim:262a":"606", "muslim:271a":"620",
+        "muslim:1154a":"2714", "muslim:1164a":"2758",
+        "muslim:2553a":"6516", "muslim:2586a":"6586",
+        "muslim:2618a":"6673", "muslim:2721a":"6904",
+        "muslim:2723a":"6907", "muslim:2732a":"6927",
+    }
+    for ref, entry in expected.items():
+        e = m10.documentary_evidence(ref)
+        assert e["edition_entry"] == entry
+        assert e["pdf_file"] == "05-01.pdf"
+        assert e["evidence_level"] == "printed_locator_recorded_pending_independent_review"
+        assert ref not in m10._VALID_TEXTIDS
+        assert not m10.coverage("référence exacte", ref).covered
+    refs = catalog["references"]
+    assert sum(r["state"] == "candidate_print_mapped_pending_independent_review" for r in refs.values()) == 25
+    assert {ref for ref, e in refs.items() if e["state"] == "candidate_print_variant_difference_pending_review"} == {"muslim:233a", "muslim:977a", "muslim:2699b"}
+    assert m10.documentary_evidence("muslim:963a")["state"] == "combined_reference_pending_split"

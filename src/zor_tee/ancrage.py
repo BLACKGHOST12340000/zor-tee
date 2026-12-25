@@ -123,7 +123,19 @@ class Ancrage:
             return None
         try:
             from ._local_storage import read_regular
-            brut = read_regular(self.etat_path, _MAX_ETAT)
+            # An authorized atomic os.replace can land between the inode
+            # checks of read_regular() during an unlocked preflight read.
+            # Retry only that explicit race, rechecking the entire path and
+            # file every time; symlinks, malformed state, wrong HMAC and
+            # persistent path changes remain fail-closed. All mutations
+            # still independently re-read under the interprocess lock.
+            for attempt in range(4):
+                try:
+                    brut = read_regular(self.etat_path, _MAX_ETAT)
+                    break
+                except ValueError as exc:
+                    if str(exc) != "file changed or unsafe" or attempt == 3:
+                        raise
             if len(brut) > _MAX_ETAT:
                 return None
             etat = json.loads(brut.decode("utf-8"))

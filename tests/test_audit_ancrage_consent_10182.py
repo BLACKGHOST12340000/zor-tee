@@ -153,3 +153,52 @@ def test_corruption_refused_even_if_terrain_already_cached(state):
     assert not a.reprise()["reprise"]
     assert a.battement()["battement"] == "non scellé"
     assert p.read_bytes() == prior
+
+
+def test_battement_retries_only_atomic_inode_change(state, monkeypatch):
+    from zor_tee import _local_storage
+    a = Ancrage()
+    assert a.installer()["nouvelle_installation"]
+    original = _local_storage.read_regular
+    attempts = []
+
+    def transient(path, limit):
+        if os.fspath(path) == a.etat_path:
+            attempts.append(path)
+            if len(attempts) == 1:
+                raise ValueError("file changed or unsafe")
+        return original(path, limit)
+
+    monkeypatch.setattr(_local_storage, "read_regular", transient)
+    assert Ancrage().battement()["battement"] == "scellé"
+    assert Ancrage().etat()["battements"] == 2
+    assert len(attempts) >= 2
+
+
+@pytest.mark.parametrize("mode", ["persistent_swap", "symlink", "tampered_after_swap"])
+def test_inode_retry_does_not_trust_invalid_state(state, monkeypatch, mode):
+    from zor_tee import _local_storage
+    a = Ancrage()
+    assert a.installer()["nouvelle_installation"]
+    original = _local_storage.read_regular
+    attempts = []
+
+    def unsafe(path, limit):
+        if os.fspath(path) == a.etat_path:
+            attempts.append(path)
+            if mode == "persistent_swap":
+                raise ValueError("file changed or unsafe")
+            if mode == "symlink":
+                raise ValueError("symlink refused")
+            if len(attempts) == 1:
+                raise ValueError("file changed or unsafe")
+            raw = json.loads(original(path, limit))
+            raw["battements"] += 1  # stale signature
+            return json.dumps(raw).encode()
+        return original(path, limit)
+
+    prior = (state / "terrain_ancrage.json").read_bytes()
+    monkeypatch.setattr(_local_storage, "read_regular", unsafe)
+    assert Ancrage().battement()["battement"] == "silencieux"
+    assert len(attempts) == {"persistent_swap": 4, "symlink": 1, "tampered_after_swap": 2}[mode]
+    assert (state / "terrain_ancrage.json").read_bytes() == prior

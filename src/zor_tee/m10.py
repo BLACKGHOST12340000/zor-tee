@@ -39,7 +39,7 @@ _M10_IMPORT_LOCK = Lock()
 # Documentary catalogue deliberately disjoint from _VALID_TEXTIDS and grades.
 # The sealed bytes identify a reviewed acquisition record, never a hadith grade
 # or an independent religious attestation.
-_DOCUMENTARY_LIBRARY_SHA256 = "01e96ca5ad43d771ff6f17994b82257d7f9039bca212aff75b393941c7628429"
+_DOCUMENTARY_LIBRARY_SHA256 = "34d585af7ec10f0fc3552a00f4b4ea4291e719499d23f9a3adfe156d252aef7c"
 _DOCUMENTARY_LIBRARY_PATH = os.path.join(os.path.dirname(__file__), "m10_documentary_library.json")
 
 
