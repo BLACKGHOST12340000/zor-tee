@@ -1,4 +1,8 @@
-# M10 : bibliothèque documentaire arabe, lot 1
+# M10 : bibliothèque documentaire arabe (lots 1–4)
+
+**État actuel : 36 ouvrages, 279 fichiers identifiés, 137 503 pages physiques, 83 fiches.** Le registre est un catalogue documentaire, non une indexation intégrale des PDF ni une admission active. Pour les hôtes et LLM, suivre [l’ordre de lecture](LLM_READING_ORDER.md). Les fichiers PDF externes doivent être identifiés par la paire `book_id/file` : le nom seul n’est pas unique. La liste des lots ci-dessous est historique.
+
+## Lot 1 – création du catalogue
 
 Ce lot introduit un catalogue local consultable indépendamment du registre
 actif M10. Il contient neuf notices d'ouvrages, les empreintes des 36 fichiers

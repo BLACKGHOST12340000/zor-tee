@@ -2,6 +2,12 @@
 
 Start at the [repository home](../README.md) or the [quick start](QUICKSTART.md).
 
+## Start here for a language model
+
+- [Ordered resource reading guide](LLM_READING_ORDER.md) and [machine-readable index](LLM_RESOURCE_INDEX.json).
+- [M10 documentary library](M10_DOCUMENTARY_LIBRARY.md): bibliographic evidence queue, separate from active reference indexes.
+- [Terrain documentary release](documentary_release_1627.md) and [single-host chat bridge](TERRAIN_CHAT_BRIDGE.md).
+
 ## Use and integrate
 
 | Goal | Guide |

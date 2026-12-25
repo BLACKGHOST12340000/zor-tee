@@ -1,0 +1,150 @@
+{
+  "schema": "zor-tee.resource-reading-order.v1",
+  "package_version": "11.20.0",
+  "paths_relative_to": "repository_root",
+  "purpose": "navigation_only_non_executable",
+  "trust_by_reading_order": false,
+  "automatic_ingestion": false,
+  "pdf_identity": [
+    "book_id",
+    "file"
+  ],
+  "blind_terrain_entrypoint": "src/zor_tee/terrain_chat.py",
+  "steps": [
+    {
+      "order": 1,
+      "role": "entrypoint",
+      "status": "orientation_only",
+      "paths": [
+        "README.md",
+        "docs/LLM_READING_ORDER.md",
+        "docs/ARCHITECTURE.md"
+      ]
+    },
+    {
+      "order": 2,
+      "role": "primary_quran",
+      "status": "pinned_arabic_text_not_review",
+      "paths": [
+        "resources/tanzil/README.md",
+        "resources/tanzil/tanzil-uthmani-v1.1-original.txt",
+        "src/zor_tee/local_quran.py"
+      ]
+    },
+    {
+      "order": 3,
+      "role": "hadith_lookup",
+      "status": "identifier_index_not_full_text_or_attestation",
+      "paths": [
+        "src/zor_tee/m10.py",
+        "src/zor_tee/m10_corpus.json",
+        "src/zor_tee/m10_whitelist_overlay.json",
+        "src/zor_tee/local_hadith.py",
+        "src/zor_tee/isnad.py"
+      ]
+    },
+    {
+      "order": 4,
+      "role": "library",
+      "status": "bibliography_evidence_queue_not_active_import",
+      "paths": [
+        "docs/M10_DOCUMENTARY_LIBRARY.md",
+        "src/zor_tee/m10_documentary_library.json"
+      ]
+    },
+    {
+      "order": 5,
+      "role": "policy_framework",
+      "status": "sealed_framework_and_attributed_summaries_not_primary_evidence",
+      "paths": [
+        "src/zor_tee/axiome.py",
+        "src/zor_tee/axiome_core.json",
+        "src/zor_tee/axiome_piliers.json",
+        "src/zor_tee/tawhid.py",
+        "src/zor_tee/tafsir.py",
+        "src/zor_tee/tafsir_corpus.json",
+        "src/zor_tee/ikhtilaf_sources.json",
+        "src/zor_tee/ikhtilaf.py",
+        "src/zor_tee/guard.py",
+        "src/zor_tee/manhaj.py"
+      ]
+    },
+    {
+      "order": 6,
+      "role": "host_review",
+      "status": "explicit_local_review_and_publication",
+      "paths": [
+        "docs/QUICKSTART.md",
+        "docs/API.md",
+        "docs/VERIFIED_HOST.md",
+        "docs/PUBLICATION_SCOPE.md",
+        "src/zor_tee/policy_anchor.py",
+        "src/zor_tee/guardian_journal.py"
+      ]
+    },
+    {
+      "order": 7,
+      "role": "terrain_historical",
+      "status": "historical_probes_not_documentary_attestation",
+      "paths": [
+        "src/zor_tee/tahqiq_sondes.json",
+        "src/zor_tee/tahqiq.py",
+        "src/zor_tee/terrain.py"
+      ]
+    },
+    {
+      "order": 8,
+      "role": "terrain_documentary",
+      "status": "inactive_candidates_answers_withheld_from_blind_evaluation",
+      "paths": [
+        "docs/documentary_release_1627.md",
+        "docs/TERRAIN_CHAT_BRIDGE.md",
+        "src/zor_tee/documentary_release.py",
+        "src/zor_tee/host_session.py",
+        "src/zor_tee/terrain_chat.py",
+        "src/zor_tee/documentary_1627_manifest.json",
+        "src/zor_tee/documentary_1627_01.json",
+        "src/zor_tee/documentary_1627_02.json",
+        "src/zor_tee/documentary_1627_03.json",
+        "src/zor_tee/documentary_1627_04.json",
+        "src/zor_tee/documentary_1627_05.json",
+        "src/zor_tee/documentary_1627_06.json",
+        "src/zor_tee/documentary_1627_07.json",
+        "src/zor_tee/documentary_1627_08.json",
+        "src/zor_tee/documentary_1627_09.json",
+        "src/zor_tee/documentary_1627_10.json",
+        "src/zor_tee/documentary_1627_11.json",
+        "src/zor_tee/documentary_1627_12.json",
+        "src/zor_tee/documentary_1627_13.json",
+        "src/zor_tee/documentary_1627_14.json",
+        "src/zor_tee/documentary_1627_15.json",
+        "src/zor_tee/documentary_1627_16.json",
+        "src/zor_tee/documentary_1627_17.json"
+      ]
+    },
+    {
+      "order": 9,
+      "role": "archive_and_candidates",
+      "status": "research_only_no_training_or_automatic_import",
+      "paths": [
+        "research/terrain_question_archive/README.md",
+        "research/terrain_question_archive/questions.fr.01.jsonl",
+        "research/terrain_question_archive/questions.fr.02.jsonl",
+        "research/terrain_question_archive/questions.fr.03.jsonl",
+        "research/terrain_question_archive/questions.fr.04.jsonl",
+        "resources/provenance/README.md",
+        "resources/provenance/candidates.json",
+        "datasets/README.md",
+        "datasets/historical_manifest.json",
+        "datasets/gravure_mixte_c3.jsonl",
+        "datasets/gravure_mixte_c3_snapshot.jsonl",
+        "datasets/gravure_mixte_c3_journal.jsonl",
+        "rag_index.json",
+        "reports/README.md",
+        "research/README.md",
+        "scripts/README.md",
+        "CHANGES.md"
+      ]
+    }
+  ]
+}
