@@ -35,6 +35,7 @@ import hmac
 import json
 import logging
 import os
+from ._local_storage import checked_path, flush_file, SnapshotWriter
 import re
 import time
 import unicodedata
@@ -270,6 +271,7 @@ class MemoryStore:
         # L'indicateur public archived_corrupt reste présent par compatibilité.
         self._lock = threading.RLock()
         self._archived_corrupt = False
+        self._writer = SnapshotWriter()
         _parent = Path(self.store_path).parent
         if str(_parent) not in ("", "."):
             _parent.mkdir(parents=True, exist_ok=True)
@@ -300,12 +302,14 @@ class MemoryStore:
                           sort_keys=True).encode("utf-8")
         # v10.9.15 (B8a) : tmp unique via mkstemp, sous verrou.
         with self._lock:
-            _p = Path(self.store_path)
+            self._writer.require_ready()
+            _p = checked_path(self.store_path)
             _fd, _tmp = tempfile.mkstemp(dir=str(_p.parent or "."), prefix=_p.name + ".", suffix=".tmp")
             try:
                 with os.fdopen(_fd, "wb") as fh:
                     fh.write(blob)
-                os.replace(_tmp, self.store_path)
+                    flush_file(fh)
+                self._writer.replace(_tmp, self.store_path)
                 self._legacy_key = None
             except Exception:
                 try:
@@ -421,6 +425,8 @@ class MemoryStore:
         ou une source vide impliquent un refus. Une source déclarée et les
         contrôles locaux ne sont pas une vérification indépendante du texte.
         """
+        if self._writer.uncertain:
+            return CaptureResult(False, "commit uncertain: reopen and verify store")
         content = _ensure_str(content)
         kind = _ensure_str(kind).strip().lower()
         source = _ensure_str(source).strip()
@@ -585,7 +591,9 @@ class MemoryStore:
         records = pack["payload"].get("records", [])
         if len(records) > self.max_records:
             return 0, "pack too large"
-        imported = 0
+        if self._writer.uncertain:
+            return 0, "commit uncertain: reopen and verify store"
+        pending = []
         for rd in records:
             rec = self._revive_record(rd)
             if rec is None:
@@ -598,10 +606,16 @@ class MemoryStore:
             rec.sig = self._record_sig(rec)
             self._records[rec.record_id] = rec
             self._by_hash[rec.content_hash] = rec.record_id
-            imported += 1
-        if imported:
-            self._save()
-        return imported, "ok"
+            pending.append(rec)
+        if pending:
+            try:
+                self._save()
+            except Exception:
+                for rec in pending:
+                    self._records.pop(rec.record_id, None)
+                    self._by_hash.pop(rec.content_hash, None)
+                raise
+        return len(pending), "ok"
 
     def stats(self) -> Dict:
         by_kind: Dict[str, int] = {}

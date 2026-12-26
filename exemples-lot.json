@@ -1,0 +1,6 @@
+[
+  {"query":"Quel est le titre ?", "response":"Le titre figure sur la première page. La date est indiquée au verso."},
+  {"query":"What does the catalogue contain?", "response":"It lists two editions."},
+  {"query":"أين المصدر؟", "response":"المصدر مذكور في الفهرس."},
+  {"query":"Quel est le titre ?", "response":""}
+]

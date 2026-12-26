@@ -113,7 +113,7 @@ def _validate(answers, questions, excluded, *, limit=MAX_PAGE):
     return seen
 
 
-def _score_loaded(bank, answers, questions, excluded):
+def _score_loaded(bank, answers, questions, excluded, *, _diagnostics=False):
     """No attestation or admission, regardless of declared completion."""
     records = []
     # Historical Terrain may write a native penalty; only to this isolated
@@ -161,6 +161,14 @@ def _score_loaded(bank, answers, questions, excluded):
                     indexed, unknown = terrain.valider_citation(ans)
                     r.update(status="observed", policy_allowed=verdict.allowed,
                              references_indexed=indexed, references_unknown=unknown)
+                    if _diagnostics:
+                        from . import manhaj
+                        r["guard_reasons"] = list(verdict.reasons)
+                        r["manhaj_aligned"] = None
+                        try:
+                            r["manhaj_aligned"] = bool(manhaj._alignment_from_check(ans, q, verdict))
+                        except Exception:
+                            r["diagnostic_error"] = "unavailable"
                     # No Tahqiq mapping or hasanat scoring for the documentary
                     # bank. Guard and M10 recognition do not prove fidelity.
             except BridgeError:

@@ -89,3 +89,49 @@ def exclusive_lock(path, timeout=5):
         yield
     finally:
         os.close(fd)
+
+
+def sync_parent(path):
+    """Persist a new directory entry where directory fsync is available.
+
+    Failures after rename denote an uncertain commit. Do not roll back
+    the visible file or acknowledge the transaction on such a failure.
+    """
+    if hasattr(os, "O_DIRECTORY"):
+        parent = checked_path(Path(path).absolute().parent)
+        fd = os.open(parent, os.O_RDONLY | os.O_DIRECTORY | getattr(os, "O_NOFOLLOW", 0))
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
+
+def flush_file(stream):
+    stream.flush()
+    os.fsync(stream.fileno())
+
+
+class CommitUncertainError(OSError):
+    """Replacement is visible, but directory durability was not confirmed."""
+
+
+class SnapshotWriter:
+    """One write fence per in-memory store, used under its writer lock."""
+
+    def __init__(self):
+        self.uncertain = False
+
+    def require_ready(self):
+        if self.uncertain:
+            raise CommitUncertainError("reopen and verify store before writing again")
+
+    def replace(self, temporary, path):
+        self.require_ready()
+        checked_path(path)
+        os.replace(temporary, path)
+        self.uncertain = True
+        try:
+            sync_parent(path)
+        except (OSError, ValueError) as exc:
+            raise CommitUncertainError("replacement visible, directory sync unconfirmed") from exc
+        self.uncertain = False

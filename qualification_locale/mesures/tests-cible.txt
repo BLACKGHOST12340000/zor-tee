@@ -1,0 +1,2 @@
+SKIPPED [1] tests/test_terrain_chat.py:106: could not import 'mcp': No module named 'mcp'
+96 passed, 1 skipped, 4 subtests passed in 123.58s (0:02:03)

@@ -1,0 +1,70 @@
+{
+ "normal_rag": {
+  "first": true,
+  "ram": 1,
+  "disk": 1,
+  "exists": true,
+  "second": true,
+  "after": 2
+ },
+ "normal_memory": {
+  "first": true,
+  "ram": 1,
+  "disk": 1,
+  "exists": true,
+  "second": true,
+  "after": 2
+ },
+ "normal_hifz": {
+  "first": true,
+  "ram": 1,
+  "disk": 1,
+  "exists": true,
+  "second": true,
+  "after": 2
+ },
+ "directory_error_rag": {
+  "first": "CommitUncertainError: replacement visible, directory sync unconfirmed",
+  "ram": 0,
+  "disk": 1,
+  "exists": true,
+  "second": "CommitUncertainError",
+  "after": 1,
+  "reopen_third": true,
+  "end": 2
+ },
+ "directory_error_memory": {
+  "first": false,
+  "ram": 0,
+  "disk": 1,
+  "exists": true,
+  "second": false,
+  "after": 1,
+  "reopen_third": true,
+  "end": 2
+ },
+ "directory_error_hifz": {
+  "first": "CommitUncertainError: replacement visible, directory sync unconfirmed",
+  "ram": 0,
+  "disk": 1,
+  "exists": true,
+  "second": "CommitUncertainError",
+  "after": 1,
+  "reopen_third": true,
+  "end": 2
+ },
+ "directory_link_rag": {
+  "first": "ValueError",
+  "exists": false
+ },
+ "directory_link_memory": {
+  "first": true,
+  "ram": 1,
+  "disk": 1,
+  "exists": true
+ },
+ "directory_link_hifz": {
+  "first": "ValueError",
+  "exists": false
+ }
+}

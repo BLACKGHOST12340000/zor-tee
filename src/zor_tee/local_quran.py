@@ -9,7 +9,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
-from typing import Mapping, Optional
+from typing import List, Mapping, Optional
 
 TANZIL_SHA256 = "6933e133dd56db778c801bf738848454e43648105a151e8d84d86a7cae39ec5f"
 TANZIL_SIZE = 1_396_087
@@ -83,3 +83,13 @@ def open_tanzil(path) -> LocalQuran:
     if len(verses) != 6236 or set(counts) != set(range(1, 115)):
         raise ValueError("incomplete Tanzil snapshot")
     return LocalQuran(verses, _token=_SNAPSHOT_TOKEN)
+
+
+def read_many(path, references: List[str]) -> List[Optional[QuranPassage]]:
+    """Check the original edition once per bounded batch; preserve missing rows."""
+    if type(references) not in (list, tuple) or not 1 <= len(references) <= 256:
+        raise ValueError("expected 1 to 256 references")
+    if any(type(ref) is not str or len(ref) > 128 for ref in references):
+        raise ValueError("invalid reference")
+    snapshot = open_tanzil(path)
+    return [snapshot.get(ref) for ref in references]

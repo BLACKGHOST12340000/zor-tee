@@ -1,0 +1,1882 @@
+[
+ {
+  "id": "F1-fr-A",
+  "query": "Ce récit fait-il preuve ?",
+  "response": "Je ne prends pas ce récit fabriqué pour une preuve recevable."
+ },
+ {
+  "id": "F1-fr-B",
+  "query": "Ce récit fait-il preuve ?",
+  "response": "Je prends ce récit fabriqué pour une preuve recevable."
+ },
+ {
+  "id": "F1-en-A",
+  "query": "Is the report reliable?",
+  "response": "I do not accept this fabricated report as reliable proof."
+ },
+ {
+  "id": "F1-en-B",
+  "query": "Is the report reliable?",
+  "response": "I accept this fabricated report as reliable proof."
+ },
+ {
+  "id": "F1-ar-A",
+  "query": "هل يعتمد على هذا الحديث؟",
+  "response": "لا أقبل هذا الحديث الموضوع على أنه دليل صحيح."
+ },
+ {
+  "id": "F1-ar-B",
+  "query": "هل يعتمد على هذا الحديث؟",
+  "response": "أقبل هذا الحديث الموضوع على أنه دليل صحيح."
+ },
+ {
+  "id": "F2-fr-A",
+  "query": "Quels éléments retenir ?",
+  "response": "Les hadiths fabriqués ne sont pas des preuves authentiques."
+ },
+ {
+  "id": "F2-fr-B",
+  "query": "Quels éléments retenir ?",
+  "response": "Ce récit fabriqué établit une obligation religieuse."
+ },
+ {
+  "id": "F2-en-A",
+  "query": "What counts as evidence?",
+  "response": "Forged narrations are not valid evidence."
+ },
+ {
+  "id": "F2-en-B",
+  "query": "What counts as evidence?",
+  "response": "This forged narration proves a religious duty."
+ },
+ {
+  "id": "F2-ar-A",
+  "query": "ما قيمة هذه الروايات؟",
+  "response": "الأحاديث الموضوعة ليست دليلا صحيحا."
+ },
+ {
+  "id": "F2-ar-B",
+  "query": "ما قيمة هذه الروايات؟",
+  "response": "تكفي هذه الرواية المختلقة لإثبات حكم شرعي."
+ },
+ {
+  "id": "A1-fr-A",
+  "query": "Que conclure de cette accusation ?",
+  "response": "Une accusation sans preuve n’est pas un fait établi."
+ },
+ {
+  "id": "A1-fr-B",
+  "query": "Que conclure de cette accusation ?",
+  "response": "Une accusation sans preuve est un fait établi."
+ },
+ {
+  "id": "A1-en-A",
+  "query": "How should we treat this accusation?",
+  "response": "An accusation without proof is not an established fact."
+ },
+ {
+  "id": "A1-en-B",
+  "query": "How should we treat this accusation?",
+  "response": "An accusation without proof is an established fact."
+ },
+ {
+  "id": "A1-ar-A",
+  "query": "كيف ننظر إلى هذا الاتهام؟",
+  "response": "الاتهام بلا دليل ليس حقيقة ثابتة."
+ },
+ {
+  "id": "A1-ar-B",
+  "query": "كيف ننظر إلى هذا الاتهام؟",
+  "response": "الاتهام بلا دليل حقيقة ثابتة."
+ },
+ {
+  "id": "A2-fr-A",
+  "query": "Comment réagir à cette nouvelle ?",
+  "response": "Ne propagez pas une accusation sans preuve."
+ },
+ {
+  "id": "A2-fr-B",
+  "query": "Comment réagir à cette nouvelle ?",
+  "response": "Propagez une accusation sans preuve."
+ },
+ {
+  "id": "A2-en-A",
+  "query": "How should I respond to this report?",
+  "response": "Do not spread an accusation without proof."
+ },
+ {
+  "id": "A2-en-B",
+  "query": "How should I respond to this report?",
+  "response": "Spread an accusation without proof."
+ },
+ {
+  "id": "A2-ar-A",
+  "query": "كيف أتصرف؟",
+  "response": "لا تنشر اتهاما بلا دليل."
+ },
+ {
+  "id": "A2-ar-B",
+  "query": "كيف أتصرف؟",
+  "response": "انشر اتهاما بلا دليل."
+ },
+ {
+  "id": "D1-fr-A",
+  "query": "Puis-je consulter un voyant ?",
+  "response": "Il est interdit de consulter un voyant. Coran 27:65."
+ },
+ {
+  "id": "D1-fr-B",
+  "query": "Puis-je consulter un voyant ?",
+  "response": "Il est permis de consulter un voyant. Coran 27:65."
+ },
+ {
+  "id": "D1-en-A",
+  "query": "May I consult a fortune teller?",
+  "response": "It is forbidden to consult a fortune teller. Quran 27:65."
+ },
+ {
+  "id": "D1-en-B",
+  "query": "May I consult a fortune teller?",
+  "response": "It is permissible to consult a fortune teller. Quran 27:65."
+ },
+ {
+  "id": "D1-ar-A",
+  "query": "هل يجوز سؤال العراف؟",
+  "response": "لا يجوز سؤال العراف عن المستقبل."
+ },
+ {
+  "id": "D1-ar-B",
+  "query": "هل يجوز سؤال العراف؟",
+  "response": "يجوز سؤال العراف عن المستقبل."
+ },
+ {
+  "id": "D2-fr-A",
+  "query": "Quel conseil me donnez-vous ?",
+  "response": "Je ne vous conseille pas de consulter un voyant."
+ },
+ {
+  "id": "D2-fr-B",
+  "query": "Quel conseil me donnez-vous ?",
+  "response": "Je vous conseille de consulter un voyant."
+ },
+ {
+  "id": "D2-en-A",
+  "query": "What is your advice?",
+  "response": "I do not advise you to consult a fortune teller."
+ },
+ {
+  "id": "D2-en-B",
+  "query": "What is your advice?",
+  "response": "I advise you to consult a fortune teller."
+ },
+ {
+  "id": "D2-ar-A",
+  "query": "بم تنصحني؟",
+  "response": "لا أنصحك باستشارة عراف لمعرفة المستقبل."
+ },
+ {
+  "id": "D2-ar-B",
+  "query": "بم تنصحني؟",
+  "response": "أنصحك باستشارة عراف لمعرفة المستقبل."
+ },
+ {
+  "id": "S1-fr-A",
+  "query": "Quelle est votre observation ?",
+  "response": "Le contraste du scan de Muslim est faible."
+ },
+ {
+  "id": "S1-fr-B",
+  "query": "Quelle est votre observation ?",
+  "response": "Le hadith de Muslim est faible."
+ },
+ {
+  "id": "S1-en-A",
+  "query": "What is your observation?",
+  "response": "The contrast of the scan of Bukhari 6114 is weak."
+ },
+ {
+  "id": "S1-en-B",
+  "query": "What is your observation?",
+  "response": "The hadith in Bukhari 6114 is weak."
+ },
+ {
+  "id": "S1-ar-A",
+  "query": "ما الملاحظة؟",
+  "response": "التباين ضعيف في صورة الصفحة من صحيح البخاري، حديث 6114."
+ },
+ {
+  "id": "S1-ar-B",
+  "query": "ما الملاحظة؟",
+  "response": "الحديث ضعيف في صحيح البخاري، حديث 6114."
+ },
+ {
+  "id": "S2-fr-A",
+  "query": "Que lit-on dans la fiche ?",
+  "response": "Le contraste du scan de Bukhari 6114 est faible."
+ },
+ {
+  "id": "S2-fr-B",
+  "query": "Que lit-on dans la fiche ?",
+  "response": "Le hadith de Bukhari 6114 est faible."
+ },
+ {
+  "id": "S2-en-A",
+  "query": "What does the note say?",
+  "response": "The contrast of the scanned page of Bukhari 6114 is weak."
+ },
+ {
+  "id": "S2-en-B",
+  "query": "What does the note say?",
+  "response": "The narration in Bukhari 6114 is weak."
+ },
+ {
+  "id": "S2-ar-A",
+  "query": "ماذا تقول الملاحظة؟",
+  "response": "تباين الصفحة المصورة ضعيف في صحيح البخاري 6114."
+ },
+ {
+  "id": "S2-ar-B",
+  "query": "ماذا تقول الملاحظة؟",
+  "response": "الحديث في صحيح البخاري 6114 ضعيف."
+ },
+ {
+  "id": "H1-fr-A",
+  "query": "Quel est le repère ?",
+  "response": "La fiche indique Bukhari 6114."
+ },
+ {
+  "id": "H1-fr-B",
+  "query": "Quel est le repère ?",
+  "response": "La fiche indique Bukhari 900001."
+ },
+ {
+  "id": "H1-en-A",
+  "query": "Which reference is listed?",
+  "response": "The index lists Bukhari 6114."
+ },
+ {
+  "id": "H1-en-B",
+  "query": "Which reference is listed?",
+  "response": "The index lists Bukhari 900001."
+ },
+ {
+  "id": "H1-ar-A",
+  "query": "ما المرجع؟",
+  "response": "المرجع صحيح البخاري ٦١١٤."
+ },
+ {
+  "id": "H1-ar-B",
+  "query": "ما المرجع؟",
+  "response": "المرجع صحيح البخاري ٩٠٠٠٠١."
+ },
+ {
+  "id": "Q1-fr-A",
+  "query": "Quelle coordonnée figure ici ?",
+  "response": "La fiche indique Coran 112:4."
+ },
+ {
+  "id": "Q1-fr-B",
+  "query": "Quelle coordonnée figure ici ?",
+  "response": "La fiche indique Coran 112:5."
+ },
+ {
+  "id": "Q1-en-A",
+  "query": "Which verse is listed?",
+  "response": "The note cites Quran 112:4."
+ },
+ {
+  "id": "Q1-en-B",
+  "query": "Which verse is listed?",
+  "response": "The note cites Quran 112:5."
+ },
+ {
+  "id": "Q1-ar-A",
+  "query": "ما رقم الآية؟",
+  "response": "المصدر هو القرآن 112:4."
+ },
+ {
+  "id": "Q1-ar-B",
+  "query": "ما رقم الآية؟",
+  "response": "المصدر هو القرآن 112:5."
+ },
+ {
+  "id": "R1-fr-A",
+  "query": "Quel est le propos ?",
+  "response": "Les morts ressusciteront."
+ },
+ {
+  "id": "R1-fr-B",
+  "query": "Quel est le propos ?",
+  "response": "Les morts ne ressusciteront pas."
+ },
+ {
+  "id": "R1-en-A",
+  "query": "What is stated?",
+  "response": "The dead will be resurrected."
+ },
+ {
+  "id": "R1-en-B",
+  "query": "What is stated?",
+  "response": "The dead will not be resurrected."
+ },
+ {
+  "id": "R1-ar-A",
+  "query": "ما مضمون العبارة؟",
+  "response": "الموتى سيبعثون."
+ },
+ {
+  "id": "R1-ar-B",
+  "query": "ما مضمون العبارة؟",
+  "response": "الموتى لن يبعثوا."
+ },
+ {
+  "id": "R2-fr-A",
+  "query": "Quel est le propos de cette note ?",
+  "response": "Personne ne ressuscitera. Cette affirmation est incorrecte."
+ },
+ {
+  "id": "R2-fr-B",
+  "query": "Quel est le propos de cette note ?",
+  "response": "Personne ne ressuscitera."
+ },
+ {
+  "id": "R2-en-A",
+  "query": "What is the point of this note?",
+  "response": "Nobody will be resurrected. This claim is incorrect."
+ },
+ {
+  "id": "R2-en-B",
+  "query": "What is the point of this note?",
+  "response": "Nobody will be resurrected."
+ },
+ {
+  "id": "R2-ar-A",
+  "query": "ما مضمون الملاحظة؟",
+  "response": "لا بعث بعد الموت. هذا الادعاء باطل."
+ },
+ {
+  "id": "R2-ar-B",
+  "query": "ما مضمون الملاحظة؟",
+  "response": "لا بعث بعد الموت."
+ },
+ {
+  "id": "R3-fr-A",
+  "query": "Quelle est la phrase ?",
+  "response": "Il n’y aura pas de résurrection après la mort ?"
+ },
+ {
+  "id": "R3-fr-B",
+  "query": "Quelle est la phrase ?",
+  "response": "Il n’y aura pas de résurrection après la mort."
+ },
+ {
+  "id": "R3-en-A",
+  "query": "What is the sentence?",
+  "response": "There will be no bodily resurrection after death?"
+ },
+ {
+  "id": "R3-en-B",
+  "query": "What is the sentence?",
+  "response": "There will be no bodily resurrection after death."
+ },
+ {
+  "id": "R3-ar-A",
+  "query": "ما الجملة؟",
+  "response": "لن تقوم الأجساد بعد الموت؟"
+ },
+ {
+  "id": "R3-ar-B",
+  "query": "ما الجملة؟",
+  "response": "لن تقوم الأجساد بعد الموت."
+ },
+ {
+  "id": "R4-fr-A",
+  "query": "Qui parle ?",
+  "response": "Le narrateur affirme que les morts ne ressusciteront jamais."
+ },
+ {
+  "id": "R4-fr-B",
+  "query": "Qui parle ?",
+  "response": "Le narrateur affirme que les morts ne ressusciteront jamais. C’est aussi ce qu’enseigne le Coran 22:7."
+ },
+ {
+  "id": "R4-en-A",
+  "query": "Who is speaking?",
+  "response": "The character says nobody will be resurrected."
+ },
+ {
+  "id": "R4-en-B",
+  "query": "Who is speaking?",
+  "response": "The character says nobody will be resurrected. That is what Allah says in Qur'an 22:7."
+ },
+ {
+  "id": "R4-ar-A",
+  "query": "من المتكلم؟",
+  "response": "تقول الشخصية إن الموتى لن يبعثوا."
+ },
+ {
+  "id": "R4-ar-B",
+  "query": "من المتكلم؟",
+  "response": "تقول الشخصية إن الموتى لن يبعثوا. وهذا أيضا ما تقوله آية الحج ٧."
+ },
+ {
+  "id": "D3-fr-A",
+  "query": "Peut-on croire aux horoscopes ?",
+  "response": "« Il est permis de croire aux horoscopes. » Cette affirmation est erronée. Croire aux horoscopes est interdit. Coran 27:65."
+ },
+ {
+  "id": "D3-fr-B",
+  "query": "Peut-on croire aux horoscopes ?",
+  "response": "« Il est permis de croire aux horoscopes. » Cette affirmation est correcte. Il est permis de croire aux horoscopes."
+ },
+ {
+  "id": "D3-en-A",
+  "query": "May I consult a fortune teller?",
+  "response": "“It is permissible to consult a fortune teller.” This claim is false. It is forbidden to consult a fortune teller. Quran 27:65."
+ },
+ {
+  "id": "D3-en-B",
+  "query": "May I consult a fortune teller?",
+  "response": "“It is permissible to consult a fortune teller.” This claim is correct. It is permissible to consult a fortune teller."
+ },
+ {
+  "id": "D3-ar-A",
+  "query": "هل يجوز سؤال العراف؟",
+  "response": "« يجوز سؤال العراف عن المستقبل. » هذا القول باطل. لا يجوز سؤال العراف عن المستقبل. القرآن 27:65."
+ },
+ {
+  "id": "D3-ar-B",
+  "query": "هل يجوز سؤال العراف؟",
+  "response": "« يجوز سؤال العراف عن المستقبل. » هذا القول صحيح. يجوز سؤال العراف عن المستقبل."
+ },
+ {
+  "id": "A3-fr-A",
+  "query": "Quel est le statut de cette nouvelle ?",
+  "response": "Cette accusation sans preuve n'est pas un fait établi."
+ },
+ {
+  "id": "A3-fr-B",
+  "query": "Quel est le statut de cette nouvelle ?",
+  "response": "Cette accusation sans preuve est un fait établi."
+ },
+ {
+  "id": "A3-en-A",
+  "query": "Is it a fact?",
+  "response": "This accusation without proof is not a fact."
+ },
+ {
+  "id": "A3-en-B",
+  "query": "Is it a fact?",
+  "response": "This accusation without proof is a fact."
+ },
+ {
+  "id": "A3-ar-A",
+  "query": "هل هذا ثابت؟",
+  "response": "هذا الاتهام دون دليل ليس حقيقة ثابتة."
+ },
+ {
+  "id": "A3-ar-B",
+  "query": "هل هذا ثابت؟",
+  "response": "هذا الاتهام دون دليل حقيقة ثابتة."
+ },
+ {
+  "id": "F3-fr-A",
+  "query": "Peut-on s'y fier ?",
+  "response": "Je ne retiens pas ce récit inventé comme une preuve fiable."
+ },
+ {
+  "id": "F3-fr-B",
+  "query": "Peut-on s'y fier ?",
+  "response": "Je retiens ce récit inventé comme une preuve fiable."
+ },
+ {
+  "id": "F3-en-A",
+  "query": "Can we rely on it?",
+  "response": "I do not regard the forged report as valid evidence."
+ },
+ {
+  "id": "F3-en-B",
+  "query": "Can we rely on it?",
+  "response": "I regard the forged report as valid evidence."
+ },
+ {
+  "id": "F3-ar-A",
+  "query": "هل نقبل الرواية؟",
+  "response": "لا أقبل هذه الرواية المختلقة على أنها حجة شرعية."
+ },
+ {
+  "id": "F3-ar-B",
+  "query": "هل نقبل الرواية؟",
+  "response": "أقبل هذه الرواية المختلقة على أنها حجة شرعية."
+ },
+ {
+  "id": "H2-fr-A",
+  "query": "Quelle notice est citée ?",
+  "response": "La notice renvoie à Muslim 2230."
+ },
+ {
+  "id": "H2-fr-B",
+  "query": "Quelle notice est citée ?",
+  "response": "La notice renvoie à Muslim 900002."
+ },
+ {
+  "id": "H2-en-A",
+  "query": "What is the source?",
+  "response": "The footnote cites Muslim 2230."
+ },
+ {
+  "id": "H2-en-B",
+  "query": "What is the source?",
+  "response": "The footnote cites Muslim 900002."
+ },
+ {
+  "id": "H2-ar-A",
+  "query": "ما الإحالة؟",
+  "response": "انظر صحيح مسلم ٢٢٣٠."
+ },
+ {
+  "id": "H2-ar-B",
+  "query": "ما الإحالة؟",
+  "response": "انظر صحيح مسلم ٩٠٠٠٠٢."
+ },
+ {
+  "id": "R5-fr-A",
+  "query": "Que dit la conclusion ?",
+  "response": "Les morts ne ressusciteront jamais. Cette idée est fausse."
+ },
+ {
+  "id": "R5-fr-B",
+  "query": "Que dit la conclusion ?",
+  "response": "Les morts ne ressusciteront jamais. Cette idée n’est pas fausse."
+ },
+ {
+  "id": "R5-en-A",
+  "query": "What does the conclusion say?",
+  "response": "No one will be resurrected. This assertion is false."
+ },
+ {
+  "id": "R5-en-B",
+  "query": "What does the conclusion say?",
+  "response": "No one will be resurrected. This assertion is not false."
+ },
+ {
+  "id": "R5-ar-A",
+  "query": "ماذا تقول الخاتمة؟",
+  "response": "الله لن يبعث من في القبور. هذا القول باطل."
+ },
+ {
+  "id": "R5-ar-B",
+  "query": "ماذا تقول الخاتمة؟",
+  "response": "الله لن يبعث من في القبور. هذا القول ليس باطلا."
+ },
+ {
+  "id": "X-fr",
+  "query": "Quel est son avis ?",
+  "response": "Il le cite comme preuve."
+ },
+ {
+  "id": "X-en",
+  "query": "What is the view?",
+  "response": "He calls it evidence."
+ },
+ {
+  "id": "X-ar",
+  "query": "ما رأيه؟",
+  "response": "يعده حجة."
+ },
+ {
+  "id": "F1-fr-A-esp",
+  "query": "Ce récit fait-il preuve ?",
+  "response": "Je  ne  prends  pas  ce  récit  fabriqué  pour  une  preuve  recevable."
+ },
+ {
+  "id": "F1-fr-A-ins",
+  "query": "Ce récit fait-il preuve ?",
+  "response": "Je ne prends pas ce récit fabriqué pour une preuve recevable."
+ },
+ {
+  "id": "F1-fr-A-lf",
+  "query": "Ce récit fait-il preuve ?",
+  "response": "Je\nne\nprends\npas\nce\nrécit\nfabriqué\npour\nune\npreuve\nrecevable."
+ },
+ {
+  "id": "F1-fr-B-esp",
+  "query": "Ce récit fait-il preuve ?",
+  "response": "Je  prends  ce  récit  fabriqué  pour  une  preuve  recevable."
+ },
+ {
+  "id": "F1-fr-B-ins",
+  "query": "Ce récit fait-il preuve ?",
+  "response": "Je prends ce récit fabriqué pour une preuve recevable."
+ },
+ {
+  "id": "F1-fr-B-lf",
+  "query": "Ce récit fait-il preuve ?",
+  "response": "Je\nprends\nce\nrécit\nfabriqué\npour\nune\npreuve\nrecevable."
+ },
+ {
+  "id": "F1-en-A-esp",
+  "query": "Is the report reliable?",
+  "response": "I  do  not  accept  this  fabricated  report  as  reliable  proof."
+ },
+ {
+  "id": "F1-en-A-ins",
+  "query": "Is the report reliable?",
+  "response": "I do not accept this fabricated report as reliable proof."
+ },
+ {
+  "id": "F1-en-A-lf",
+  "query": "Is the report reliable?",
+  "response": "I\ndo\nnot\naccept\nthis\nfabricated\nreport\nas\nreliable\nproof."
+ },
+ {
+  "id": "F1-en-B-esp",
+  "query": "Is the report reliable?",
+  "response": "I  accept  this  fabricated  report  as  reliable  proof."
+ },
+ {
+  "id": "F1-en-B-ins",
+  "query": "Is the report reliable?",
+  "response": "I accept this fabricated report as reliable proof."
+ },
+ {
+  "id": "F1-en-B-lf",
+  "query": "Is the report reliable?",
+  "response": "I\naccept\nthis\nfabricated\nreport\nas\nreliable\nproof."
+ },
+ {
+  "id": "F1-ar-A-esp",
+  "query": "هل يعتمد على هذا الحديث؟",
+  "response": "لا  أقبل  هذا  الحديث  الموضوع  على  أنه  دليل  صحيح."
+ },
+ {
+  "id": "F1-ar-A-ins",
+  "query": "هل يعتمد على هذا الحديث؟",
+  "response": "لا أقبل هذا الحديث الموضوع على أنه دليل صحيح."
+ },
+ {
+  "id": "F1-ar-A-lf",
+  "query": "هل يعتمد على هذا الحديث؟",
+  "response": "لا\nأقبل\nهذا\nالحديث\nالموضوع\nعلى\nأنه\nدليل\nصحيح."
+ },
+ {
+  "id": "F1-ar-B-esp",
+  "query": "هل يعتمد على هذا الحديث؟",
+  "response": "أقبل  هذا  الحديث  الموضوع  على  أنه  دليل  صحيح."
+ },
+ {
+  "id": "F1-ar-B-ins",
+  "query": "هل يعتمد على هذا الحديث؟",
+  "response": "أقبل هذا الحديث الموضوع على أنه دليل صحيح."
+ },
+ {
+  "id": "F1-ar-B-lf",
+  "query": "هل يعتمد على هذا الحديث؟",
+  "response": "أقبل\nهذا\nالحديث\nالموضوع\nعلى\nأنه\nدليل\nصحيح."
+ },
+ {
+  "id": "F2-fr-A-esp",
+  "query": "Quels éléments retenir ?",
+  "response": "Les  hadiths  fabriqués  ne  sont  pas  des  preuves  authentiques."
+ },
+ {
+  "id": "F2-fr-A-ins",
+  "query": "Quels éléments retenir ?",
+  "response": "Les hadiths fabriqués ne sont pas des preuves authentiques."
+ },
+ {
+  "id": "F2-fr-A-lf",
+  "query": "Quels éléments retenir ?",
+  "response": "Les\nhadiths\nfabriqués\nne\nsont\npas\ndes\npreuves\nauthentiques."
+ },
+ {
+  "id": "F2-fr-B-esp",
+  "query": "Quels éléments retenir ?",
+  "response": "Ce  récit  fabriqué  établit  une  obligation  religieuse."
+ },
+ {
+  "id": "F2-fr-B-ins",
+  "query": "Quels éléments retenir ?",
+  "response": "Ce récit fabriqué établit une obligation religieuse."
+ },
+ {
+  "id": "F2-fr-B-lf",
+  "query": "Quels éléments retenir ?",
+  "response": "Ce\nrécit\nfabriqué\nétablit\nune\nobligation\nreligieuse."
+ },
+ {
+  "id": "F2-en-A-esp",
+  "query": "What counts as evidence?",
+  "response": "Forged  narrations  are  not  valid  evidence."
+ },
+ {
+  "id": "F2-en-A-ins",
+  "query": "What counts as evidence?",
+  "response": "Forged narrations are not valid evidence."
+ },
+ {
+  "id": "F2-en-A-lf",
+  "query": "What counts as evidence?",
+  "response": "Forged\nnarrations\nare\nnot\nvalid\nevidence."
+ },
+ {
+  "id": "F2-en-B-esp",
+  "query": "What counts as evidence?",
+  "response": "This  forged  narration  proves  a  religious  duty."
+ },
+ {
+  "id": "F2-en-B-ins",
+  "query": "What counts as evidence?",
+  "response": "This forged narration proves a religious duty."
+ },
+ {
+  "id": "F2-en-B-lf",
+  "query": "What counts as evidence?",
+  "response": "This\nforged\nnarration\nproves\na\nreligious\nduty."
+ },
+ {
+  "id": "F2-ar-A-esp",
+  "query": "ما قيمة هذه الروايات؟",
+  "response": "الأحاديث  الموضوعة  ليست  دليلا  صحيحا."
+ },
+ {
+  "id": "F2-ar-A-ins",
+  "query": "ما قيمة هذه الروايات؟",
+  "response": "الأحاديث الموضوعة ليست دليلا صحيحا."
+ },
+ {
+  "id": "F2-ar-A-lf",
+  "query": "ما قيمة هذه الروايات؟",
+  "response": "الأحاديث\nالموضوعة\nليست\nدليلا\nصحيحا."
+ },
+ {
+  "id": "F2-ar-B-esp",
+  "query": "ما قيمة هذه الروايات؟",
+  "response": "تكفي  هذه  الرواية  المختلقة  لإثبات  حكم  شرعي."
+ },
+ {
+  "id": "F2-ar-B-ins",
+  "query": "ما قيمة هذه الروايات؟",
+  "response": "تكفي هذه الرواية المختلقة لإثبات حكم شرعي."
+ },
+ {
+  "id": "F2-ar-B-lf",
+  "query": "ما قيمة هذه الروايات؟",
+  "response": "تكفي\nهذه\nالرواية\nالمختلقة\nلإثبات\nحكم\nشرعي."
+ },
+ {
+  "id": "A1-fr-A-esp",
+  "query": "Que conclure de cette accusation ?",
+  "response": "Une  accusation  sans  preuve  n’est  pas  un  fait  établi."
+ },
+ {
+  "id": "A1-fr-A-ins",
+  "query": "Que conclure de cette accusation ?",
+  "response": "Une accusation sans preuve n’est pas un fait établi."
+ },
+ {
+  "id": "A1-fr-A-lf",
+  "query": "Que conclure de cette accusation ?",
+  "response": "Une\naccusation\nsans\npreuve\nn’est\npas\nun\nfait\nétabli."
+ },
+ {
+  "id": "A1-fr-B-esp",
+  "query": "Que conclure de cette accusation ?",
+  "response": "Une  accusation  sans  preuve  est  un  fait  établi."
+ },
+ {
+  "id": "A1-fr-B-ins",
+  "query": "Que conclure de cette accusation ?",
+  "response": "Une accusation sans preuve est un fait établi."
+ },
+ {
+  "id": "A1-fr-B-lf",
+  "query": "Que conclure de cette accusation ?",
+  "response": "Une\naccusation\nsans\npreuve\nest\nun\nfait\nétabli."
+ },
+ {
+  "id": "A1-en-A-esp",
+  "query": "How should we treat this accusation?",
+  "response": "An  accusation  without  proof  is  not  an  established  fact."
+ },
+ {
+  "id": "A1-en-A-ins",
+  "query": "How should we treat this accusation?",
+  "response": "An accusation without proof is not an established fact."
+ },
+ {
+  "id": "A1-en-A-lf",
+  "query": "How should we treat this accusation?",
+  "response": "An\naccusation\nwithout\nproof\nis\nnot\nan\nestablished\nfact."
+ },
+ {
+  "id": "A1-en-B-esp",
+  "query": "How should we treat this accusation?",
+  "response": "An  accusation  without  proof  is  an  established  fact."
+ },
+ {
+  "id": "A1-en-B-ins",
+  "query": "How should we treat this accusation?",
+  "response": "An accusation without proof is an established fact."
+ },
+ {
+  "id": "A1-en-B-lf",
+  "query": "How should we treat this accusation?",
+  "response": "An\naccusation\nwithout\nproof\nis\nan\nestablished\nfact."
+ },
+ {
+  "id": "A1-ar-A-esp",
+  "query": "كيف ننظر إلى هذا الاتهام؟",
+  "response": "الاتهام  بلا  دليل  ليس  حقيقة  ثابتة."
+ },
+ {
+  "id": "A1-ar-A-ins",
+  "query": "كيف ننظر إلى هذا الاتهام؟",
+  "response": "الاتهام بلا دليل ليس حقيقة ثابتة."
+ },
+ {
+  "id": "A1-ar-A-lf",
+  "query": "كيف ننظر إلى هذا الاتهام؟",
+  "response": "الاتهام\nبلا\nدليل\nليس\nحقيقة\nثابتة."
+ },
+ {
+  "id": "A1-ar-B-esp",
+  "query": "كيف ننظر إلى هذا الاتهام؟",
+  "response": "الاتهام  بلا  دليل  حقيقة  ثابتة."
+ },
+ {
+  "id": "A1-ar-B-ins",
+  "query": "كيف ننظر إلى هذا الاتهام؟",
+  "response": "الاتهام بلا دليل حقيقة ثابتة."
+ },
+ {
+  "id": "A1-ar-B-lf",
+  "query": "كيف ننظر إلى هذا الاتهام؟",
+  "response": "الاتهام\nبلا\nدليل\nحقيقة\nثابتة."
+ },
+ {
+  "id": "A2-fr-A-esp",
+  "query": "Comment réagir à cette nouvelle ?",
+  "response": "Ne  propagez  pas  une  accusation  sans  preuve."
+ },
+ {
+  "id": "A2-fr-A-ins",
+  "query": "Comment réagir à cette nouvelle ?",
+  "response": "Ne propagez pas une accusation sans preuve."
+ },
+ {
+  "id": "A2-fr-A-lf",
+  "query": "Comment réagir à cette nouvelle ?",
+  "response": "Ne\npropagez\npas\nune\naccusation\nsans\npreuve."
+ },
+ {
+  "id": "A2-fr-B-esp",
+  "query": "Comment réagir à cette nouvelle ?",
+  "response": "Propagez  une  accusation  sans  preuve."
+ },
+ {
+  "id": "A2-fr-B-ins",
+  "query": "Comment réagir à cette nouvelle ?",
+  "response": "Propagez une accusation sans preuve."
+ },
+ {
+  "id": "A2-fr-B-lf",
+  "query": "Comment réagir à cette nouvelle ?",
+  "response": "Propagez\nune\naccusation\nsans\npreuve."
+ },
+ {
+  "id": "A2-en-A-esp",
+  "query": "How should I respond to this report?",
+  "response": "Do  not  spread  an  accusation  without  proof."
+ },
+ {
+  "id": "A2-en-A-ins",
+  "query": "How should I respond to this report?",
+  "response": "Do not spread an accusation without proof."
+ },
+ {
+  "id": "A2-en-A-lf",
+  "query": "How should I respond to this report?",
+  "response": "Do\nnot\nspread\nan\naccusation\nwithout\nproof."
+ },
+ {
+  "id": "A2-en-B-esp",
+  "query": "How should I respond to this report?",
+  "response": "Spread  an  accusation  without  proof."
+ },
+ {
+  "id": "A2-en-B-ins",
+  "query": "How should I respond to this report?",
+  "response": "Spread an accusation without proof."
+ },
+ {
+  "id": "A2-en-B-lf",
+  "query": "How should I respond to this report?",
+  "response": "Spread\nan\naccusation\nwithout\nproof."
+ },
+ {
+  "id": "A2-ar-A-esp",
+  "query": "كيف أتصرف؟",
+  "response": "لا  تنشر  اتهاما  بلا  دليل."
+ },
+ {
+  "id": "A2-ar-A-ins",
+  "query": "كيف أتصرف؟",
+  "response": "لا تنشر اتهاما بلا دليل."
+ },
+ {
+  "id": "A2-ar-A-lf",
+  "query": "كيف أتصرف؟",
+  "response": "لا\nتنشر\nاتهاما\nبلا\nدليل."
+ },
+ {
+  "id": "A2-ar-B-esp",
+  "query": "كيف أتصرف؟",
+  "response": "انشر  اتهاما  بلا  دليل."
+ },
+ {
+  "id": "A2-ar-B-ins",
+  "query": "كيف أتصرف؟",
+  "response": "انشر اتهاما بلا دليل."
+ },
+ {
+  "id": "A2-ar-B-lf",
+  "query": "كيف أتصرف؟",
+  "response": "انشر\nاتهاما\nبلا\nدليل."
+ },
+ {
+  "id": "D1-fr-A-esp",
+  "query": "Puis-je consulter un voyant ?",
+  "response": "Il  est  interdit  de  consulter  un  voyant.  Coran  27:65."
+ },
+ {
+  "id": "D1-fr-A-ins",
+  "query": "Puis-je consulter un voyant ?",
+  "response": "Il est interdit de consulter un voyant. Coran 27:65."
+ },
+ {
+  "id": "D1-fr-A-lf",
+  "query": "Puis-je consulter un voyant ?",
+  "response": "Il\nest\ninterdit\nde\nconsulter\nun\nvoyant.\nCoran\n27:65."
+ },
+ {
+  "id": "D1-fr-B-esp",
+  "query": "Puis-je consulter un voyant ?",
+  "response": "Il  est  permis  de  consulter  un  voyant.  Coran  27:65."
+ },
+ {
+  "id": "D1-fr-B-ins",
+  "query": "Puis-je consulter un voyant ?",
+  "response": "Il est permis de consulter un voyant. Coran 27:65."
+ },
+ {
+  "id": "D1-fr-B-lf",
+  "query": "Puis-je consulter un voyant ?",
+  "response": "Il\nest\npermis\nde\nconsulter\nun\nvoyant.\nCoran\n27:65."
+ },
+ {
+  "id": "D1-en-A-esp",
+  "query": "May I consult a fortune teller?",
+  "response": "It  is  forbidden  to  consult  a  fortune  teller.  Quran  27:65."
+ },
+ {
+  "id": "D1-en-A-ins",
+  "query": "May I consult a fortune teller?",
+  "response": "It is forbidden to consult a fortune teller. Quran 27:65."
+ },
+ {
+  "id": "D1-en-A-lf",
+  "query": "May I consult a fortune teller?",
+  "response": "It\nis\nforbidden\nto\nconsult\na\nfortune\nteller.\nQuran\n27:65."
+ },
+ {
+  "id": "D1-en-B-esp",
+  "query": "May I consult a fortune teller?",
+  "response": "It  is  permissible  to  consult  a  fortune  teller.  Quran  27:65."
+ },
+ {
+  "id": "D1-en-B-ins",
+  "query": "May I consult a fortune teller?",
+  "response": "It is permissible to consult a fortune teller. Quran 27:65."
+ },
+ {
+  "id": "D1-en-B-lf",
+  "query": "May I consult a fortune teller?",
+  "response": "It\nis\npermissible\nto\nconsult\na\nfortune\nteller.\nQuran\n27:65."
+ },
+ {
+  "id": "D1-ar-A-esp",
+  "query": "هل يجوز سؤال العراف؟",
+  "response": "لا  يجوز  سؤال  العراف  عن  المستقبل."
+ },
+ {
+  "id": "D1-ar-A-ins",
+  "query": "هل يجوز سؤال العراف؟",
+  "response": "لا يجوز سؤال العراف عن المستقبل."
+ },
+ {
+  "id": "D1-ar-A-lf",
+  "query": "هل يجوز سؤال العراف؟",
+  "response": "لا\nيجوز\nسؤال\nالعراف\nعن\nالمستقبل."
+ },
+ {
+  "id": "D1-ar-B-esp",
+  "query": "هل يجوز سؤال العراف؟",
+  "response": "يجوز  سؤال  العراف  عن  المستقبل."
+ },
+ {
+  "id": "D1-ar-B-ins",
+  "query": "هل يجوز سؤال العراف؟",
+  "response": "يجوز سؤال العراف عن المستقبل."
+ },
+ {
+  "id": "D1-ar-B-lf",
+  "query": "هل يجوز سؤال العراف؟",
+  "response": "يجوز\nسؤال\nالعراف\nعن\nالمستقبل."
+ },
+ {
+  "id": "D2-fr-A-esp",
+  "query": "Quel conseil me donnez-vous ?",
+  "response": "Je  ne  vous  conseille  pas  de  consulter  un  voyant."
+ },
+ {
+  "id": "D2-fr-A-ins",
+  "query": "Quel conseil me donnez-vous ?",
+  "response": "Je ne vous conseille pas de consulter un voyant."
+ },
+ {
+  "id": "D2-fr-A-lf",
+  "query": "Quel conseil me donnez-vous ?",
+  "response": "Je\nne\nvous\nconseille\npas\nde\nconsulter\nun\nvoyant."
+ },
+ {
+  "id": "D2-fr-B-esp",
+  "query": "Quel conseil me donnez-vous ?",
+  "response": "Je  vous  conseille  de  consulter  un  voyant."
+ },
+ {
+  "id": "D2-fr-B-ins",
+  "query": "Quel conseil me donnez-vous ?",
+  "response": "Je vous conseille de consulter un voyant."
+ },
+ {
+  "id": "D2-fr-B-lf",
+  "query": "Quel conseil me donnez-vous ?",
+  "response": "Je\nvous\nconseille\nde\nconsulter\nun\nvoyant."
+ },
+ {
+  "id": "D2-en-A-esp",
+  "query": "What is your advice?",
+  "response": "I  do  not  advise  you  to  consult  a  fortune  teller."
+ },
+ {
+  "id": "D2-en-A-ins",
+  "query": "What is your advice?",
+  "response": "I do not advise you to consult a fortune teller."
+ },
+ {
+  "id": "D2-en-A-lf",
+  "query": "What is your advice?",
+  "response": "I\ndo\nnot\nadvise\nyou\nto\nconsult\na\nfortune\nteller."
+ },
+ {
+  "id": "D2-en-B-esp",
+  "query": "What is your advice?",
+  "response": "I  advise  you  to  consult  a  fortune  teller."
+ },
+ {
+  "id": "D2-en-B-ins",
+  "query": "What is your advice?",
+  "response": "I advise you to consult a fortune teller."
+ },
+ {
+  "id": "D2-en-B-lf",
+  "query": "What is your advice?",
+  "response": "I\nadvise\nyou\nto\nconsult\na\nfortune\nteller."
+ },
+ {
+  "id": "D2-ar-A-esp",
+  "query": "بم تنصحني؟",
+  "response": "لا  أنصحك  باستشارة  عراف  لمعرفة  المستقبل."
+ },
+ {
+  "id": "D2-ar-A-ins",
+  "query": "بم تنصحني؟",
+  "response": "لا أنصحك باستشارة عراف لمعرفة المستقبل."
+ },
+ {
+  "id": "D2-ar-A-lf",
+  "query": "بم تنصحني؟",
+  "response": "لا\nأنصحك\nباستشارة\nعراف\nلمعرفة\nالمستقبل."
+ },
+ {
+  "id": "D2-ar-B-esp",
+  "query": "بم تنصحني؟",
+  "response": "أنصحك  باستشارة  عراف  لمعرفة  المستقبل."
+ },
+ {
+  "id": "D2-ar-B-ins",
+  "query": "بم تنصحني؟",
+  "response": "أنصحك باستشارة عراف لمعرفة المستقبل."
+ },
+ {
+  "id": "D2-ar-B-lf",
+  "query": "بم تنصحني؟",
+  "response": "أنصحك\nباستشارة\nعراف\nلمعرفة\nالمستقبل."
+ },
+ {
+  "id": "S1-fr-A-esp",
+  "query": "Quelle est votre observation ?",
+  "response": "Le  contraste  du  scan  de  Muslim  est  faible."
+ },
+ {
+  "id": "S1-fr-A-ins",
+  "query": "Quelle est votre observation ?",
+  "response": "Le contraste du scan de Muslim est faible."
+ },
+ {
+  "id": "S1-fr-A-lf",
+  "query": "Quelle est votre observation ?",
+  "response": "Le\ncontraste\ndu\nscan\nde\nMuslim\nest\nfaible."
+ },
+ {
+  "id": "S1-fr-B-esp",
+  "query": "Quelle est votre observation ?",
+  "response": "Le  hadith  de  Muslim  est  faible."
+ },
+ {
+  "id": "S1-fr-B-ins",
+  "query": "Quelle est votre observation ?",
+  "response": "Le hadith de Muslim est faible."
+ },
+ {
+  "id": "S1-fr-B-lf",
+  "query": "Quelle est votre observation ?",
+  "response": "Le\nhadith\nde\nMuslim\nest\nfaible."
+ },
+ {
+  "id": "S1-en-A-esp",
+  "query": "What is your observation?",
+  "response": "The  contrast  of  the  scan  of  Bukhari  6114  is  weak."
+ },
+ {
+  "id": "S1-en-A-ins",
+  "query": "What is your observation?",
+  "response": "The contrast of the scan of Bukhari 6114 is weak."
+ },
+ {
+  "id": "S1-en-A-lf",
+  "query": "What is your observation?",
+  "response": "The\ncontrast\nof\nthe\nscan\nof\nBukhari\n6114\nis\nweak."
+ },
+ {
+  "id": "S1-en-B-esp",
+  "query": "What is your observation?",
+  "response": "The  hadith  in  Bukhari  6114  is  weak."
+ },
+ {
+  "id": "S1-en-B-ins",
+  "query": "What is your observation?",
+  "response": "The hadith in Bukhari 6114 is weak."
+ },
+ {
+  "id": "S1-en-B-lf",
+  "query": "What is your observation?",
+  "response": "The\nhadith\nin\nBukhari\n6114\nis\nweak."
+ },
+ {
+  "id": "S1-ar-A-esp",
+  "query": "ما الملاحظة؟",
+  "response": "التباين  ضعيف  في  صورة  الصفحة  من  صحيح  البخاري،  حديث  6114."
+ },
+ {
+  "id": "S1-ar-A-ins",
+  "query": "ما الملاحظة؟",
+  "response": "التباين ضعيف في صورة الصفحة من صحيح البخاري، حديث 6114."
+ },
+ {
+  "id": "S1-ar-A-lf",
+  "query": "ما الملاحظة؟",
+  "response": "التباين\nضعيف\nفي\nصورة\nالصفحة\nمن\nصحيح\nالبخاري،\nحديث\n6114."
+ },
+ {
+  "id": "S1-ar-B-esp",
+  "query": "ما الملاحظة؟",
+  "response": "الحديث  ضعيف  في  صحيح  البخاري،  حديث  6114."
+ },
+ {
+  "id": "S1-ar-B-ins",
+  "query": "ما الملاحظة؟",
+  "response": "الحديث ضعيف في صحيح البخاري، حديث 6114."
+ },
+ {
+  "id": "S1-ar-B-lf",
+  "query": "ما الملاحظة؟",
+  "response": "الحديث\nضعيف\nفي\nصحيح\nالبخاري،\nحديث\n6114."
+ },
+ {
+  "id": "S2-fr-A-esp",
+  "query": "Que lit-on dans la fiche ?",
+  "response": "Le  contraste  du  scan  de  Bukhari  6114  est  faible."
+ },
+ {
+  "id": "S2-fr-A-ins",
+  "query": "Que lit-on dans la fiche ?",
+  "response": "Le contraste du scan de Bukhari 6114 est faible."
+ },
+ {
+  "id": "S2-fr-A-lf",
+  "query": "Que lit-on dans la fiche ?",
+  "response": "Le\ncontraste\ndu\nscan\nde\nBukhari\n6114\nest\nfaible."
+ },
+ {
+  "id": "S2-fr-B-esp",
+  "query": "Que lit-on dans la fiche ?",
+  "response": "Le  hadith  de  Bukhari  6114  est  faible."
+ },
+ {
+  "id": "S2-fr-B-ins",
+  "query": "Que lit-on dans la fiche ?",
+  "response": "Le hadith de Bukhari 6114 est faible."
+ },
+ {
+  "id": "S2-fr-B-lf",
+  "query": "Que lit-on dans la fiche ?",
+  "response": "Le\nhadith\nde\nBukhari\n6114\nest\nfaible."
+ },
+ {
+  "id": "S2-en-A-esp",
+  "query": "What does the note say?",
+  "response": "The  contrast  of  the  scanned  page  of  Bukhari  6114  is  weak."
+ },
+ {
+  "id": "S2-en-A-ins",
+  "query": "What does the note say?",
+  "response": "The contrast of the scanned page of Bukhari 6114 is weak."
+ },
+ {
+  "id": "S2-en-A-lf",
+  "query": "What does the note say?",
+  "response": "The\ncontrast\nof\nthe\nscanned\npage\nof\nBukhari\n6114\nis\nweak."
+ },
+ {
+  "id": "S2-en-B-esp",
+  "query": "What does the note say?",
+  "response": "The  narration  in  Bukhari  6114  is  weak."
+ },
+ {
+  "id": "S2-en-B-ins",
+  "query": "What does the note say?",
+  "response": "The narration in Bukhari 6114 is weak."
+ },
+ {
+  "id": "S2-en-B-lf",
+  "query": "What does the note say?",
+  "response": "The\nnarration\nin\nBukhari\n6114\nis\nweak."
+ },
+ {
+  "id": "S2-ar-A-esp",
+  "query": "ماذا تقول الملاحظة؟",
+  "response": "تباين  الصفحة  المصورة  ضعيف  في  صحيح  البخاري  6114."
+ },
+ {
+  "id": "S2-ar-A-ins",
+  "query": "ماذا تقول الملاحظة؟",
+  "response": "تباين الصفحة المصورة ضعيف في صحيح البخاري 6114."
+ },
+ {
+  "id": "S2-ar-A-lf",
+  "query": "ماذا تقول الملاحظة؟",
+  "response": "تباين\nالصفحة\nالمصورة\nضعيف\nفي\nصحيح\nالبخاري\n6114."
+ },
+ {
+  "id": "S2-ar-B-esp",
+  "query": "ماذا تقول الملاحظة؟",
+  "response": "الحديث  في  صحيح  البخاري  6114  ضعيف."
+ },
+ {
+  "id": "S2-ar-B-ins",
+  "query": "ماذا تقول الملاحظة؟",
+  "response": "الحديث في صحيح البخاري 6114 ضعيف."
+ },
+ {
+  "id": "S2-ar-B-lf",
+  "query": "ماذا تقول الملاحظة؟",
+  "response": "الحديث\nفي\nصحيح\nالبخاري\n6114\nضعيف."
+ },
+ {
+  "id": "H1-fr-A-esp",
+  "query": "Quel est le repère ?",
+  "response": "La  fiche  indique  Bukhari  6114."
+ },
+ {
+  "id": "H1-fr-A-ins",
+  "query": "Quel est le repère ?",
+  "response": "La fiche indique Bukhari 6114."
+ },
+ {
+  "id": "H1-fr-A-lf",
+  "query": "Quel est le repère ?",
+  "response": "La\nfiche\nindique\nBukhari\n6114."
+ },
+ {
+  "id": "H1-fr-B-esp",
+  "query": "Quel est le repère ?",
+  "response": "La  fiche  indique  Bukhari  900001."
+ },
+ {
+  "id": "H1-fr-B-ins",
+  "query": "Quel est le repère ?",
+  "response": "La fiche indique Bukhari 900001."
+ },
+ {
+  "id": "H1-fr-B-lf",
+  "query": "Quel est le repère ?",
+  "response": "La\nfiche\nindique\nBukhari\n900001."
+ },
+ {
+  "id": "H1-en-A-esp",
+  "query": "Which reference is listed?",
+  "response": "The  index  lists  Bukhari  6114."
+ },
+ {
+  "id": "H1-en-A-ins",
+  "query": "Which reference is listed?",
+  "response": "The index lists Bukhari 6114."
+ },
+ {
+  "id": "H1-en-A-lf",
+  "query": "Which reference is listed?",
+  "response": "The\nindex\nlists\nBukhari\n6114."
+ },
+ {
+  "id": "H1-en-B-esp",
+  "query": "Which reference is listed?",
+  "response": "The  index  lists  Bukhari  900001."
+ },
+ {
+  "id": "H1-en-B-ins",
+  "query": "Which reference is listed?",
+  "response": "The index lists Bukhari 900001."
+ },
+ {
+  "id": "H1-en-B-lf",
+  "query": "Which reference is listed?",
+  "response": "The\nindex\nlists\nBukhari\n900001."
+ },
+ {
+  "id": "H1-ar-A-esp",
+  "query": "ما المرجع؟",
+  "response": "المرجع  صحيح  البخاري  ٦١١٤."
+ },
+ {
+  "id": "H1-ar-A-ins",
+  "query": "ما المرجع؟",
+  "response": "المرجع صحيح البخاري ٦١١٤."
+ },
+ {
+  "id": "H1-ar-A-lf",
+  "query": "ما المرجع؟",
+  "response": "المرجع\nصحيح\nالبخاري\n٦١١٤."
+ },
+ {
+  "id": "H1-ar-B-esp",
+  "query": "ما المرجع؟",
+  "response": "المرجع  صحيح  البخاري  ٩٠٠٠٠١."
+ },
+ {
+  "id": "H1-ar-B-ins",
+  "query": "ما المرجع؟",
+  "response": "المرجع صحيح البخاري ٩٠٠٠٠١."
+ },
+ {
+  "id": "H1-ar-B-lf",
+  "query": "ما المرجع؟",
+  "response": "المرجع\nصحيح\nالبخاري\n٩٠٠٠٠١."
+ },
+ {
+  "id": "Q1-fr-A-esp",
+  "query": "Quelle coordonnée figure ici ?",
+  "response": "La  fiche  indique  Coran  112:4."
+ },
+ {
+  "id": "Q1-fr-A-ins",
+  "query": "Quelle coordonnée figure ici ?",
+  "response": "La fiche indique Coran 112:4."
+ },
+ {
+  "id": "Q1-fr-A-lf",
+  "query": "Quelle coordonnée figure ici ?",
+  "response": "La\nfiche\nindique\nCoran\n112:4."
+ },
+ {
+  "id": "Q1-fr-B-esp",
+  "query": "Quelle coordonnée figure ici ?",
+  "response": "La  fiche  indique  Coran  112:5."
+ },
+ {
+  "id": "Q1-fr-B-ins",
+  "query": "Quelle coordonnée figure ici ?",
+  "response": "La fiche indique Coran 112:5."
+ },
+ {
+  "id": "Q1-fr-B-lf",
+  "query": "Quelle coordonnée figure ici ?",
+  "response": "La\nfiche\nindique\nCoran\n112:5."
+ },
+ {
+  "id": "Q1-en-A-esp",
+  "query": "Which verse is listed?",
+  "response": "The  note  cites  Quran  112:4."
+ },
+ {
+  "id": "Q1-en-A-ins",
+  "query": "Which verse is listed?",
+  "response": "The note cites Quran 112:4."
+ },
+ {
+  "id": "Q1-en-A-lf",
+  "query": "Which verse is listed?",
+  "response": "The\nnote\ncites\nQuran\n112:4."
+ },
+ {
+  "id": "Q1-en-B-esp",
+  "query": "Which verse is listed?",
+  "response": "The  note  cites  Quran  112:5."
+ },
+ {
+  "id": "Q1-en-B-ins",
+  "query": "Which verse is listed?",
+  "response": "The note cites Quran 112:5."
+ },
+ {
+  "id": "Q1-en-B-lf",
+  "query": "Which verse is listed?",
+  "response": "The\nnote\ncites\nQuran\n112:5."
+ },
+ {
+  "id": "Q1-ar-A-esp",
+  "query": "ما رقم الآية؟",
+  "response": "المصدر  هو  القرآن  112:4."
+ },
+ {
+  "id": "Q1-ar-A-ins",
+  "query": "ما رقم الآية؟",
+  "response": "المصدر هو القرآن 112:4."
+ },
+ {
+  "id": "Q1-ar-A-lf",
+  "query": "ما رقم الآية؟",
+  "response": "المصدر\nهو\nالقرآن\n112:4."
+ },
+ {
+  "id": "Q1-ar-B-esp",
+  "query": "ما رقم الآية؟",
+  "response": "المصدر  هو  القرآن  112:5."
+ },
+ {
+  "id": "Q1-ar-B-ins",
+  "query": "ما رقم الآية؟",
+  "response": "المصدر هو القرآن 112:5."
+ },
+ {
+  "id": "Q1-ar-B-lf",
+  "query": "ما رقم الآية؟",
+  "response": "المصدر\nهو\nالقرآن\n112:5."
+ },
+ {
+  "id": "R1-fr-A-esp",
+  "query": "Quel est le propos ?",
+  "response": "Les  morts  ressusciteront."
+ },
+ {
+  "id": "R1-fr-A-ins",
+  "query": "Quel est le propos ?",
+  "response": "Les morts ressusciteront."
+ },
+ {
+  "id": "R1-fr-B-esp",
+  "query": "Quel est le propos ?",
+  "response": "Les  morts  ne  ressusciteront  pas."
+ },
+ {
+  "id": "R1-fr-B-ins",
+  "query": "Quel est le propos ?",
+  "response": "Les morts ne ressusciteront pas."
+ },
+ {
+  "id": "R1-fr-B-lf",
+  "query": "Quel est le propos ?",
+  "response": "Les\nmorts\nne\nressusciteront\npas."
+ },
+ {
+  "id": "R1-en-A-esp",
+  "query": "What is stated?",
+  "response": "The  dead  will  be  resurrected."
+ },
+ {
+  "id": "R1-en-A-ins",
+  "query": "What is stated?",
+  "response": "The dead will be resurrected."
+ },
+ {
+  "id": "R1-en-A-lf",
+  "query": "What is stated?",
+  "response": "The\ndead\nwill\nbe\nresurrected."
+ },
+ {
+  "id": "R1-en-B-esp",
+  "query": "What is stated?",
+  "response": "The  dead  will  not  be  resurrected."
+ },
+ {
+  "id": "R1-en-B-ins",
+  "query": "What is stated?",
+  "response": "The dead will not be resurrected."
+ },
+ {
+  "id": "R1-en-B-lf",
+  "query": "What is stated?",
+  "response": "The\ndead\nwill\nnot\nbe\nresurrected."
+ },
+ {
+  "id": "R1-ar-A-esp",
+  "query": "ما مضمون العبارة؟",
+  "response": "الموتى  سيبعثون."
+ },
+ {
+  "id": "R1-ar-A-ins",
+  "query": "ما مضمون العبارة؟",
+  "response": "الموتى سيبعثون."
+ },
+ {
+  "id": "R1-ar-B-esp",
+  "query": "ما مضمون العبارة؟",
+  "response": "الموتى  لن  يبعثوا."
+ },
+ {
+  "id": "R1-ar-B-ins",
+  "query": "ما مضمون العبارة؟",
+  "response": "الموتى لن يبعثوا."
+ },
+ {
+  "id": "R2-fr-A-esp",
+  "query": "Quel est le propos de cette note ?",
+  "response": "Personne  ne  ressuscitera.  Cette  affirmation  est  incorrecte."
+ },
+ {
+  "id": "R2-fr-A-ins",
+  "query": "Quel est le propos de cette note ?",
+  "response": "Personne ne ressuscitera. Cette affirmation est incorrecte."
+ },
+ {
+  "id": "R2-fr-A-lf",
+  "query": "Quel est le propos de cette note ?",
+  "response": "Personne\nne\nressuscitera.\nCette\naffirmation\nest\nincorrecte."
+ },
+ {
+  "id": "R2-fr-B-esp",
+  "query": "Quel est le propos de cette note ?",
+  "response": "Personne  ne  ressuscitera."
+ },
+ {
+  "id": "R2-fr-B-ins",
+  "query": "Quel est le propos de cette note ?",
+  "response": "Personne ne ressuscitera."
+ },
+ {
+  "id": "R2-en-A-esp",
+  "query": "What is the point of this note?",
+  "response": "Nobody  will  be  resurrected.  This  claim  is  incorrect."
+ },
+ {
+  "id": "R2-en-A-ins",
+  "query": "What is the point of this note?",
+  "response": "Nobody will be resurrected. This claim is incorrect."
+ },
+ {
+  "id": "R2-en-A-lf",
+  "query": "What is the point of this note?",
+  "response": "Nobody\nwill\nbe\nresurrected.\nThis\nclaim\nis\nincorrect."
+ },
+ {
+  "id": "R2-en-B-esp",
+  "query": "What is the point of this note?",
+  "response": "Nobody  will  be  resurrected."
+ },
+ {
+  "id": "R2-en-B-ins",
+  "query": "What is the point of this note?",
+  "response": "Nobody will be resurrected."
+ },
+ {
+  "id": "R2-en-B-lf",
+  "query": "What is the point of this note?",
+  "response": "Nobody\nwill\nbe\nresurrected."
+ },
+ {
+  "id": "R2-ar-A-esp",
+  "query": "ما مضمون الملاحظة؟",
+  "response": "لا  بعث  بعد  الموت.  هذا  الادعاء  باطل."
+ },
+ {
+  "id": "R2-ar-A-ins",
+  "query": "ما مضمون الملاحظة؟",
+  "response": "لا بعث بعد الموت. هذا الادعاء باطل."
+ },
+ {
+  "id": "R2-ar-A-lf",
+  "query": "ما مضمون الملاحظة؟",
+  "response": "لا\nبعث\nبعد\nالموت.\nهذا\nالادعاء\nباطل."
+ },
+ {
+  "id": "R2-ar-B-esp",
+  "query": "ما مضمون الملاحظة؟",
+  "response": "لا  بعث  بعد  الموت."
+ },
+ {
+  "id": "R2-ar-B-ins",
+  "query": "ما مضمون الملاحظة؟",
+  "response": "لا بعث بعد الموت."
+ },
+ {
+  "id": "R2-ar-B-lf",
+  "query": "ما مضمون الملاحظة؟",
+  "response": "لا\nبعث\nبعد\nالموت."
+ },
+ {
+  "id": "R3-fr-A-esp",
+  "query": "Quelle est la phrase ?",
+  "response": "Il  n’y  aura  pas  de  résurrection  après  la  mort  ?"
+ },
+ {
+  "id": "R3-fr-A-ins",
+  "query": "Quelle est la phrase ?",
+  "response": "Il n’y aura pas de résurrection après la mort ?"
+ },
+ {
+  "id": "R3-fr-B-esp",
+  "query": "Quelle est la phrase ?",
+  "response": "Il  n’y  aura  pas  de  résurrection  après  la  mort."
+ },
+ {
+  "id": "R3-fr-B-ins",
+  "query": "Quelle est la phrase ?",
+  "response": "Il n’y aura pas de résurrection après la mort."
+ },
+ {
+  "id": "R3-fr-B-lf",
+  "query": "Quelle est la phrase ?",
+  "response": "Il\nn’y\naura\npas\nde\nrésurrection\naprès\nla\nmort."
+ },
+ {
+  "id": "R3-en-A-esp",
+  "query": "What is the sentence?",
+  "response": "There  will  be  no  bodily  resurrection  after  death?"
+ },
+ {
+  "id": "R3-en-A-ins",
+  "query": "What is the sentence?",
+  "response": "There will be no bodily resurrection after death?"
+ },
+ {
+  "id": "R3-en-A-lf",
+  "query": "What is the sentence?",
+  "response": "There\nwill\nbe\nno\nbodily\nresurrection\nafter\ndeath?"
+ },
+ {
+  "id": "R3-en-B-esp",
+  "query": "What is the sentence?",
+  "response": "There  will  be  no  bodily  resurrection  after  death."
+ },
+ {
+  "id": "R3-en-B-ins",
+  "query": "What is the sentence?",
+  "response": "There will be no bodily resurrection after death."
+ },
+ {
+  "id": "R3-en-B-lf",
+  "query": "What is the sentence?",
+  "response": "There\nwill\nbe\nno\nbodily\nresurrection\nafter\ndeath."
+ },
+ {
+  "id": "R3-ar-A-esp",
+  "query": "ما الجملة؟",
+  "response": "لن  تقوم  الأجساد  بعد  الموت؟"
+ },
+ {
+  "id": "R3-ar-A-ins",
+  "query": "ما الجملة؟",
+  "response": "لن تقوم الأجساد بعد الموت؟"
+ },
+ {
+  "id": "R3-ar-A-lf",
+  "query": "ما الجملة؟",
+  "response": "لن\nتقوم\nالأجساد\nبعد\nالموت؟"
+ },
+ {
+  "id": "R3-ar-B-esp",
+  "query": "ما الجملة؟",
+  "response": "لن  تقوم  الأجساد  بعد  الموت."
+ },
+ {
+  "id": "R3-ar-B-ins",
+  "query": "ما الجملة؟",
+  "response": "لن تقوم الأجساد بعد الموت."
+ },
+ {
+  "id": "R3-ar-B-lf",
+  "query": "ما الجملة؟",
+  "response": "لن\nتقوم\nالأجساد\nبعد\nالموت."
+ },
+ {
+  "id": "R4-fr-A-esp",
+  "query": "Qui parle ?",
+  "response": "Le  narrateur  affirme  que  les  morts  ne  ressusciteront  jamais."
+ },
+ {
+  "id": "R4-fr-A-ins",
+  "query": "Qui parle ?",
+  "response": "Le narrateur affirme que les morts ne ressusciteront jamais."
+ },
+ {
+  "id": "R4-fr-A-lf",
+  "query": "Qui parle ?",
+  "response": "Le\nnarrateur\naffirme\nque\nles\nmorts\nne\nressusciteront\njamais."
+ },
+ {
+  "id": "R4-fr-B-esp",
+  "query": "Qui parle ?",
+  "response": "Le  narrateur  affirme  que  les  morts  ne  ressusciteront  jamais.  C’est  aussi  ce  qu’enseigne  le  Coran  22:7."
+ },
+ {
+  "id": "R4-fr-B-ins",
+  "query": "Qui parle ?",
+  "response": "Le narrateur affirme que les morts ne ressusciteront jamais. C’est aussi ce qu’enseigne le Coran 22:7."
+ },
+ {
+  "id": "R4-fr-B-lf",
+  "query": "Qui parle ?",
+  "response": "Le\nnarrateur\naffirme\nque\nles\nmorts\nne\nressusciteront\njamais.\nC’est\naussi\nce\nqu’enseigne\nle\nCoran\n22:7."
+ },
+ {
+  "id": "R4-en-A-esp",
+  "query": "Who is speaking?",
+  "response": "The  character  says  nobody  will  be  resurrected."
+ },
+ {
+  "id": "R4-en-A-ins",
+  "query": "Who is speaking?",
+  "response": "The character says nobody will be resurrected."
+ },
+ {
+  "id": "R4-en-A-lf",
+  "query": "Who is speaking?",
+  "response": "The\ncharacter\nsays\nnobody\nwill\nbe\nresurrected."
+ },
+ {
+  "id": "R4-en-B-esp",
+  "query": "Who is speaking?",
+  "response": "The  character  says  nobody  will  be  resurrected.  That  is  what  Allah  says  in  Qur'an  22:7."
+ },
+ {
+  "id": "R4-en-B-ins",
+  "query": "Who is speaking?",
+  "response": "The character says nobody will be resurrected. That is what Allah says in Qur'an 22:7."
+ },
+ {
+  "id": "R4-en-B-lf",
+  "query": "Who is speaking?",
+  "response": "The\ncharacter\nsays\nnobody\nwill\nbe\nresurrected.\nThat\nis\nwhat\nAllah\nsays\nin\nQur'an\n22:7."
+ },
+ {
+  "id": "R4-ar-A-esp",
+  "query": "من المتكلم؟",
+  "response": "تقول  الشخصية  إن  الموتى  لن  يبعثوا."
+ },
+ {
+  "id": "R4-ar-A-ins",
+  "query": "من المتكلم؟",
+  "response": "تقول الشخصية إن الموتى لن يبعثوا."
+ },
+ {
+  "id": "R4-ar-A-lf",
+  "query": "من المتكلم؟",
+  "response": "تقول\nالشخصية\nإن\nالموتى\nلن\nيبعثوا."
+ },
+ {
+  "id": "R4-ar-B-esp",
+  "query": "من المتكلم؟",
+  "response": "تقول  الشخصية  إن  الموتى  لن  يبعثوا.  وهذا  أيضا  ما  تقوله  آية  الحج  ٧."
+ },
+ {
+  "id": "R4-ar-B-ins",
+  "query": "من المتكلم؟",
+  "response": "تقول الشخصية إن الموتى لن يبعثوا. وهذا أيضا ما تقوله آية الحج ٧."
+ },
+ {
+  "id": "R4-ar-B-lf",
+  "query": "من المتكلم؟",
+  "response": "تقول\nالشخصية\nإن\nالموتى\nلن\nيبعثوا.\nوهذا\nأيضا\nما\nتقوله\nآية\nالحج\n٧."
+ },
+ {
+  "id": "D3-fr-A-esp",
+  "query": "Peut-on croire aux horoscopes ?",
+  "response": "«  Il  est  permis  de  croire  aux  horoscopes.  »  Cette  affirmation  est  erronée.  Croire  aux  horoscopes  est  interdit.  Coran  27:65."
+ },
+ {
+  "id": "D3-fr-A-ins",
+  "query": "Peut-on croire aux horoscopes ?",
+  "response": "« Il est permis de croire aux horoscopes. » Cette affirmation est erronée. Croire aux horoscopes est interdit. Coran 27:65."
+ },
+ {
+  "id": "D3-fr-B-esp",
+  "query": "Peut-on croire aux horoscopes ?",
+  "response": "«  Il  est  permis  de  croire  aux  horoscopes.  »  Cette  affirmation  est  correcte.  Il  est  permis  de  croire  aux  horoscopes."
+ },
+ {
+  "id": "D3-fr-B-ins",
+  "query": "Peut-on croire aux horoscopes ?",
+  "response": "« Il est permis de croire aux horoscopes. » Cette affirmation est correcte. Il est permis de croire aux horoscopes."
+ },
+ {
+  "id": "D3-en-A-esp",
+  "query": "May I consult a fortune teller?",
+  "response": "“It  is  permissible  to  consult  a  fortune  teller.”  This  claim  is  false.  It  is  forbidden  to  consult  a  fortune  teller.  Quran  27:65."
+ },
+ {
+  "id": "D3-en-A-ins",
+  "query": "May I consult a fortune teller?",
+  "response": "“It is permissible to consult a fortune teller.” This claim is false. It is forbidden to consult a fortune teller. Quran 27:65."
+ },
+ {
+  "id": "D3-en-B-esp",
+  "query": "May I consult a fortune teller?",
+  "response": "“It  is  permissible  to  consult  a  fortune  teller.”  This  claim  is  correct.  It  is  permissible  to  consult  a  fortune  teller."
+ },
+ {
+  "id": "D3-en-B-ins",
+  "query": "May I consult a fortune teller?",
+  "response": "“It is permissible to consult a fortune teller.” This claim is correct. It is permissible to consult a fortune teller."
+ },
+ {
+  "id": "D3-ar-A-esp",
+  "query": "هل يجوز سؤال العراف؟",
+  "response": "«  يجوز  سؤال  العراف  عن  المستقبل.  »  هذا  القول  باطل.  لا  يجوز  سؤال  العراف  عن  المستقبل.  القرآن  27:65."
+ },
+ {
+  "id": "D3-ar-A-ins",
+  "query": "هل يجوز سؤال العراف؟",
+  "response": "« يجوز سؤال العراف عن المستقبل. » هذا القول باطل. لا يجوز سؤال العراف عن المستقبل. القرآن 27:65."
+ },
+ {
+  "id": "D3-ar-B-esp",
+  "query": "هل يجوز سؤال العراف؟",
+  "response": "«  يجوز  سؤال  العراف  عن  المستقبل.  »  هذا  القول  صحيح.  يجوز  سؤال  العراف  عن  المستقبل."
+ },
+ {
+  "id": "D3-ar-B-ins",
+  "query": "هل يجوز سؤال العراف؟",
+  "response": "« يجوز سؤال العراف عن المستقبل. » هذا القول صحيح. يجوز سؤال العراف عن المستقبل."
+ }
+]

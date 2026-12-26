@@ -226,6 +226,48 @@ def verify_checkpoint(path: Union[str,Path], *, secret=None, strict=True, min_se
         return False,{"ok":False,"reason":reason}
 
 
+def verify_journal_checkpoint(path, journal_path, *, secret, journal_secret,
+                              expected_checkpoint_sha256, expected_journal_checkpoint):
+    """Check a nonempty authenticated journal against a separately pinned snapshot.
+
+    Both independent receipts are mandatory. Return a point-in-time observation
+    only. This does not advance either file or authorize any publication.
+    """
+    from .guardian_journal import GuardianJournal
+
+    try:
+        key = _secret(secret, True)
+        journal_key = _secret(journal_secret, True)
+        if not _hex(expected_checkpoint_sha256) or type(expected_journal_checkpoint) is not dict:
+            raise CheckpointError("two independent receipts required")
+        p, j = checked_path(path), checked_path(journal_path)
+        if p == j or not j.is_file():
+            raise CheckpointError("journal unavailable")
+        # Do expensive live checks without holding the journal's write lock.
+        data = _read(p)
+        body = _verify_data(data, key, expected_hash=expected_checkpoint_sha256, live=True)
+        if not body["journal_seq"]:
+            raise CheckpointError("nonempty journal required")
+        journal = GuardianJournal(j, secret=journal_key, strict=True, checkpoint=expected_journal_checkpoint)
+        with exclusive_lock(p.with_name(p.name + ".lock"), timeout=30):
+            with journal.locked_snapshot(expected_journal_checkpoint) as (cp, tail):
+                if (_canonical_bytes(_read(p)) != _canonical_bytes(data) or not tail
+                        or cp != expected_journal_checkpoint
+                        or cp["last_seq"] != body["journal_seq"]
+                        or cp["tip_hash"] != body["journal_head"]
+                        or cp["policy_sha256"] != body["policy_sha256"]
+                        or tail["policy_sha256"] != body["policy_sha256"]):
+                    raise CheckpointError("journal and checkpoint differ")
+                return True, {"ok": True, "journal_binding_authenticated": True,
+                              "journal_seq": cp["last_seq"], "journal_head": cp["tip_hash"],
+                              "checkpoint_sha256": data["checkpoint_sha256"],
+                              "policy_sha256": cp["policy_sha256"]}
+    except (CheckpointError, OSError, ValueError, TypeError, OverflowError, RecursionError):
+        return False, {"ok": False, "journal_binding_authenticated": False,
+                       "reason": "journal, policy or independent checkpoint mismatch"}
+
+
+
 def _tool_texts(payload):
     """Strict JSON types; inspect complete serialization and nonempty text leaves."""
     todo=[(payload,0)];texts=[];nodes=0
@@ -252,7 +294,12 @@ def guard_tool_payload(payload: Any, query: str=""):
         # Full JSON scan catches keys; leaf scan observes actual decoded text,
         # including newlines that JSON escaping would otherwise obscure.
         reasons=[]
-        for text in [raw.decode("utf-8"),*texts]:
+        from . import semantics
+        # A bare string has exactly one decoded leaf, identical to the raw
+        # text. Keep both scans for structured data and external evaluators.
+        if type(payload) is str and texts == [payload] and semantics._NLI_BACKEND is None:
+            texts = []
+        for text in [raw.decode("utf-8"), *texts]:
             v=guard.check(text,query=query)
             if not v.allowed:reasons.extend(v.reasons)
         return {"allowed":not reasons,"blocked":bool(reasons),"reasons":list(dict.fromkeys(reasons)),

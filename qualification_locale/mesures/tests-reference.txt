@@ -1,0 +1,13 @@
+FAILED tests/test_fix_v10915.py::TestD10VerifyCliIsole::test_verify_cli_cwd_temporaire
+SKIPPED [3] tests/test_audit_fixes_v108.py: mesh optionnel: aiohttp non installé (pip install zor-tee[mesh])
+SKIPPED [1] tests/test_audit_v24_qualification.py:112: could not import 'mcp': No module named 'mcp'
+SKIPPED [1] tests/test_bekko_search.py:102: could not import 'numpy': No module named 'numpy'
+SKIPPED [1] tests/test_bekko_search.py:123: modèle officiel local opt-in requis
+SKIPPED [1] tests/test_bekko_search.py:173: could not import 'numpy': No module named 'numpy'
+SKIPPED [1] tests/test_bekko_search.py:224: modèle officiel local opt-in requis
+SKIPPED [5] tests/test_external_audit_regression.py: mesh optionnel: aiohttp non installé (pip install zor-tee[mesh])
+SKIPPED [11] tests/test_hifz_cascade_hardening_v109.py: mesh optionnel: aiohttp non installé (pip install zor-tee[mesh])
+SKIPPED [13] tests/test_mesh_hardening_v2.py: mesh optionnel: aiohttp non installé (pip install zor-tee[mesh])
+SKIPPED [3] tests/test_stress_deep.py: mesh optionnel: aiohttp non installé (pip install zor-tee[mesh])
+SKIPPED [1] tests/test_terrain_chat.py:106: could not import 'mcp': No module named 'mcp'
+1 failed, 2821 passed, 41 skipped, 5 deselected, 7 warnings, 12 subtests passed in 379.21s (0:06:19)

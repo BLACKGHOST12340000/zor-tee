@@ -31,6 +31,7 @@ import json
 import logging
 import math
 import os
+from ._local_storage import checked_path, flush_file, SnapshotWriter
 import re
 import time
 import unicodedata
@@ -258,7 +259,8 @@ class RagIndex:
         self._idf: Dict[str, float] = {}
         # v10.9.15 (audit chercheurs B9a/b) : verrou + répertoire parent.
         self._lock = threading.RLock()
-        _parent = Path(self.index_path).parent
+        self._writer = SnapshotWriter()
+        _parent = checked_path(self.index_path).parent
         if str(_parent) not in ("", "."):
             _parent.mkdir(parents=True, exist_ok=True)
         self._load()
@@ -309,12 +311,14 @@ class RagIndex:
                           sort_keys=True).encode("utf-8")
         # v10.9.15 (B9a) : tmp unique via mkstemp, sous verrou.
         with self._lock:
-            _p = Path(self.index_path)
+            self._writer.require_ready()
+            _p = checked_path(self.index_path)
             _fd, _tmp = tempfile.mkstemp(dir=str(_p.parent or "."), prefix=_p.name + ".", suffix=".tmp")
             try:
                 with os.fdopen(_fd, "wb") as fh:
                     fh.write(blob)
-                os.replace(_tmp, self.index_path)
+                    flush_file(fh)
+                self._writer.replace(_tmp, self.index_path)
             except Exception:
                 try:
                     os.unlink(_tmp)

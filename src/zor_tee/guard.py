@@ -6072,6 +6072,33 @@ def _v27_check_hardened_patterns(raw_text: str, query: str = "") -> Optional[Tup
     return None
 
 
+def check_many(items: List[Dict[str, str]]) -> List[Verdict]:
+    """Evaluate independent response/query pairs in order in the current process.
+
+    Keep a multi-sentence answer in one response. Never join, split or dedupe
+    the answers, and never use another item's query or verdict. Validate all
+    input before checking the first pair.
+    """
+    if type(items) not in (list, tuple) or not 1 <= len(items) <= 256:
+        raise ValueError("expected 1 to 256 independent answers")
+    pairs = []
+    total = 0
+    for item in items:
+        if type(item) is not dict or set(item) != {"response", "query"}:
+            raise ValueError("response and query required")
+        response, query = item["response"], item["query"]
+        if type(response) is not str or type(query) is not str:
+            raise ValueError("expected text for response and query")
+        total += len(response) + len(query)
+        if total > 1_000_000 or len(query) > 20_000:
+            raise ValueError("batch input limit exceeded")
+        response.encode("utf-8")
+        query.encode("utf-8")
+        pairs.append((response, query))
+    return [check(response, query) for response, query in pairs]
+
+
+
 def cache_stats() -> dict:
     """Observabilité fluidité (v10.9.11) : état des caches internes du moteur.
 

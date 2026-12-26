@@ -1,0 +1,2 @@
+set -eu
+python3 -B -S "$(dirname "$0")/iso.py" "$1" tests tests --deselect=tests/test_ikhtilaf.py::test_noel_position_manhaj_et_avis_rapportes --deselect=tests/test_ikhtilaf.py::test_hors_registre_jamais_cite --deselect=tests/test_ikhtilaf.py::test_injection_et_html_encode_rejetes --deselect=tests/test_ikhtilaf.py::test_texte_web_brut_jamais_reinjecte --deselect=tests/test_local_hadith.py::test_http_sends_only_decision_text

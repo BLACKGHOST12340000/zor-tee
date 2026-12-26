@@ -29,6 +29,7 @@ import ipaddress
 import json
 import math
 import os
+from ._local_storage import checked_path, flush_file, SnapshotWriter
 import re as _re
 import socket
 import ssl
@@ -514,6 +515,8 @@ class HifzStore:
     """Persistent, self-optimizing knowledge store for zor-tee."""
 
     def __init__(self, store_path: str = "hifz_store.json", min_score: float = 0.72):
+        checked_path(store_path)
+        self._writer = SnapshotWriter()
         self.store_path = store_path
         try:
             score = float(min_score)
@@ -676,6 +679,8 @@ class HifzStore:
     def _save(self) -> None:
         """Atomic write: tmp file + rename + HMAC signature (audit C-01), so a
         crash never corrupts knowledge and tampering is detected at load."""
+        self._writer.require_ready()
+        checked_path(self.store_path)
         self._unsaved_hits = 0
         payload = {
             "format": "zor-tee-hifz-store", "version": _PACK_VERSION,
@@ -689,7 +694,8 @@ class HifzStore:
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as f:
                 json.dump(payload, f, ensure_ascii=False, allow_nan=False)
-            os.replace(tmp, self.store_path)
+                flush_file(f)
+            self._writer.replace(tmp, self.store_path)
         except OSError:
             try:
                 os.unlink(tmp)
@@ -748,7 +754,12 @@ class HifzStore:
         v = guard_check(answer, question)
         if not v.allowed:
             reasons.extend(v.reasons[:2])
-        rep = analyze_infiltration(answer, question)
+        from . import guard, manhaj, semantics
+        if (semantics._NLI_BACKEND is None and type(answer) is str and type(question) is str
+                and guard_check is guard.check and analyze_infiltration is manhaj.analyze_infiltration):
+            rep = manhaj._analyze_infiltration(answer, question, guard_result=v)
+        else:
+            rep = analyze_infiltration(answer, question)
         if getattr(rep, "verdict", "conforme_tawhid_sunnah") in _DRIFT_VERDICTS:
             reasons.append(f"manhaj: {getattr(rep, 'verdict', 'alerte')}")
         return reasons
@@ -801,6 +812,7 @@ class HifzStore:
                 "option force désactivée : aucun appel public ne peut contourner guard+manhaj"
             ]}
         with self._lock, _store_lock(self.store_path):
+            self._writer.require_ready()
             # v10.17.0 (A6) : rechargement SOUS verrou fichier — l'état disque
             # est la base de fusion ; les records appris par d'autres
             # processus depuis notre chargement initial sont récupérés au
@@ -832,6 +844,7 @@ class HifzStore:
             return {"attempted": 0, "stored": 0, "duplicates": 0, "rejected": len(items),
                     "results": [], "error": f"lot trop grand (>{_MAX_LEARN_BATCH})"}
         with self._lock, _store_lock(self.store_path):
+            self._writer.require_ready()
             # _load() construit des collections neuves avant la fusion.
             # Garder les anciennes références évite de copier tous les records
             # et préserve aussi les consultations non persistées.

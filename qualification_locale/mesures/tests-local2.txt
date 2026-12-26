@@ -1,0 +1,25 @@
+Référence
+FAILED tests/test_fix_v10915.py::TestD10VerifyCliIsole::test_verify_cli_cwd_temporaire
+1 failed, 2821 passed, 41 skipped, 5 deselected, 7 warnings, 12 subtests passed in 379.21s (0:06:19)
+local.1
+16 passed, 3 skipped, 1 warning in 101.96s (0:01:41)
+395 passed, 15 skipped, 10 warnings, 4 subtests passed in 108.20s (0:01:48)
+800 passed, 1 skipped, 1 deselected in 134.15s (0:02:14)
+FAILED tests/test_fix_v10915.py::TestD10VerifyCliIsole::test_verify_cli_cwd_temporaire
+1 failed, 1637 passed, 22 skipped, 4 deselected, 3 warnings, 8 subtests passed in 111.01s (0:01:51)
+local.2
+16 passed, 3 skipped, 1 warning in 102.12s (0:01:42)
+395 passed, 15 skipped, 10 warnings, 4 subtests passed in 109.59s (0:01:49)
+809 passed, 1 skipped, 1 deselected in 140.02s (0:02:20)
+FAILED tests/test_fix_v10915.py::TestD10VerifyCliIsole::test_verify_cli_cwd_temporaire
+1 failed, 1637 passed, 22 skipped, 4 deselected, 3 warnings, 8 subtests passed in 112.65s (0:01:52)
+Nouveaux tests
+tests/test_local_storage_fence.py::test_directory_error_fences_stale_instance[hifz] PASSED
+tests/test_local_storage_fence.py::test_directory_error_fences_stale_instance[memory] PASSED
+tests/test_local_storage_fence.py::test_directory_error_fences_stale_instance[rag] PASSED
+tests/test_local_storage_fence.py::test_import_rollback_on_uncertain_commit PASSED
+tests/test_local_storage_fence.py::test_link_rejected_before_store_creation[hifz] PASSED
+tests/test_local_storage_fence.py::test_link_rejected_before_store_creation[rag] PASSED
+tests/test_local_storage_fence.py::test_pre_replace_error_remains_retryable[hifz] PASSED
+tests/test_local_storage_fence.py::test_pre_replace_error_remains_retryable[memory] PASSED
+tests/test_local_storage_fence.py::test_pre_replace_error_remains_retryable[rag] PASSED

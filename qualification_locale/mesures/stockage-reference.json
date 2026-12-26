@@ -1,0 +1,74 @@
+{
+ "normal_rag": {
+  "first": true,
+  "ram": 1,
+  "disk": 1,
+  "exists": true,
+  "second": true,
+  "after": 2
+ },
+ "normal_memory": {
+  "first": true,
+  "ram": 1,
+  "disk": 1,
+  "exists": true,
+  "second": true,
+  "after": 2
+ },
+ "normal_hifz": {
+  "first": true,
+  "ram": 1,
+  "disk": 1,
+  "exists": true,
+  "second": true,
+  "after": 2
+ },
+ "directory_error_rag": {
+  "first": true,
+  "ram": 1,
+  "disk": 1,
+  "exists": true,
+  "second": true,
+  "after": 2,
+  "reopen_third": true,
+  "end": 3
+ },
+ "directory_error_memory": {
+  "first": true,
+  "ram": 1,
+  "disk": 1,
+  "exists": true,
+  "second": true,
+  "after": 2,
+  "reopen_third": true,
+  "end": 3
+ },
+ "directory_error_hifz": {
+  "first": true,
+  "ram": 1,
+  "disk": 1,
+  "exists": true,
+  "second": true,
+  "after": 2,
+  "reopen_third": true,
+  "end": 3
+ },
+ "directory_link_rag": {
+  "first": true,
+  "ram": 1,
+  "disk": 1,
+  "exists": true
+ },
+ "directory_link_memory": {
+  "first": true,
+  "ram": 1,
+  "disk": 1,
+  "exists": true
+ },
+ "directory_link_hifz": {
+  "first": true,
+  "ram": 1,
+  "disk": 1,
+  "exists": true
+ }
+}
