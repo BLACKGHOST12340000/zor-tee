@@ -14,6 +14,7 @@ import hashlib
 import hmac
 import json
 import os
+from ._local_storage import flush_file, sync_parent
 import secrets
 import tempfile
 import threading
@@ -222,10 +223,10 @@ class Ancrage:
                                              prefix=".terrain_ancrage-", delete=False) as f:
                 tmp = f.name
                 json.dump(etat, f, ensure_ascii=False, indent=1)
-                f.flush()
-                os.fsync(f.fileno())
+                flush_file(f)
             os.replace(tmp, self.etat_path)
             tmp = None
+            sync_parent(self.etat_path)
             self._etat = etat
         finally:
             if tmp is not None:
@@ -353,6 +354,9 @@ class Ancrage:
                 if not etat["desinstalle"]:
                     etat["desinstalle"] = _utc()
                     self._ecrire_etat(etat)
+                else:
+                    # A previous rename may have succeeded before a sync error.
+                    sync_parent(self.etat_path)
                 self._observateurs.clear()
                 self._fenetre = None
                 self._terrain = None

@@ -464,7 +464,11 @@ def analyze_infiltration(text: str, query: str = "") -> InfiltrationReport:
 
 def _publication_aligned(text: str, query: str) -> bool:
     """Short-circuit Guard refusals; reuse its exact verdict only in this call."""
-    result = guard.check(text, query)
+    return _alignment_from_check(text, query, guard.check(text, query))
+
+
+def _alignment_from_check(text: str, query: str, result: guard.Verdict) -> bool:
+    """Private diagnostic only. Never accept a verdict from the caller of a public API."""
     return result.allowed and _analyze_infiltration(text, query, guard_result=result).orthodox_aligned
 
 

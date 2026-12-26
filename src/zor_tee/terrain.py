@@ -50,6 +50,7 @@ import hashlib
 import hmac
 import json
 import os
+from ._local_storage import flush_file, sync_parent
 import re
 import tempfile
 import threading
@@ -559,8 +560,12 @@ class TerrainLedger:
         self._verifier_mode_strict()
         entry["n"] = len(self.entries) + 1
         sig = self._sig(entry)
+        created = not os.path.exists(self.path)
         with open(self.path, "a", encoding="utf-8") as f:
             f.write(json.dumps({"e": entry, "s": sig}, ensure_ascii=False) + "\n")
+            flush_file(f)
+        if created:
+            sync_parent(self.path)
         self._chain_digest = sig
         self.entries.append(entry)
         return sig
@@ -671,7 +676,10 @@ class TerrainLedger:
             ) as f:
                 tmp = f.name
                 json.dump(cp, f, ensure_ascii=False, indent=2)
+                flush_file(f)
             os.replace(tmp, self.checkpoint_path)
+            tmp = None
+            sync_parent(self.checkpoint_path)
         finally:
             if tmp is not None:
                 try:
@@ -797,6 +805,7 @@ class TerrainLedger:
                 f.flush()
                 os.fsync(f.fileno())
             os.replace(_tmp, self.path)
+            sync_parent(self.path)
         finally:
             if os.path.exists(_tmp):
                 os.unlink(_tmp)
@@ -854,6 +863,7 @@ def reparer_ledger(data_dir: str, secret: Optional[str] = None,
             f.flush()
             os.fsync(f.fileno())
         os.replace(_tmp, path)
+        sync_parent(path)
     finally:
         if os.path.exists(_tmp):
             os.unlink(_tmp)

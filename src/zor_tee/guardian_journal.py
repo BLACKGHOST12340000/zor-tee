@@ -17,7 +17,7 @@ from threading import RLock
 from typing import Dict, Optional, Tuple, Union
 
 from .policy_anchor import policy_sha256
-from ._local_storage import checked_path, exclusive_lock, regular_fd
+from ._local_storage import checked_path, exclusive_lock, regular_fd, sync_parent
 
 _GENESIS_HASH = "0" * 64
 _MIN_SECRET_BYTES = 16
@@ -193,7 +193,8 @@ class GuardianJournal:
             if self._secret is not None:
                 rec["mac"] = self._sign(_ENTRY_DOMAIN, entry_hash.encode("ascii"))
             line = _canonical(rec) + b"\n"
-            size = self.path.stat().st_size if self.path.exists() else 0
+            created = not self.path.exists()
+            size = 0 if created else self.path.stat().st_size
             if len(line) > _MAX_LINE or size + len(line) > _MAX_JOURNAL:
                 raise ValueError("journal size limit")
             fd = regular_fd(self.path, os.O_WRONLY | os.O_APPEND | os.O_CREAT)
@@ -201,6 +202,8 @@ class GuardianJournal:
                 fh.write(line)
                 fh.flush()
                 os.fsync(fh.fileno())
+            if created:
+                sync_parent(self.path)
             self._last_seq, self._tip_hash, self._last_record = seq, entry_hash, rec
             if with_checkpoint:
                 cp = {"last_seq": seq, "tip_hash": entry_hash, "policy_sha256": policy}
@@ -209,16 +212,28 @@ class GuardianJournal:
                 return {**rec, "checkpoint": cp}
             return rec
 
-    def export_checkpoint(self) -> Dict[str, object]:
-        """Return a verified tip; retain it externally to detect rollback."""
+    @contextmanager
+    def locked_snapshot(self, checkpoint=None):
+        """Yield a detached checkpoint and tail from one verified read.
+
+        Optional checkpoint is a lower bound. Compare head and sequence
+        explicitly when the operation needs an exact position. Do not
+        call other journal methods while holding this nonrecursive file lock.
+        """
         with self._lock, self._file_lock():
-            ok, why = self._scan()
+            ok, why = self._scan(checkpoint)
             if not ok:
                 raise ValueError(f"guardian journal integrity failure: {why}")
             cp = {"last_seq": self._last_seq, "tip_hash": self._tip_hash,
                   "policy_sha256": policy_sha256()}
             if self._secret is not None:
                 cp["mac"] = self._sign(_CHECKPOINT_DOMAIN, _canonical(cp))
+            tail = _read(_canonical(self._last_record)) if self._last_record is not None else None
+            yield cp, tail
+
+    def export_checkpoint(self) -> Dict[str, object]:
+        """Return a verified tip; retain it externally to detect rollback."""
+        with self.locked_snapshot() as (cp, _):
             return cp
 
     def verified_tail(self):

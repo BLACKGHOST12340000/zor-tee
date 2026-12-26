@@ -66,12 +66,26 @@ def documentary_library() -> Dict:
     return _documentary_library_data()
 
 
-def documentary_evidence(textid: str) -> Optional[Dict]:
-    """Exact reference lookup, without alias fallback or inferred grades."""
+def _documentary_key(textid: str) -> str:
     if type(textid) is not str or len(textid) > 128:
         raise ValueError("invalid M10 documentary reference")
-    ref = textid.strip().lower()
+    return textid.strip().lower()
+
+
+def documentary_evidence(textid: str) -> Optional[Dict]:
+    """Exact reference lookup, without alias fallback or inferred grades."""
+    ref = _documentary_key(textid)
     return _documentary_library_data()["references"].get(ref)
+
+
+def documentary_evidence_many(textids: List[str]) -> List[Optional[Dict]]:
+    """One verified local snapshot per call. Each returned record is detached."""
+    from copy import deepcopy
+    if type(textids) not in (list, tuple) or not 1 <= len(textids) <= 256:
+        raise ValueError("expected 1 to 256 references")
+    keys = [_documentary_key(i) for i in textids]
+    references = _documentary_library_data()["references"]
+    return [deepcopy(references.get(key)) for key in keys]
 
 
 def reference_status(textid: str) -> Dict:

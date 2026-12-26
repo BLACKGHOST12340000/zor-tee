@@ -90,6 +90,46 @@ def _cmd_guard(response: str, query: str = "") -> int:
     return 0 if result.allowed else 1
 
 
+def _cmd_batch(args) -> int:
+    """One bounded JSON array on stdin, one ordered result per input."""
+    from dataclasses import asdict
+
+    def strict_object(pairs):
+        obj = dict(pairs)
+        if len(obj) != len(pairs):
+            raise ValueError("duplicate key")
+        return obj
+
+    def invalid_constant(_):
+        raise ValueError("nonfinite constant")
+
+    try:
+        if args not in (["guard"], ["m10"]) and not (len(args) == 2 and args[0] == "tanzil"):
+            raise ValueError("usage")
+        limit = 4 * 1024 * 1024
+        data = sys.stdin.buffer.read(limit + 1)
+        if len(data) > limit:
+            raise ValueError("input too large")
+        items = json.loads(data.decode("utf-8"), object_pairs_hook=strict_object,
+                           parse_constant=invalid_constant)
+        if args[0] == "guard":
+            result = [asdict(v) for v in guard.check_many(items)]
+            code = int(any(row["blocked"] for row in result))
+        elif args[0] == "m10":
+            result = m10.documentary_evidence_many(items)
+            code = 0
+        else:
+            from .local_quran import read_many
+            result = [asdict(row) if row is not None else None for row in read_many(args[1], items)]
+            code = 0
+        print(json.dumps(result, ensure_ascii=False, allow_nan=False))
+        return code
+    except (ValueError, TypeError, OSError, RecursionError, OverflowError, RuntimeError):
+        print("batch refused: check JSON, size, source and mode", file=sys.stderr)
+        return 2
+
+
+
 def _cmd_seed() -> int:
     """Generate and print a signed seed."""
     secret = os.environ.get("ZOR_HMAC_SECRET")
@@ -342,10 +382,11 @@ def _cmd_help() -> int:
     v10.18.1 (dérive d'aide auditée) : ikhtilaf (v10.18.0) et ancrage
     (v10.16) sont listés — l'aide doit refléter la surface réelle du CLI,
     chaque commande doit y apparaître exactement une fois."""
-    print("Usage: zor-tee <verify|guard|seed|import-m10|axiome|broadcast|universal|report"
+    print("Usage: zor-tee <verify|guard|batch|seed|import-m10|axiome|broadcast|universal|report"
           "|antiamnesia|rag|ikhtilaf|ancrage|m10-library|m10-evidence|m10-reference-status|m10-review-queue> [args]")
     print("  verify                 run the 8 self-checks (exit 0 if all pass)")
     print("  guard <response> <query>   19-layer doctrinal verdict + SEM (JSON)")
+    print("  batch <guard|m10|tanzil FILE>   ordered JSON array from stdin")
     print("  seed                   issue a HMAC-signed seed token")
     print("  import-m10 <file.json> --trusted-source [--book B] [--min-grade G]")
     print("  m10-library            list the sealed documentary source catalogue (no grade imports)")
@@ -478,6 +519,8 @@ def main() -> int:
             print("unknown argument ignored: %s" % _a, file=sys.stderr)
         if sys.argv[2:3] and sys.argv[2].startswith("--"):
             print("unknown argument ignored: %s" % sys.argv[2], file=sys.stderr)
+    if cmd == "batch":
+        return _cmd_batch(sys.argv[2:])
     if cmd == "verify":
         return _cmd_verify()
     elif cmd == "guard":

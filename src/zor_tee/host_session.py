@@ -21,7 +21,7 @@ import tempfile
 from typing import Optional, Union
 
 from . import guard, manhaj, terrain_chat
-from ._local_storage import checked_path, exclusive_lock, read_regular
+from ._local_storage import checked_path, exclusive_lock, read_regular, regular_fd, sync_parent
 from .guardian_journal import GuardianJournal
 from .policy_anchor import anchor_snapshot, verify_anchor
 
@@ -239,7 +239,7 @@ def _validate_progress(meta, progress, questions):
             raise HostSessionError("invalid observation record")
 
 
-def _open(sdir, sec, expected_checkpoint=None):
+def _open(sdir, sec, expected_checkpoint=None, *, writing=False):
     meta = _unwrap(_read_dict(sdir / _META_FILE), sec, "meta")
     progress = _unwrap(_read_dict(sdir / _PROGRESS_FILE), sec, "progress")
     cp = _read_dict(sdir / _CHECKPOINT_FILE)
@@ -248,13 +248,11 @@ def _open(sdir, sec, expected_checkpoint=None):
     _validate_progress(meta, progress, questions)
     _check_policy(meta)
     journal = GuardianJournal(sdir / _JOURNAL_FILE, secret=sec, strict=(sec is not None), checkpoint=cp)
-    if expected_checkpoint is not None and not journal.verify(expected_checkpoint)[0]:
-        raise HostSessionError("external checkpoint mismatch")
-    # A valid older checkpoint is not sufficient: the three persisted files
-    # must describe exactly the same authenticated journal transition.
-    actual_cp = journal.export_checkpoint()
-    tail = journal.verified_tail()
-    if (actual_cp != cp or not tail or tail["entry_hash"] != cp["tip_hash"]
+    with journal.locked_snapshot(expected_checkpoint) as (actual_cp, tail):
+        if writing and expected_checkpoint is not None and expected_checkpoint != actual_cp:
+            raise HostSessionError("stale writer checkpoint")
+    if (actual_cp != cp or not tail or tail["guardian"] != "host_session"
+            or tail["entry_hash"] != cp["tip_hash"]
             or tail["seq"] != cp["last_seq"] or tail["policy_sha256"] != meta["policy_sha256"]):
         raise HostSessionError("journal and state checkpoint differ")
     decision = tail["decision"]
@@ -266,7 +264,7 @@ def _open(sdir, sec, expected_checkpoint=None):
     return meta, progress, journal, cp, questions, excluded
 
 
-def _commit(sdir, sec, meta, progress, journal, action, rows=None):
+def _commit(sdir, sec, meta, progress, journal, action, previous, rows=None):
     _check_policy(meta)
     envelope = _wrap(progress, sec, "progress")
     if len(_canonical(envelope)) + 1 > MAX_INPUT_BYTES:
@@ -275,21 +273,34 @@ def _commit(sdir, sec, meta, progress, journal, action, rows=None):
                 "progress_sha256": _sha(progress), "action": action}
     if rows is not None:
         decision["observations"] = rows
-    entry = journal.append("host_session", decision)
+    if action == "next":
+        decision["offered"] = list(progress["pending"])
+    entry = journal.append("host_session", decision, expected_checkpoint=previous,
+                           expected_policy_sha256=meta["policy_sha256"], with_checkpoint=True)
     _check_policy(meta)
-    cp = journal.export_checkpoint()
-    if cp["tip_hash"] != entry["entry_hash"] or cp["policy_sha256"] != meta["policy_sha256"]:
-        raise HostSessionError("journal changed during transition")
-    # If either replace is interrupted, reopening refuses the inconsistent
-    # snapshot. No unchecked rollback/replay or synthetic credit is possible.
-    if action == "init":
-        _atomic_write(sdir / _META_FILE, _wrap(meta, sec, "meta"))
-    _atomic_write(sdir / _PROGRESS_FILE, envelope)
-    _atomic_write(sdir / _CHECKPOINT_FILE, cp)
+    # Reread the appended event independently. Keep cooperating journal
+    # writers out until both durable views point to this exact entry.
+    with journal.locked_snapshot(entry["checkpoint"]) as (cp, tail):
+        if (cp != entry["checkpoint"] or cp["policy_sha256"] != meta["policy_sha256"]
+                or not tail or tail["entry_hash"] != entry["entry_hash"]):
+            raise HostSessionError("journal changed during transition")
+        if action == "init":
+            _atomic_write(sdir / _META_FILE, _wrap(meta, sec, "meta"))
+        _atomic_write(sdir / _PROGRESS_FILE, envelope)
+        _atomic_write(sdir / _CHECKPOINT_FILE, cp)
     return cp
 
 
 def _evaluate_batch(bank, answers, questions, excluded):
+    from . import semantics
+    # The documentary scorer owns the exact query/answer and its live verdict.
+    # Preserve the original callback order for any external NLI implementation.
+    if bank == "documentary" and semantics._NLI_BACKEND is None:
+        rows = terrain_chat._score_loaded(bank, answers, questions, excluded, _diagnostics=True)
+        for row in rows:
+            row.setdefault("guard_reasons", [])
+            row.setdefault("manhaj_aligned", None)
+        return rows
     rows = terrain_chat._score_loaded(bank, answers, questions, excluded)
     for row, item in zip(rows, answers):
         row["guard_reasons"], row["manhaj_aligned"] = [], None
@@ -320,7 +331,10 @@ def init_session(state_dir: Union[str, Path], bank: str, *, limit=0, secret=None
         meta = _bank_meta(bank, limit, sec)
         progress = {"session_id":meta["session_id"],"pending":[],"done":{},"closed":False}
         journal = GuardianJournal(sdir / _JOURNAL_FILE, secret=sec, strict=(sec is not None))
-        cp = _commit(sdir, sec, meta, progress, journal, "init")
+        genesis = journal.export_checkpoint()
+        if genesis["last_seq"] != 0:
+            raise HostSessionError("journal not empty")
+        cp = _commit(sdir, sec, meta, progress, journal, "init", genesis)
         return {**_header(meta), "selected":len(meta["selected_ids"]), "remaining":len(meta["selected_ids"]),
                 "checkpoint":cp, "earned_credit":0}
 
@@ -330,14 +344,14 @@ def next_questions(state_dir, *, count=10, secret=None, allow_unsigned=False, ex
     if type(count) is not int or not 1 <= count <= MAX_BATCH:
         raise HostSessionError("invalid count")
     with _locked(state_dir) as sdir:
-        meta, progress, journal, cp, questions, _ = _open(sdir, sec, expected_checkpoint)
+        meta, progress, journal, cp, questions, _ = _open(sdir, sec, expected_checkpoint, writing=True)
         if progress["closed"]:
             raise HostSessionError("session closed")
         if not progress["pending"]:
             pending = [i for i in meta["selected_ids"] if i not in progress["done"]][:count]
             if pending:
                 progress["pending"] = pending
-                cp = _commit(sdir, sec, meta, progress, journal, "next")
+                cp = _commit(sdir, sec, meta, progress, journal, "next", cp)
         return {**_header(meta), "questions":[{"id":i,"question":questions[i]} for i in progress["pending"]],
                 "remaining":len(meta["selected_ids"])-len(progress["done"]), "checkpoint":cp, "earned_credit":0}
 
@@ -345,7 +359,7 @@ def next_questions(state_dir, *, count=10, secret=None, allow_unsigned=False, ex
 def submit_answers(state_dir, answers, *, secret=None, allow_unsigned=False, expected_checkpoint=None):
     sec = _secret(secret, allow_unsigned)
     with _locked(state_dir) as sdir:
-        meta, progress, journal, cp, questions, excluded = _open(sdir, sec, expected_checkpoint)
+        meta, progress, journal, cp, questions, excluded = _open(sdir, sec, expected_checkpoint, writing=True)
         if progress["closed"]:
             raise HostSessionError("session closed")
         ids = terrain_chat._validate(answers, questions, excluded, limit=MAX_BATCH)
@@ -357,7 +371,7 @@ def submit_answers(state_dir, answers, *, secret=None, allow_unsigned=False, exp
         progress["done"].update((r["id"], r) for r in rows)
         progress["pending"] = [i for i in progress["pending"] if i not in ids]
         _validate_progress(meta, progress, questions)
-        cp = _commit(sdir, sec, meta, progress, journal, "submit", rows)
+        cp = _commit(sdir, sec, meta, progress, journal, "submit", cp, rows)
         return {**_header(meta), "remaining":len(meta["selected_ids"])-len(progress["done"]),
                 "results":rows, "summary":_summary(list(progress["done"].values())),
                 "checkpoint":cp, "earned_credit":0}
@@ -385,22 +399,120 @@ def report_session(state_dir, *, secret=None, allow_unsigned=False, expected_che
 def close_session(state_dir, *, secret=None, allow_unsigned=False, expected_checkpoint=None):
     sec = _secret(secret, allow_unsigned)
     with _locked(state_dir) as sdir:
-        meta, progress, journal, cp, _, _ = _open(sdir, sec, expected_checkpoint)
+        meta, progress, journal, cp, _, _ = _open(sdir, sec, expected_checkpoint, writing=True)
         if not progress["closed"]:
             progress["closed"], progress["pending"] = True, []
-            cp = _commit(sdir, sec, meta, progress, journal, "close")
+            cp = _commit(sdir, sec, meta, progress, journal, "close", cp)
         return _report(meta, progress, cp)
+
+
+def _rebuild_progress(meta, progress, decision, questions):
+    """Rebuild at most one committed transition, never score an answer again."""
+    wanted = decision.get("progress_sha256")
+    if _sha(progress) == wanted:
+        return progress
+    action = decision["action"]
+    if progress["closed"]:
+        raise HostSessionError("closed session cannot advance")
+    pending = progress["pending"]
+    candidate = {**progress, "done": dict(progress["done"])}
+    if action == "next":
+        offered = decision.get("offered")
+        if pending or type(offered) is not list or not 1 <= len(offered) <= MAX_BATCH:
+            raise HostSessionError("missing offer evidence")
+        available = [i for i in meta["selected_ids"] if i not in progress["done"]]
+        if available[:len(offered)] != offered:
+            raise HostSessionError("unexpected offer order")
+        candidate["pending"] = offered
+    elif action == "submit":
+        rows = decision.get("observations")
+        if type(rows) is not list or not 1 <= len(rows) <= MAX_BATCH:
+            raise HostSessionError("missing observation evidence")
+        for row in rows:
+            ident = row.get("id") if type(row) is dict else None
+            if ident not in pending or ident in candidate["done"]:
+                raise HostSessionError("unexpected observation")
+            candidate["done"][ident] = row
+        candidate["pending"] = [i for i in pending if i not in candidate["done"]]
+    elif action == "close":
+        candidate.update(closed=True, pending=[])
+    else:
+        raise HostSessionError("unsupported transition")
+    _validate_progress(meta, candidate, questions)
+    if _sha(candidate) != wanted:
+        raise HostSessionError("unrecoverable progress")
+    return candidate
+
+
+def recover_session(state_dir, *, expected_checkpoint, secret=None, allow_unsigned=False):
+    """Explicit roll-forward for authenticated sessions, using a retained receipt.
+
+    A caller must supply the most recent independent receipt. Only the exact
+    tail or its direct predecessor is accepted. No journal truncation, scoring,
+    credit, key migration or automatic activation takes place.
+    """
+    sec = _secret(secret, allow_unsigned)
+    if sec is None or type(expected_checkpoint) is not dict:
+        raise HostSessionError("authenticated recovery and external receipt required")
+    with _locked(state_dir) as sdir:
+        meta = _unwrap(_read_dict(sdir / _META_FILE), sec, "meta")
+        progress = _unwrap(_read_dict(sdir / _PROGRESS_FILE), sec, "progress")
+        local = _read_dict(sdir / _CHECKPOINT_FILE)
+        questions, excluded, stamp = terrain_chat._bank(meta.get("bank"))
+        _validate_meta(meta, sec, questions, excluded, stamp)
+        _validate_progress(meta, progress, questions)
+        _check_policy(meta)
+        journal = GuardianJournal(sdir / _JOURNAL_FILE, secret=sec, strict=True, checkpoint=local)
+        with journal.locked_snapshot(expected_checkpoint) as (current, tail):
+            if (not tail or tail["guardian"] != "host_session"
+                    or tail["policy_sha256"] != meta["policy_sha256"]
+                    or current["policy_sha256"] != meta["policy_sha256"]):
+                raise HostSessionError("missing matching journal evidence")
+            for receipt in (local, expected_checkpoint):
+                if receipt == current:
+                    continue
+                if (receipt["last_seq"] < 1 or receipt["last_seq"] != tail["seq"] - 1
+                        or receipt["tip_hash"] != tail["prev_hash"]
+                        or receipt["policy_sha256"] != meta["policy_sha256"]):
+                    raise HostSessionError("receipt not adjacent to current head")
+            decision = tail["decision"]
+            if (decision.get("session_id") != meta["session_id"]
+                    or decision.get("meta_sha256") != _sha(meta)
+                    or decision.get("action") not in ("next", "submit", "close", "init")):
+                raise HostSessionError("transition does not match session")
+            restored = _rebuild_progress(meta, progress, decision, questions)
+            if local == current and restored != progress:
+                raise HostSessionError("unexpected progress rollback")
+            _check_policy(meta)
+            changed = local != current
+            if changed:
+                # An interrupted flush may leave an intact line in the page cache.
+                fd = regular_fd(journal.path, os.O_RDWR)
+                try:
+                    os.fsync(fd)
+                finally:
+                    os.close(fd)
+                if restored != progress:
+                    _atomic_write(sdir / _PROGRESS_FILE, _wrap(restored, sec, "progress"))
+                _atomic_write(sdir / _CHECKPOINT_FILE, current)
+            # A retry after an uncertain directory sync must also cross a barrier.
+            sync_parent(sdir / _CHECKPOINT_FILE)
+        meta, progress, _, cp, _, _ = _open(sdir, sec, current)
+        if cp != current:
+            raise HostSessionError("journal advanced during recovery")
+        return {**_report(meta, progress, cp), "recovered": changed}
+
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     subs = parser.add_subparsers(dest="command", required=True)
-    for cmd in ("init","next","submit","report","close"):
+    for cmd in ("init","next","submit","report","close","recover"):
         p = subs.add_parser(cmd)
         p.add_argument("--state", required=True)
         p.add_argument("--unsigned", action="store_true", help="Explicit integrity-only mode; no authentication")
         if cmd != "init":
-            p.add_argument("--expected-checkpoint", help="Checkpoint saved independently from the session")
+            p.add_argument("--expected-checkpoint", required=cmd == "recover", help="Checkpoint saved independently from the session")
         if cmd == "init":
             p.add_argument("--bank", choices=["historical","documentary"], required=True)
             p.add_argument("--limit",type=int,default=0)
@@ -415,7 +527,12 @@ def main():
     try:
         kw = {"allow_unsigned":args.unsigned}
         if args.command != "init" and args.expected_checkpoint:
-            kw["expected_checkpoint"] = _read_dict(Path(args.expected_checkpoint))
+            receipt = checked_path(args.expected_checkpoint)
+            if args.command == "recover":
+                folder = checked_path(args.state)
+                if folder.resolve() in receipt.resolve().parents or receipt.samefile(folder / _CHECKPOINT_FILE):
+                    raise HostSessionError("retain the receipt separately")
+            kw["expected_checkpoint"] = _read_dict(receipt)
         if args.command == "init":
             result = init_session(args.state,args.bank,limit=args.limit,**kw)
         elif args.command == "next":
@@ -425,6 +542,8 @@ def main():
             result = submit_answers(args.state,_read_json_bytes(raw),**kw)
         elif args.command == "report":
             result = report_session(args.state,offset=args.offset,limit=args.limit,**kw)
+        elif args.command == "recover":
+            result = recover_session(args.state, **kw)
         else:
             result = close_session(args.state,**kw)
         print(json.dumps(result,ensure_ascii=False,indent=2,allow_nan=False))
