@@ -1,0 +1,37 @@
+{
+  "engine": {
+    "model": "modele-universel",
+    "weights_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "quantization": "unspecified",
+    "runtime": "openai-chat",
+    "version": "demo",
+    "template_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "context": 131072,
+    "max_output": 16384,
+    "supported": [
+      "output",
+      "effort"
+    ],
+    "family": "gpt",
+    "reserve": 4096,
+    "efforts": [
+      "low",
+      "medium",
+      "high"
+    ]
+  },
+  "baseline": {
+    "output": 8192,
+    "effort": "medium"
+  },
+  "axes": {
+    "effort": [
+      "low",
+      "high"
+    ],
+    "output": [
+      4096,
+      16384
+    ]
+  }
+}

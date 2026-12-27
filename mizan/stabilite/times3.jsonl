@@ -1,0 +1,16 @@
+{"mode": 0, "cycle": 0, "action": "kept", "total_ms": 5065.01284, "before_ms": 3349.213516, "callback_ms": 0.009895, "after_ms": 1715.789429, "input_tokens": 500, "output_tokens": 90}
+{"mode": 1, "cycle": 0, "action": "corrected", "total_ms": 2630.043171, "before_ms": 1339.370903, "callback_ms": 0.008643, "after_ms": 1290.663625, "input_tokens": 500, "output_tokens": 90}
+{"mode": 2, "cycle": 0, "action": "withheld", "total_ms": 1672.080906, "before_ms": 1671.990552, "callback_ms": 0.008433, "after_ms": 0.081921, "input_tokens": 500, "output_tokens": null}
+{"mode": 3, "cycle": 0, "action": "withheld", "total_ms": 2141.160424, "before_ms": 1441.615206, "callback_ms": 0.010566, "after_ms": 699.534652, "input_tokens": 500, "output_tokens": 90}
+{"mode": 1, "cycle": 1, "action": "corrected", "total_ms": 2916.474094, "before_ms": 1492.148683, "callback_ms": 0.007751, "after_ms": 1424.31766, "input_tokens": 500, "output_tokens": 90}
+{"mode": 2, "cycle": 1, "action": "withheld", "total_ms": 1568.066728, "before_ms": 1568.04779, "callback_ms": 0.00648, "after_ms": 0.012458, "input_tokens": 500, "output_tokens": null}
+{"mode": 3, "cycle": 1, "action": "withheld", "total_ms": 2392.190816, "before_ms": 1570.895749, "callback_ms": 0.00679, "after_ms": 821.288277, "input_tokens": 500, "output_tokens": 90}
+{"mode": 0, "cycle": 1, "action": "kept", "total_ms": 2745.231859, "before_ms": 1361.583668, "callback_ms": 0.006038, "after_ms": 1383.642153, "input_tokens": 500, "output_tokens": 90}
+{"mode": 2, "cycle": 2, "action": "withheld", "total_ms": 1484.72535, "before_ms": 1484.708636, "callback_ms": 0.006059, "after_ms": 0.010655, "input_tokens": 500, "output_tokens": null}
+{"mode": 3, "cycle": 2, "action": "withheld", "total_ms": 1978.251063, "before_ms": 1363.796207, "callback_ms": 0.006269, "after_ms": 614.448587, "input_tokens": 500, "output_tokens": 90}
+{"mode": 0, "cycle": 2, "action": "kept", "total_ms": 2772.718323, "before_ms": 1430.614594, "callback_ms": 0.006679, "after_ms": 1342.09705, "input_tokens": 500, "output_tokens": 90}
+{"mode": 1, "cycle": 2, "action": "corrected", "total_ms": 2999.970897, "before_ms": 1444.247417, "callback_ms": 0.0065, "after_ms": 1555.71698, "input_tokens": 500, "output_tokens": 90}
+{"mode": 3, "cycle": 3, "action": "withheld", "total_ms": 2388.63436, "before_ms": 1656.20684, "callback_ms": 0.006059, "after_ms": 732.421461, "input_tokens": 500, "output_tokens": 90}
+{"mode": 0, "cycle": 3, "action": "kept", "total_ms": 3103.871751, "before_ms": 1598.253322, "callback_ms": 0.005828, "after_ms": 1505.612601, "input_tokens": 500, "output_tokens": 90}
+{"mode": 1, "cycle": 3, "action": "corrected", "total_ms": 2898.174273, "before_ms": 1446.068473, "callback_ms": 0.006389, "after_ms": 1452.099411, "input_tokens": 500, "output_tokens": 90}
+{"mode": 2, "cycle": 3, "action": "withheld", "total_ms": 1291.749915, "before_ms": 1291.73294, "callback_ms": 0.00651, "after_ms": 0.010465, "input_tokens": 500, "output_tokens": null}

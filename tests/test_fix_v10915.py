@@ -11,6 +11,7 @@ import json
 import os
 import re
 import subprocess
+import tempfile
 import sys
 from pathlib import Path
 
@@ -262,7 +263,10 @@ class TestD10VerifyCliIsole:
 
         monkeypatch.setattr(universal.subprocess, "run", spy)
         universal.run(repo_root=str(ROOT), state_path=str(tmp_path / "state.json"), reset=True)
-        assert any(c and str(c).startswith(str(tmp_path)) is False and str(c).startswith("/tmp")
+        temp_root = Path(tempfile.gettempdir()).resolve()
+        assert any(c and Path(c).resolve().parent == temp_root
+                   and not Path(c).resolve().is_relative_to(tmp_path.resolve())
+                   and not Path(c).resolve().is_relative_to(ROOT.resolve())
                    for c in cwds), cwds
         assert not (ROOT / "outbox").exists()
 

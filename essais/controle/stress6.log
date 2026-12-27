@@ -1,0 +1,4 @@
+4 workers, 16 round trips, 2 profiles, no temporary files
+capacity 1 busy 64 kept 1 recovery OK
+capacity 3 busy 64 kept 3 recovery OK
+10000 groups matched, 10000 adjacent identifiers distinguished

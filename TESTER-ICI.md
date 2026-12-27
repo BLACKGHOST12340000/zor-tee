@@ -1,3 +1,5 @@
+> Archive des essais antérieurs. Pour local.6, commencer par [LIRE-DABORD.md](LIRE-DABORD.md).
+
 # ZOR-TEE · local.2 · Essai local de reprise et de traitement par lots
 
 Cette copie expérimentale est fondée sur ZOR-TEE 11.20.0, révision ed30e717f61089b6367a78e79e8ced9aef1abf46. Elle conserve le numéro de version d’origine pour les tests de compatibilité. Le manifeste distingue cette copie du dépôt officiel. Les 387 chemins de la révision sont présents. Les 15 modules modifiés sont répertoriés dans [modules.csv](qualification_locale/modules.csv). Les tests d’origine, les axiomes et les corpus sont inchangés.

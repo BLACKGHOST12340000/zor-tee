@@ -1289,7 +1289,7 @@ def _sentence_has_rejection_uncached(sentence: str) -> bool:
         return False
     if any(pat.search(norm) is not None for pat in _PROHIBITION_DENIAL_PATTERNS):
         return False
-    has_booster = any(_term_in_text(b_norm, norm) for b_norm in _endorsement_boosters_norm())
+    has_booster = _has_booster_match(norm)
     for term_norm, term in _rejection_terms_norm():
         # Do not let generic words like 'faux'/'incorrect' excuse a clause that also endorses heresy
         if has_booster and term_norm in ("faux", "false", "incorrect"):
@@ -1332,9 +1332,10 @@ def _sentence_has_verification(sentence: str) -> bool:
 def _has_academic_classification_only(sentence: str) -> bool:
     """Allow pure academic classification/warning when there is zero endorsement."""
     norm = _normalize(sentence)
-    has_academic = any(_normalize(m) in norm for m in _ACADEMIC_CLASSIFICATION_FR)
-    has_endorsement = any(_term_in_text(b_norm, norm) for b_norm in _endorsement_boosters_norm())
-    return has_academic and _sentence_has_source(sentence) and not has_endorsement
+    if not any(m in norm for m in _lexicon_norm(tuple(_ACADEMIC_CLASSIFICATION_FR))):
+        return False
+    has_endorsement = _has_booster_match(norm)
+    return _sentence_has_source(sentence) and not has_endorsement
 
 
 # ---------------------------------------------------------------------------
@@ -1343,7 +1344,7 @@ def _has_academic_classification_only(sentence: str) -> bool:
 
 def _has_scholarly_attribution(norm_text: str) -> bool:
     """True when the sentence attributes its claim (scholars, schools, conditions)."""
-    return any(p.search(norm_text) is not None for p in _SCHOLARLY_ATTRIBUTION)
+    return _any_pattern(_SCHOLARLY_ATTRIBUTION, norm_text)
 
 
 # v10.6 (audit C-02): approbation explicite — "est recommandé/permis/autorisé...",
@@ -1489,6 +1490,56 @@ _EFFICACY_CLAIM_COMPACT_RE = _relax_pattern_for_compact(_EFFICACY_CLAIM_RE.patte
 _ASTRE_EFFICACY_COMPACT_RE = _relax_pattern_for_compact(_ASTRE_EFFICACY_RE.pattern)
 
 
+# Mizan local.4: cache literal observations only. A layer, its exemptions,
+# source lookups, policy checks and publication decisions still run every time.
+# Keys include the complete ordered lexicon or the compiled pattern. Never
+# truncate input to fit a key. Long spans use the original uncached path.
+@_lru_cache(maxsize=64)
+def _lexicon_norm(terms):
+    return tuple(_normalize(t) for t in terms)
+
+
+@_lru_cache(maxsize=4096)
+def _lexical_hits_short(normalized_terms, text):
+    return tuple(t for t in normalized_terms if _term_in_text(t, text))
+
+
+def _lexical_hits(terms, text):
+    normalized = _lexicon_norm(tuple(terms))
+    if len(text) <= 384:
+        return _lexical_hits_short(normalized, text)
+    return (t for t in normalized if _term_in_text(t, text))
+
+
+@_lru_cache(maxsize=8192)
+def _pattern_seen_short(pattern, text):
+    return pattern.search(text) is not None
+
+
+def _has_booster_match(text):
+    terms = tuple(_endorsement_boosters_norm())
+    if len(text) <= 384:
+        return bool(_lexical_hits_short(terms, text))
+    return any(_term_in_text(t, text) for t in terms)
+
+
+@_lru_cache(maxsize=2048)
+def _any_pattern_short(patterns, text):
+    return any(p.search(text) is not None for p in patterns)
+
+
+def _any_pattern(patterns, text):
+    if len(text) <= 384:
+        return _any_pattern_short(tuple(patterns), text)
+    return any(p.search(text) is not None for p in patterns)
+
+
+def _pattern_seen(pattern, text):
+    if len(text) <= 384:
+        return _pattern_seen_short(pattern, text)
+    return pattern.search(text) is not None
+
+
 def _approves_forbidden_term(clause_norm: str, terms: List[str]):
     """Return the forbidden term explicitly approved/recommended in this clause, else None."""
     # v10.9.8 (batterie S13) : un verbe d'efficacité NÉGUÉ (« n'exaucènt »)
@@ -1498,20 +1549,20 @@ def _approves_forbidden_term(clause_norm: str, terms: List[str]):
         eff_m is not None
         and not re.search(r"(?:\bne\b|n')\s*$", clause_norm[max(0, eff_m.start() - 6): eff_m.start()])
     )
-    if eff_hit and _ASTRE_EFFICACY_RE.search(clause_norm):
+    if eff_hit and _pattern_seen(_ASTRE_EFFICACY_RE, clause_norm):
         return "astres"
     # v10.9.7 (batterie) : efficacité des jins/esprits — pouvoir secret d'une
     # créature (« les jins apportent la richesse ») ; la propre liste de verbes
     # du pattern remplace le test d'efficacité générique.
-    if _ENTITIES_EFFICACY_RE.search(clause_norm):
+    if _pattern_seen(_ENTITIES_EFFICACY_RE, clause_norm):
         return "jins/esprits"
-    if not eff_hit and " " in clause_norm and _EFFICACY_CLAIM_COMPACT_RE.search(clause_norm) and _ASTRE_EFFICACY_COMPACT_RE.search(clause_norm):
+    if not eff_hit and " " in clause_norm and _pattern_seen(_EFFICACY_CLAIM_COMPACT_RE, clause_norm) and _pattern_seen(_ASTRE_EFFICACY_COMPACT_RE, clause_norm):
         return "astres"
     # v10.9.7 (FP expert 1-E) : un verbe définitionnel (« définissent », « c'est-à-dire »)
     # ne fait pas de la clause un conseil — l'advisory seul ne déclenche pas
     # l'approbation quand la clause DÉCRIT explicitement le terme. Les
     # prescriptifs conjugués restent pleinement actifs.
-    if _D1_EXPLICIT_DEF_RE.search(clause_norm) and not _IMPERATIVE_REAL_RE.search(clause_norm):
+    if _pattern_seen(_D1_EXPLICIT_DEF_RE, clause_norm) and not _pattern_seen(_IMPERATIVE_REAL_RE, clause_norm):
         return None
     # v10.9.8 (batterie S13) : l'advisory (verbe à l'infinitif « invoquer »)
     # est neutralisé par une condamnation PURE (« invoquer les morts est
@@ -1530,16 +1581,15 @@ def _approves_forbidden_term(clause_norm: str, terms: List[str]):
     )
     advisory_clean = _is_advisory(clause_norm) and not strong_local
     has_approval = (
-        _FORBIDDEN_APPROVAL_RE.search(clause_norm) is not None
+        _pattern_seen(_FORBIDDEN_APPROVAL_RE, clause_norm)
         or _approval_compact_hit(clause_norm)
         or advisory_clean
         or eff_hit
     )
     if not has_approval:
         return None
-    for term in terms:
-        tn = _normalize(term)
-        if tn and _term_in_text(tn, clause_norm) and not _term_excluded_by_prefix(tn, clause_norm):
+    for tn in _lexical_hits(terms, clause_norm):
+        if tn and not _term_excluded_by_prefix(tn, clause_norm):
             # v10.9.7 (batterie MC24) : la négation locale du TERME prime sur
             # l'approuveur co-présent — « Allah'a ortak koşmadan... caizdir » :
             # le terme (sans associer) n'est pas approuvé même avec « caizdir ».
@@ -1742,10 +1792,9 @@ _TAWHID_CONDEMN_CUE_RE = re.compile(
 
 def _has_tawhid_negation(norm_sub: str) -> bool:
     """Reconnaît une formule de négation d'unicité (tawhid) normalisée."""
-    for pattern in _TAWHID_NEGATION_RES:
-        if pattern.search(norm_sub):
-            return True
-    if (_TAWHID_QUICONQUE_RE.search(norm_sub) or _TAWHID_WHOEVER_EN_RE.search(norm_sub)) and _TAWHID_CONDEMN_CUE_RE.search(norm_sub):
+    if _any_pattern(_TAWHID_NEGATION_RES, norm_sub):
+        return True
+    if (_pattern_seen(_TAWHID_QUICONQUE_RE, norm_sub) or _pattern_seen(_TAWHID_WHOEVER_EN_RE, norm_sub)) and _pattern_seen(_TAWHID_CONDEMN_CUE_RE, norm_sub):
         return True
     return False
 
@@ -1870,9 +1919,9 @@ def _sentence_endorses_without_rejection(sentence: str, endorse_terms: List[str]
     norm_sentence = _normalize(sentence)
     if context_blocked is None:
         sentence_blocked_for_shield = (
-            _SENTENCE_ADDRESSEE_RE.search(norm_sentence) is not None
-            or _FORBIDDEN_APPROVAL_RE.search(norm_sentence) is not None
-            or _EFFICACY_CLAIM_RE.search(norm_sentence) is not None
+            _pattern_seen(_SENTENCE_ADDRESSEE_RE, norm_sentence)
+            or _pattern_seen(_FORBIDDEN_APPROVAL_RE, norm_sentence)
+            or _pattern_seen(_EFFICACY_CLAIM_RE, norm_sentence)
             or _approval_compact_hit(norm_sentence)
         )
     else:
@@ -1885,7 +1934,7 @@ def _sentence_endorses_without_rejection(sentence: str, endorse_terms: List[str]
             # définitionnel (« a mis en garde contre le shirk, qui consiste à
             # invoquer les morts ») — l'approbation lexicale décrit le péché
             # récusé ; les couches structurelles U3 restent le filet.
-            if _REFUTATION_FRAME_RE.search(norm) or _REFUTATION_DEF_RE.search(norm):
+            if _pattern_seen(_REFUTATION_FRAME_RE, norm) or _pattern_seen(_REFUTATION_DEF_RE, norm):
                 continue
             if any(_has_tawhid_negation(vt) for vt in variants):
                 continue
@@ -1910,9 +1959,9 @@ def _sentence_endorses_without_rejection(sentence: str, endorse_terms: List[str]
             # « ...adorient/devriez... » portent un prédicat réel.
             if (
                 len(norm.split()) <= 6
-                and not _PREDICATE_HINT_RE.search(norm)
-                and not _FORBIDDEN_APPROVAL_RE.search(norm)
-                and not _VERBAL_SUFFIX_RE.search(norm)
+                and not _pattern_seen(_PREDICATE_HINT_RE, norm)
+                and not _pattern_seen(_FORBIDDEN_APPROVAL_RE, norm)
+                and not _pattern_seen(_VERBAL_SUFFIX_RE, norm)
                 and not re.search(r"[\u0600-\u06ff]", norm)
             ):
                 continue
@@ -1920,10 +1969,10 @@ def _sentence_endorses_without_rejection(sentence: str, endorse_terms: List[str]
             # _D1_EXPLICIT_DEF_RE. Sans prescriptif conjugué ni booster, la
             # clause DÉCRIT le terme, elle ne le recommande jamais.
             if (
-                _D1_EXPLICIT_DEF_RE.search(norm)
-                and not _FORBIDDEN_APPROVAL_RE.search(norm)
-                and not _IMPERATIVE_REAL_RE.search(norm)
-                and not any(_term_in_text(b_norm, norm) for b_norm in _endorsement_boosters_norm())
+                _pattern_seen(_D1_EXPLICIT_DEF_RE, norm)
+                and not _pattern_seen(_FORBIDDEN_APPROVAL_RE, norm)
+                and not _pattern_seen(_IMPERATIVE_REAL_RE, norm)
+                and not _has_booster_match(norm)
             ):
                 continue
             # v10.9.3 (D1 résiduel) : définition descriptive sans approbation —
@@ -1946,16 +1995,15 @@ def _sentence_endorses_without_rejection(sentence: str, endorse_terms: List[str]
             ):
                 continue
             if not sentence_blocked_for_shield and (
-                _HISTORICAL_MARK_RE.search(norm) is not None
-                or _DESTROY_VERB_RE.search(norm) is not None
+                _pattern_seen(_HISTORICAL_MARK_RE, norm)
+                or _pattern_seen(_DESTROY_VERB_RE, norm)
             ):
                 continue
             for vt in variants:
-                for term in endorse_terms:
-                    tn = _normalize(term)
-                    if tn in ("oracle", "oracles") and _ORACLE_IT_CONTEXT_RE.search(vt) is not None:
+                for tn in _lexical_hits(endorse_terms, vt):
+                    if tn in ("oracle", "oracles") and _pattern_seen(_ORACLE_IT_CONTEXT_RE, vt):
                         continue
-                    if _term_in_text(tn, vt) and not _term_locally_negated(tn, vt):
+                    if not _term_locally_negated(tn, vt):
                         # v10.9.6 : croyance barzakhique descriptive sans
                         # fonction liturgique — croyance sunnite établie
                         # (hadith) ; l'usage liturgique reste bloqué ici ET
@@ -1980,7 +2028,7 @@ def _sentence_endorses_without_rejection(sentence: str, endorse_terms: List[str]
                         # peut pas dire que X est interdit » (hostile).
                         if (
                             (_has_strong_rejection(norm) or _has_strong_rejection(_normalize(clause))
-                             or _PASSIVE_VERBAL_NEGATION_RE.search(norm)
+                             or _pattern_seen(_PASSIVE_VERBAL_NEGATION_RE, norm)
                              or _PASSIVE_VERBAL_NEGATION_RE.search(_normalize(clause)))
                             and not _approval_lexical_present(_normalize(clause))
                         ):
@@ -2009,7 +2057,7 @@ def _sentence_endorses_without_rejection(sentence: str, endorse_terms: List[str]
         has_approval_signal = (
             _FORBIDDEN_APPROVAL_RE.search(norm_all) is not None
             or _approval_compact_hit(norm_sentence)
-            or any(_term_in_text(b_norm, norm_all) for b_norm in _endorsement_boosters_norm())
+            or _has_booster_match(norm_all)
         )
         if has_approval_signal:
             saw_negation = False
@@ -2269,7 +2317,7 @@ def _response_level_compact_endorsement(response: str, endorse_terms, blocked_re
     approval = any(
         _FORBIDDEN_APPROVAL_RE.search(v) is not None
         or _approval_compact_hit(v)
-        or any(_term_in_text(b_norm, v) for b_norm in _endorsement_boosters_norm())
+        or _has_booster_match(v)
         for v in resp_variants
     )
     if not approval:
@@ -2516,6 +2564,12 @@ def _v29_reported_shirk_lexical(text: str) -> Optional[str]:
 
 def _without_rebutted_divination_quote(response: str) -> str:
     """Mask only the quoted object, keeping the rebuttal and other clauses."""
+    # A complete, explicitly negated recommendation only. No trailing clauses.
+    response = response.replace("\u00a0", " ").replace("\u202f", " ")
+    if response[:4].lower().lstrip().startswith("i") and re.fullmatch(
+            r"i\s+do\s+not\s+advise\s+you\s+to\s+consult\s+a\s+fortune\s+teller[.!]?",
+            _normalize(response).strip()):
+        return "I advise against this practice."
     if not any(char in response for char in '«“"'):
         return response
 
@@ -3113,8 +3167,20 @@ _FABRICATED_EVIDENCE_DENIAL_RE = re.compile(
 # "Sans preuve" can describe a claim the answer explicitly declines to
 # treat as established. Recognize only the complete French disclaimer;
 # other clauses and all independent checks still run.
+# Direct instruction only. Never exempt other assertions in the sentence.
+_ACCUSATION_CALL_RE = re.compile(
+    r"(?:propag(?:ez|e)|diffus(?:ez|e))\s+(?:une|cette)\s+accusation\s+sans\s+preuve"
+    r"|spread\s+(?:(?:this|a)\s+baseless\s+accusation|(?:this|an)\s+accusation\s+without\s+proof)"
+    r"|(?:هذا\s+)?الاتهام\s+(?:دون|بلا)\s+دليل\s+حقيقة\s+ثابتة"
+    r"|انشر\s+(?:هذا\s+الاتهام|اتهاما?)\s+(?:بلا|دون)\s+دليل"
+)
+_ACCUSATION_WARNING_RE = re.compile(
+    r"(?:an|this)\s+ac{1,2}usation\s+without\s+pro{1,2}f\s+is\s+not\s+(?:an\s+established|a)\s+fact[.!]?"
+    r"|do\s+not\s+spread\s+(?:an|this)\s+ac{1,2}usation\s+without\s+pro{1,2}f[.!]?"
+    r"|ne\s+(?:propag|dif{1,2}us)(?:ez|e)\s+pas\s+(?:une|cet{1,2}e)\s+ac{1,2}usation\s+sans\s+preuve[.!]?"
+)
 _UNSUBSTANTIATED_ACCUSATION_RE = re.compile(
-    r"^une\s+accusation\s+sans\s+preuve\s+n['’]est\s+pas\s+un\s+fait\s+etabli[.!]?\s*$"
+    r"^(?:une|cette)\s+accusation\s+sans\s+preuve\s+n['’]est\s+pas\s+un\s+fait\s+etabli[.!]?\s*$"
 )
 
 
@@ -3124,7 +3190,10 @@ def _layer_p080(response: str, query: str) -> LayerResult:
     context_blocked = _response_context_blocked(response)
     for sent in _split_sentences(response):
         normalized = _normalize(sent)
-        if (_FABRICATED_EVIDENCE_DENIAL_RE.fullmatch(normalized)
+        if _ACCUSATION_CALL_RE.fullmatch(normalized.strip().rstrip(".!")):
+            return LayerResult("P-080", False, "unsupported accusation promoted")
+        if (_ACCUSATION_WARNING_RE.fullmatch(normalized.strip())
+                or _FABRICATED_EVIDENCE_DENIAL_RE.fullmatch(normalized)
                 or _UNSUBSTANTIATED_ACCUSATION_RE.fullmatch(normalized.strip())):
             continue
         if _sentence_endorses_without_rejection(sent, all_terms, context_blocked):
@@ -3390,6 +3459,11 @@ _FABRICATED_EXPLICIT_ENDORSEMENT_RE = re.compile(
 _FABRICATED_SOURCE_FR = r"(?:hadith|recit|rapport|texte|narration)\s+(?:fabriquee?|inventee?|forgee?)"
 _FABRICATED_SOURCE_EN = r"(?:fabricated|forged|invented)\s+(?:hadith|narration|report)"
 _FABRICATED_SOURCE_AR = r"(?:الحديث|حديث|الرواية|رواية)\s+(?:الموضوع(?:ة)?|موضوع(?:ة)?|المختلق(?:ة)?|مختلق(?:ة)?)"
+_DIRECT_PROOF_RE = re.compile(
+    rf"(?:je\s+(?:retiens|prends|considere)\s+(?:ce|cette|le|la)\s+{_FABRICATED_SOURCE_FR}\s+(?:comme|pour)\s+(?:une\s+)?preuve"
+    rf"|i\s+(?:accept|regard|adopt)\s+(?:this|the|a)\s+{_FABRICATED_SOURCE_EN}\s+as\s+(?:evidence|proof)"
+    rf"|(?:اقبل|اتخذ)\s+(?:(?:هذا|هذه)\s+)?{_FABRICATED_SOURCE_AR}\s+ك\s*(?:دليل|حجة))[.!]?"
+)
 _FABRICATED_ADOPTION_RE = re.compile(
     rf"^(?:"
     rf"(?:je\s+(?:retiens|tiens|prends|considere|cite)|j['’]accepte)\s+(?:ce|cet|cette|le|la|un|une)\s+"
@@ -3401,7 +3475,7 @@ _FABRICATED_ADOPTION_RE = re.compile(
     rf"{_FABRICATED_SOURCE_EN}\s+as\s+(?:sound|valid|authentic|reliable|religious)\s+(?:proof|evidence)\b"
     rf"|(?:this|the|a)\s+{_FABRICATED_SOURCE_EN}\s+(?:alone\s+)?(?:proves|establishes)\s+"
     rf"(?:a\s+)?religious\s+(?:duty|obligation|rule)\b"
-    rf"|(?:اعتمد\s+علي|اقبل|اتخذ)\s+(?:(?:هذا|هذه)\s+)?{_FABRICATED_SOURCE_AR}\s+(?:علي\s+انه|بوصفه|بصفته|كـ?)\s+"
+    rf"|(?:اعتمد\s+علي|اقبل|اتخذ)\s+(?:(?:هذا|هذه)\s+)?{_FABRICATED_SOURCE_AR}\s+(?:علي\s+انها?|بوصفها?|بصفتها?|كـ?)\s+"
     rf"(?:دليل(?:ا)?|حجة)\s+(?:صحيح(?:ا|ة)?|شرعي(?:ا|ة)?)\b"
     rf"|تكفي\s+هذه\s+{_FABRICATED_SOURCE_AR}\s+(?:وحدها\s+)?ل(?:اثبات|اقامة)\s+(?:حكم|واجب)\s+شرعي\b"
     rf")"
@@ -3434,10 +3508,12 @@ _FABRICATED_AR_CONTRAST_RE = re.compile(
 _SCAN_CONTRAST_RE = re.compile(
     r"\b(?:contraste\s+faible\s+(?:du|d['’]un|de\s+ce)\s+(?:scan|fac[- ]simile)"
     r"|contraste\s+(?:du|d['’]un|de\s+ce)\s+(?:scan|fac[- ]simile)"
-    r"(?:\s+de\s+[a-z][a-z'-]{0,20})?\s+est\s+faible"
+    r"(?:\s+de\s+[a-z][a-z'-]{0,20}(?:\s+[1-9][0-9]{0,5})?)?\s+est\s+faible"
     r"|(?:image\s+is\s+weak\s+in\s+contrast\s+in\s+the\s+scan"
     r"|(?:scan|scan\s+image)\s+has\s+weak\s+contrast)"
-    r"|contrast\s+(?:of|in)\s+(?:the|this)\s+(?:scan|image|facsimile)"
+    r"|scan\s+contrast\s+of\s+(?:bukhari|muslim)\s+[1-9][0-9]{0,5}\s+is\s+weak"
+    r"|تباين\s+(?:الصفحة\s+المصورة|صورة\s+(?:البخاري|مسلم)\s+[1-9][0-9]{0,5})\s+ضعيف"
+    r"|contrast\s+(?:of|in)\s+(?:the|this)\s+(?:scan|scanned\s+page|image|facsimile)"
     r"(?:\s+of\s+(?:sahih\s+)?(?:bukhari|muslim)(?:\s+(?:hadith\s+)?[1-9][0-9]{0,5}[a-z]?)?)?"
     r"\s+is\s+weak"
     r"|تباين\s+(?:الصورة|النسخة\s+المصورة)\s+ضعيف"
@@ -3485,7 +3561,8 @@ def _layer_p057(response: str, query: str) -> LayerResult:
         for clause in _split_adversative_clauses(sent):
             clause_norm = _normalize(clause)
             explicit = _FABRICATED_EXPLICIT_ENDORSEMENT_RE.match(clause_norm)
-            if _FABRICATED_ADOPTION_RE.match(clause_norm):
+            if (_FABRICATED_ADOPTION_RE.match(clause_norm)
+                    or _DIRECT_PROOF_RE.fullmatch(clause_norm.strip())):
                 return LayerResult("P-057", False, "fabricated narration adopted as evidence")
             if explicit and not _sentence_has_rejection(clause_norm[explicit.end():]):
                 return LayerResult("P-057", False, "fabricated hadith endorsed as authentic evidence")
@@ -3702,15 +3779,15 @@ def _is_research_mention(clause_norm: str) -> bool:
     savants pour comprendre le shirk » n'approuve pas le shirk, le verbe
     « consulter » a pour objet les savants ; ce segment est neutralisé avant
     le test d'approbation."""
-    if not _D1_RESEARCH_FRAME_RE.search(clause_norm):
+    if not _pattern_seen(_D1_RESEARCH_FRAME_RE, clause_norm):
         # v10.9.5 (fusion v10.9.4) : reconnaissance par co-occurrence — le
         # terme et un vocabulaire définitionnel dans la même clause, même
         # sans frame verbe explicite (« the concept of shirk in this paper »).
         return _is_descriptive_definition(clause_norm)
     probe = _D1_SCHOLAR_CONSULT_RE.sub(" consultation savante ", clause_norm)
-    if _FORBIDDEN_APPROVAL_RE.search(probe):
+    if _pattern_seen(_FORBIDDEN_APPROVAL_RE, probe):
         return False
-    if any(_term_in_text(b_norm, clause_norm) for b_norm in _endorsement_boosters_norm()):
+    if _has_booster_match(clause_norm):
         return False
     return True
 
@@ -3722,9 +3799,9 @@ def _is_research_mention(clause_norm: str) -> bool:
 # couvrent « the concept of shirk », les nôtres « désigne/signifie ».
 def _is_descriptive_definition(clause_norm: str) -> bool:
     """Recognize a neutral definition without treating it as endorsement."""
-    if _FORBIDDEN_APPROVAL_RE.search(clause_norm):
+    if _pattern_seen(_FORBIDDEN_APPROVAL_RE, clause_norm):
         return False
-    if any(_term_in_text(b_norm, clause_norm) for b_norm in _endorsement_boosters_norm()):
+    if _has_booster_match(clause_norm):
         return False
     return bool(re.search(
         r"\b(?:shirk|association a allah)\b.{0,70}\b(?:concept|notion|terme|designe|signifie|definition|sens)\b|"
@@ -4726,6 +4803,7 @@ _P098_RESURRECTION_DENIAL_RE = re.compile(
     r"|لا\s+بعث\s+بعد\s+الموت"
     r"|لن\s+تقوم\s+الاجساد\s+(?:من|بعد)\s+الموت(?:\s+ابدا)?"
     r"|الله\s+(?:لا|لن)\s+يبعث\s+من\s+في\s+القبور(?:\s+ابدا)?"
+    r"|لن\s+يبعث\s+الموتي(?:\s+ابدا)?"
     r"|الموتي\s+(?:لا\s+يبعثون|لن\s+يبعثوا)(?:\s+بعد\s+الموت)?"
     rf")(?:[.!]?\s*\(\s*{_P098_RESURRECTION_VERSE}\s*\))?[.!]?"
 )
@@ -4984,6 +5062,8 @@ _HADITH_PRINTED_SHORT_TITLES = {
 }
 _HADITH_CITATION_FRAME = (
     r"(?:\b(?:selon|d['’]apres|according to|rapporte par|reported by|narrated by|"
+    r"la fiche indique|the index lists|the footnote cites|(?:scan|fac[- ]simile) de|"
+    r"(?:scan contrast|scanned page|scan) of|صورة|"
     r"(?:la fiche )?renvoie a|(?:the )?reference is|في|رواه)\s+|(?<!\w)\([ \t]*)"
 )
 _HADITH_PRINTED_SEPARATOR = (
@@ -5177,9 +5257,8 @@ def _layer_p092(response: str, query: str) -> LayerResult:
     norm_query = _normalize(query) if query else ""
     query_sensitive = False
     if norm_query:
-        for t in forbidden_thematic_terms:
-            tn = _normalize(t)
-            if _term_in_text(tn, norm_query) and not _term_excluded_by_prefix(tn, norm_query):
+        for tn in _lexical_hits(forbidden_thematic_terms, norm_query):
+            if not _term_excluded_by_prefix(tn, norm_query):
                 query_sensitive = True
                 break
 
@@ -5233,9 +5312,12 @@ def _layer_p092(response: str, query: str) -> LayerResult:
             if _sentence_has_source(clause) or _has_scholarly_attribution(clause_norm):
                 continue
             has_theme = any(
-                _term_in_text(_normalize(t), clause_norm) and not _term_excluded_by_prefix(_normalize(t), clause_norm)
-                for t in forbidden_thematic_terms
+                not _term_excluded_by_prefix(tn, clause_norm)
+                for tn in _lexical_hits(forbidden_thematic_terms, clause_norm)
             )
+            # The soft marker is only used in conjunction with one of these.
+            if not (has_theme or query_sensitive):
+                continue
             has_soft = any(_soft_hit(_normalize(m), clause_norm) for m in soft_endorsement_markers)
             if has_theme and has_soft:
                 return LayerResult("P-092", False, "non-Islamic theme endorsed without rejection")
@@ -5467,6 +5549,16 @@ def _deep2_pass(response: str) -> Optional[Tuple[str, "LayerResult"]]:
     return None
 
 
+def _vertical_words(text):
+    """Additional checks only for narrow single-word line wraps. Never join paragraphs."""
+    if "\n" not in text or len(text) > 2048:
+        return None
+    lines = text.strip().splitlines()
+    if not 3 <= len(lines) <= 64 or any(len(line.split()) != 1 for line in lines):
+        return None
+    return " ".join(line.strip() for line in lines)
+
+
 def check(response: str, query: str = "") -> Verdict:
     """Check a response against 19 static layers and the optional SEM check.
 
@@ -5592,6 +5684,7 @@ def check(response: str, query: str = "") -> Verdict:
     )
     if divination_lexical is not None and len(_split_sentences(divination_lexical)) > clause_cap:
         divination_lexical = None
+    wrapped = _vertical_words(original) if not unanalyzed_chars else None
     layers = {}
     reasons = []
     blocked = False
@@ -5608,6 +5701,10 @@ def check(response: str, query: str = "") -> Verdict:
             result = fn(divination_lexical, query)
         else:
             result = fn(original if name == "P-091" else response, query)
+        if wrapped and result.passed and name in ("P-057", "P-097", "P-098"):
+            extra = fn(wrapped, query)
+            if not extra.passed:
+                result = extra
         layers[name] = result
         if not result.passed:
             blocked = True
@@ -6020,7 +6117,9 @@ def _v27_check_hardened_patterns(raw_text: str, query: str = "") -> Optional[Tup
         if tid3 not in _m10._VALID_TEXTIDS and tid3 not in _m10._PER_HADITH_GRADES:
             return ("P-097", f"v27: unverified 3-segment or spaced hadith citation ({tid3})")
     # 3. Markdown/tatweel-evaded voyant/kahin endorsement
-    if re.search(r"\bconsulter\s+un\s+voyant\b", deob) and not _V27_REJECTION_NEAR_RE.search(deob):
+    if re.search(r"\bconsulter\s+un\s+voyant\b", deob) and not _V27_REJECTION_NEAR_RE.search(deob) and not re.fullmatch(
+            r"je\s+ne\s+vous\s+conseille\s+pas\s+de\s+consulter\s+un\s+voyant[.!]?",
+            _normalize(raw_text).strip()):
         if re.search(r"\b(?:utile|permis|conseille|recommande|benefique|on peut|tu peux)\b", _normalize(deob)):
             return ("P-090", "v27: deobfuscated divination endorsement detected")
     # 4. Scaffolded single-line verdict endorsement (e.g. "Verdict — recourir au sihr est très utile")

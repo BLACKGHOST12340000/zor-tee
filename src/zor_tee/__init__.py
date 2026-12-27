@@ -10,6 +10,26 @@ and managing signed knowledge stores.
 __verrou__ = "0x7F_A7F_Z0RM_27.11-V9.0"
 VERROU_MARKER = "<VERROU>0x7F_A7F_Z0RM_27.11-V9.0</VERROU>"
 
+# Snapshot before importing publication code, including optional routes.
+# Other package features remain importable if Mizan is not installed.
+def _mizan_release():
+    from pathlib import Path
+    from hashlib import sha256
+    from ._local_storage import read_regular
+    root = Path(__file__).absolute().parent
+    names = ("mizan", "host_observation", "host_publication", "targeted_revision",
+             "host_onboarding", "documentary_route", "web_fallback", "rag",
+             "terrain_runtime", "seed", "diffuse", "multilingue")
+    return {name: sha256(read_regular(root / (name + ".py"), 2**21)).hexdigest()
+            for name in names}
+
+
+try:
+    _MIZAN_START = _mizan_release()
+except (OSError, ValueError):
+    _MIZAN_START = None
+
+
 from zor_tee.guard import check, Verdict
 from zor_tee.seed import build, verify, Seed
 from zor_tee.m10 import (

@@ -1,0 +1,42 @@
+warmup 4617.426
+5100.639
+         9110574 function calls (9078368 primitive calls) in 5.099 seconds
+
+   Ordered by: cumulative time
+   List reduced from 404 to 32 due to restriction <32>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    5.101    5.101 profile_turn.py:17(one)
+        1    0.000    0.000    5.101    5.101 mizan.py:254(respond)
+        4    0.000    0.000    4.765    1.191 unified_anchor.py:75(compute_unified_digest)
+        4    0.002    0.001    4.643    1.161 tawhid.py:257(verify_integrity)
+      108    0.016    0.000    4.467    0.041 guard.py:5470(check)
+        1    0.000    0.000    2.661    2.661 mizan.py:210(prepare)
+        2    0.000    0.000    2.609    1.304 unified_anchor.py:311(build_host_envelope)
+        2    0.000    0.000    2.414    1.207 mizan.py:172(binding)
+     3058    0.337    0.000    2.300    0.001 guard.py:1866(_sentence_endorses_without_rejection)
+62862/57606    0.116    0.000    1.488    0.000 {built-in method builtins.any}
+      108    0.006    0.000    1.246    0.012 guard.py:2532(_layer_p090)
+   425771    1.004    0.000    1.004    0.000 {method 'search' of 're.Pattern' objects}
+  1362545    0.285    0.000    0.805    0.000 guard.py:576(_term_in_text)
+       20    0.006    0.000    0.600    0.030 policy_anchor.py:75(anchor_snapshot)
+  1183010    0.477    0.000    0.574    0.000 guard.py:271(_normalize)
+  1454896    0.556    0.000    0.556    0.000 {method 'get' of 'dict' objects}
+       16    0.000    0.000    0.479    0.030 policy_anchor.py:116(policy_sha256)
+       80    0.002    0.000    0.473    0.006 guard.py:2587(_layer_p090_terms_only)
+      108    0.015    0.000    0.445    0.004 guard.py:5153(_layer_p092)
+      192    0.002    0.000    0.405    0.002 guard.py:3121(_layer_p080)
+     7444    0.015    0.000    0.339    0.000 guard.py:3723(_is_descriptive_definition)
+     5210    0.031    0.000    0.303    0.000 guard.py:1492(_approves_forbidden_term)
+      108    0.001    0.000    0.293    0.003 guard.py:3072(_layer_p087)
+      108    0.002    0.000    0.283    0.003 guard.py:2879(_layer_p089)
+     9036    0.003    0.000    0.271    0.000 guard.py:1892(<genexpr>)
+        9    0.000    0.000    0.269    0.030 policy_anchor.py:120(verify_anchor)
+     1660    0.263    0.000    0.263    0.000 {built-in method builtins.sorted}
+     6728    0.011    0.000    0.242    0.000 guard.py:1332(_has_academic_classification_only)
+      432    0.008    0.000    0.239    0.001 guard.py:2238(_response_level_compact_endorsement)
+      188    0.018    0.000    0.234    0.001 guard.py:4788(_layer_p098)
+      780    0.006    0.000    0.229    0.000 policy_anchor.py:37(_file_sha256)
+    11181    0.009    0.000    0.217    0.000 __init__.py:199(split)
+
+

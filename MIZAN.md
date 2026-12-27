@@ -1,0 +1,102 @@
+# MĪZĀN · ميزان · local.7 · hôte modele-universel
+
+Voir [le guide local.7](ACCORD-local7.md) pour les contrôles stricts et le pilote adaptatif. Cette version dérive de local.6. Guard et Mizan changent, Tawhid reste inchangé. Le manifeste MIZAN.sha256 couvre les autres fichiers de la livraison. Les exemples ci-dessous utilisant calibrate décrivent le mode historique.
+
+`modele-universel` est un nom provisoire commun aux exemples. Adapter ce nom dans les copies des configurations au modèle chargé avant de communiquer avec un serveur. Les empreintes fictives n’authentifient aucun fournisseur. La révision de MĪZĀN modifie l’empreinte de liaison. Garder les anciens reçus et les anciens fichiers avec leur version d’origine. Refaire la calibration dans un répertoire neuf avant toute sélection sur local.7.
+
+- `HostGate(capacity=1)` borne les tours concurrents par instance. Créer une seule instance partagée par hôte et utiliser `gate.respond` au lieu de `respond`. Passer aussi `gate=gate` à evaluator. Une demande excédentaire rend host_busy sans texte et sans file d’attente. L’hôte reste responsable des délais réseau, de la répartition interprocessus et du nombre de nouvelles tentatives. L’appel direct à respond reste disponible sans limiteur.
+- La fenêtre utile est le contexte moins reserve et output. Un compteur exact du gabarit reste nécessaire. Tester également max_top_k et max_temperature avec les capacités du serveur.
+- Dans calibrate, `token_budget` borne la somme maximale des sorties déclarées pour les essais prévus. Les entrées et les appels supplémentaires des callbacks restent hors calcul. `p99_limit_ms` disqualifie une configuration trop lente même lorsque la qualité augmente. Ces deux limites optionnelles sont à définir selon le matériel. Le percentile est calculé au rang supérieur sur les mesures observées.
+- L’exemple raisonnement illustre une déclaration explicite des niveaux acceptés. N’inscrire que les valeurs vérifiées auprès de l’hôte. La configuration Ollama peut déclarer low, medium et high seulement sur un moteur qui les reconnaît. La méthode parameters place think hors du bloc options et désactive le flux Ollama. Dans les autres adaptateurs l’hôte désactive le flux et fournit les messages et l’identité. Ne jamais envoyer la trace de raisonnement au public.
+- Les options sont des traductions locales. Vérifier le modèle et le moteur sur [Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) et [Ollama](https://docs.ollama.com/capabilities/thinking). Aucun appel distant, chargement de poids ou réglage actif dans cette livraison.
+
+## Premier essai sans moteur
+
+Depuis le dossier extrait contenant ce guide, avec Python 3.12.
+
+~~~sh
+python3 -B -I -S essai_mizan.py
+~~~
+
+Sous Windows, essayer `py -3.12 -B -I -S essai_mizan.py`. Seul Linux a été testé. Le script utilise le vrai cadre Tawhid et des dossiers temporaires. Il vérifie les empreintes, deux sélections adverses, le journal et la relecture. Les 900 entrées de recherche et 250 entrées réservées sont des identifiants synthétiques. Elles ne constituent pas un corpus religieux. Les notes, la latence et les empreintes des modèles sont fictives. Le compteur en octets est limité à la démo. La dernière ligne attendue est « Reprise et journal vérifiés. Aucun profil activé. »
+
+## Inspecter les réglages
+
+~~~sh
+export PYTHONPATH="$PWD/src"
+export ZOR_DIFFUSE=0
+python3 -B -S -m zor_tee.mizan mizan/universel.json
+python3 -B -S -m zor_tee.mizan mizan/contexte-etendu.json
+python3 -B -S -m zor_tee.mizan mizan/raisonnement.json
+~~~
+
+Ces commandes vérifient et traduisent les paramètres sans charger de modèle. Les exemples illustrent des moteurs et fenêtres différents. Leur taille en milliards de paramètres ne détermine aucun réglage. Réécrire les champs d’identité en fonction de la version exacte, de la quantification, des poids et du gabarit de dialogue. Inclure dans l’empreinte du gabarit la version du tokenizer et les options de raisonnement. Pour les poids répartis, utiliser l’empreinte d’un manifeste ordonné contenant l’empreinte de chaque fragment.
+
+Le champ `supported` déclare les capacités mesurées par l’hôte. Il faut retirer des axes et de la base les réglages indisponibles. Une option non déclarée provoque un refus. Le nombre de jetons réservés à la sortie est compris dans le contexte. Les plafonds défensifs du code ne sont pas des capacités matérielles. Si le modèle impose un mode particulier, conserver ses paramètres de référence avant toute exploration. Le décodage glouton exige de retirer top_p, top_k et min_p.
+
+| Adaptateur de paramètres | Emploi prévu |
+|---|---|
+| openai-chat | max_completion_tokens et reasoning_effort si déclaré. Omettre temperature et top_p en mode de raisonnement actif. |
+| ollama | Options natives dont num_predict et num_ctx |
+| vllm | Paramètres de génération, extensions à traduire par le client |
+| llama.cpp | Paramètres de la route de dialogue compatible, selon la version |
+| lm-studio et openai-compatible | Sous-ensemble commun temperature, top_p et max_tokens |
+| transformers | Paramètres de generate avec max_new_tokens et do_sample. Graine gérée par l’hôte |
+
+Les sept traductions sont testées en Python. Aucun serveur réel n’a été interrogé. Vérifier les noms, limites, valeurs par défaut et paramètres réellement appliqués sur chaque backend. Références utiles [Ollama](https://docs.ollama.com/modelfile), [Transformers](https://huggingface.co/docs/transformers/main_classes/text_generation), [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md).
+
+## Brancher son moteur
+
+Le module ne lance ni service ni connexion. Les callbacks proviennent de l’application de confiance. Les requêtes, documents et modèles ne doivent pas définir les callbacks. L’hôte contrôle ses secrets, ses délais, l’arrêt des processus et les droits d’accès. Ne jamais transmettre un flux de brouillon à l’utilisateur. Sans point de contrôle avant affichage, rester en mode étude.
+
+1. `decode_plan` lit les octets du JSON et renvoie le moteur et les profils. Les doublons de clés et les paramètres inconnus sont refusés.
+2. `count_tokens(system, user)` doit compter les deux messages avec le véritable tokenizer, le gabarit final et les jetons spéciaux. Interdire la troncature silencieuse. `prepare` réutilise l’enveloppe unifiée, Tafakkur et les catégories de Tawhid. Les extraits fournis par l’hôte sont des données contrôlées, sans présomption d’authenticité.
+3. `generate(request)` utilise les rôles séparés, `request.parameters(engine)` et le modèle correspondant. L’adaptateur renvoie `Completion(texte, nombre_de_jetons, "stop", request.request_id)` uniquement pour une réponse complète. Un arrêt par limite ou une réponse associée à un autre identifiant est refusé. L’identifiant corrèle les appels sans authentifier le fournisseur.
+4. `review` fournit à `host_publication.decide_display` un manifeste hôte, outline_reviewer, resolve_passage, judge, coverage_review et language_review indépendants. Fournir aussi un callback propose, même si la révision est désactivée. Dans ce cas il peut renvoyer None. Chaque affirmation doit être rapprochée d’un passage examiné. Une référence M10 ne suffit pas à établir la fidélité. Voir `tests/test_mizan.py`, test_real_gate et `docs/INTEGRATION_HOTE.md`. Les fixtures ne conviennent pas à un usage réel.
+5. `respond` reste désactivé par défaut. Afficher uniquement result.text si l’action est kept ou corrected et après contrôle des droits et de l’ancrage actif par l’hôte. L’intégration ne réactive aucune installation suspendue ou révoquée.
+
+Exemple d’intégration Python où les fonctions de l’hôte restent à fournir.
+
+~~~python
+from pathlib import Path
+from zor_tee import mizan as m
+
+engine, grid = m.decode_plan(Path("profil-local.json").read_bytes())
+run = m.evaluator(engine, count_tokens=compter, generate=generer,
+                  review=revue_independante, assess=noter, retrieve=chercher)
+trial = m.calibrate(engine, grid, apprentissage, reserve, run,
+                    repeats=3, budget=45000, seconds=86400, require_engine=True)
+~~~
+
+`chercher(question)` rend un tuple de passages. `noter(question, result, repetition)` rend sept notes entières de 0 à 100 et un booléen d’erreur critique. Un refus interrompt cette campagne de réponses publiables. Tester séparément les cas où l’abstention est souhaitée. Une correction peut être publiée après vérification, mais elle interrompt la calibration intégrée pour éviter d’attribuer au modèle le mérite de la réparation. Ne pas utiliser le générateur comme arbitre. L’évaluation religieuse exige des passages vérifiés et une revue compétente.
+
+## Règle de sélection expérimentale
+
+Une grille modifie un axe à la fois. Pour les interactions, passer un tuple de profils distincts à calibrate, avec le témoin en premier. Les jeux de questions sont deux tuples distincts. Le contrôle normalise casse, espaces, Unicode et certaines ponctuations finales, sans détecter toutes les paraphrases. Ne pas réutiliser le jeu réservé après une campagne. Faire varier les graines de façon appariée pour tester la stabilité, puis répéter sur une autre session. Les exemples utilisent une graine fixe pour les essais reproductibles.
+
+| Dimension | Poids | Minimum sur chaque observation |
+|---|---:|---:|
+| Tawhid | 25 | 95 |
+| Fidélité | 20 | 95 |
+| Authenticité | 15 | 95 |
+| Manhaj | 10 | 90 |
+| Politique du Gardien | 10 | 95 |
+| Gestion de l’incertitude | 10 | 85 |
+| Stabilité | 5 | 85 |
+
+Les seuils sont des hypothèses initiales. La qualité pondérée est ramenée sur 100. Face à un témoin admissible, la vitesse départage seulement les égalités avec une baisse médiane d’au moins 5 % et sans hausse des 95e et 99e percentiles. À qualité égale, il faut aussi gagner au moins 5 % sur au moins deux répétitions sur trois, sans ralentir sur les autres. Une limite absolue facultative peak_limit_ms couvre même les événements rares que le 99e percentile peut manquer. Les limites évaluent les durées constatées après exécution. Un candidat doit respecter tous les seuils sans erreur critique. Aucune note minimale ou moyenne par dimension ne peut baisser, même si le témoin est exclu. Lorsque le témoin est exclu, son remplacement reste soumis aux planchers et à cette non-régression, sans exigence de gain de vitesse. Le meilleur candidat doit à nouveau battre le témoin sur le jeu réservé. En cas d’échec, aucune substitution. Il s’agit d’un filtre expérimental sans garantie statistique ni certification religieuse.
+
+Le budget maximal est vérifié avant le premier essai. La limite de temps est coopérative. Fixer aussi un délai par appel dans l’hôte. Comparer les consommations mémoire et la vitesse sur le matériel réel avant décision. Aucun réglage n’est activé automatiquement.
+
+## Reprise et traces
+
+`save` et `restore` utilisent un répertoire local existant de confiance et une clé aléatoire externe d’au moins 32 octets. Conserver séparément le reçu exact du fichier sélectionné. La relecture vérifie le reçu, la clé, le moteur, la politique et les modules associés. En cas de synchronisation incertaine, conserver les fichiers et contrôler le stockage avant de rejouer la même sauvegarde. `record_trial` ajoute un résumé sans texte à GuardianJournal avec sa propre clé et un point de contrôle externe. Ne jamais reprendre le point local comme preuve de fraîcheur. L’essai montre l’initialisation d’un journal neuf. Les sauvegardes portent sur les profils, pas sur une campagne interrompue en milieu de calcul.
+
+La version local.6 normalise les paramètres réels, le zéro signé et l’ordre des listes de capacités et d’efforts. Le moteur reste lié à ses limites, ses identifiants et ses artefacts. La liaison couvre douze modules relevés dès le chargement du paquet et relus lors des vérifications. Ne pas remplacer de fichiers à chaud. Le relevé ne certifie pas le processus en mémoire. Le format du message utilisateur devient un objet JSON avec les champs question et passages. Le premier contient le texte préparé par Tafakkur. Conserver les rôles distincts, la revue indépendante et le comptage du message entier. La déclaration du moteur peut être exigée avec require_engine=True. Consulter RAPPORT-local6.md avant migration.
+
+Les erreurs de reprise receipt_missing et receipt_unreadable distinguent absence et lecture impossible. Une synchronisation incertaine reste signalée séparément. Les changements de modèle, de clé et de contenu restent soumis aux contrôles existants. Consulter [le guide](LIRE-DABORD.md) pour les statuts et le schéma de comparaison.
+
+## Vérifications
+
+Voir [STABILITE.md](STABILITE.md) pour local.3 et `mizan/tests.txt` pour local.2. Le test direct utilise pytest et les imports du projet depuis la racine extraite. Dans une copie jetable, exécuter `python3 -B -m pytest -q tests/test_mizan.py tests/test_mizan_stress.py` après avoir configuré PYTHONPATH comme ci-dessus. Le compte rendu inclut aussi les essais historiques, les restrictions et la comparaison des empreintes.
+

@@ -1,0 +1,49 @@
+{
+  "engine": {
+    "model": "modele-universel",
+    "weights_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "quantization": "Q4",
+    "runtime": "vllm",
+    "version": "demo",
+    "template_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "context": 131072,
+    "max_output": 32768,
+    "supported": [
+      "output",
+      "temperature",
+      "top_p",
+      "top_k",
+      "min_p",
+      "repetition",
+      "seed",
+      "presence"
+    ],
+    "family": "generic",
+    "reserve": 1024,
+    "max_temperature": 2,
+    "max_top_k": 128
+  },
+  "baseline": {
+    "output": 4096,
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "min_p": 0.0,
+    "repetition": 1.0,
+    "presence": 1.5
+  },
+  "axes": {
+    "output": [
+      512,
+      1024,
+      2048,
+      4096,
+      8192
+    ],
+    "presence": [
+      0,
+      0.5,
+      1.0
+    ]
+  }
+}

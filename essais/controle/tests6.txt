@@ -1,0 +1,64 @@
+r6suite0.log 16 passed, 3 skipped, 1 warning in 91.12s (0:01:31)
+r6suite1.log 395 passed, 15 skipped, 10 warnings, 4 subtests passed in 98.07s (0:01:38)
+r6suite2.log 809 passed, 1 skipped, 1 deselected in 118.28s (0:01:58)
+r6suite3.log 1981 passed, 22 skipped, 4 deselected, 3 warnings, 8 subtests passed in 167.18s (0:02:47)
+optional6.log 44 passed, 2 skipped, 1 warning in 9.01s
+focus6.log 36 passed in 10.97s
+recovery6.log 3 passed in 12.46s
+3286 Counter({'PASSED': 3284, 'SKIPPED': 2})
+SKIPPED tests/test_bekko_search.py::test_real_batch_cli_exact_repeat
+SKIPPED tests/test_bekko_search.py::test_real_model_cli
+PASSED tests/test_mizan_complement5.py::test_bad_completion[<lambda>0]
+PASSED tests/test_mizan_complement5.py::test_bad_completion[<lambda>1]
+PASSED tests/test_mizan_complement5.py::test_bad_completion[<lambda>2]
+PASSED tests/test_mizan_complement5.py::test_control
+PASSED tests/test_mizan_complement5.py::test_drift_around_review[values0]
+PASSED tests/test_mizan_complement5.py::test_drift_around_review[values1]
+PASSED tests/test_mizan_complement5.py::test_drift_during_prepare
+PASSED tests/test_mizan_complement5.py::test_duplicate_key
+PASSED tests/test_mizan_complement5.py::test_efforts_order
+PASSED tests/test_mizan_complement5.py::test_floor_tawhid
+PASSED tests/test_mizan_complement5.py::test_journal_keeps_decision
+PASSED tests/test_mizan_complement5.py::test_language_review_required
+PASSED tests/test_mizan_complement5.py::test_passage_utf8
+PASSED tests/test_mizan_complement5.py::test_record_stale
+PASSED tests/test_mizan_complement5.py::test_wrong_receipt_name
+PASSED tests/test_mizan_local6.py::test_grouping["Qui est-il ?"-Qui est-il]
+PASSED tests/test_mizan_local6.py::test_grouping[A B-A\tB]
+PASSED tests/test_mizan_local6.py::test_grouping[A B-A\u060c B]
+PASSED tests/test_mizan_local6.py::test_grouping[Qui est-il ?-Qui, est-il]
+PASSED tests/test_mizan_local6.py::test_grouping[Qui est-il-Qui est-il;]
+PASSED tests/test_mizan_local6.py::test_grouping[Qui est-il-Qui est\u200b-il]
+PASSED tests/test_mizan_local6.py::test_grouping[\u0642\u0627\u0639\u062f\u0629-\u0642\u0640\u0627\u0639\u0640\u062f\u0629]
+PASSED tests/test_mizan_local6.py::test_grouping[\u0645\u0627 \u062d\u0643\u0645 \u0627\u0644\u0630\u0647\u0627\u0628 \u0625\u0644\u0649 \u0627\u0644\u0643\u0627\u0647\u0646\u061f-\u0645\u064e\u0627 \u062d\u064f\u0643\u0652\u0645\u064f \u0627\u0644\u0630\u064e\u0651\u0647\u064e\u0627\u0628\u0650 \u0625\u0650\u0644\u064e\u0649 \u0627\u0644\u0643\u064e\u0627\u0647\u0650\u0646\u0650\u061f]
+PASSED tests/test_mizan_local6.py::test_grouping[\u0645\u0646 \u0647\u0648\u061f-\u0645\u0646 \u0647\u0648\u06d4]
+PASSED tests/test_mizan_local6.py::test_grouping[\xbfQui\xe9n es?-Qui\xe9n es]
+PASSED tests/test_mizan_local6.py::test_grouping[\xc9cole-\xab \xc9cole ? \xbb]
+PASSED tests/test_mizan_local6.py::test_grouping[\xe9cole-e\u0301cole]
+PASSED tests/test_mizan_local6.py::test_grouping[a b-A\u061bB]
+PASSED tests/test_mizan_local6.py::test_grouping[a b-A\xa0B]
+PASSED tests/test_mizan_local6.py::test_grouping[mot-m\ufeffot]
+PASSED tests/test_mizan_local6.py::test_grouping[test-te\u2060st]
+PASSED tests/test_mizan_local6.py::test_invalid_trial_does_not_append
+PASSED tests/test_mizan_local6.py::test_large_trial
+PASSED tests/test_mizan_local6.py::test_metrics_read_contract
+PASSED tests/test_mizan_local6.py::test_model_segments[org/../model]
+PASSED tests/test_mizan_local6.py::test_model_segments[org/./version]
+PASSED tests/test_mizan_local6.py::test_model_segments[org//model]
+PASSED tests/test_mizan_local6.py::test_model_segments[org/]
+PASSED tests/test_mizan_local6.py::test_no_blank_key
+PASSED tests/test_mizan_local6.py::test_no_implicit_directory[  ]
+PASSED tests/test_mizan_local6.py::test_no_implicit_directory[\t]
+PASSED tests/test_mizan_local6.py::test_no_implicit_directory[]
+PASSED tests/test_mizan_local6.py::test_preserve_distinctions[1.5-15]
+PASSED tests/test_mizan_local6.py::test_preserve_distinctions[112:1-112:2]
+PASSED tests/test_mizan_local6.py::test_preserve_distinctions[2+2-2-2]
+PASSED tests/test_mizan_local6.py::test_preserve_distinctions[\u0625\u064a\u0645\u0627\u0646-\u0627\u064a\u0645\u0627\u0646]
+PASSED tests/test_mizan_local6.py::test_preserve_distinctions[a-\xe0]
+PASSED tests/test_mizan_local6.py::test_preserve_distinctions[est-n'est]
+PASSED tests/test_mizan_local6.py::test_question_and_evidence
+PASSED tests/test_mizan_local6.py::test_read_contract
+PASSED tests/test_mizan_local6.py::test_strict_evaluator
+PASSED tests/test_reprise_local6.py::test_exit_and_retry[after]
+PASSED tests/test_reprise_local6.py::test_exit_and_retry[before]
+PASSED tests/test_reprise_local6.py::test_exit_and_retry[flush]

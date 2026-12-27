@@ -1,0 +1,30 @@
+MĪZĀN local.2 · modele-universel
+Linux, Python 3.12.16, pytest 9.2.0 · branche locale de travail
+
+Les 424 fichiers de référence à la révision 2b3a1e3441d31926653e9e2ef7fbc84ed45ba7a9 ont été vérifiés avant assemblage. Le relevé de la précédente version se trouve dans historique-local1.txt.
+
+RÉSULTATS CIBLÉS
+230 passed in 64.33s (0:01:04)
+Les sélections se recouvrent avec les essais du premier ZIP. Aucune addition au bilan historique. Tests lancés avec le réseau bloqué, dans une copie locale. Cette session ne rejoue pas toute la suite du dépôt.
+
+Dans la première révision testée, test_selector_engine_and_coverage échouait car la fonction de réponse était conservée lors de la création de l’évaluateur. La version livrée retrouve cette fonction au moment de l’appel. Le test initial et le test de changement à chaud passent.
+
+Deux scénarios de sélection ont reproduit une mauvaise décision sur local.1. Dans le premier, une meilleure moyenne globale masquait une baisse du Tawhid à minimum constant. Dans le second, une médiane de 40 ms au lieu de 100 ms masquait un 99e percentile de 1 000 ms. Les notes et délais sont fictifs. Les nouveaux contrôles refusent ces deux scénarios. Autres essais inclus, 20 000 valeurs de sortie invalides, 2 048 refus à saturation de la porte d’entrée, 256 cycles concurrents de sauvegarde et relecture sur 16 profils, bornes extrêmes de contexte et d’effort. Le test du limiteur utilise une fonction de réponse contrôlée pour mesurer les admissions indépendamment de la génération.
+
+HÔTE LOCAL
+Douze passages par les fonctions de publication ZOR-TEE, dont quatre séquentiels et huit répartis sur quatre fils. Trois décisions de chaque type attendu, maintien, correction, refus pour identifiant périmé et refus pour couverture insuffisante. Le compteur de jetons, les brouillons et les preuves du banc sont simulés. Les données de charge hote.jsonl contiennent le nombre de fils et les durées en ms. Des tests ont été exécutés en parallèle. Ces temps ne sont pas des mesures de modèle.
+
+COMPARAISON DE LA CALIBRATION
+Chaque colonne du fichier mesures.jsonl correspond à la méthode, à local.1 et à local.2, dans cet ordre. Alternance A/B et B/A, une paire de préparation exclue. Chaque campagne exécute 99 900 évaluations simulées. La vérification des empreintes est active. Les résultats sont calculés sur les médianes de deux séries distinctes.
+Temps de campagne en secondes, sans traçage
+2.722 → 2.546  |  baisse de 6.47 %  |  4/6 paires favorables
+Pic d’allocations Python en octets via tracemalloc
+11,096,606.000 → 2,763,989.000  |  baisse de 75.09 %  |  2/2 paires favorables
+Le pic concerne la période mesurée hors import et ne représente ni la RAM totale ni la VRAM. Les résultats dépendent de la machine. Aucun modèle de langage ni service extérieur testé. Aucun paramètre de production activé.
+
+REPRODUCTION
+Utiliser des copies locales séparées et des chemins absolus pour REF (local.1) et NEW (local.2). Copier le dossier charge dans un espace temporaire à côté d’un dossier offline contenant pytest et ses dépendances. Linux, libseccomp et Python 3.12 sont nécessaires au lanceur isolé.
+python3 -B -S charge/lab.py "$NEW" host
+python3 -B -S charge/lab.py "$NEW" bench
+python3 -B -S charge/paired_load.py "$REF" "$NEW"
+python3 -B -S charge/lab.py "$NEW" tests tests/test_mizan_stress.py tests/test_mizan.py tests/test_host_publication.py tests/test_unified_anchor.py tests/test_local_storage_fence.py tests/test_local_binding.py tests/test_tawhid.py

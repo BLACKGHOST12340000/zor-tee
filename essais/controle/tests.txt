@@ -1,0 +1,38 @@
+r4suite0 16 passed, 3 skipped, 1 warning in 91.84s (0:01:31)
+r4suite1 395 passed, 15 skipped, 10 warnings, 4 subtests passed in 103.22s (0:01:43)
+r4suite2 809 passed, 1 skipped, 1 deselected in 123.26s (0:02:03)
+r4suite3 2 failed, 1810 passed, 22 skipped, 4 deselected, 3 warnings, 8 subtests passed in 126.29s (0:02:06)
+core4 18 passed in 6.53s
+extra4 44 passed, 2 skipped, 1 warning in 9.82s
+compare4 10 passed in 2.61s
+SKIPPED tests/test_bekko_search.py::test_real_model_cli
+SKIPPED tests/test_bekko_search.py::test_real_batch_cli_exact_repeat
+PASSED tests/test_core_local4.py::test_exact_hits_and_order[0]
+PASSED tests/test_core_local4.py::test_exact_hits_and_order[1]
+PASSED tests/test_core_local4.py::test_exact_hits_and_order[382]
+PASSED tests/test_core_local4.py::test_exact_hits_and_order[383]
+PASSED tests/test_core_local4.py::test_exact_hits_and_order[384]
+PASSED tests/test_core_local4.py::test_exact_hits_and_order[385]
+PASSED tests/test_core_local4.py::test_exact_hits_and_order[386]
+PASSED tests/test_core_local4.py::test_exact_hits_and_order[512]
+PASSED tests/test_core_local4.py::test_exact_hits_and_order[8192]
+PASSED tests/test_core_local4.py::test_exact_hits_and_order[24000]
+PASSED tests/test_core_local4.py::test_no_prefix_reuse_or_long_retention
+PASSED tests/test_core_local4.py::test_content_change_not_identity
+PASSED tests/test_core_local4.py::test_parallel_bounded
+PASSED tests/test_core_local4.py::test_long_tail_and_hot_cache[0]
+PASSED tests/test_core_local4.py::test_long_tail_and_hot_cache[1]
+PASSED tests/test_core_local4.py::test_long_tail_and_hot_cache[2]
+PASSED tests/test_core_local4.py::test_integrity_repeated_and_failure
+PASSED tests/test_core_local4.py::test_all_four_integrity_checks
+FAILED tests/test_fix_v10915.py::TestD10VerifyCliIsole::test_verify_cli_cwd_temporaire
+PASSED tests/test_comparer_local4.py::test_paired
+PASSED tests/test_comparer_local4.py::test_bad_time[-1]
+PASSED tests/test_comparer_local4.py::test_bad_time[True]
+PASSED tests/test_comparer_local4.py::test_bad_time[None]
+PASSED tests/test_comparer_local4.py::test_bad_time[0]
+PASSED tests/test_comparer_local4.py::test_bad_time[inf]
+PASSED tests/test_comparer_local4.py::test_bad_time[nan]
+PASSED tests/test_comparer_local4.py::test_repeated_key
+PASSED tests/test_comparer_local4.py::test_different_questions
+PASSED tests/test_comparer_local4.py::test_change_policy

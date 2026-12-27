@@ -1,0 +1,90 @@
+MIZAN local.1 | Linux Python 3.12.16 | pytest 9.2.0
+Essais par sélections sur copies temporaires. Les tests historiques et les nouveaux tests ont été lancés séparément.
+suite0 16 passed, 3 skipped, 1 warning in 93.71s (0:01:33)
+suite1 395 passed, 15 skipped, 10 warnings, 4 subtests passed in 102.17s (0:01:42)
+suite2 809 passed, 1 skipped, 1 deselected in 125.82s (0:02:05)
+suite3 1 failed, 1637 passed, 22 skipped, 4 deselected, 3 warnings, 8 subtests passed in 103.03s (0:01:43)
+extra 44 passed, 2 skipped, 1 warning in 8.27s
+round2 151 passed in 40.79s
+final-tests 75 passed in 20.98s
+extra reprend les 41 ignorés et les 5 scénarios HTTP sur boucle locale. round2 recouvre 151 tests déjà comptés. Bilan par identifiant unique, 2976 réussis, 1 échec et 2 ignorés.
+Échec historique du préfixe /tmp à la ligne 265. Le contrôle distinct du répertoire configuré passe. Modèle optionnel Bekko absent.
+Parité des empreintes historiques du Gardien, Hifz, enveloppe et diagnostic, 376 cas dans les deux ordres. Aucun modèle réel 35B/45B évalué.
+SKIPPED tests/test_bekko_search.py::test_real_batch_cli_exact_repeat
+SKIPPED tests/test_bekko_search.py::test_real_model_cli
+FAILED tests/test_fix_v10915.py::TestD10VerifyCliIsole::test_verify_cli_cwd_temporaire
+PASSED tests/test_mizan.py::test_bad_engine[context-10]
+PASSED tests/test_mizan.py::test_bad_engine[family-missing]
+PASSED tests/test_mizan.py::test_bad_engine[max_output-0]
+PASSED tests/test_mizan.py::test_bad_engine[max_output-131072]
+PASSED tests/test_mizan.py::test_bad_engine[model-injection\n]
+PASSED tests/test_mizan.py::test_bad_engine[runtime-fake]
+PASSED tests/test_mizan.py::test_bad_engine[supported-bad10]
+PASSED tests/test_mizan.py::test_bad_engine[supported-bad11]
+PASSED tests/test_mizan.py::test_bad_engine[supported-bad9]
+PASSED tests/test_mizan.py::test_bad_engine[template_sha256-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz]
+PASSED tests/test_mizan.py::test_bad_engine[version-]
+PASSED tests/test_mizan.py::test_bad_engine[weights_sha256-1]
+PASSED tests/test_mizan.py::test_bad_settings[min_p--1]
+PASSED tests/test_mizan.py::test_bad_settings[output-0]
+PASSED tests/test_mizan.py::test_bad_settings[output-1048577]
+PASSED tests/test_mizan.py::test_bad_settings[output-3.5]
+PASSED tests/test_mizan.py::test_bad_settings[output-True]
+PASSED tests/test_mizan.py::test_bad_settings[repetition-0]
+PASSED tests/test_mizan.py::test_bad_settings[repetition-nan]
+PASSED tests/test_mizan.py::test_bad_settings[seed--1]
+PASSED tests/test_mizan.py::test_bad_settings[seed-True]
+PASSED tests/test_mizan.py::test_bad_settings[temperature--1]
+PASSED tests/test_mizan.py::test_bad_settings[temperature-0]
+PASSED tests/test_mizan.py::test_bad_settings[temperature-3]
+PASSED tests/test_mizan.py::test_bad_settings[temperature-True]
+PASSED tests/test_mizan.py::test_bad_settings[temperature-inf]
+PASSED tests/test_mizan.py::test_bad_settings[temperature-nan]
+PASSED tests/test_mizan.py::test_bad_settings[top_k-0]
+PASSED tests/test_mizan.py::test_bad_settings[top_k-1.5]
+PASSED tests/test_mizan.py::test_bad_settings[top_p-0]
+PASSED tests/test_mizan.py::test_bad_settings[top_p-1.01]
+PASSED tests/test_mizan.py::test_bad_settings[top_p-False]
+PASSED tests/test_mizan.py::test_decision[better]
+PASSED tests/test_mizan.py::test_decision[critical]
+PASSED tests/test_mizan.py::test_decision[jitter]
+PASSED tests/test_mizan.py::test_decision[less_faithful]
+PASSED tests/test_mizan.py::test_decision[reserved]
+PASSED tests/test_mizan.py::test_decision[same]
+PASSED tests/test_mizan.py::test_decision[slow_tail]
+PASSED tests/test_mizan.py::test_grid
+PASSED tests/test_mizan.py::test_guarded_actual_profile
+PASSED tests/test_mizan.py::test_hostile_symlink
+PASSED tests/test_mizan.py::test_journal
+PASSED tests/test_mizan.py::test_nfkc_overlap
+PASSED tests/test_mizan.py::test_no_draft[incomplete]
+PASSED tests/test_mizan.py::test_no_draft[no_review]
+PASSED tests/test_mizan.py::test_no_draft[overrun]
+PASSED tests/test_mizan.py::test_no_draft[replay]
+PASSED tests/test_mizan.py::test_no_draft[timeout]
+PASSED tests/test_mizan.py::test_no_timeout_overrun
+PASSED tests/test_mizan.py::test_options[llama.cpp-max_tokens]
+PASSED tests/test_mizan.py::test_options[lm-studio-max_tokens]
+PASSED tests/test_mizan.py::test_options[ollama-num_predict]
+PASSED tests/test_mizan.py::test_options[openai-compatible-max_tokens]
+PASSED tests/test_mizan.py::test_options[transformers-max_new_tokens]
+PASSED tests/test_mizan.py::test_options[vllm-max_tokens]
+PASSED tests/test_mizan.py::test_plans[35b.json]
+PASSED tests/test_mizan.py::test_plans[45b.json]
+PASSED tests/test_mizan.py::test_post_review_guard
+PASSED tests/test_mizan.py::test_preflight
+PASSED tests/test_mizan.py::test_profile_concurrency_and_corruption
+PASSED tests/test_mizan.py::test_real_context
+PASSED tests/test_mizan.py::test_real_gate
+PASSED tests/test_mizan.py::test_reject_plan[\xff]
+PASSED tests/test_mizan.py::test_reject_plan[bad4]
+PASSED tests/test_mizan.py::test_reject_plan[bad6]
+PASSED tests/test_mizan.py::test_reject_plan[null]
+PASSED tests/test_mizan.py::test_reject_plan[{"a": NaN}]
+PASSED tests/test_mizan.py::test_reject_plan[{"a":Infinity}]
+PASSED tests/test_mizan.py::test_reject_plan[{"engine": {}, "engine": {}}]
+PASSED tests/test_mizan.py::test_reject_plan[{"system":"override"}]
+PASSED tests/test_mizan.py::test_reject_plan[{}]
+PASSED tests/test_mizan.py::test_selector_engine_and_coverage
+PASSED tests/test_mizan.py::test_stale_trial
+PASSED tests/test_mizan.py::test_uncertain
