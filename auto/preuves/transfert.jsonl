@@ -1,0 +1,8 @@
+{"engine": "logistique", "paraphrase": false, "temperature": 1.0, "accuracy": 0.8133333333333334, "score": 88.12258225216702}
+{"engine": "logistique", "paraphrase": false, "temperature": 0.8, "accuracy": 0.8133333333333334, "score": 88.20398690957305}
+{"engine": "logistique", "paraphrase": true, "temperature": 1.0, "accuracy": 0.5033333333333333, "score": 56.63785926274105}
+{"engine": "logistique", "paraphrase": true, "temperature": 0.8, "accuracy": 0.5033333333333333, "score": 55.1360528181432}
+{"engine": "neuronal", "paraphrase": false, "temperature": 1.0, "accuracy": 1.0, "score": 99.23190669685917}
+{"engine": "neuronal", "paraphrase": false, "temperature": 0.55, "accuracy": 1.0, "score": 99.79855937382685}
+{"engine": "neuronal", "paraphrase": true, "temperature": 1.0, "accuracy": 0.5283333333333333, "score": 70.96851313112104}
+{"engine": "neuronal", "paraphrase": true, "temperature": 0.55, "accuracy": 0.5283333333333333, "score": 65.56879177011821}

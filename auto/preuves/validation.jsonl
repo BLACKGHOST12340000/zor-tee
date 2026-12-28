@@ -1,0 +1,6 @@
+{"ref": 0.94, "alt": 0.94, "deep": false, "runs": 500, "screened": 320, "signal": 1, "right": 0, "early": 0}
+{"ref": 0.94, "alt": 0.94, "deep": true, "runs": 500, "screened": 275, "signal": 1, "right": 0, "early": 1}
+{"ref": 0.9, "alt": 0.97, "deep": false, "runs": 500, "screened": 440, "signal": 79, "right": 78, "early": 8}
+{"ref": 0.9, "alt": 0.97, "deep": true, "runs": 500, "screened": 465, "signal": 427, "right": 427, "early": 239}
+{"ref": 0.8, "alt": 0.98, "deep": false, "runs": 500, "screened": 497, "signal": 469, "right": 469, "early": 232}
+{"ref": 0.8, "alt": 0.98, "deep": true, "runs": 500, "screened": 500, "signal": 500, "right": 500, "early": 500}

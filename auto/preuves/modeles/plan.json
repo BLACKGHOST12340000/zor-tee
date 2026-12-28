@@ -1,0 +1,16 @@
+{
+  "seed": 687342,
+  "training": 9600,
+  "selection": 360,
+  "reserve": 600,
+  "profiles": {
+    "base": 1.0,
+    "low": 0.55,
+    "mid": 0.8,
+    "high": 1.25
+  },
+  "alpha": 0.005,
+  "minimum": 0.1,
+  "sklearn": "1.8.0",
+  "numpy": "2.3.5"
+}

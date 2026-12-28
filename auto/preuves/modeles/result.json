@@ -1,0 +1,126 @@
+{
+  "logistique": {
+    "S": {
+      "base": {
+        "top1": 0.8277777777777777,
+        "batch_raw_ms": 0.503824,
+        "temperature": 1.0,
+        "mean_probability_shift": 7.863671927083217e-18,
+        "quality": 87.95387462627295,
+        "groups": 196
+      },
+      "low": {
+        "top1": 0.8277777777777777,
+        "batch_raw_ms": 0.503824,
+        "temperature": 0.55,
+        "mean_probability_shift": 0.049513776752944376,
+        "quality": 88.20312609141209,
+        "groups": 196
+      },
+      "mid": {
+        "top1": 0.8277777777777777,
+        "batch_raw_ms": 0.503824,
+        "temperature": 0.8,
+        "mean_probability_shift": 0.019225455153723522,
+        "quality": 88.22743138635737,
+        "groups": 196
+      },
+      "high": {
+        "top1": 0.8277777777777777,
+        "batch_raw_ms": 0.503824,
+        "temperature": 1.25,
+        "mean_probability_shift": 0.019783734599429663,
+        "quality": 87.46598274030138,
+        "groups": 196
+      }
+    },
+    "R": {
+      "base": {
+        "top1": 0.8266666666666667,
+        "batch_raw_ms": 0.364794,
+        "temperature": 1.0,
+        "mean_probability_shift": 1.0786034729336974e-17,
+        "quality": 88.62437381627768,
+        "groups": 259
+      },
+      "mid": {
+        "top1": 0.8266666666666667,
+        "batch_raw_ms": 0.364794,
+        "temperature": 0.8,
+        "mean_probability_shift": 0.019354128327790075,
+        "quality": 88.78584194455625,
+        "groups": 259
+      }
+    },
+    "test": {
+      "candidate": "mid",
+      "p": 6.429363625986305e-16,
+      "wins": 193,
+      "losses": 66,
+      "delta": 0.15674765570755017
+    },
+    "confirmed": true
+  },
+  "neuronal": {
+    "S": {
+      "base": {
+        "top1": 1.0,
+        "batch_raw_ms": 0.443774,
+        "temperature": 1.0,
+        "mean_probability_shift": 1.2178940882892465e-17,
+        "quality": 99.24028066376373,
+        "groups": 196
+      },
+      "low": {
+        "top1": 1.0,
+        "batch_raw_ms": 0.443774,
+        "temperature": 0.55,
+        "mean_probability_shift": 0.031928865599471876,
+        "quality": 99.82654076589264,
+        "groups": 196
+      },
+      "mid": {
+        "top1": 1.0,
+        "batch_raw_ms": 0.443774,
+        "temperature": 0.8,
+        "mean_probability_shift": 0.017138064447128603,
+        "quality": 99.58209885998704,
+        "groups": 196
+      },
+      "high": {
+        "top1": 1.0,
+        "batch_raw_ms": 0.443774,
+        "temperature": 1.25,
+        "mean_probability_shift": 0.025565351107258723,
+        "quality": 98.59702677370082,
+        "groups": 196
+      }
+    },
+    "R": {
+      "base": {
+        "top1": 1.0,
+        "batch_raw_ms": 0.442922,
+        "temperature": 1.0,
+        "mean_probability_shift": 1.1777921604344389e-17,
+        "quality": 99.36335618914232,
+        "groups": 259
+      },
+      "low": {
+        "top1": 1.0,
+        "batch_raw_ms": 0.442922,
+        "temperature": 0.55,
+        "mean_probability_shift": 0.03111823544740514,
+        "quality": 99.89524966106575,
+        "groups": 259
+      }
+    },
+    "test": {
+      "candidate": "low",
+      "p": 1.0795210693868056e-78,
+      "wins": 259,
+      "losses": 0,
+      "delta": 0.7267045983282213
+    },
+    "confirmed": true
+  }
+}
