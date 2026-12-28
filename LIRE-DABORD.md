@@ -1,5 +1,9 @@
 # ZOR-TEE 11.20.0 · MĪZĀN local.7
 
+## Détection locale des moteurs de chat
+
+[MIZAN Auto 0.6](auto/COMMENCER-ICI.md) est un banc d’essai autonome pour Ollama et LM Studio. Depuis le dossier `auto`, lancer `python3 -I -B -S mizan_auto.py detecter`. La détection renvoie le code 2 si aucun modèle éligible n’est disponible. Le lanceur ne modifie aucun profil du noyau local.7. Ses résultats ne sont pas importés automatiquement.
+
 Lire [le guide de réglage et d’ancrage](ACCORD-local7.md). La politique commune et la liaison changent. Garder les anciennes sessions dans leur installation. Le format de Request.user est désormais un objet JSON sérialisé. Une nouvelle calibration est nécessaire.
 
 ## Premier essai

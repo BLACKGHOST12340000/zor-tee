@@ -1,0 +1,22 @@
+{
+  "logistique": {
+    "means": {
+      "base": 83.64435866697991,
+      "low": 83.85560211104263,
+      "mid": 83.96029528939337,
+      "high": 83.04949241055515
+    },
+    "challenger": "mid",
+    "eligible": true
+  },
+  "neuronal": {
+    "means": {
+      "base": 98.9669739854836,
+      "low": 99.72946719550387,
+      "mid": 99.40380040280903,
+      "high": 98.17800362326399
+    },
+    "challenger": "low",
+    "eligible": true
+  }
+}
