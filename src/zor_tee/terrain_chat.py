@@ -178,6 +178,9 @@ def _score_loaded(bank, answers, questions, excluded, *, _diagnostics=False):
                 r["error_type"] = (type(exc).__name__ if type(exc) in
                                    (ValueError, TypeError, OSError, RuntimeError, TimeoutError)
                                    else "OtherError")
+            if r["status"] == "observed":
+                r["review"] = (verdict.review if bank == "documentary"
+                               else res.review)
             records.append(r)
         if native is not None and native.solde()["hasanat"] != 0:
             raise BridgeError("unexpected ledger credit in observation mode")

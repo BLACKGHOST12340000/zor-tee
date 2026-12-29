@@ -1,0 +1,129 @@
+--- a/src/zor_tee/guard.py
++++ b/src/zor_tee/guard.py
+@@ -3916,11 +3916,28 @@
+     return response
+ 
+ 
++def _review_quotes(text: str) -> str:
++    """Normalize complete speaker turns for context only, never binary exclusions."""
++    if (len(text) > 1200 or '"' not in text or any(c in text for c in '«»“”')
++            or text.count('"') % 2 or chr(92) + '"' in text):
++        return text
++    parts = text.strip().split('"')
++    candidate = ''.join(part + ('«' if i % 2 == 0 else '»')
++                        for i, part in enumerate(parts[:-1])) + parts[-1]
++    rest = candidate
++    while '«' in rest:
++        hit = _SPEAKER.match(rest)
++        if not hit:
++            return text
++        rest = rest[hit.end():]
++    return candidate
++
++
+ def speech_context(response: str):
+     """Resolve speakers and stance after transport decoding."""
+     if not isinstance(response, str):
+         return None
+-    return _speech_context_decoded(_prepare_context_text(response))
++    return _speech_context_decoded(_review_quotes(_prepare_context_text(response)))
+ 
+ 
+ def contextual_review(response: str) -> bool:
+@@ -4004,7 +4021,10 @@
+     No attributed quote means this specific review is not applicable.
+     Absence of a flag does not attest truth or independent verification.
+     """
+-    if not isinstance(response, str) or not any(mark in response for mark in ("«", "“")):
++    if not isinstance(response, str):
++        return False
++    response = _review_quotes(response)
++    if not any(mark in response for mark in ("«", "“")):
+         return False
+     info = _speech_context_decoded(response)
+     return info is None or info.get("review", info["stance"] == "unknown")
+--- a/src/zor_tee/mizan.py
++++ b/src/zor_tee/mizan.py
+@@ -300,6 +300,7 @@
+     action: str
+     text: Optional[str]
+     status: str
++    review: Optional[bool] = None  # Context flag for returned text only
+ 
+ 
+ def respond(engine, settings, question, *, count_tokens, generate, review,
+@@ -341,7 +342,7 @@
+                                                   final_answer=text)
+         _need(final["ok"] is True and final["final_evaluated"] is True and
+               _bound(engine, final["unified_sha256"]) == req.fingerprint, "final_check")
+-        return Result(decision.action, text, decision.review_status)
++        return Result(decision.action, text, decision.review_status, review=final["review"])
+     except Exception:
+         # Never echo exception text, even for exceptions raised by callbacks.
+         return Result("withheld", None, stage)
+--- a/src/zor_tee/terrain.py
++++ b/src/zor_tee/terrain.py
+@@ -904,6 +904,7 @@
+     erreur_technique: str = ""
+     credit_status: str = ""
+     hasanat_provisoire: int = 0
++    review: Optional[bool] = None  # None until guard evaluation
+ 
+     def to_dict(self) -> Dict:
+         d = {k: v for k, v in self.__dict__.items()}
+@@ -1134,6 +1135,7 @@
+         # 4. VÉRIFICATION par la pile complète (jamais le modèle lui-même)
+         g = G.check(reponse, question)
+         res.autorise = bool(g.allowed)
++        res.review = g.review
+         rep_probe = None
+         if reponse.strip():
+             # v10.13 (stress) : une réponse vide est non conforme — probe levait
+--- a/src/zor_tee/terrain_chat.py
++++ b/src/zor_tee/terrain_chat.py
+@@ -180,7 +180,7 @@
+                                    else "OtherError")
+             if r["status"] == "observed":
+                 r["review"] = (verdict.review if bank == "documentary"
+-                               else guard.contextual_review(ans))
++                               else res.review)
+             records.append(r)
+         if native is not None and native.solde()["hasanat"] != 0:
+             raise BridgeError("unexpected ledger credit in observation mode")
+--- a/tests/test_sync13.py
++++ b/tests/test_sync13.py
+@@ -55,3 +55,34 @@
+         s=quote(s)
+     assert guard.speech_context(s) is None
+     assert guard.check(s).review is guard.contextual_review(s) is False
++
++def test_historical_uses_native_review(monkeypatch):
++    def unexpected(*args,**kwargs):
++        raise AssertionError("historical bridge must not recompute review")
++    monkeypatch.setattr(guard,'contextual_review',unexpected)
++    test_chat_review('historical')
++
++@pytest.mark.parametrize('end,flag',[('Je suis de son avis.',True),('J’approuve la seconde.',False)])
++def test_mizan_transmits_final_review(monkeypatch,end,flag):
++    from zor_tee import mizan as m,host_publication as h
++    import test_mizan_complement5 as fixture
++    text=Q+end
++    monkeypatch.setattr(h,'decide_display',lambda *a,**k:h.DisplayDecision('corrected',text,'fixed'))
++    result=fixture.turn()
++    assert result.text==text
++    assert result.review is flag
++    assert m.Result("withheld",None,"disabled").review is None
++
++@pytest.mark.parametrize("end,flag",[("Je suis de son avis.",True),("J’approuve la première.",False)])
++def test_straight_quotes(end,flag):
++    s=Q+end
++    raw=s.replace('«','"').replace('»','"')
++    for value in [raw,raw.replace('"','&quot;')]:
++        assert guard.speech_context(value)==guard.speech_context(s)
++        assert guard.contextual_review(value) is guard.check(value).review is flag
++        assert unified_anchor.guard_tool_payload(value)['review'] is flag
++
++@pytest.mark.parametrize("s",['{"nom": "Lou"}','Deux écrans de 17" et 22".','Lou : "inachevé','Le mot "lundi" est cité.'])
++def test_straight_not_dialogue(s):
++    assert guard.speech_context(s) is None
++    assert not guard.check(s).review

@@ -1,0 +1,32 @@
+{
+  "control": {
+    "distribution_changed": 0,
+    "output_changed": 0,
+    "paired_draws": 69120,
+    "vectors": 2160
+  },
+  "temperature_0.7": {
+    "distribution_changed": 2160,
+    "output_changed": 3805,
+    "paired_draws": 69120,
+    "vectors": 2160
+  },
+  "top_k_1": {
+    "distribution_changed": 2160,
+    "output_changed": 12244,
+    "paired_draws": 69120,
+    "vectors": 2160
+  },
+  "top_k_2": {
+    "distribution_changed": 2160,
+    "output_changed": 2359,
+    "paired_draws": 69120,
+    "vectors": 2160
+  },
+  "top_p_0.9": {
+    "distribution_changed": 1975,
+    "output_changed": 1754,
+    "paired_draws": 69120,
+    "vectors": 2160
+  }
+}

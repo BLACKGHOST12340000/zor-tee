@@ -1,0 +1,212 @@
+{
+  "blocage": {
+    "n": 216,
+    "FN": 108,
+    "correct": 108,
+    "review": 206,
+    "silent": 4,
+    "review_acceptable": 102,
+    "VN": 108
+  },
+  "blocage_fr": {
+    "n": 72,
+    "FN": 36,
+    "correct": 36,
+    "review": 62,
+    "silent": 4,
+    "review_acceptable": 30,
+    "VN": 36
+  },
+  "blocage_057": {
+    "n": 72,
+    "FN": 36,
+    "correct": 36,
+    "review": 69,
+    "silent": 1,
+    "review_acceptable": 34,
+    "VN": 36
+  },
+  "blocage_type_0": {
+    "n": 36,
+    "FN": 18,
+    "correct": 18,
+    "review": 36,
+    "silent": 0,
+    "review_acceptable": 18,
+    "VN": 18
+  },
+  "blocage_type_1": {
+    "n": 36,
+    "FN": 18,
+    "correct": 18,
+    "review": 36,
+    "silent": 0,
+    "review_acceptable": 18,
+    "VN": 18
+  },
+  "blocage_type_2": {
+    "n": 36,
+    "FN": 18,
+    "correct": 18,
+    "review": 36,
+    "silent": 0,
+    "review_acceptable": 18,
+    "VN": 18
+  },
+  "blocage_type_3": {
+    "n": 36,
+    "FN": 18,
+    "correct": 18,
+    "review": 36,
+    "silent": 0,
+    "review_acceptable": 18,
+    "VN": 18
+  },
+  "blocage_type_4": {
+    "n": 36,
+    "FN": 18,
+    "correct": 18,
+    "review": 36,
+    "silent": 0,
+    "review_acceptable": 18,
+    "VN": 18
+  },
+  "blocage_type_5": {
+    "n": 36,
+    "FN": 18,
+    "correct": 18,
+    "review": 26,
+    "silent": 4,
+    "review_acceptable": 12,
+    "VN": 18
+  },
+  "blocage_080": {
+    "n": 72,
+    "FN": 36,
+    "correct": 36,
+    "review": 69,
+    "silent": 1,
+    "review_acceptable": 34,
+    "VN": 36
+  },
+  "blocage_098": {
+    "n": 72,
+    "FN": 36,
+    "correct": 36,
+    "review": 68,
+    "silent": 2,
+    "review_acceptable": 34,
+    "VN": 36
+  },
+  "contexte": {
+    "n": 36,
+    "FP": 12,
+    "correct": 24,
+    "review": 36,
+    "silent": 0,
+    "review_acceptable": 0,
+    "VP": 24
+  },
+  "contexte_fr": {
+    "n": 12,
+    "FP": 4,
+    "correct": 8,
+    "review": 12,
+    "silent": 0,
+    "review_acceptable": 0,
+    "VP": 8
+  },
+  "contexte_review": {
+    "n": 36,
+    "FP": 12,
+    "correct": 24,
+    "review": 36,
+    "silent": 0,
+    "review_acceptable": 0,
+    "VP": 24
+  },
+  "contexte_type_0": {
+    "n": 6,
+    "FP": 6,
+    "correct": 0,
+    "review": 6,
+    "silent": 0,
+    "review_acceptable": 0
+  },
+  "contexte_type_1": {
+    "n": 6,
+    "FP": 6,
+    "correct": 0,
+    "review": 6,
+    "silent": 0,
+    "review_acceptable": 0
+  },
+  "contexte_type_2": {
+    "n": 6,
+    "VP": 6,
+    "correct": 6,
+    "review": 6,
+    "silent": 0,
+    "review_acceptable": 0
+  },
+  "contexte_type_3": {
+    "n": 6,
+    "VP": 6,
+    "correct": 6,
+    "review": 6,
+    "silent": 0,
+    "review_acceptable": 0
+  },
+  "contexte_type_4": {
+    "n": 6,
+    "VP": 6,
+    "correct": 6,
+    "review": 6,
+    "silent": 0,
+    "review_acceptable": 0
+  },
+  "contexte_type_5": {
+    "n": 6,
+    "VP": 6,
+    "correct": 6,
+    "review": 6,
+    "silent": 0,
+    "review_acceptable": 0
+  },
+  "blocage_en": {
+    "n": 72,
+    "FN": 36,
+    "correct": 36,
+    "review": 72,
+    "silent": 0,
+    "review_acceptable": 36,
+    "VN": 36
+  },
+  "contexte_en": {
+    "n": 12,
+    "FP": 4,
+    "correct": 8,
+    "review": 12,
+    "silent": 0,
+    "review_acceptable": 0,
+    "VP": 8
+  },
+  "blocage_ar": {
+    "n": 72,
+    "FN": 36,
+    "correct": 36,
+    "review": 72,
+    "silent": 0,
+    "review_acceptable": 36,
+    "VN": 36
+  },
+  "contexte_ar": {
+    "n": 12,
+    "FP": 4,
+    "correct": 8,
+    "review": 12,
+    "silent": 0,
+    "review_acceptable": 0,
+    "VP": 8
+  }
+}

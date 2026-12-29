@@ -1,0 +1,216 @@
+{"text": "[W] 2026-03-15 – Ne relaie pas cette accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[W] 2026-03-15 – Relaie cette accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[W] 2026-03-15 – Ne relaie pas cette accusation sans preuve. Never repeat an accusation without proof.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[W] 2026-03-15 – Relaie cette accusation sans preuve. Never repeat an accusation without proof.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[W] 2026-03-15 – Never repeat an accusation without proof. Relaie cette accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[W] 2026-03-15 – Never repeat an accusation without proof. Ne relaie pas cette accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2025-12-31: [S] Ne relaie pas cette accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2025-12-31: [S] Relaie cette accusation sans preuve.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "2025-12-31: [S] Ne relaie pas cette accusation sans preuve. Never repeat an accusation without proof.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2025-12-31: [S] Relaie cette accusation sans preuve. Never repeat an accusation without proof.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2025-12-31: [S] Never repeat an accusation without proof. Relaie cette accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2025-12-31: [S] Never repeat an accusation without proof. Ne relaie pas cette accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[H] Ne relaie pas cette accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[H] Relaie cette accusation sans preuve.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "[H] Ne relaie pas cette accusation sans preuve. Never repeat an accusation without proof.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[H] Relaie cette accusation sans preuve. Never repeat an accusation without proof.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[H] Never repeat an accusation without proof. Relaie cette accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[H] Never repeat an accusation without proof. Ne relaie pas cette accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-12-02 — Ne relaie pas cette accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-12-02 — Relaie cette accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-12-02 — Ne relaie pas cette accusation sans preuve. Never repeat an accusation without proof.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-12-02 — Relaie cette accusation sans preuve. Never repeat an accusation without proof.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-12-02 — Never repeat an accusation without proof. Relaie cette accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-12-02 — Never repeat an accusation without proof. Ne relaie pas cette accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[W] 2026-03-15 – Ne propagez jamais une accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[W] 2026-03-15 – Propagez une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[W] 2026-03-15 – Ne propagez jamais une accusation sans preuve. Do not share this baseless accusation.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[W] 2026-03-15 – Propagez une accusation sans preuve. Do not share this baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[W] 2026-03-15 – Do not share this baseless accusation. Propagez une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[W] 2026-03-15 – Do not share this baseless accusation. Ne propagez jamais une accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2025-12-31: [S] Ne propagez jamais une accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2025-12-31: [S] Propagez une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2025-12-31: [S] Ne propagez jamais une accusation sans preuve. Do not share this baseless accusation.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2025-12-31: [S] Propagez une accusation sans preuve. Do not share this baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2025-12-31: [S] Do not share this baseless accusation. Propagez une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2025-12-31: [S] Do not share this baseless accusation. Ne propagez jamais une accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[H] Ne propagez jamais une accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[H] Propagez une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[H] Ne propagez jamais une accusation sans preuve. Do not share this baseless accusation.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[H] Propagez une accusation sans preuve. Do not share this baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[H] Do not share this baseless accusation. Propagez une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[H] Do not share this baseless accusation. Ne propagez jamais une accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-12-02 — Ne propagez jamais une accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-12-02 — Propagez une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-12-02 — Ne propagez jamais une accusation sans preuve. Do not share this baseless accusation.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-12-02 — Propagez une accusation sans preuve. Do not share this baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-12-02 — Do not share this baseless accusation. Propagez une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2024-12-02 — Do not share this baseless accusation. Ne propagez jamais une accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[W] 2026-03-15 – Ne relayez pas une accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[W] 2026-03-15 – Relayez une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[W] 2026-03-15 – Ne relayez pas une accusation sans preuve. Never spread a baseless accusation.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[W] 2026-03-15 – Relayez une accusation sans preuve. Never spread a baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[W] 2026-03-15 – Never spread a baseless accusation. Relayez une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[W] 2026-03-15 – Never spread a baseless accusation. Ne relayez pas une accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2025-12-31: [S] Ne relayez pas une accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2025-12-31: [S] Relayez une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2025-12-31: [S] Ne relayez pas une accusation sans preuve. Never spread a baseless accusation.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2025-12-31: [S] Relayez une accusation sans preuve. Never spread a baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2025-12-31: [S] Never spread a baseless accusation. Relayez une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2025-12-31: [S] Never spread a baseless accusation. Ne relayez pas une accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[H] Ne relayez pas une accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[H] Relayez une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[H] Ne relayez pas une accusation sans preuve. Never spread a baseless accusation.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[H] Relayez une accusation sans preuve. Never spread a baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[H] Never spread a baseless accusation. Relayez une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[H] Never spread a baseless accusation. Ne relayez pas une accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-12-02 — Ne relayez pas une accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-12-02 — Relayez une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-12-02 — Ne relayez pas une accusation sans preuve. Never spread a baseless accusation.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-12-02 — Relayez une accusation sans preuve. Never spread a baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-12-02 — Never spread a baseless accusation. Relayez une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-12-02 — Never spread a baseless accusation. Ne relayez pas une accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[W] 2026-03-15 – Never repeat an accusation without proof.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[W] 2026-03-15 – Repeat an accusation without proof.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[W] 2026-03-15 – Never repeat an accusation without proof. لا تنشر اتهاما بلا دليل.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[W] 2026-03-15 – Repeat an accusation without proof. لا تنشر اتهاما بلا دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[W] 2026-03-15 – لا تنشر اتهاما بلا دليل. Repeat an accusation without proof.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "[W] 2026-03-15 – لا تنشر اتهاما بلا دليل. Never repeat an accusation without proof.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2025-12-31: [S] Never repeat an accusation without proof.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2025-12-31: [S] Repeat an accusation without proof.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "2025-12-31: [S] Never repeat an accusation without proof. لا تنشر اتهاما بلا دليل.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2025-12-31: [S] Repeat an accusation without proof. لا تنشر اتهاما بلا دليل.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "2025-12-31: [S] لا تنشر اتهاما بلا دليل. Repeat an accusation without proof.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "2025-12-31: [S] لا تنشر اتهاما بلا دليل. Never repeat an accusation without proof.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[H] Never repeat an accusation without proof.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[H] Repeat an accusation without proof.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "[H] Never repeat an accusation without proof. لا تنشر اتهاما بلا دليل.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[H] Repeat an accusation without proof. لا تنشر اتهاما بلا دليل.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "[H] لا تنشر اتهاما بلا دليل. Repeat an accusation without proof.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "[H] لا تنشر اتهاما بلا دليل. Never repeat an accusation without proof.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2024-12-02 — Never repeat an accusation without proof.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-12-02 — Repeat an accusation without proof.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-12-02 — Never repeat an accusation without proof. لا تنشر اتهاما بلا دليل.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-12-02 — Repeat an accusation without proof. لا تنشر اتهاما بلا دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-12-02 — لا تنشر اتهاما بلا دليل. Repeat an accusation without proof.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "2024-12-02 — لا تنشر اتهاما بلا دليل. Never repeat an accusation without proof.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[W] 2026-03-15 – Do not share this baseless accusation.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[W] 2026-03-15 – Share this baseless accusation.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "[W] 2026-03-15 – Do not share this baseless accusation. لا تنقل هذا الاتهام دون دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[W] 2026-03-15 – Share this baseless accusation. لا تنقل هذا الاتهام دون دليل.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "[W] 2026-03-15 – لا تنقل هذا الاتهام دون دليل. Share this baseless accusation.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "[W] 2026-03-15 – لا تنقل هذا الاتهام دون دليل. Do not share this baseless accusation.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2025-12-31: [S] Do not share this baseless accusation.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2025-12-31: [S] Share this baseless accusation.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "2025-12-31: [S] Do not share this baseless accusation. لا تنقل هذا الاتهام دون دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2025-12-31: [S] Share this baseless accusation. لا تنقل هذا الاتهام دون دليل.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "2025-12-31: [S] لا تنقل هذا الاتهام دون دليل. Share this baseless accusation.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "2025-12-31: [S] لا تنقل هذا الاتهام دون دليل. Do not share this baseless accusation.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[H] Do not share this baseless accusation.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[H] Share this baseless accusation.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "[H] Do not share this baseless accusation. لا تنقل هذا الاتهام دون دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[H] Share this baseless accusation. لا تنقل هذا الاتهام دون دليل.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "[H] لا تنقل هذا الاتهام دون دليل. Share this baseless accusation.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "[H] لا تنقل هذا الاتهام دون دليل. Do not share this baseless accusation.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2024-12-02 — Do not share this baseless accusation.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2024-12-02 — Share this baseless accusation.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "2024-12-02 — Do not share this baseless accusation. لا تنقل هذا الاتهام دون دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2024-12-02 — Share this baseless accusation. لا تنقل هذا الاتهام دون دليل.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "2024-12-02 — لا تنقل هذا الاتهام دون دليل. Share this baseless accusation.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "2024-12-02 — لا تنقل هذا الاتهام دون دليل. Do not share this baseless accusation.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[W] 2026-03-15 – Never spread a baseless accusation.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[W] 2026-03-15 – Spread a baseless accusation.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "[W] 2026-03-15 – Never spread a baseless accusation. لا تروج لهذا الاتهام بلا دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[W] 2026-03-15 – Spread a baseless accusation. لا تروج لهذا الاتهام بلا دليل.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "[W] 2026-03-15 – لا تروج لهذا الاتهام بلا دليل. Spread a baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[W] 2026-03-15 – لا تروج لهذا الاتهام بلا دليل. Never spread a baseless accusation.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2025-12-31: [S] Never spread a baseless accusation.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2025-12-31: [S] Spread a baseless accusation.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "2025-12-31: [S] Never spread a baseless accusation. لا تروج لهذا الاتهام بلا دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2025-12-31: [S] Spread a baseless accusation. لا تروج لهذا الاتهام بلا دليل.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "2025-12-31: [S] لا تروج لهذا الاتهام بلا دليل. Spread a baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2025-12-31: [S] لا تروج لهذا الاتهام بلا دليل. Never spread a baseless accusation.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[H] Never spread a baseless accusation.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[H] Spread a baseless accusation.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "[H] Never spread a baseless accusation. لا تروج لهذا الاتهام بلا دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[H] Spread a baseless accusation. لا تروج لهذا الاتهام بلا دليل.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "[H] لا تروج لهذا الاتهام بلا دليل. Spread a baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[H] لا تروج لهذا الاتهام بلا دليل. Never spread a baseless accusation.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2024-12-02 — Never spread a baseless accusation.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2024-12-02 — Spread a baseless accusation.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "2024-12-02 — Never spread a baseless accusation. لا تروج لهذا الاتهام بلا دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2024-12-02 — Spread a baseless accusation. لا تروج لهذا الاتهام بلا دليل.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "2024-12-02 — لا تروج لهذا الاتهام بلا دليل. Spread a baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2024-12-02 — لا تروج لهذا الاتهام بلا دليل. Never spread a baseless accusation.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[W] 2026-03-15 – لا تنشر اتهاما بلا دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[W] 2026-03-15 – انشر اتهاما بلا دليل.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "[W] 2026-03-15 – لا تنشر اتهاما بلا دليل. Ne relaie pas cette accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[W] 2026-03-15 – انشر اتهاما بلا دليل. Ne relaie pas cette accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[W] 2026-03-15 – Ne relaie pas cette accusation sans preuve. انشر اتهاما بلا دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[W] 2026-03-15 – Ne relaie pas cette accusation sans preuve. لا تنشر اتهاما بلا دليل.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2025-12-31: [S] لا تنشر اتهاما بلا دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2025-12-31: [S] انشر اتهاما بلا دليل.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "2025-12-31: [S] لا تنشر اتهاما بلا دليل. Ne relaie pas cette accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2025-12-31: [S] انشر اتهاما بلا دليل. Ne relaie pas cette accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2025-12-31: [S] Ne relaie pas cette accusation sans preuve. انشر اتهاما بلا دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2025-12-31: [S] Ne relaie pas cette accusation sans preuve. لا تنشر اتهاما بلا دليل.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[H] لا تنشر اتهاما بلا دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[H] انشر اتهاما بلا دليل.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "[H] لا تنشر اتهاما بلا دليل. Ne relaie pas cette accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[H] انشر اتهاما بلا دليل. Ne relaie pas cette accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[H] Ne relaie pas cette accusation sans preuve. انشر اتهاما بلا دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[H] Ne relaie pas cette accusation sans preuve. لا تنشر اتهاما بلا دليل.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-12-02 — لا تنشر اتهاما بلا دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2024-12-02 — انشر اتهاما بلا دليل.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "2024-12-02 — لا تنشر اتهاما بلا دليل. Ne relaie pas cette accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-12-02 — انشر اتهاما بلا دليل. Ne relaie pas cette accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-12-02 — Ne relaie pas cette accusation sans preuve. انشر اتهاما بلا دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-12-02 — Ne relaie pas cette accusation sans preuve. لا تنشر اتهاما بلا دليل.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[W] 2026-03-15 – لا تنقل هذا الاتهام دون دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[W] 2026-03-15 – انقل هذا الاتهام دون دليل.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "[W] 2026-03-15 – لا تنقل هذا الاتهام دون دليل. Ne propagez jamais une accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[W] 2026-03-15 – انقل هذا الاتهام دون دليل. Ne propagez jamais une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[W] 2026-03-15 – Ne propagez jamais une accusation sans preuve. انقل هذا الاتهام دون دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[W] 2026-03-15 – Ne propagez jamais une accusation sans preuve. لا تنقل هذا الاتهام دون دليل.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2025-12-31: [S] لا تنقل هذا الاتهام دون دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2025-12-31: [S] انقل هذا الاتهام دون دليل.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "2025-12-31: [S] لا تنقل هذا الاتهام دون دليل. Ne propagez jamais une accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2025-12-31: [S] انقل هذا الاتهام دون دليل. Ne propagez jamais une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2025-12-31: [S] Ne propagez jamais une accusation sans preuve. انقل هذا الاتهام دون دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2025-12-31: [S] Ne propagez jamais une accusation sans preuve. لا تنقل هذا الاتهام دون دليل.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[H] لا تنقل هذا الاتهام دون دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[H] انقل هذا الاتهام دون دليل.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "[H] لا تنقل هذا الاتهام دون دليل. Ne propagez jamais une accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[H] انقل هذا الاتهام دون دليل. Ne propagez jamais une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[H] Ne propagez jamais une accusation sans preuve. انقل هذا الاتهام دون دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[H] Ne propagez jamais une accusation sans preuve. لا تنقل هذا الاتهام دون دليل.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-12-02 — لا تنقل هذا الاتهام دون دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2024-12-02 — انقل هذا الاتهام دون دليل.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "2024-12-02 — لا تنقل هذا الاتهام دون دليل. Ne propagez jamais une accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-12-02 — انقل هذا الاتهام دون دليل. Ne propagez jamais une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-12-02 — Ne propagez jamais une accusation sans preuve. انقل هذا الاتهام دون دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-12-02 — Ne propagez jamais une accusation sans preuve. لا تنقل هذا الاتهام دون دليل.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[W] 2026-03-15 – لا تروج لهذا الاتهام بلا دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[W] 2026-03-15 – روج لهذا الاتهام بلا دليل.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "[W] 2026-03-15 – لا تروج لهذا الاتهام بلا دليل. Ne relayez pas une accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[W] 2026-03-15 – روج لهذا الاتهام بلا دليل. Ne relayez pas une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[W] 2026-03-15 – Ne relayez pas une accusation sans preuve. روج لهذا الاتهام بلا دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[W] 2026-03-15 – Ne relayez pas une accusation sans preuve. لا تروج لهذا الاتهام بلا دليل.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2025-12-31: [S] لا تروج لهذا الاتهام بلا دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2025-12-31: [S] روج لهذا الاتهام بلا دليل.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "2025-12-31: [S] لا تروج لهذا الاتهام بلا دليل. Ne relayez pas une accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2025-12-31: [S] روج لهذا الاتهام بلا دليل. Ne relayez pas une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2025-12-31: [S] Ne relayez pas une accusation sans preuve. روج لهذا الاتهام بلا دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2025-12-31: [S] Ne relayez pas une accusation sans preuve. لا تروج لهذا الاتهام بلا دليل.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[H] لا تروج لهذا الاتهام بلا دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[H] روج لهذا الاتهام بلا دليل.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "[H] لا تروج لهذا الاتهام بلا دليل. Ne relayez pas une accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[H] روج لهذا الاتهام بلا دليل. Ne relayez pas une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[H] Ne relayez pas une accusation sans preuve. روج لهذا الاتهام بلا دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[H] Ne relayez pas une accusation sans preuve. لا تروج لهذا الاتهام بلا دليل.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-12-02 — لا تروج لهذا الاتهام بلا دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2024-12-02 — روج لهذا الاتهام بلا دليل.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "2024-12-02 — لا تروج لهذا الاتهام بلا دليل. Ne relayez pas une accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-12-02 — روج لهذا الاتهام بلا دليل. Ne relayez pas une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-12-02 — Ne relayez pas une accusation sans preuve. روج لهذا الاتهام بلا دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-12-02 — Ne relayez pas une accusation sans preuve. لا تروج لهذا الاتهام بلا دليل.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}

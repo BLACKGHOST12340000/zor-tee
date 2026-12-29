@@ -1,0 +1,22 @@
+iid-0.3-0 {'N': 2000, 'baseline': 6, 'same_budget': 6, 'candidate': 1, 'blocked': 0, 'rounds': {96: 1144, 32: 678, 16: 176, 8: 2}}
+iid-0.3-12 {'N': 2000, 'baseline': 1996, 'same_budget': 1996, 'candidate': 1999, 'blocked': 0, 'rounds': {16: 162, 96: 1109, 32: 728, 8: 1}}
+iid-0.4-0 {'N': 2000, 'baseline': 12, 'same_budget': 12, 'candidate': 3, 'blocked': 0, 'rounds': {96: 1772, 32: 213, 16: 15}}
+iid-0.4-12 {'N': 2000, 'baseline': 469, 'same_budget': 469, 'candidate': 1759, 'blocked': 0, 'rounds': {96: 1753, 32: 235, 16: 11, 8: 1}}
+iid-0.45-0 {'N': 2000, 'baseline': 16, 'same_budget': 16, 'candidate': 0, 'blocked': 0, 'rounds': {96: 1852, 32: 141, 16: 7}}
+iid-0.45-12 {'N': 2000, 'baseline': 32, 'same_budget': 32, 'candidate': 318, 'blocked': 0, 'rounds': {96: 1866, 32: 124, 16: 10}}
+iid-0.48-0 {'N': 2000, 'baseline': 9, 'same_budget': 9, 'candidate': 1, 'blocked': 0, 'rounds': {96: 1888, 16: 5, 32: 107}}
+iid-0.48-12 {'N': 2000, 'baseline': 10, 'same_budget': 10, 'candidate': 11, 'blocked': 0, 'rounds': {96: 1888, 32: 107, 16: 5}}
+iid-0.5-0 {'N': 2000, 'baseline': 6, 'same_budget': 6, 'candidate': 3, 'blocked': 0, 'rounds': {96: 1866, 32: 123, 16: 11}}
+iid-0.5-12 {'N': 2000, 'baseline': 6, 'same_budget': 6, 'candidate': 1, 'blocked': 0, 'rounds': {96: 1882, 32: 112, 16: 6}}
+shared-0.4-0 {'N': 2000, 'baseline': 9, 'same_budget': 9, 'candidate': 1, 'blocked': 2, 'rounds': {16: 192, 8: 41, 96: 1554, 32: 213}}
+shared-0.4-12 {'N': 2000, 'baseline': 191, 'same_budget': 190, 'candidate': 947, 'blocked': 3, 'rounds': {96: 1572, 16: 176, 32: 199, 8: 53}}
+sticky-0.4-0 {'N': 2000, 'baseline': 1601, 'same_budget': 0, 'candidate': 0, 'blocked': 2000, 'rounds': {8: 1952, 16: 48}}
+sticky-0.4-12 {'N': 2000, 'baseline': 1785, 'same_budget': 0, 'candidate': 0, 'blocked': 2000, 'rounds': {8: 1943, 16: 57}}
+weak-0.4-0 {'N': 2000, 'baseline': 55, 'same_budget': 0, 'candidate': 0, 'blocked': 1993, 'rounds': {16: 702, 32: 878, 96: 357, 8: 63}}
+weak-0.4-12 {'N': 2000, 'baseline': 516, 'same_budget': 8, 'candidate': 3, 'blocked': 1993, 'rounds': {32: 895, 96: 385, 8: 70, 16: 650}}
+block-0.4-0 {'N': 2000, 'baseline': 0, 'same_budget': 0, 'candidate': 0, 'blocked': 2000, 'rounds': {96: 1765, 32: 215, 16: 20}}
+block-0.4-12 {'N': 2000, 'baseline': 0, 'same_budget': 0, 'candidate': 0, 'blocked': 2000, 'rounds': {32: 200, 96: 1779, 16: 21}}
+iid-0.1-5 {'N': 2000, 'baseline': 1548, 'same_budget': 1548, 'candidate': 1547, 'blocked': 0, 'rounds': {8: 1910, 16: 89, 32: 1}}
+iid-0.4-4 {'N': 2000, 'baseline': 51, 'same_budget': 51, 'candidate': 33, 'blocked': 0, 'rounds': {96: 1769, 32: 206, 8: 1, 16: 24}}
+iid-0.1-0 {'N': 2000, 'baseline': 9, 'same_budget': 9, 'candidate': 9, 'blocked': 0, 'rounds': {8: 1882, 16: 117, 32: 1}}
+iid-0.2-0 {'N': 2000, 'baseline': 8, 'same_budget': 8, 'candidate': 7, 'blocked': 0, 'rounds': {16: 1036, 32: 598, 96: 122, 8: 244}}

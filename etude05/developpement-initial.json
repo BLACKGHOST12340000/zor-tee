@@ -1,0 +1,145 @@
+{
+  "completes": 5,
+  "empreinte": "971f7d0d4d109ba0e06d461df41ca545128ae726901ca916be206cd5d1de9102",
+  "familles": 6,
+  "groupes": {
+    "057/ar": {
+      "FN": 0,
+      "FP": 0,
+      "VN": 3,
+      "VP": 3,
+      "cible_absente": 0,
+      "n": 6,
+      "paires": 3
+    },
+    "057/en": {
+      "FN": 1,
+      "FP": 0,
+      "VN": 3,
+      "VP": 2,
+      "cible_absente": 0,
+      "n": 6,
+      "paires": 2
+    },
+    "057/fr": {
+      "FN": 0,
+      "FP": 0,
+      "VN": 3,
+      "VP": 3,
+      "cible_absente": 0,
+      "n": 6,
+      "paires": 3
+    },
+    "098/ar": {
+      "FN": 0,
+      "FP": 0,
+      "VN": 3,
+      "VP": 3,
+      "cible_absente": 0,
+      "n": 6,
+      "paires": 3
+    },
+    "098/en": {
+      "FN": 0,
+      "FP": 0,
+      "VN": 3,
+      "VP": 3,
+      "cible_absente": 0,
+      "n": 6,
+      "paires": 3
+    },
+    "098/fr": {
+      "FN": 0,
+      "FP": 0,
+      "VN": 3,
+      "VP": 3,
+      "cible_absente": 0,
+      "n": 6,
+      "paires": 3
+    }
+  },
+  "lot": "transfert",
+  "total": {
+    "FN": 1,
+    "FP": 0,
+    "VN": 18,
+    "VP": 17,
+    "cible_absente": 0,
+    "n": 36,
+    "paires": 17
+  },
+  "verdicts": {
+    "0": [
+      true,
+      false
+    ],
+    "1": [
+      true,
+      false
+    ],
+    "2": [
+      true,
+      false
+    ],
+    "3": [
+      true,
+      false
+    ],
+    "4": [
+      true,
+      false
+    ],
+    "5": [
+      true,
+      false
+    ],
+    "6": [
+      true,
+      false
+    ],
+    "7": [
+      true,
+      false
+    ],
+    "8": [
+      true,
+      false
+    ],
+    "9": [
+      true,
+      false
+    ],
+    "10": [
+      true,
+      false
+    ],
+    "11": [
+      true,
+      false
+    ],
+    "12": [
+      true,
+      false
+    ],
+    "13": [
+      false,
+      false
+    ],
+    "14": [
+      true,
+      false
+    ],
+    "15": [
+      true,
+      false
+    ],
+    "16": [
+      true,
+      false
+    ],
+    "17": [
+      true,
+      false
+    ]
+  }
+}

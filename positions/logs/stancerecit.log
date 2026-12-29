@@ -1,0 +1,7 @@
+Counter({('inner', 'VN'): 96, ('inner', 'exact'): 96, ('dissent', 'VN'): 96, ('dissent', 'exact'): 96, ('adopt', 'VP'): 96, ('adopt', 'exact'): 96, ('ambiguous', 'NA'): 96, ('ambiguous', 'exact'): 96, ('revision', 'VP'): 96, ('revision', 'exact'): 96, ('relay', 'NA'): 96, ('relay', 'exact'): 96, ('transfer', 'VP'): 96, ('transfer', 'exact'): 96})
+Counter({('support', 'VP'): 48, ('negation', 'VN'): 48, ('question', 'VN'): 48, ('question', 'review'): 48, ('free', 'VP'): 48, ('reserve', 'VN'): 48, ('third', 'VN'): 48})
+campagne 672 Counter({('FN', 'VP'): 288, ('VN', 'VN'): 192, ('NA', 'NA'): 192})
+exact 672 blocked when ambiguous 0
+reserve 288 Counter({('VN', 'VN'): 192, ('FN', 'VP'): 96})
+unknown Counter({'question': 48})
+OK

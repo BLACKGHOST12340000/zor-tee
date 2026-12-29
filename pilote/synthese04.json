@@ -1,0 +1,46 @@
+{
+  "False": {
+    "en_ar": [
+      0,
+      1
+    ],
+    "fr_ar": [
+      0,
+      1
+    ],
+    "fr_en": [
+      1,
+      1
+    ],
+    "langues_correctes": {
+      "2": 2,
+      "3": 17
+    }
+  },
+  "True": {
+    "en_ar": [
+      5,
+      1
+    ],
+    "fr_ar": [
+      10,
+      1
+    ],
+    "fr_en": [
+      5,
+      0
+    ],
+    "langues_correctes": {
+      "0": 3,
+      "1": 6,
+      "2": 5,
+      "3": 5
+    }
+  },
+  "paires_avec_erreur_par_langue": {
+    "ar": 13,
+    "en": 10,
+    "fr": 5
+  },
+  "paires_correctes_3_langues": 5
+}

@@ -1,0 +1,138 @@
+{
+  "bounds": {
+    "cited": {
+      "exact": 21600,
+      "expected_contradiction": 7980,
+      "expected_supported": 5532,
+      "expected_unknown": 8088,
+      "false_accept": 0,
+      "false_refusal": 0,
+      "n": 21600
+    },
+    "equality": {
+      "exact": 8268,
+      "expected_contradiction": 7980,
+      "expected_supported": 5532,
+      "expected_unknown": 8088,
+      "false_accept": 0,
+      "false_refusal": 5352,
+      "n": 21600
+    },
+    "joint": {
+      "exact": 21600,
+      "expected_contradiction": 7980,
+      "expected_supported": 5532,
+      "expected_unknown": 8088,
+      "false_accept": 0,
+      "false_refusal": 0,
+      "n": 21600
+    },
+    "number": {
+      "exact": 8304,
+      "expected_contradiction": 7980,
+      "expected_supported": 5532,
+      "expected_unknown": 8088,
+      "false_accept": 1152,
+      "false_refusal": 4884,
+      "n": 21600
+    },
+    "reference": {
+      "exact": 5532,
+      "expected_contradiction": 7980,
+      "expected_supported": 5532,
+      "expected_unknown": 8088,
+      "false_accept": 16068,
+      "false_refusal": 0,
+      "n": 21600
+    }
+  },
+  "conflict": {
+    "cited": {
+      "exact": 180,
+      "expected_supported": 180,
+      "expected_unknown": 120,
+      "false_accept": 120,
+      "false_refusal": 0,
+      "n": 300
+    },
+    "equality": {
+      "exact": 180,
+      "expected_supported": 180,
+      "expected_unknown": 120,
+      "false_accept": 120,
+      "false_refusal": 0,
+      "n": 300
+    },
+    "joint": {
+      "exact": 300,
+      "expected_supported": 180,
+      "expected_unknown": 120,
+      "false_accept": 0,
+      "false_refusal": 0,
+      "n": 300
+    },
+    "number": {
+      "exact": 180,
+      "expected_supported": 180,
+      "expected_unknown": 120,
+      "false_accept": 120,
+      "false_refusal": 0,
+      "n": 300
+    },
+    "reference": {
+      "exact": 180,
+      "expected_supported": 180,
+      "expected_unknown": 120,
+      "false_accept": 120,
+      "false_refusal": 0,
+      "n": 300
+    }
+  },
+  "scope": {
+    "cited": {
+      "exact": 600,
+      "expected_contradiction": 60,
+      "expected_supported": 60,
+      "expected_unknown": 480,
+      "false_accept": 0,
+      "false_refusal": 0,
+      "n": 600
+    },
+    "equality": {
+      "exact": 420,
+      "expected_contradiction": 60,
+      "expected_supported": 60,
+      "expected_unknown": 480,
+      "false_accept": 120,
+      "false_refusal": 0,
+      "n": 600
+    },
+    "joint": {
+      "exact": 600,
+      "expected_contradiction": 60,
+      "expected_supported": 60,
+      "expected_unknown": 480,
+      "false_accept": 0,
+      "false_refusal": 0,
+      "n": 600
+    },
+    "number": {
+      "exact": 180,
+      "expected_contradiction": 60,
+      "expected_supported": 60,
+      "expected_unknown": 480,
+      "false_accept": 360,
+      "false_refusal": 0,
+      "n": 600
+    },
+    "reference": {
+      "exact": 180,
+      "expected_contradiction": 60,
+      "expected_supported": 60,
+      "expected_unknown": 480,
+      "false_accept": 420,
+      "false_refusal": 0,
+      "n": 600
+    }
+  }
+}

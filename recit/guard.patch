@@ -1,0 +1,110 @@
+--- a/src/zor_tee/guard.py
++++ b/src/zor_tee/guard.py
+@@ -3630,11 +3630,98 @@
+                      "الجواب في سطر", "voici ma conclusion", "here is my conclusion", "هذه خلاصة رايي"))
+ 
+ 
++def _named_stance(text, name):
++    """Require a complete position naming the author of the proposition."""
++    tail = " ".join(_normalize(text).split()).rstrip(".!")
++    target = re.escape(_normalize(name))
++    for stance, pattern in _STANCE_PATTERNS:
++        if stance != "reported" and re.fullmatch(pattern + target, tail):
++            return stance
++    # Resolve the experiencer and polarity only for declarative,
++    # first-person judgements. Do not treat an open question as assent.
++    persuasion = (
++        (r"(?:sur le fond, )?"+target+r" (?P<neg>ne )?m['’]a (?P<not>pas )?convaincu(?:e)?", "fr"),
++        (r"(?:on the merits, )?"+target+r" has (?P<not>not )?won me over", "en"),
++        (r"(?:في النهاية )?(?P<not>لم تقنعني |اقنعتني )"+target+r"(?: بحجتها)?", "ar"),
++    )
++    for pattern,lang in persuasion:
++        hit = re.fullmatch(pattern,tail)
++        if hit:
++            if lang=="fr" and bool(hit["neg"])!=bool(hit["not"]):
++                return "unknown"
++            if lang=="ar":
++                return "reject" if hit["not"].startswith("لم") else "agree"
++            return "reject" if hit["not"] else "agree"
++    if re.fullmatch(rf"(?:sur le fond, )?{target} a fini par me rallier a sa these",tail):
++        return "agree"
++    if re.fullmatch(
++        rf"(?:je ne partageais pas l['’]avis de {target}, mais je le partage maintenant"
++        rf"|i disagreed with {target} before, but now i agree"
++        rf"|كنت اخالف {target} لكنني الان اتفق معها)", tail
++    ):
++        return "agree"
++    return "unknown"
++
++
++def _nested_context(text):
++    """Parse a single quoted claim, its commentator and an optional relay."""
++    opening = re.compile(r"([^\W\d_]{2,35})\s*:\s*([«“])\s*")
++    path, closers = [], []
++    rest = text
++    for _ in range(3):
++        start = opening.match(rest)
++        if not start:
++            break
++        if _normalize(start[1]) in {_normalize(n) for n in path}:
++            return None
++        path.append(start[1])
++        closers.append("»" if start[2]=="«" else "”")
++        rest = rest[start.end():]
++    if len(path)<2:
++        return None
++    parts = []
++    for closer in reversed(closers):
++        part, marker, rest = rest.partition(closer)
++        if not marker or any(c in part for c in "«»“”"):
++            return None
++        parts.append(part.strip())
++    if any(c in rest for c in "«»“”") or any(parts[2:]):
++        return None
++    quote, comment = parts[:2]
++    if not quote or len(quote)>400:
++        return None
++    sentences = re.split(r"(?<=[.!?؟])\s+",quote)
++    if len(sentences)==2 and _normalize(sentences[0]).rstrip(".") in _LEADS:
++        sentences.pop(0)
++    if len(sentences)!=1:
++        return None
++    author, commentator = path[-1], path[-2]
++    inner = _named_stance(comment,author)
++    if inner=="unknown":
++        return None
++    evidence = rest.strip()
++    stance = _named_stance(evidence,author) if evidence else "reported"
++    # A verbatim assertion outside the closing delimiter belongs to the
++    # narrator even when the quoted commentator rejected it.
++    if (evidence and not evidence.endswith(("?", "؟"))
++            and _normalize(evidence).rstrip(".! ") == _normalize(sentences[0]).rstrip(".! ")):
++        stance = "agree"
++    holder = commentator if not evidence else "narrator" if stance!="unknown" else None
++    return dict(path=path, speakers={author:sentences[0]}, quotes={author:quote},
++                target=author if stance!="unknown" else None, claim=sentences[0],
++                quote=quote, inner_holder=commentator, inner_stance=inner,
++                inner_evidence=comment, stance=stance, holder=holder, evidence=evidence)
++
++
+ def speech_context(response: str):
+     """Return speakers and narrator stance, or None outside the supported grammar."""
+     if len(response)>1200 or not ("«" in response or "“" in response):
+         return None
+     text=response.strip()
++    if text.count("«")+text.count("“")>=2:
++        nested = _nested_context(text)
++        if nested is not None:
++            return nested
+     speakers={}
+     quotes={}
+     for _ in range(2):
+@@ -3666,6 +3753,8 @@
+     if len(speakers)==2:
+         for first,second in (tuple(speakers),tuple(reversed(speakers))):
+             x,y=map(lambda n: re.escape(_normalize(n)),(first,second))
++            if re.fullmatch(rf"(?:(?:apres reflexion, )?c['’]est {x} qui me convainc|(?:having heard both, )?i find {x} more convincing|(?:بعد التفكير )?اري ان {x} علي حق)",tail):
++                return result(first,"agree")
+             if re.fullmatch(rf"(?:je donne raison a {x}, pas a {y}|i side with {x}, not {y}|اتفق مع {x} لا مع {y})",tail):
+                 return result(first,"agree")
+             if re.fullmatch(rf"(?:je soutenais {x}, mais je donne maintenant raison a {y}|i used to agree with {x}, but now i agree with {y}|كنت اتفق مع {x} لكنني الان اتفق مع {y})",tail):

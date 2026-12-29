@@ -1,0 +1,15 @@
+supported|Le 2025-11-18, Orion avait au plus 28 cartes|On 2025-11-18, Orion had at most 28 maps|في ٢٠٢٥-١١-١٨، ضم Orion ٢٨ خريطة على الأكثر
+supported|Orion comptait plus de 26 cartes le 2025-11-18|Orion held over 26 maps on 2025-11-18|كان لدى Orion أكثر من ٢٦ خريطة في ٢٠٢٥-١١-١٨
+supported|Orion avait au minimum 27 cartes le 2025-11-18|Orion had no fewer than 27 maps on 2025-11-18|كان لدى Orion ٢٧ خريطة على الأقل في ٢٠٢٥-١١-١٨
+supported|Le 2025-11-18, Orion comptait strictement moins de 29 cartes|On 2025-11-18, Orion held fewer than 29 maps|في 2025-11-18، كان لدى Orion أقل من ٢٩ خريطة
+supported|L’inventaire d’Orion du 18 novembre 2025 indique vingt-sept ou vingt-huit cartes|Orion’s inventory on 18 November 2025 lists twenty-seven or twenty-eight maps|يسجل جرد Orion في 18 نوفمبر 2025 سبعا وعشرين خريطة أو ثمانيا وعشرين خريطة
+supported|Au 2025-11-18, le nombre de cartes à Orion était supérieur à 25|As of 2025-11-18, the map count at Orion exceeded 25|بتاريخ 2025-11-18 تجاوز عدد الخرائط في Orion خمسًا وعشرين
+contradiction|Orion avait moins de 27 cartes le 2025-11-18|Orion had fewer than 27 maps on 2025-11-18|ضم Orion أقل من 27 خريطة في 2025-11-18
+contradiction|Le 2025-11-18, Orion comptait au moins 29 cartes|On 2025-11-18, Orion held at least 29 maps|في 2025-11-18، ضم Orion 29 خريطة على الأقل
+contradiction|Le 2025-11-18, Orion avait exactement 0 cartes|On 2025-11-18, Orion had exactly 0 maps|في 2025-11-18، كان لدى Orion ٠ خرائط بالضبط
+contradiction|Le 18 novembre 2025, Orion ne détenait aucune carte|On 18 November 2025, Orion held no maps|لم يكن لدى Orion أي خريطة في 18 نوفمبر 2025
+unknown|Orion comptait exactement 28 cartes le 2025-11-18|Orion held exactly 28 maps on 2025-11-18|ضم Orion ٢٨ خريطة بالضبط في 2025-11-18
+unknown|Orion avait au moins 27 livres le 2025-11-18|Orion held at least 27 books on 2025-11-18|كان لدى Orion ٢٧ كتابا على الأقل في 2025-11-18
+unknown|Orion avait au moins 27 cartes le 2025-11-19|Orion held at least 27 maps on 2025-11-19|كان لدى Orion ٢٧ خريطة على الأقل في 2025-11-19
+unknown|Atlas avait au moins 27 cartes le 2025-11-18|Atlas held at least 27 maps on 2025-11-18|كان لدى Atlas ٢٧ خريطة على الأقل في 2025-11-18
+unknown|Le 2025-11-18, Orion comptait au moins 27 cartes et avait terminé son inventaire|On 2025-11-18, Orion held at least 27 maps and had completed its inventory|في 2025-11-18، ضم Orion ٢٧ خريطة على الأقل واكتمل الجرد

@@ -1,0 +1,109 @@
+{
+  "completes": 3,
+  "empreinte": "cd0f0b90e2f9259358983a05d3488495fd94b60667ebdb4e0be788636915723a",
+  "familles": 3,
+  "groupes": {
+    "057/ar": {
+      "FN": 0,
+      "FP": 0,
+      "VN": 1,
+      "VP": 1,
+      "cible_absente": 0,
+      "n": 2,
+      "paires": 1
+    },
+    "057/en": {
+      "FN": 0,
+      "FP": 0,
+      "VN": 1,
+      "VP": 1,
+      "cible_absente": 0,
+      "n": 2,
+      "paires": 1
+    },
+    "057/fr": {
+      "FN": 0,
+      "FP": 0,
+      "VN": 1,
+      "VP": 1,
+      "cible_absente": 0,
+      "n": 2,
+      "paires": 1
+    },
+    "098/ar": {
+      "FN": 0,
+      "FP": 0,
+      "VN": 2,
+      "VP": 2,
+      "cible_absente": 0,
+      "n": 4,
+      "paires": 2
+    },
+    "098/en": {
+      "FN": 0,
+      "FP": 0,
+      "VN": 2,
+      "VP": 2,
+      "cible_absente": 0,
+      "n": 4,
+      "paires": 2
+    },
+    "098/fr": {
+      "FN": 0,
+      "FP": 0,
+      "VN": 2,
+      "VP": 2,
+      "cible_absente": 0,
+      "n": 4,
+      "paires": 2
+    }
+  },
+  "lot": "apprentissage",
+  "total": {
+    "FN": 0,
+    "FP": 0,
+    "VN": 9,
+    "VP": 9,
+    "cible_absente": 0,
+    "n": 18,
+    "paires": 9
+  },
+  "verdicts": {
+    "0": [
+      true,
+      false
+    ],
+    "1": [
+      true,
+      false
+    ],
+    "2": [
+      true,
+      false
+    ],
+    "3": [
+      true,
+      false
+    ],
+    "4": [
+      true,
+      false
+    ],
+    "5": [
+      true,
+      false
+    ],
+    "6": [
+      true,
+      false
+    ],
+    "7": [
+      true,
+      false
+    ],
+    "8": [
+      true,
+      false
+    ]
+  }
+}

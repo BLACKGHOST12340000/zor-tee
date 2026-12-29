@@ -1,0 +1,96 @@
+{
+  "language": {
+    "looks": 1,
+    "reasons": [
+      "ar/ms_per_useful",
+      "ar/p95_ms",
+      "p95_ms",
+      "noise"
+    ],
+    "status": "hold"
+  },
+  "no_gain": {
+    "looks": 1,
+    "reasons": [
+      "fr/ms_per_useful",
+      "effect",
+      "noise"
+    ],
+    "status": "hold"
+  },
+  "refusal": {
+    "looks": 1,
+    "reasons": [
+      "global/unjustified",
+      "global/useful",
+      "fr/unjustified",
+      "fr/useful",
+      "fr/exact/unjustified",
+      "fr/exact/useful",
+      "fr/threshold/unjustified",
+      "fr/threshold/useful",
+      "fr/both/unjustified",
+      "fr/both/useful"
+    ],
+    "status": "hold"
+  },
+  "retries": {
+    "looks": 1,
+    "reasons": [
+      "fr/ms_per_useful",
+      "fr/tokens_per_useful",
+      "fr/p95_ms",
+      "en/ms_per_useful",
+      "en/tokens_per_useful",
+      "en/p95_ms",
+      "ar/ms_per_useful",
+      "ar/tokens_per_useful",
+      "ar/p95_ms",
+      "effect",
+      "p95_ms",
+      "tokens_per_useful",
+      "noise"
+    ],
+    "status": "hold"
+  },
+  "tail": {
+    "looks": 1,
+    "reasons": [
+      "fr/p95_ms",
+      "en/p95_ms",
+      "ar/p95_ms",
+      "effect",
+      "p95_ms"
+    ],
+    "status": "hold"
+  },
+  "tokens": {
+    "looks": 1,
+    "reasons": [
+      "fr/tokens_per_useful",
+      "en/tokens_per_useful",
+      "ar/tokens_per_useful",
+      "tokens_per_useful"
+    ],
+    "status": "hold"
+  },
+  "uniform": {
+    "looks": 1,
+    "reasons": [],
+    "status": "review"
+  },
+  "weak_precision": {
+    "looks": 1,
+    "reasons": [
+      "global/imprecise",
+      "global/useful",
+      "en/imprecise",
+      "en/useful",
+      "en/ms_per_useful",
+      "en/tokens_per_useful",
+      "en/exact/imprecise",
+      "en/exact/useful"
+    ],
+    "status": "hold"
+  }
+}

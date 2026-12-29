@@ -60,3 +60,25 @@ def terrain_review_fixture():
     from terrain_test_fixtures import terrain_review
 
     return terrain_review
+
+
+@pytest.fixture(autouse=True)
+def isolate_imported_m10_tables(request):
+    """M10 imports update process tables even with persist=False.
+    Keep fixture imports local to the test that requested them so a later
+    process restart sees the same corpus as the parent process.
+    """
+    from zor_tee import m10
+    if request.path.name in {
+        "test_audit_fixes_v108.py", "test_external_audit_regression.py",
+        "test_external_audit_v1093.py", "test_fix_v10915.py",
+        "test_m10_filtering.py", "test_m10_persistence_atomic.py",
+        "test_security_regression.py",
+    }:
+        # Private context keeps pytest's per-test monkeypatch teardown order.
+        with pytest.MonkeyPatch.context() as local:
+            local.setattr(m10, "_VALID_TEXTIDS", m10._VALID_TEXTIDS.copy())
+            local.setattr(m10, "_PER_HADITH_GRADES", m10._PER_HADITH_GRADES.copy())
+            yield
+    else:
+        yield

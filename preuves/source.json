@@ -1,0 +1,43 @@
+{
+  "version": "11.20.0",
+  "python": "3.12.16",
+  "modules": 54,
+  "documents": 26,
+  "commands": 4,
+  "documentary_ids": 1627,
+  "archives": 2,
+  "checks": {
+    "MANIFEST-LOCAL.sha256": 423,
+    "MIZAN.sha256": 1238,
+    "auto/SHA256SUMS.txt": 19,
+    "etude11/final.sha256": 3,
+    "etude11/protocole.sha256": 3,
+    "etude03/gel.sha256": 1,
+    "extension13/gel.sha256": 1,
+    "contexte13/gel.sha256": 1
+  },
+  "plan": 20,
+  "batches": [
+    5,
+    4,
+    6,
+    4,
+    4,
+    4,
+    11,
+    3,
+    3,
+    3,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24
+  ],
+  "test_files": 191,
+  "layers": 20,
+  "policy": "17f4d993969423c3f7ba52ebe9b6d317e198d2bea8ec7378eba59170e2ee282e",
+  "anchor": "c3e0bbfe73cfe2ab0435b7c74469909930a8e4f3addf32a3589b22d011531bc6",
+  "mizan": 12
+}

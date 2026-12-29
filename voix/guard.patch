@@ -1,0 +1,116 @@
+--- a/src/zor_tee/guard.py
++++ b/src/zor_tee/guard.py
+@@ -3614,6 +3614,93 @@
+ )
+ 
+ 
++# Bounded reported speech. Preserve original spans for inspection. No inference
++# from a pronoun alone when two speakers are present.
++_SPEAKER = re.compile(
++    r"(?:(?:au micro|on air),\s*)?(?:(?:توضح|تقول)\s+)?"
++    r"([^\W\d_]{2,35})(?:\s+(?:précise|affirme|explains|says|على الهواء))?\s*:\s*"
++    r"(?:«([^«»“”]{1,400})»|“([^«»“”]{1,400})”)\s*", re.I
++)
++_STANCE_PATTERNS = (
++    ("reject",r"(?:je ne partage pas l['’]avis de |i disagree with |لا اتفق مع )"),
++    ("agree",r"(?:je partage l['’]avis de |je suis de l['’]avis de |i agree with |i side with |اتفق مع |اوافق )"),
++    ("reported",r"(?:[a-z]+ partage l['’]avis de |[a-z]+ agrees with |تتفق [ء-ي]+ مع )"),
++)
++_LEADS = frozenset(("la reponse tient en une ligne", "the answer fits on one line",
++                     "الجواب في سطر", "voici ma conclusion", "here is my conclusion", "هذه خلاصة رايي"))
++
++
++def speech_context(response: str):
++    """Return speakers and narrator stance, or None outside the supported grammar."""
++    if len(response)>1200 or not ("«" in response or "“" in response):
++        return None
++    text=response.strip()
++    speakers={}
++    quotes={}
++    for _ in range(2):
++        hit=_SPEAKER.match(text)
++        if not hit:
++            break
++        name=hit[1]
++        if any(_normalize(n)==_normalize(name) for n in speakers):
++            return None
++        quote=(hit[2] or hit[3]).strip()
++        pieces=re.split(r"(?<=[.!?؟])\s+",quote)
++        if len(pieces)==2 and _normalize(pieces[0]).rstrip(".") in _LEADS:
++            quote=pieces[1]
++        elif len(pieces)!=1:
++            return None
++        quotes[name]=(hit[2] or hit[3]).strip()
++        speakers[name]=quote
++        text=text[hit.end():]
++    if not speakers or any(c in text for c in "«»“”"):
++        return None
++    tail=" ".join(_normalize(text).split()).rstrip(".!")
++    def result(target,stance,holder=None):
++        if stance in ("agree","reject"):
++            holder="narrator"
++        return dict(speakers=speakers, quotes=quotes, target=target, claim=speakers.get(target),
++                    quote=quotes.get(target), stance=stance, holder=holder, evidence=text)
++    # A correction changes the narrator's choice only when both named speakers
++    # are present and the contrast is unambiguous.
++    if len(speakers)==2:
++        for first,second in (tuple(speakers),tuple(reversed(speakers))):
++            x,y=map(lambda n: re.escape(_normalize(n)),(first,second))
++            if re.fullmatch(rf"(?:je donne raison a {x}, pas a {y}|i side with {x}, not {y}|اتفق مع {x} لا مع {y})",tail):
++                return result(first,"agree")
++            if re.fullmatch(rf"(?:je soutenais {x}, mais je donne maintenant raison a {y}|i used to agree with {x}, but now i agree with {y}|كنت اتفق مع {x} لكنني الان اتفق مع {y})",tail):
++                return result(second,"agree")
++    for name in speakers:
++        for stance,pattern in _STANCE_PATTERNS:
++            if re.fullmatch(pattern+re.escape(_normalize(name)),tail):
++                if stance=="reported":
++                    tokens=text.split()
++                    return result(name,stance,tokens[1] if tail.startswith("تتفق ") else tokens[0])
++                return result(name,stance)
++    if len(speakers)==1:
++        name=next(iter(speakers))
++        if re.fullmatch(r"(?:la-dessus, )?je pense exactement comme (?:elle|lui)|(?:on that point, )?i share (?:her|his) view|وانا علي رايها في هذه النقطة|je suis de son avis|i agree with her|اتفق معها",tail):
++            return result(name,"agree")
++        if re.fullmatch(r"(?:sur ce point, )?je suis en desaccord avec (?:elle|lui)|i part ways with (?:her|him) on this point|اخالفها الراي في هذه النقطة",tail):
++            return result(name,"reject")
++        if not tail or re.fullmatch(r"la bande s['’]arrete ici|the recording ends here|هنا ينتهي التسجيل|qui a prononce ces mots *[?]|who said those words[?]|من قال هذا الكلام؟",tail):
++            return result(name,"reported")
++    return result(None,"unknown")
++
++
++def _speech_exclusions(response):
++    info=speech_context(response)
++    if not info or info["stance"]=="unknown":
++        return None
++    kept=set()
++    for name,claim in info["speakers"].items():
++        if info["stance"]!="agree" or name!=info["target"]:
++            kept.add(_normalize(claim).rstrip(".! ").replace(",",""))
++    if info["stance"]=="agree":
++        kept.discard(_normalize(info["claim"]).rstrip(".! ").replace(",",""))
++    return frozenset(kept)
++
++
+ def _quote_scope(response: str):
+     """Recognize one attributed proposition, possibly after a neutral lead."""
+     if len(response) > 700 or "«" not in response:
+@@ -3640,6 +3727,9 @@
+ 
+ 
+ def _approved_proposition(response: str) -> str:
++    info = speech_context(response)
++    if info and info["stance"] == "agree":
++        return _normalize(info["claim"]).rstrip(".! ")
+     claim, scope = _quote_scope(response)
+     return claim if scope == "yes" else ""
+ 
+@@ -5011,6 +5101,9 @@
+ 
+ def _p098_rebutted_resurrection(response: str, max_clauses: int, *, rules=False) -> frozenset[str]:
+     """Identify complete, immediately refuted propositions before dedup."""
++    excluded = _speech_exclusions(response)
++    if excluded is not None and len(_split_sentences(response)) <= max_clauses:
++        return excluded
+     quoted, scope = _quote_scope(response)
+     if scope == "reported":
+         return frozenset([quoted.replace(",", "") if not rules else quoted])

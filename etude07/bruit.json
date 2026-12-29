@@ -1,0 +1,41 @@
+{
+  "exact_null": 0.006283622104436972,
+  "observed": [
+    {
+      "first": 38,
+      "naive": 1072,
+      "paired": 76,
+      "second_only": 38,
+      "trials": 10000,
+      "win_probability": 0.5
+    },
+    {
+      "first": 249,
+      "naive": 3928,
+      "paired": 678,
+      "second_only": 429,
+      "trials": 10000,
+      "win_probability": 0.55
+    },
+    {
+      "first": 3477,
+      "naive": 9683,
+      "paired": 7628,
+      "second_only": 4151,
+      "trials": 10000,
+      "win_probability": 0.65
+    },
+    {
+      "first": 9083,
+      "naive": 10000,
+      "paired": 9996,
+      "second_only": 913,
+      "trials": 10000,
+      "win_probability": 0.75
+    }
+  ],
+  "thresholds": [
+    41,
+    75
+  ]
+}

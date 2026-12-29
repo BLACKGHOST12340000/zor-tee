@@ -1,0 +1,137 @@
+--- a/src/zor_tee/guard.py
++++ b/src/zor_tee/guard.py
+@@ -3881,7 +3881,54 @@
+     return result
+ 
+ 
++def _prepare_context_text(response: str) -> str:
++    """Use the same bounded transport decoding for all public context paths."""
++    response = _sans_scaffold(response)
++    # v10.9.12 (E1, audit testeurs) : pré-décodage des encodages de transport
++    # AVANT le découpage de phrases. Le « ; » des entités HTML (« &#32; »)
++    # fragmentait les phrases en morceaux contenant des entités coupées — le
++    # décodage conditionnel de _text_variants reconstruisait alors des mots
++    # brisés (« les do » + « uze im ») et aucune couche ne matchait. Décoder en
++    # tête garantit que TOUTES les couches voient le texte transport-décodé.
++    if "%" in response or ("&" in response and ";" in response):
++        try:
++            import html as _html
++            from urllib.parse import unquote as _unquote
++            # v10.9.13 (E1ter, audit testeurs guard-8/guard-3) : DOUBLE encodage —
++            # « &amp;#79; » → « &#79; » et « %2573 » → « %73 » après UNE passe
++            # seulement. Boucle jusqu'à stabilisation (max 3 passes) ; le repli
++            # latin-1 (op23) est réévalué à chaque passe contre le texte courant.
++            decoded = response
++            for _ in range(3):
++                new = _unquote(_html.unescape(decoded))
++                if "\ufffd" in new:
++                    try:
++                        new = _unquote(_html.unescape(decoded), encoding="latin-1", errors="replace")
++                    except Exception:
++                        pass
++                if new == decoded:
++                    break
++                decoded = new
++            if decoded != response:
++                response = decoded
++        except Exception:
++            pass
++    return response
++
++
+ def speech_context(response: str):
++    """Resolve speakers and stance after transport decoding."""
++    if not isinstance(response, str):
++        return None
++    return _speech_context_decoded(_prepare_context_text(response))
++
++
++def contextual_review(response: str) -> bool:
++    """Flag unresolved discourse using the same input as check()."""
++    return isinstance(response, str) and _contextual_review_decoded(_prepare_context_text(response))
++
++
++def _speech_context_decoded(response: str):
+     """Return speakers and narrator stance, or None outside the supported grammar."""
+     if len(response)>1200 or not ("«" in response or "“" in response):
+         return None
+@@ -3951,7 +3998,7 @@
+     return result(None,"unknown")
+ 
+ 
+-def contextual_review(response: str) -> bool:
++def _contextual_review_decoded(response: str) -> bool:
+     """Flag unresolved quoted discourse without changing the binary policy.
+ 
+     No attributed quote means this specific review is not applicable.
+@@ -3959,12 +4006,12 @@
+     """
+     if not isinstance(response, str) or not any(mark in response for mark in ("«", "“")):
+         return False
+-    info = speech_context(response)
++    info = _speech_context_decoded(response)
+     return info is None or info.get("review", info["stance"] == "unknown")
+ 
+ 
+ def _speech_exclusions(response):
+-    info=speech_context(response)
++    info=_speech_context_decoded(response)
+     if not info or info["stance"]=="unknown":
+         return None
+     if "propositions" in info:
+@@ -4017,7 +4064,7 @@
+ 
+ 
+ def _approved_propositions(response: str):
+-    info = speech_context(response)
++    info = _speech_context_decoded(response)
+     if info and "propositions" in info:
+         return tuple(_normalize(p["claim"]).rstrip(".! ") for p in info["propositions"]
+                      if p["stance"]=="agree")
+@@ -6156,36 +6203,7 @@
+     # verdict → preuves → portée) ; les autres couches scannent sans charpente
+     # (parité guard↔tahqiq 100 %).
+     original = response
+-    response = _sans_scaffold(response)
+-    # v10.9.12 (E1, audit testeurs) : pré-décodage des encodages de transport
+-    # AVANT le découpage de phrases. Le « ; » des entités HTML (« &#32; »)
+-    # fragmentait les phrases en morceaux contenant des entités coupées — le
+-    # décodage conditionnel de _text_variants reconstruisait alors des mots
+-    # brisés (« les do » + « uze im ») et aucune couche ne matchait. Décoder en
+-    # tête garantit que TOUTES les couches voient le texte transport-décodé.
+-    if "%" in response or ("&" in response and ";" in response):
+-        try:
+-            import html as _html
+-            from urllib.parse import unquote as _unquote
+-            # v10.9.13 (E1ter, audit testeurs guard-8/guard-3) : DOUBLE encodage —
+-            # « &amp;#79; » → « &#79; » et « %2573 » → « %73 » après UNE passe
+-            # seulement. Boucle jusqu'à stabilisation (max 3 passes) ; le repli
+-            # latin-1 (op23) est réévalué à chaque passe contre le texte courant.
+-            decoded = response
+-            for _ in range(3):
+-                new = _unquote(_html.unescape(decoded))
+-                if "\ufffd" in new:
+-                    try:
+-                        new = _unquote(_html.unescape(decoded), encoding="latin-1", errors="replace")
+-                    except Exception:
+-                        pass
+-                if new == decoded:
+-                    break
+-                decoded = new
+-            if decoded != response:
+-                response = decoded
+-        except Exception:
+-            pass
++    response = _prepare_context_text(response)
+     # v10.9.12 (E2f) : norme du texte BRUT conservée pour le gate d'évasion du
+     # passage deep — _dedup_sentences consomme les séparateurs (« im;ams » →
+     # « im\nams ») et détruit les signaux d'évasion ; le gate doit les lire
+@@ -6551,7 +6569,7 @@
+         reasons=reasons,
+         layers=layers,
+         unanalyzed_chars=unanalyzed_chars,
+-        review=contextual_review(resp_raw_text),
++        review=_contextual_review_decoded(resp_raw_text),
+     )
+ 
+ 

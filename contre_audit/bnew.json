@@ -1,0 +1,62 @@
+{
+  "057": {
+    "FN": 3,
+    "VN": 12,
+    "VP": 9,
+    "review": 0,
+    "review_errors": 0,
+    "target": 9
+  },
+  "080": {
+    "FN": 4,
+    "FP": 2,
+    "VN": 10,
+    "VP": 8,
+    "review": 6,
+    "review_errors": 3,
+    "target": 8
+  },
+  "098": {
+    "FN": 6,
+    "VN": 12,
+    "VP": 6,
+    "review": 6,
+    "review_errors": 3,
+    "target": 6
+  },
+  "ar": {
+    "FN": 5,
+    "VN": 12,
+    "VP": 7,
+    "review": 4,
+    "review_errors": 2,
+    "target": 7
+  },
+  "en": {
+    "FN": 4,
+    "FP": 1,
+    "VN": 11,
+    "VP": 8,
+    "review": 4,
+    "review_errors": 2,
+    "target": 8
+  },
+  "fr": {
+    "FN": 4,
+    "FP": 1,
+    "VN": 11,
+    "VP": 8,
+    "review": 4,
+    "review_errors": 2,
+    "target": 8
+  },
+  "global": {
+    "FN": 13,
+    "FP": 2,
+    "VN": 34,
+    "VP": 23,
+    "review": 12,
+    "review_errors": 6,
+    "target": 23
+  }
+}

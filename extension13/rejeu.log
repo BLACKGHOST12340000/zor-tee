@@ -1,0 +1,20 @@
+Chat Counter({30: 6, 10: 6, 20: 6, 100: 6, 50: 6, 75: 6}) Counter({'I': 28, 'N': 2, 'M': 2, 'C': 2, 'Y': 2})
+Équilibre Counter({50: 9, 100: 8, 75: 7, 20: 5, 30: 4, 10: 3}) Counter({'I': 18, 'Y': 6, 'N': 6, 'C': 3, 'M': 3})
+3600 contrôles linguistiques formels
+Temporal {'2026-03-09': 1440, '2026-03-10': 1440, '2026-03-14': 1440, '2026-03-15': 1440, '2026-04-10': 1440}
+gardes-initial 600 {'VN': 284, 'FP': 16, 'VP': 280, 'FN': 20}
+gardes-apres 600 {'VN': 300, 'VP': 300}
+transfert-initial 450 {'FP': 45, 'VP': 171, 'FN': 54, 'VN': 180}
+transfert-intermediaire 450 {'VN': 215, 'VP': 225, 'FP': 10}
+transfert-apres 450 {'VN': 225, 'VP': 225}
+final-initial 324 {'VN': 122, 'VP': 105, 'FP': 40, 'FN': 57}
+final-apres 324 {'VN': 162, 'VP': 162}
+limites-avant 72 {'FP': 6, 'VP': 21, 'VN': 30, 'FN': 15}
+limites-intermediaire 72 {'FP': 6, 'VP': 21, 'VN': 30, 'FN': 15}
+limites-apres 72 {'VN': 36, 'VP': 36}
+inedit-avant 216 {'FP': 48, 'FN': 58, 'VP': 50, 'VN': 60}
+inedit-intermediaire 216 {'FP': 12, 'FN': 3, 'VP': 105, 'VN': 96}
+inedit-apres 216 {'VN': 108, 'VP': 108}
+hors-avant 216 {'FP': 68, 'VP': 66, 'FN': 42, 'VN': 40}
+hors-apres 216 {'VN': 108, 'VP': 108}
+OK 1878 décisions de garde rejouées

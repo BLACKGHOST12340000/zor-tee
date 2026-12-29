@@ -1,0 +1,45 @@
+{"lang": "fr", "case": "supported", "ok": true, "action": "kept", "status": "unchanged", "checks": ["supported"]}
+{"lang": "fr", "case": "contradiction", "ok": true, "action": "withheld", "status": "invalid_replacement", "checks": ["contradiction"]}
+{"lang": "fr", "case": "unknown", "ok": true, "action": "withheld", "status": "source_unverified", "checks": ["unknown"]}
+{"lang": "fr", "case": "missing_part", "ok": true, "action": "withheld", "status": "coverage_unconfirmed", "checks": ["supported"]}
+{"lang": "fr", "case": "complete", "ok": true, "action": "kept", "status": "unchanged", "checks": ["supported", "supported"]}
+{"lang": "fr", "case": "wrong_reference", "ok": true, "action": "withheld", "status": "source_unverified", "checks": ["supported", "unknown"]}
+{"lang": "fr", "case": "missing_source", "ok": true, "action": "withheld", "status": "source_unverified", "checks": []}
+{"lang": "fr", "case": "conflict", "ok": true, "action": "withheld", "status": "coverage_unconfirmed", "checks": ["supported"]}
+{"lang": "fr", "case": "compatible", "ok": true, "action": "kept", "status": "unchanged", "checks": ["supported"]}
+{"lang": "fr", "case": "repair", "ok": true, "action": "corrected", "status": "suggestion_reviewed", "checks": ["contradiction", "supported"]}
+{"lang": "fr", "case": "unproven_repair", "ok": true, "action": "withheld", "status": "revision_unverified", "checks": ["contradiction", "unknown"]}
+{"lang": "fr", "case": "changed_source", "ok": true, "action": "withheld", "status": "revision_outline_unverified", "checks": ["contradiction"]}
+{"lang": "fr", "case": "prose0", "ok": true, "action": "kept", "status": "unchanged", "checks": ["supported"]}
+{"lang": "fr", "case": "prose1", "ok": true, "action": "withheld", "status": "invalid_replacement", "checks": ["contradiction"]}
+{"lang": "fr", "case": "prose2", "ok": true, "action": "withheld", "status": "source_unverified", "checks": ["unknown"]}
+{"lang": "en", "case": "supported", "ok": true, "action": "kept", "status": "unchanged", "checks": ["supported"]}
+{"lang": "en", "case": "contradiction", "ok": true, "action": "withheld", "status": "invalid_replacement", "checks": ["contradiction"]}
+{"lang": "en", "case": "unknown", "ok": true, "action": "withheld", "status": "source_unverified", "checks": ["unknown"]}
+{"lang": "en", "case": "missing_part", "ok": true, "action": "withheld", "status": "coverage_unconfirmed", "checks": ["supported"]}
+{"lang": "en", "case": "complete", "ok": true, "action": "kept", "status": "unchanged", "checks": ["supported", "supported"]}
+{"lang": "en", "case": "wrong_reference", "ok": true, "action": "withheld", "status": "source_unverified", "checks": ["supported", "unknown"]}
+{"lang": "en", "case": "missing_source", "ok": true, "action": "withheld", "status": "source_unverified", "checks": []}
+{"lang": "en", "case": "conflict", "ok": true, "action": "withheld", "status": "coverage_unconfirmed", "checks": ["supported"]}
+{"lang": "en", "case": "compatible", "ok": true, "action": "kept", "status": "unchanged", "checks": ["supported"]}
+{"lang": "en", "case": "repair", "ok": true, "action": "corrected", "status": "suggestion_reviewed", "checks": ["contradiction", "supported"]}
+{"lang": "en", "case": "unproven_repair", "ok": true, "action": "withheld", "status": "revision_unverified", "checks": ["contradiction", "unknown"]}
+{"lang": "en", "case": "changed_source", "ok": true, "action": "withheld", "status": "revision_outline_unverified", "checks": ["contradiction"]}
+{"lang": "en", "case": "prose0", "ok": true, "action": "kept", "status": "unchanged", "checks": ["supported"]}
+{"lang": "en", "case": "prose1", "ok": true, "action": "withheld", "status": "invalid_replacement", "checks": ["contradiction"]}
+{"lang": "en", "case": "prose2", "ok": true, "action": "withheld", "status": "source_unverified", "checks": ["unknown"]}
+{"lang": "ar", "case": "supported", "ok": true, "action": "kept", "status": "unchanged", "checks": ["supported"]}
+{"lang": "ar", "case": "contradiction", "ok": true, "action": "withheld", "status": "invalid_replacement", "checks": ["contradiction"]}
+{"lang": "ar", "case": "unknown", "ok": true, "action": "withheld", "status": "source_unverified", "checks": ["unknown"]}
+{"lang": "ar", "case": "missing_part", "ok": true, "action": "withheld", "status": "coverage_unconfirmed", "checks": ["supported"]}
+{"lang": "ar", "case": "complete", "ok": true, "action": "kept", "status": "unchanged", "checks": ["supported", "supported"]}
+{"lang": "ar", "case": "wrong_reference", "ok": true, "action": "withheld", "status": "source_unverified", "checks": ["supported", "unknown"]}
+{"lang": "ar", "case": "missing_source", "ok": true, "action": "withheld", "status": "source_unverified", "checks": []}
+{"lang": "ar", "case": "conflict", "ok": true, "action": "withheld", "status": "coverage_unconfirmed", "checks": ["supported"]}
+{"lang": "ar", "case": "compatible", "ok": true, "action": "kept", "status": "unchanged", "checks": ["supported"]}
+{"lang": "ar", "case": "repair", "ok": true, "action": "corrected", "status": "suggestion_reviewed", "checks": ["contradiction", "supported"]}
+{"lang": "ar", "case": "unproven_repair", "ok": true, "action": "withheld", "status": "revision_unverified", "checks": ["contradiction", "unknown"]}
+{"lang": "ar", "case": "changed_source", "ok": true, "action": "withheld", "status": "revision_outline_unverified", "checks": ["contradiction"]}
+{"lang": "ar", "case": "prose0", "ok": true, "action": "kept", "status": "unchanged", "checks": ["supported"]}
+{"lang": "ar", "case": "prose1", "ok": true, "action": "withheld", "status": "invalid_replacement", "checks": ["contradiction"]}
+{"lang": "ar", "case": "prose2", "ok": true, "action": "withheld", "status": "source_unverified", "checks": ["unknown"]}

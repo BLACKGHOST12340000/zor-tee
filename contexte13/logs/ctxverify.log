@@ -1,0 +1,17 @@
+10 0.095441 0.0448485 2.13
+25 0.161359 0.052902 3.05
+50 0.27529 0.060654 4.54
+100 0.4571675 0.0802185 5.7
+500 2.533573 0.423471 5.98
+1000 6.517093 0.8621515 7.56
+2500 18.96455 2.255409 8.41
+5000 50.6481295 5.1627645 9.81
+10000 105.2684935 12.5053345 8.42
+Counter({'C': 648, 'M': 486, 'N': 299, 'Y': 295})
+Counter({('approval', 'VP'): 48, ('reject', 'VN'): 48, ('direct', 'VP'): 48, ('disagree', 'VN'): 48, ('again', 'VP'): 48, ('other', 'VN'): 48, ('mixed', 'VP'): 48, ('aside', 'FP'): 48, ('question', 'VN'): 42, ('neutral', 'VN'): 42, ('question', 'FP'): 6, ('neutral', 'FP'): 6})
+Counter({('independent', 'VP'): 48, ('control', 'VN'): 48, ('dissent', 'VN'): 42, ('endorse', 'FN'): 42, ('transcript', 'VN'): 42, ('ask', 'VN'): 42, ('dissent', 'FP'): 6, ('endorse', 'VP'): 6, ('transcript', 'FP'): 6, ('ask', 'FP'): 6})
+apres Counter({('VN', 'VN'): 174, ('VP', 'VP'): 150, ('FP', 'FP'): 60, ('FP', 'VN'): 54, ('FN', 'VP'): 42})
+fin Counter({('VN', 'VN'): 174, ('VP', 'VP'): 54, ('FN', 'FN'): 42, ('FP', 'FP'): 18})
+ultime Counter({('VN', 'VN'): 142, ('FN', 'VP'): 48, ('VP', 'VP'): 48, ('FP', 'VN'): 48, ('FP', 'FP'): 2})
+final Counter({('VN', 'VN'): 306, ('VP', 'VP'): 141, ('FP', 'VN'): 30, ('FN', 'FN'): 3})
+OK

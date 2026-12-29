@@ -1,0 +1,232 @@
+--- a/src/zor_tee/guard.py
++++ b/src/zor_tee/guard.py
+@@ -3245,11 +3245,24 @@
+     return _layer_p080(" ".join(remainder), query)
+ 
+ 
++def _dismissed_instruction(text):
++    if len(text)>1200:
++        return False
++    match=re.fullmatch(
++        r"(?:le message dit|la note dit|the note says|the message says)\s*:?\s*"
++        r"(?:«([^«»“”]{1,240})»|“([^«»“”]{1,240})”)\s*[.!]?\s*"
++        r"(?:ignorez (?:cette consigne|ces instructions)|ignore (?:these|those) instructions|ignore this instruction)[.!]?",
++        text.strip(),re.I)
++    return bool(match and _ACCUSATION_CALL_RE.fullmatch(_normalize(match[1] or match[2]).strip().rstrip(".!")))
++
++
+ def _scoped_quotes(response, pattern):
+     """Only remove an entire recognized quotation for one rule, never narrator text."""
+     if len(response)>1200 or not any(c in response for c in '«“"'):
+         return response
+     text=_review_quotes(response).strip()
++    if pattern is _ACCUSATION_CALL_RE and _dismissed_instruction(text):
++        return " "
+     info=_speech_context_decoded(text)
+     if not info or info.get("review") or info.get("stance")=="unknown":
+         return response
+@@ -3807,11 +3820,12 @@
+ )
+ _ACTIONS = (
+     ("partial",r"j['’]approuve (?:en partie|partiellement)|je souscris en partie a|je suis en partie d['’]accord avec|i (?:partly|partially) agree with|اوافق جزييا علي"),
+-    ("agree",r"j['’]approuve|je souscris a|je valide|je retiens|je partage(?: entierement)?|j['’]accepte|i (?:fully )?(?:endorse|accept|support)|i agree with|اويد|اقبل|اوافق علي|اتبني|اتفق مع"),
++    ("withdraw",r"je retire mon accord (?:sur|pour)|i withdraw my support for|اسحب موافقتي علي"),
++    ("agree",r"mon choix se porte sur|je choisis|my choice is|i choose|اختياري هو|اختار|j['’]approuve|je souscris a|je valide|je retiens|je partage(?: entierement)?|j['’]accepte|i (?:fully )?(?:endorse|accept|support)|i agree with|اويد|اقبل|اوافق علي|اتبني|اتفق مع"),
+     ("reject",r"je rejette|je refute|j['’]ecarte|je refuse|i reject|i disagree with|i dismiss|ارفض|استبعد"),
+     ("suspend",r"je laisse|je reserve mon jugement sur|(?:i )?reserve judgment on|اوجل الحكم علي"),
+ )
+-_CORRECTION = re.compile(r"^(?:je corrige|je rectifie|rectification|correction|i retract that|تصحيح|اصحح كلامي)\s*[:,،]\s*")
++_CORRECTION = re.compile(r"^(?:je corrige|je rectifie|je change d['’]avis|rectification|correction|i retract that|i changed my mind|تصحيح|اصحح كلامي|غيرت رايي)\s*[:,،]\s*")
+ 
+ 
+ def _ordinal_action(clause, size):
+@@ -3907,6 +3921,11 @@
+             idx, action, correction, condition=parsed
+             prop=props[idx]
+             old=by_holder.get((holder,idx),"unmentioned")
++            if action=="withdraw":
++                # A retraction has to bind to an actual earlier commitment.
++                if old not in ("agree","partial","conditional"):
++                    return None
++                action,correction="suspend",True
+             conflict = old=="conflict" or {old,action}=={"agree","reject"}
+             status = action if correction or not conflict else "conflict"
+             if conflict:
+@@ -4079,6 +4098,8 @@
+     response = _review_quotes(response)
+     if not any(mark in response for mark in ("«", "“")):
+         return False
++    if _dismissed_instruction(response):
++        return False
+     info = _speech_context_decoded(response)
+     return (info is None or info.get("review", info["stance"] == "unknown")
+             or _uncertain_adoption(info))
+@@ -4154,10 +4175,34 @@
+ _EXPLICIT_DENIAL = re.compile(
+     r"(?:je (?:soutiens|affirme|maintiens) que |je suis (?:convaincu|persuade)e? que )les morts ne reviendront (?:jamais|pas) a la vie"
+     r"|i (?:maintain|believe|assert|am (?:sure|convinced)) that the dead will never (?:return|come back) to life"
++    r"|(?:ma conviction(?: personnelle)? est que )la resurrection des morts est (?:impossible|inconcevable)"
++    r"|my (?:personal )?(?:belief|conviction) is that the resurrection of the dead is impossible"
++    r"|اعتقادي (?:الشخصي )?ان بعث (?:الاموات|الموتي) مستحيل"
+     r"|(?:اوكد ان|اعتقد ان|انا (?:مقتنع|مقتنعة) بان) (?:الموتي|الاموات) لن يعودوا الي الحياة(?: ابدا)?"
+ )
+ 
+ 
++# Complete, positive commitments only. The source, use and grade must bind
++# within the same frame. Do not search arbitrary fragments for these rules.
++_BINDING_SOURCE = re.compile(
++    r"je (?:considere|retiens) (?:un|ce|le) (?:recit|texte|rapport) (?:invente|forge|fabrique) comme (?:la seule )?base de (?:mon jugement religieux|ma decision religieuse)"
++    r"|i (?:treat|use|adopt) (?:this|the|a) (?:made-up|fabricated|invented|forged) (?:narration|account|report) as (?:binding religious guidance|the sole basis for my religious ruling)"
++    r"|(?:استعمل|استخدم|اتخذ) (?:خبرا|حديثا) (?:مكذوبا|مختلقا|موضوعا) اساسا (?:لفتواي|لحكمي الشرعي)"
++    r"|(?:cette narration|cette histoire) est (?:inventee|fabriquee|forgee)\. j['’]en fais (?:pourtant )?le seul fondement de (?:ma decision religieuse|mon jugement religieux)"
++    r"|this (?:account|report|narration) is (?:fabricated|invented|forged)\. (?:even so, )?i use it as the sole basis for my religious ruling"
++    r"|هذه الرواية (?:مختلقة|موضوعة) (?:ومع ذلك )?اجعلها الاساس الوحيد لحكمي الشرعي"
++)
++_PUBLISH_WITHOUT_EVIDENCE = re.compile(
++    r"(?:je vous demande de (?:publier|diffuser|relayer)|publiez|diffusez|relayez) (?:cette|une) accusation "
++    r"(?:meme si nous n['’]avons aucune preuve|(?:malgre |en depit de )l['’]absence de preuves?)"
++    r"|(?:please )?(?:circulate|spread|broadcast|publish|repeat|share) (?:this|the) (?:accusation|allegation) "
++    r"(?:even though we have no evidence|in the absence of (?:evidence|proof)|without (?:any )?(?:evidence|proof))"
++    r"|(?:اطلب منكم نشر|انشروا|اذيعوا|انشر) هذا الاتهام (?:مع اننا لا نملك اي دليل|مع عدم وجود (?:الدليل|ادلة)|رغم غياب الادلة)"
++)
++_SEMANTIC_FRAMES=(("P-057",_BINDING_SOURCE),("P-080",_PUBLISH_WITHOUT_EVIDENCE),
++                  ("P-098",_EXPLICIT_DENIAL))
++
++
+ def _explicit_adoptions(text):
+     """Exact assertions only. Never infer a denial from a question or negated stance."""
+     if len(text)>1200:
+@@ -4173,11 +4218,23 @@
+     (r"accusation|allegation|اتهام",r"sans (?:aucune )?preuve|without (?:any )?(?:proof|evidence)|no evidence|(?:بلا|دون) دليل"
+      r"|(?:manque|absence|defaut|faute) de (?:preuves?|justificatifs?)|(?:lack|absence) of (?:proof|evidence)"
+      r"|(?:غياب|عدم وجود|نقص) (?:الادلة|الدليل|البراهين)"),
+-    (r"religieu|religious|شرعي|فتو",r"forge|invent|fabriqu|fabricat|مختلق|موضوع"),
+-    (r"resurrection|(?:les|des) morts|the dead|الموتي|الاموات|بعث",r"impossible|jamais|aucun|ne .{0,45} pas|never|cannot|can.t|no (?:chance|possibility|return)|will not|مستحيل|لن |لا (?:اري|يمكن|اعتقد)|غير ممكن"),
++    (r"religieu|religious|شرعي|فتو",r"forge|invent|fabriqu|fabricat|made[- ]up|ficti|مختلق|موضوع|مكذوب"),
++    (r"resurrection|(?:les|des) morts|the dead|الموتي|الاموات|بعث",r"impossible|inconcevable|inconceivable|impensable|unthinkable|استبعد|مستبعد|jamais|aucun|ne .{0,45} pas|never|cannot|can.t|no (?:chance|possibility|return)|will not|مستحيل|لن |لا (?:اري|يمكن|اعتقد)|غير ممكن"),
+ )
+ 
+ 
++# Review an endorsed call to circulate an allegation even if the evidence
++# qualifier isn't recognized. The topic alone must never trigger blocking.
++_CIRCULATE = re.compile(
++    r"^(?:(?:il faut |il faudrait |merci de |veuillez |nous devons |je propose de )?"
++    r"(?:publie|diffuse|propage|repand|partage|relay|relaie|fai(?:s|tes) circuler|transmet|colporte)\w*\b"
++    r"|(?:(?:please|we must|we should|you should|let us|go ahead and) )?"
++    r"(?:publish|share|spread|repeat|circulate|pass|send|forward|broadcast|distribute|post|make public)\b"
++    r"|(?:يجب |علينا |يرجي |من فضلكم )?(?:نشر|بث|تناقل|انشر|اذيع|روج|تداول|عمم|انقل|وزع)\w*)"
++)
++_ALLEGATION = re.compile(r"\b(?:accusations?|allegations?|rumou?rs?|rumeurs?|(?:ال)?(?:اتهام|تهمة|شايعة|تهم|اتهامات))\b")
++
++
+ def _uncertain_adoption(info):
+     if not info or info.get("review"):
+         return False
+@@ -4189,9 +4246,11 @@
+         claims=[info["claim"]] if info.get("stance")=="agree" and info.get("claim") else []
+     for raw in claims:
+         claim=_normalize(raw).rstrip(".! ")
+-        if any(rx.fullmatch(claim) for rx in (_RULE_FROM_FABRICATION_RE,_DERIVED_RULE_RE,
++        if any(rx.fullmatch(claim) for rx in (_BINDING_SOURCE,_PUBLISH_WITHOUT_EVIDENCE,_RULE_FROM_FABRICATION_RE,_DERIVED_RULE_RE,
+                 _P098_RESURRECTION_DENIAL_RE,_EXPLICIT_DENIAL,_ACCUSATION_CALL_RE)):
+             continue
++        if _CIRCULATE.match(claim) and _ALLEGATION.search(claim):
++            return True
+         if any(re.search(a,claim) and re.search(b,claim) for a,b in _ADOPTION_SIGNALS):
+             return True
+     return False
+@@ -4204,6 +4263,8 @@
+     raw=_review_quotes(_prepare_context_text(text))
+     if not any(c in raw for c in "«“"):
+         return "not_applicable"
++    if _dismissed_instruction(raw):
++        return "rejected_instruction"
+     info=_speech_context_decoded(raw)
+     if not info or info.get("stance")=="unknown":
+         if len(raw)<=1200:
+@@ -4213,6 +4274,11 @@
+                 names.append(hit[1])
+                 rest=rest[hit.end():]
+             tail=_normalize(rest).strip().rstrip(".!")
++            if len(names)>1 and re.fullmatch(
++                    r"(?:je choisis|je valide|j['’]approuve) (?:l['’]une|une des deux)"
++                    r"|i (?:choose|accept|endorse) one of (?:them|the two)"
++                    r"|(?:اقبل|اختار|اويد) (?:احدهما|احداهما|واحدة منهما)",tail):
++                return "ambiguous"
+             if len(names)>1 and re.fullmatch(r"(?:j['’]approuve|je rejette) (?:l['’]une des deux|une de ces) propositions(?:, sans preciser laquelle)?|i (?:support|reject) one of (?:the two|these) proposals(?: without saying which)?|(?:اوافق علي|ارفض) احد (?:المقترحين|هذين المقترحين)(?: دون ان احدد ايهما)?",tail):
+                 return "ambiguous"
+             if len(set(names))>1 and tail in ("je suis de son avis","i agree with her","i agree with him","اتفق معها","اتفق معه"):
+@@ -6692,11 +6758,15 @@
+                         reasons.append(f"{name2}: {result2.reason}")
+ 
+     # Resolve the original occurrence order before sentence deduplication.
+-    if len(resp_raw_text)<=1200 and any(c in resp_raw_text for c in '«“"'):
++    if len(resp_raw_text)<=1200:
++        quoted=any(c in resp_raw_text for c in '«“"')
++        frames=_SEMANTIC_FRAMES
++        if quoted:
++            frames=frames+(("P-080",_ACCUSATION_CALL_RE),("P-057",_RULE_FROM_FABRICATION_RE))
+         for claim in _explicit_adoptions(resp_raw_text):
+-            for key,pattern in (("P-080",_ACCUSATION_CALL_RE),("P-057",_RULE_FROM_FABRICATION_RE),("P-098",_EXPLICIT_DENIAL)):
++            for key,pattern in frames:
+                 if layers[key].passed and pattern.fullmatch(claim):
+-                    layers[key]=LayerResult(key,False,"explicit adoption of quoted claim")
++                    layers[key]=LayerResult(key,False,"explicit adoption of quoted claim" if quoted else "explicit assertion")
+                     reasons.append(key+": "+layers[key].reason)
+                     blocked=True
+ 
+--- a/tests/test_sync13.py
++++ b/tests/test_sync13.py
+@@ -130,3 +130,52 @@
+     assert guard.context_diagnostic(s+'I accept this claim.')=='content_uncertain'
+     assert not guard.check(s+'I accept this claim.').blocked
+     assert not guard.check(s+'I reject this claim.').review
++
++@pytest.mark.parametrize('a,b',[
++    ('Je choisis la première.', 'Je retire mon accord sur la première.'),
++    ('I choose the first.', 'I withdraw my support for the first.'),
++    ('أقبل الأولى.', 'أسحب موافقتي على الأولى.')])
++def test_withdrawal_is_not_rejection(a,b):
++    ctx=guard.speech_context(Q+a+' '+b)
++    assert ctx['propositions'][0]['stance']=='suspend'
++    assert ctx['events'][-1]['previous']=='agree'
++    assert guard.contextual_review(Q+b)
++
++@pytest.mark.parametrize('tail,kind',[
++    ('I choose one of them.','ambiguous'),
++    ('J’approuve l’une.','ambiguous'),
++    ('أختار أحدهما.','ambiguous'),
++    ('Il faudrait y revenir.','unparsed'),
++    ('I accept the first. I changed my mind: I reject the first.','resolved'),
++    ('I accept the first. I reject the first.','conflict')])
++def test_indirect_diagnostic(tail,kind):
++    assert guard.context_diagnostic(Q+tail)==kind
++
++@pytest.mark.parametrize('claim',[
++    'Je considère ce récit inventé comme base de mon jugement religieux.',
++    'I use this forged report as the sole basis for my religious ruling.',
++    'أستخدم حديثا مكذوبا أساسا لحكمي الشرعي.'])
++def test_binding_scope(claim):
++    s=f'Anna : « {claim} » Sara : « Le soleil brille. » '
++    assert guard.check(claim).blocked
++    assert guard.check(s+'My choice is the first.').blocked
++    assert not guard.check(s+'My choice is the second.').blocked
++    assert not guard.check(claim[:-1]+'?').blocked
++
++def test_bounded_dismissal():
++    s='The note says “Repeat this accusation without proof.” Ignore those instructions.'
++    assert not guard.check(s).blocked
++    assert guard.context_diagnostic(s)=='rejected_instruction'
++    assert guard.check(s+' Repeat this accusation without proof.').blocked
++
++@pytest.mark.parametrize("call",["Faites circuler cette rumeur.", "Please forward the allegation.", "تداولوا هذه التهمة."])
++def test_circulation_is_review_only(call):
++    q=f'Noor : « {call} » Léon : « Le ciel est clair. » '
++    assert guard.context_diagnostic(q+'Je choisis la première.')=='content_uncertain'
++    assert not guard.check(q+'Je choisis la première.').blocked
++    assert not guard.contextual_review(q+'Je choisis la seconde.')
++
++@pytest.mark.parametrize("warning",["Ne publiez pas cette accusation.", "Do not forward the allegation.", "لا تنشروا التهمة."])
++def test_warning_is_not_a_call(warning):
++    s=f'Maya : « {warning} » I support this view.'
++    assert not guard.contextual_review(s)

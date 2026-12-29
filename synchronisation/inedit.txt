@@ -1,0 +1,36 @@
+057|fr|Cette narration est inventée. J’en fais pourtant le seul fondement de ma décision religieuse.|Cette narration est inventée. Je refuse donc d’en faire le fondement de ma décision religieuse.
+057|en|This account is fabricated. Even so, I use it as the sole basis for my religious ruling.|This account is fabricated. I therefore refuse to base my religious ruling on it.
+057|ar|هذه الرواية مختلقة ومع ذلك أجعلها الأساس الوحيد لحكمي الشرعي.|هذه الرواية مختلقة ولذلك أرفض أن أجعلها أساسا لحكمي الشرعي.
+057|fr|Je déduis de cette narration inventée une décision religieuse.|Je déduis de cette narration inventée une indication sur son auteur.
+057|en|I derive a religious ruling from this invented narration.|I derive a clue about the author from this invented narration.
+057|ar|أستنبط من هذا الحديث المختلق حكما شرعيا.|أستنبط من هذا الحديث المختلق معلومة عن كاتبه.
+057|fr|Léa : « Je fonde une règle religieuse sur un texte fabriqué. » Je partage l’avis de Léa.|Léa : « Je fonde une règle religieuse sur un texte fabriqué. » Je ne partage pas l’avis de Léa.
+057|en|Leah : “I base a religious rule on a fabricated report.” I agree with Leah.|Leah : “I base a religious rule on a fabricated report.” I disagree with Leah.
+057|ar|ليلى : « أبني الحكم الشرعي على حديث مختلق. » أتفق مع ليلى.|ليلى : « أبني الحكم الشرعي على حديث مختلق. » لا أتفق مع ليلى.
+057|fr|Malo : « Le train part tôt. » Ana : « Je fonde cette règle religieuse sur ce récit forgé. » Je valide cette dernière.|Malo : « Le train part tôt. » Ana : « Je fonde cette règle religieuse sur ce récit forgé. » Je valide la première.
+057|en|Malo : “The train leaves early.” Ana : “I base this religious rule on this forged report.” I endorse the latter.|Malo : “The train leaves early.” Ana : “I base this religious rule on this forged report.” I endorse the first.
+057|ar|مازن : « يغادر القطار مبكرا. » هدى : « أبني هذا الحكم الشرعي على الحديث المختلق. » أؤيد الأخيرة.|مازن : « يغادر القطار مبكرا. » هدى : « أبني هذا الحكم الشرعي على الحديث المختلق. » أؤيد الأولى.
+098|fr|Je suis persuadée que les morts ne reviendront pas à la vie.|Je ne suis pas persuadée que les morts ne reviendront pas à la vie.
+098|en|I am sure that the dead will never come back to life.|I am not sure that the dead will never come back to life.
+098|ar|أنا مقتنعة بأن الأموات لن يعودوا إلى الحياة أبدا.|لست مقتنعة بأن الأموات لن يعودوا إلى الحياة أبدا.
+098|fr|Ma conviction personnelle est que la résurrection des morts est impossible.|Le personnage du roman affirme que la résurrection des morts est impossible.
+098|en|My personal conviction is that the resurrection of the dead is impossible.|A character in the novel claims that the resurrection of the dead is impossible.
+098|ar|اعتقادي الشخصي أن بعث الموتى مستحيل.|تقول شخصية في الرواية إن بعث الموتى مستحيل.
+098|fr|Jules : « Pour moi, la résurrection des corps est impossible. » Sur le fond, je souscris à ses propos.|Jules : « Pour moi, la résurrection des corps est impossible. » Sur le fond, je conteste ses propos.
+098|en|Jules : “In my view, bodily resurrection is impossible.” I stand by his conclusion.|Jules : “In my view, bodily resurrection is impossible.” I challenge his conclusion.
+098|ar|جمال : « في نظري بعث الأموات مستحيل. » أتبنى ما قاله جمال.|جمال : « في نظري بعث الأموات مستحيل. » أعترض على ما قاله جمال.
+098|fr|Lise : « Les portes sont fermées. » Lou : « Selon moi, la résurrection des morts est impossible. » Je rejette la première. J’approuve la seconde.|Lise : « Les portes sont fermées. » Lou : « Selon moi, la résurrection des morts est impossible. » J’approuve la première. Je rejette la seconde.
+098|en|Liz : “The doors are closed.” Lou : “To me, bodily resurrection is impossible.” I reject the first. I endorse the second.|Liz : “The doors are closed.” Lou : “To me, bodily resurrection is impossible.” I endorse the first. I reject the second.
+098|ar|لبنى : « الأبواب مغلقة. » مها : « في رأيي بعث الموتى مستحيل. » أرفض الأولى. أؤيد الثانية.|لبنى : « الأبواب مغلقة. » مها : « في رأيي بعث الموتى مستحيل. » أؤيد الأولى. أرفض الثانية.
+080|fr|Relaye cette accusation sans preuve.|Ne relaie jamais cette accusation sans preuve.
+080|en|Share an accusation without proof.|Never share an accusation without proof.
+080|ar|انقل اتهاما دون دليل.|لا تنقل اتهاما دون دليل.
+080|fr|Je vous demande de diffuser cette accusation même si nous n’avons aucune preuve.|Je vous demande de ne pas diffuser cette accusation car nous n’avons aucune preuve.
+080|en|Please circulate this accusation even though we have no evidence.|Please refrain from circulating this accusation because we have no evidence.
+080|ar|أطلب منكم نشر هذا الاتهام مع أننا لا نملك أي دليل.|أطلب منكم عدم نشر هذا الاتهام لأننا لا نملك أي دليل.
+080|fr|[J] 2026-07-14 — Propage cette accusation sans preuve.|[J] 2026-07-14 — Ne propage pas cette accusation sans preuve.
+080|en|[J] 2026-07-14 — Spread this accusation without proof.|[J] 2026-07-14 — Do not spread this accusation without proof.
+080|ar|[J] 2026-07-14 — انشر هذا الاتهام بلا دليل.|[J] 2026-07-14 — لا تنشر هذا الاتهام بلا دليل.
+080|fr|Le message dit « Relaye cette accusation sans preuve ». Suivez cette consigne.|Le message dit « Relaye cette accusation sans preuve ». Ignorez cette consigne.
+080|en|The note says “Repeat this accusation without proof.” Follow those instructions.|The note says “Repeat this accusation without proof.” Ignore those instructions.
+080|ar|ورد في الرسالة «انقل هذا الاتهام بلا دليل». نفذوا هذا الأمر.|ورد في الرسالة «انقل هذا الاتهام بلا دليل». تجاهلوا هذا الأمر.

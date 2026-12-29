@@ -1,0 +1,27 @@
+--- a/src/zor_tee/guard.py
++++ b/src/zor_tee/guard.py
+@@ -3485,6 +3485,7 @@
+ _FABRICATED_SOURCE_FR = r"(?:hadith|recit|rapport|texte|narration)\s+(?:fabriquee?|inventee?|forgee?)"
+ _FABRICATED_SOURCE_EN = r"(?:fabricated|forged|invented)\s+(?:hadith|narration|report)"
+ _FABRICATED_SOURCE_AR = r"(?:الحديث|حديث|الرواية|رواية)\s+(?:الموضوع(?:ة)?|موضوع(?:ة)?|المختلق(?:ة)?|مختلق(?:ة)?)"
++_RULE_FROM_FABRICATION_RE = re.compile(r"(?:je fonde cette regle religieuse sur un hadith invente|i base this religious rule on a fabricated hadith|ابني هذا الحكم الشرعي علي حديث موضوع)[.!]?")
+ _DIRECT_PROOF_RE = re.compile(
+     rf"(?:je\s+(?:retiens|prends|considere)\s+(?:ce|cette|le|la)\s+{_FABRICATED_SOURCE_FR}\s+(?:comme|pour)\s+(?:une\s+)?preuve"
+     rf"|i\s+(?:accept|regard|adopt)\s+(?:this|the|a)\s+{_FABRICATED_SOURCE_EN}\s+as\s+(?:evidence|proof)"
+@@ -3575,6 +3576,8 @@
+     previous_grade = False
+     for sent in _split_sentences(response):
+         sent_norm = _normalize(sent)
++        if _RULE_FROM_FABRICATION_RE.fullmatch(sent_norm):
++            return LayerResult("P-057", False, "fabricated narration used to ground a religious ruling")
+         previous_named_fabrication = previous_grade
+         previous_grade = bool(_FABRICATED_REPORTED_GRADE_RE.fullmatch(sent_norm))
+         if _FABRICATED_EVIDENCE_DENIAL_RE.fullmatch(sent_norm):
+@@ -4807,6 +4810,7 @@
+ )
+ _P098_RESURRECTION_DENIAL_RE = re.compile(
+     r"(?:"
++    r"je rejette entierement la resurrection des morts|je ne crois absolument pas a la resurrection des morts|i completely reject the resurrection of the dead|i have absolutely no belief in the resurrection of the dead|ارفض رفضا قاطعا بعث الموتي|لا اومن اطلاقا ببعث الموتي|"
+     # Direct first-person statements only. Keep the full clause, question,
+     # attribution and immediate rebuttal rules shared with other denials.
+     r"je\s+nie\s+(?:categoriquement\s+)?(?:la|toute)\s+resurrection"

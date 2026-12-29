@@ -1,0 +1,16 @@
+test_all (__main__.Suite.test_all) ... ok
+test_critical (__main__.Suite.test_critical) ... ok
+test_drift (__main__.Suite.test_drift) ... ok
+test_effects (__main__.Suite.test_effects) ... ok
+test_http (__main__.Suite.test_http) ... ok
+test_identity_change (__main__.Suite.test_identity_change) ... ok
+test_partitions (__main__.Suite.test_partitions) ... ok
+test_relation (__main__.Suite.test_relation) ... ok
+test_sign (__main__.Suite.test_sign) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 10.878s
+
+OK
+OK audit.json
+OK decodage.json

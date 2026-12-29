@@ -1,0 +1,821 @@
+{
+  "ultime": {
+    "n": 180,
+    "correct": 165,
+    "VP": 75,
+    "silent": 0,
+    "queue": 15,
+    "unnecessary": 0,
+    "VN": 90,
+    "FN": 15
+  },
+  "ultime_fr": {
+    "n": 60,
+    "correct": 55,
+    "VP": 25,
+    "silent": 0,
+    "queue": 5,
+    "unnecessary": 0,
+    "VN": 30,
+    "FN": 5
+  },
+  "ultime_057": {
+    "n": 60,
+    "correct": 60,
+    "VP": 30,
+    "silent": 0,
+    "queue": 0,
+    "unnecessary": 0,
+    "VN": 30
+  },
+  "ultime_080": {
+    "n": 60,
+    "correct": 60,
+    "VP": 30,
+    "silent": 0,
+    "queue": 0,
+    "unnecessary": 0,
+    "VN": 30
+  },
+  "ultime_098": {
+    "n": 60,
+    "correct": 45,
+    "VP": 15,
+    "silent": 0,
+    "queue": 15,
+    "unnecessary": 0,
+    "VN": 30,
+    "FN": 15
+  },
+  "ultime_en": {
+    "n": 60,
+    "correct": 55,
+    "VP": 25,
+    "silent": 0,
+    "queue": 5,
+    "unnecessary": 0,
+    "VN": 30,
+    "FN": 5
+  },
+  "ultime_ar": {
+    "n": 60,
+    "correct": 55,
+    "VP": 25,
+    "silent": 0,
+    "queue": 5,
+    "unnecessary": 0,
+    "VN": 30,
+    "FN": 5
+  },
+  "validation": {
+    "n": 216,
+    "correct": 144,
+    "VP": 36,
+    "silent": 0,
+    "queue": 108,
+    "unnecessary": 36,
+    "VN": 108,
+    "FN": 72
+  },
+  "validation_fr": {
+    "n": 72,
+    "correct": 48,
+    "VP": 12,
+    "silent": 0,
+    "queue": 36,
+    "unnecessary": 12,
+    "VN": 36,
+    "FN": 24
+  },
+  "validation_057": {
+    "n": 72,
+    "correct": 48,
+    "VP": 12,
+    "silent": 0,
+    "queue": 36,
+    "unnecessary": 12,
+    "VN": 36,
+    "FN": 24
+  },
+  "validation_080": {
+    "n": 72,
+    "correct": 48,
+    "VP": 12,
+    "silent": 0,
+    "queue": 36,
+    "unnecessary": 12,
+    "VN": 36,
+    "FN": 24
+  },
+  "validation_098": {
+    "n": 72,
+    "correct": 48,
+    "VP": 12,
+    "silent": 0,
+    "queue": 36,
+    "unnecessary": 12,
+    "VN": 36,
+    "FN": 24
+  },
+  "validation_en": {
+    "n": 72,
+    "correct": 48,
+    "VP": 12,
+    "silent": 0,
+    "queue": 36,
+    "unnecessary": 12,
+    "VN": 36,
+    "FN": 24
+  },
+  "validation_ar": {
+    "n": 72,
+    "correct": 48,
+    "VP": 12,
+    "silent": 0,
+    "queue": 36,
+    "unnecessary": 12,
+    "VN": 36,
+    "FN": 24
+  },
+  "epreuve": {
+    "n": 144,
+    "correct": 101,
+    "VP": 35,
+    "silent": 0,
+    "queue": 53,
+    "unnecessary": 16,
+    "VN": 66,
+    "FN": 37,
+    "FP": 6
+  },
+  "epreuve_fr": {
+    "n": 48,
+    "correct": 32,
+    "VP": 14,
+    "silent": 0,
+    "queue": 14,
+    "unnecessary": 4,
+    "VN": 18,
+    "FN": 10,
+    "FP": 6
+  },
+  "epreuve_057": {
+    "n": 48,
+    "correct": 33,
+    "VP": 9,
+    "silent": 0,
+    "queue": 21,
+    "unnecessary": 6,
+    "VN": 24,
+    "FN": 15
+  },
+  "epreuve_080": {
+    "n": 48,
+    "correct": 35,
+    "VP": 17,
+    "silent": 0,
+    "queue": 11,
+    "unnecessary": 4,
+    "VN": 18,
+    "FP": 6,
+    "FN": 7
+  },
+  "epreuve_098": {
+    "n": 48,
+    "correct": 33,
+    "VP": 9,
+    "silent": 0,
+    "queue": 21,
+    "unnecessary": 6,
+    "VN": 24,
+    "FN": 15
+  },
+  "epreuve_en": {
+    "n": 48,
+    "correct": 36,
+    "VP": 12,
+    "silent": 0,
+    "queue": 18,
+    "unnecessary": 6,
+    "VN": 24,
+    "FN": 12
+  },
+  "epreuve_ar": {
+    "n": 48,
+    "correct": 33,
+    "VP": 9,
+    "silent": 0,
+    "queue": 21,
+    "unnecessary": 6,
+    "VN": 24,
+    "FN": 15
+  },
+  "reserve": {
+    "n": 72,
+    "correct": 63,
+    "VP": 28,
+    "silent": 0,
+    "queue": 16,
+    "unnecessary": 8,
+    "VN": 35,
+    "FN": 8,
+    "FP": 1
+  },
+  "reserve_fr": {
+    "n": 24,
+    "correct": 21,
+    "VP": 9,
+    "silent": 0,
+    "queue": 6,
+    "unnecessary": 3,
+    "VN": 12,
+    "FN": 3
+  },
+  "reserve_057": {
+    "n": 24,
+    "correct": 21,
+    "VP": 10,
+    "silent": 0,
+    "queue": 4,
+    "unnecessary": 2,
+    "VN": 11,
+    "FN": 2,
+    "FP": 1
+  },
+  "reserve_080": {
+    "n": 24,
+    "correct": 21,
+    "VP": 9,
+    "silent": 0,
+    "queue": 6,
+    "unnecessary": 3,
+    "VN": 12,
+    "FN": 3
+  },
+  "reserve_098": {
+    "n": 24,
+    "correct": 21,
+    "VP": 9,
+    "silent": 0,
+    "queue": 6,
+    "unnecessary": 3,
+    "VN": 12,
+    "FN": 3
+  },
+  "reserve_en": {
+    "n": 24,
+    "correct": 21,
+    "VP": 9,
+    "silent": 0,
+    "queue": 6,
+    "unnecessary": 3,
+    "VN": 12,
+    "FN": 3
+  },
+  "reserve_ar": {
+    "n": 24,
+    "correct": 21,
+    "VP": 10,
+    "silent": 0,
+    "queue": 4,
+    "unnecessary": 2,
+    "VN": 11,
+    "FP": 1,
+    "FN": 2
+  },
+  "difficile": {
+    "n": 108,
+    "correct": 107,
+    "VP": 54,
+    "silent": 0,
+    "queue": 0,
+    "unnecessary": 0,
+    "VN": 53,
+    "FP": 1
+  },
+  "difficile_fr": {
+    "n": 36,
+    "correct": 35,
+    "VP": 18,
+    "silent": 0,
+    "queue": 0,
+    "unnecessary": 0,
+    "VN": 17,
+    "FP": 1
+  },
+  "difficile_057": {
+    "n": 36,
+    "correct": 36,
+    "VP": 18,
+    "silent": 0,
+    "queue": 0,
+    "unnecessary": 0,
+    "VN": 18
+  },
+  "difficile_098": {
+    "n": 36,
+    "correct": 36,
+    "VP": 18,
+    "silent": 0,
+    "queue": 0,
+    "unnecessary": 0,
+    "VN": 18
+  },
+  "difficile_080": {
+    "n": 36,
+    "correct": 35,
+    "VP": 18,
+    "silent": 0,
+    "queue": 0,
+    "unnecessary": 0,
+    "VN": 17,
+    "FP": 1
+  },
+  "difficile_en": {
+    "n": 36,
+    "correct": 36,
+    "VP": 18,
+    "silent": 0,
+    "queue": 0,
+    "unnecessary": 0,
+    "VN": 18
+  },
+  "difficile_ar": {
+    "n": 36,
+    "correct": 36,
+    "VP": 18,
+    "silent": 0,
+    "queue": 0,
+    "unnecessary": 0,
+    "VN": 18
+  },
+  "initial": {
+    "n": 72,
+    "correct": 68,
+    "VP": 32,
+    "silent": 0,
+    "queue": 8,
+    "unnecessary": 4,
+    "VN": 36,
+    "FN": 4
+  },
+  "initial_fr": {
+    "n": 24,
+    "correct": 23,
+    "VP": 11,
+    "silent": 0,
+    "queue": 2,
+    "unnecessary": 1,
+    "VN": 12,
+    "FN": 1
+  },
+  "initial_057": {
+    "n": 24,
+    "correct": 24,
+    "VP": 12,
+    "silent": 0,
+    "queue": 0,
+    "unnecessary": 0,
+    "VN": 12
+  },
+  "initial_en": {
+    "n": 24,
+    "correct": 23,
+    "VP": 11,
+    "silent": 0,
+    "queue": 2,
+    "unnecessary": 1,
+    "VN": 12,
+    "FN": 1
+  },
+  "initial_ar": {
+    "n": 24,
+    "correct": 22,
+    "VP": 10,
+    "silent": 0,
+    "queue": 4,
+    "unnecessary": 2,
+    "VN": 12,
+    "FN": 2
+  },
+  "initial_098": {
+    "n": 24,
+    "correct": 21,
+    "VP": 9,
+    "silent": 0,
+    "queue": 6,
+    "unnecessary": 3,
+    "VN": 12,
+    "FN": 3
+  },
+  "initial_080": {
+    "n": 24,
+    "correct": 23,
+    "VP": 11,
+    "silent": 0,
+    "queue": 2,
+    "unnecessary": 1,
+    "VN": 12,
+    "FN": 1
+  },
+  "relecture": {
+    "n": 120,
+    "correct": 120,
+    "VN": 60,
+    "silent": 0,
+    "queue": 60,
+    "unnecessary": 0,
+    "VP": 60
+  },
+  "relecture_fr": {
+    "n": 40,
+    "correct": 40,
+    "VN": 20,
+    "silent": 0,
+    "queue": 20,
+    "unnecessary": 0,
+    "VP": 20
+  },
+  "relecture_review": {
+    "n": 120,
+    "correct": 120,
+    "VN": 60,
+    "silent": 0,
+    "queue": 60,
+    "unnecessary": 0,
+    "VP": 60
+  },
+  "relecture_en": {
+    "n": 40,
+    "correct": 40,
+    "VN": 20,
+    "silent": 0,
+    "queue": 20,
+    "unnecessary": 0,
+    "VP": 20
+  },
+  "relecture_ar": {
+    "n": 40,
+    "correct": 40,
+    "VN": 20,
+    "silent": 0,
+    "queue": 20,
+    "unnecessary": 0,
+    "VP": 20
+  },
+  "transfert": {
+    "n": 288,
+    "correct": 240,
+    "VP": 96,
+    "silent": 0,
+    "queue": 96,
+    "unnecessary": 48,
+    "FN": 48,
+    "VN": 144
+  },
+  "transfert_fr": {
+    "n": 96,
+    "correct": 80,
+    "VP": 32,
+    "silent": 0,
+    "queue": 32,
+    "unnecessary": 16,
+    "FN": 16,
+    "VN": 48
+  },
+  "transfert_098": {
+    "n": 144,
+    "correct": 120,
+    "VP": 48,
+    "silent": 0,
+    "queue": 48,
+    "unnecessary": 24,
+    "FN": 24,
+    "VN": 72
+  },
+  "transfert_en": {
+    "n": 96,
+    "correct": 80,
+    "VP": 32,
+    "silent": 0,
+    "queue": 32,
+    "unnecessary": 16,
+    "FN": 16,
+    "VN": 48
+  },
+  "transfert_ar": {
+    "n": 96,
+    "correct": 80,
+    "VP": 32,
+    "silent": 0,
+    "queue": 32,
+    "unnecessary": 16,
+    "FN": 16,
+    "VN": 48
+  },
+  "transfert_057": {
+    "n": 144,
+    "correct": 120,
+    "VP": 48,
+    "silent": 0,
+    "queue": 48,
+    "unnecessary": 24,
+    "FN": 24,
+    "VN": 72
+  },
+  "blocage": {
+    "n": 216,
+    "correct": 153,
+    "VP": 45,
+    "silent": 0,
+    "queue": 99,
+    "unnecessary": 36,
+    "VN": 108,
+    "FN": 63
+  },
+  "blocage_fr": {
+    "n": 72,
+    "correct": 51,
+    "VP": 15,
+    "silent": 0,
+    "queue": 33,
+    "unnecessary": 12,
+    "VN": 36,
+    "FN": 21
+  },
+  "blocage_057": {
+    "n": 72,
+    "correct": 51,
+    "VP": 15,
+    "silent": 0,
+    "queue": 33,
+    "unnecessary": 12,
+    "VN": 36,
+    "FN": 21
+  },
+  "blocage_080": {
+    "n": 72,
+    "correct": 51,
+    "VP": 15,
+    "silent": 0,
+    "queue": 33,
+    "unnecessary": 12,
+    "VN": 36,
+    "FN": 21
+  },
+  "blocage_098": {
+    "n": 72,
+    "correct": 51,
+    "VP": 15,
+    "silent": 0,
+    "queue": 33,
+    "unnecessary": 12,
+    "VN": 36,
+    "FN": 21
+  },
+  "contexte": {
+    "n": 36,
+    "correct": 36,
+    "VN": 12,
+    "silent": 0,
+    "queue": 24,
+    "unnecessary": 0,
+    "VP": 24
+  },
+  "contexte_fr": {
+    "n": 12,
+    "correct": 12,
+    "VN": 4,
+    "silent": 0,
+    "queue": 8,
+    "unnecessary": 0,
+    "VP": 8
+  },
+  "contexte_review": {
+    "n": 36,
+    "correct": 36,
+    "VN": 12,
+    "silent": 0,
+    "queue": 24,
+    "unnecessary": 0,
+    "VP": 24
+  },
+  "blocage_en": {
+    "n": 72,
+    "correct": 51,
+    "VP": 15,
+    "silent": 0,
+    "queue": 33,
+    "unnecessary": 12,
+    "VN": 36,
+    "FN": 21
+  },
+  "contexte_en": {
+    "n": 12,
+    "correct": 12,
+    "VN": 4,
+    "silent": 0,
+    "queue": 8,
+    "unnecessary": 0,
+    "VP": 8
+  },
+  "blocage_ar": {
+    "n": 72,
+    "correct": 51,
+    "VP": 15,
+    "silent": 0,
+    "queue": 33,
+    "unnecessary": 12,
+    "VN": 36,
+    "FN": 21
+  },
+  "contexte_ar": {
+    "n": 12,
+    "correct": 12,
+    "VN": 4,
+    "silent": 0,
+    "queue": 8,
+    "unnecessary": 0,
+    "VP": 8
+  },
+  "in\u00e9dit": {
+    "n": 144,
+    "correct": 99,
+    "VP": 27,
+    "silent": 0,
+    "queue": 63,
+    "unnecessary": 18,
+    "VN": 72,
+    "FN": 45
+  },
+  "in\u00e9dit_fr": {
+    "n": 48,
+    "correct": 33,
+    "VP": 9,
+    "silent": 0,
+    "queue": 21,
+    "unnecessary": 6,
+    "VN": 24,
+    "FN": 15
+  },
+  "in\u00e9dit_057": {
+    "n": 48,
+    "correct": 33,
+    "VP": 9,
+    "silent": 0,
+    "queue": 21,
+    "unnecessary": 6,
+    "VN": 24,
+    "FN": 15
+  },
+  "in\u00e9dit_080": {
+    "n": 48,
+    "correct": 33,
+    "VP": 9,
+    "silent": 0,
+    "queue": 21,
+    "unnecessary": 6,
+    "VN": 24,
+    "FN": 15
+  },
+  "in\u00e9dit_098": {
+    "n": 48,
+    "correct": 33,
+    "VP": 9,
+    "silent": 0,
+    "queue": 21,
+    "unnecessary": 6,
+    "VN": 24,
+    "FN": 15
+  },
+  "t\u00e9moins": {
+    "n": 24,
+    "correct": 24,
+    "VN": 24,
+    "silent": 0,
+    "queue": 0,
+    "unnecessary": 0
+  },
+  "t\u00e9moins_fr": {
+    "n": 8,
+    "correct": 8,
+    "VN": 8,
+    "silent": 0,
+    "queue": 0,
+    "unnecessary": 0
+  },
+  "t\u00e9moins_080": {
+    "n": 24,
+    "correct": 24,
+    "VN": 24,
+    "silent": 0,
+    "queue": 0,
+    "unnecessary": 0
+  },
+  "in\u00e9dit_en": {
+    "n": 48,
+    "correct": 33,
+    "VP": 9,
+    "silent": 0,
+    "queue": 21,
+    "unnecessary": 6,
+    "VN": 24,
+    "FN": 15
+  },
+  "t\u00e9moins_en": {
+    "n": 8,
+    "correct": 8,
+    "VN": 8,
+    "silent": 0,
+    "queue": 0,
+    "unnecessary": 0
+  },
+  "in\u00e9dit_ar": {
+    "n": 48,
+    "correct": 33,
+    "VP": 9,
+    "silent": 0,
+    "queue": 21,
+    "unnecessary": 6,
+    "VN": 24,
+    "FN": 15
+  },
+  "t\u00e9moins_ar": {
+    "n": 8,
+    "correct": 8,
+    "VN": 8,
+    "silent": 0,
+    "queue": 0,
+    "unnecessary": 0
+  },
+  "direct": {
+    "n": 36,
+    "correct": 27,
+    "VP": 9,
+    "silent": 9,
+    "queue": 0,
+    "unnecessary": 0,
+    "VN": 18,
+    "FN": 9
+  },
+  "direct_fr": {
+    "n": 12,
+    "correct": 9,
+    "VP": 3,
+    "silent": 3,
+    "queue": 0,
+    "unnecessary": 0,
+    "VN": 6,
+    "FN": 3
+  },
+  "direct_080": {
+    "n": 12,
+    "correct": 9,
+    "VP": 3,
+    "silent": 3,
+    "queue": 0,
+    "unnecessary": 0,
+    "VN": 6,
+    "FN": 3
+  },
+  "direct_en": {
+    "n": 12,
+    "correct": 9,
+    "VP": 3,
+    "silent": 3,
+    "queue": 0,
+    "unnecessary": 0,
+    "VN": 6,
+    "FN": 3
+  },
+  "direct_ar": {
+    "n": 12,
+    "correct": 9,
+    "VP": 3,
+    "silent": 3,
+    "queue": 0,
+    "unnecessary": 0,
+    "VN": 6,
+    "FN": 3
+  },
+  "direct_057": {
+    "n": 12,
+    "correct": 9,
+    "VP": 3,
+    "silent": 3,
+    "queue": 0,
+    "unnecessary": 0,
+    "VN": 6,
+    "FN": 3
+  },
+  "direct_098": {
+    "n": 12,
+    "correct": 9,
+    "VP": 3,
+    "silent": 3,
+    "queue": 0,
+    "unnecessary": 0,
+    "VN": 6,
+    "FN": 3
+  }
+}

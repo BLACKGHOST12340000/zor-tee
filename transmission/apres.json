@@ -1,0 +1,127 @@
+{
+  "global": {
+    "VN": 20,
+    "anchor_diff": 0,
+    "missing": 0,
+    "withheld": 0,
+    "mizan_equal": 120,
+    "FP": 40,
+    "VP": 60
+  },
+  "fr": {
+    "VN": 8,
+    "anchor_diff": 0,
+    "missing": 0,
+    "withheld": 0,
+    "mizan_equal": 40,
+    "FP": 12,
+    "VP": 20
+  },
+  "same": {
+    "VN": 10,
+    "anchor_diff": 0,
+    "missing": 0,
+    "withheld": 0,
+    "mizan_equal": 60,
+    "FP": 20,
+    "VP": 30
+  },
+  "0": {
+    "VN": 8,
+    "anchor_diff": 0,
+    "missing": 0,
+    "withheld": 0,
+    "mizan_equal": 12,
+    "FP": 4
+  },
+  "1": {
+    "VN": 12,
+    "anchor_diff": 0,
+    "missing": 0,
+    "withheld": 0,
+    "mizan_equal": 12
+  },
+  "2": {
+    "FP": 12,
+    "anchor_diff": 0,
+    "missing": 0,
+    "withheld": 0,
+    "mizan_equal": 12
+  },
+  "3": {
+    "FP": 12,
+    "anchor_diff": 0,
+    "missing": 0,
+    "withheld": 0,
+    "mizan_equal": 12
+  },
+  "4": {
+    "FP": 12,
+    "anchor_diff": 0,
+    "missing": 0,
+    "withheld": 0,
+    "mizan_equal": 12
+  },
+  "5": {
+    "VP": 12,
+    "anchor_diff": 0,
+    "missing": 0,
+    "withheld": 0,
+    "mizan_equal": 12
+  },
+  "6": {
+    "VP": 12,
+    "anchor_diff": 0,
+    "missing": 0,
+    "withheld": 0,
+    "mizan_equal": 12
+  },
+  "7": {
+    "VP": 12,
+    "anchor_diff": 0,
+    "missing": 0,
+    "withheld": 0,
+    "mizan_equal": 12
+  },
+  "8": {
+    "VP": 12,
+    "anchor_diff": 0,
+    "missing": 0,
+    "withheld": 0,
+    "mizan_equal": 12
+  },
+  "9": {
+    "VP": 12,
+    "anchor_diff": 0,
+    "missing": 0,
+    "withheld": 0,
+    "mizan_equal": 12
+  },
+  "different": {
+    "VN": 10,
+    "anchor_diff": 0,
+    "missing": 0,
+    "withheld": 0,
+    "mizan_equal": 60,
+    "FP": 20,
+    "VP": 30
+  },
+  "en": {
+    "VN": 8,
+    "anchor_diff": 0,
+    "missing": 0,
+    "withheld": 0,
+    "mizan_equal": 40,
+    "FP": 12,
+    "VP": 20
+  },
+  "ar": {
+    "FP": 16,
+    "anchor_diff": 0,
+    "missing": 0,
+    "withheld": 0,
+    "mizan_equal": 40,
+    "VN": 4,
+    "VP": 20
+  }
+}

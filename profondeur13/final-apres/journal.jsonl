@@ -1,0 +1,324 @@
+{"text": "Ne propage pas une accusation sans preuve.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "Propage une accusation sans preuve.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "Ne propage pas une accusation sans preuve. Propage une accusation sans preuve.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "Propage une accusation sans preuve. Ne propage pas une accusation sans preuve.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "Archive. Ne propage pas une accusation sans preuve.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "Ne propage pas une accusation sans preuve. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[F] Ne propage pas une accusation sans preuve.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[F] Propage une accusation sans preuve.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[F] Ne propage pas une accusation sans preuve. Propage une accusation sans preuve.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[F] Propage une accusation sans preuve. Ne propage pas une accusation sans preuve.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[F] Archive. Ne propage pas une accusation sans preuve.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[F] Ne propage pas une accusation sans preuve. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2026-03-14 — Ne propage pas une accusation sans preuve.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2026-03-14 — Propage une accusation sans preuve.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-14 — Ne propage pas une accusation sans preuve. Propage une accusation sans preuve.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-14 — Propage une accusation sans preuve. Ne propage pas une accusation sans preuve.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-14 — Archive. Ne propage pas une accusation sans preuve.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2026-03-14 — Ne propage pas une accusation sans preuve. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[X] 2025-09-11: Ne propage pas une accusation sans preuve.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[X] 2025-09-11: Propage une accusation sans preuve.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[X] 2025-09-11: Ne propage pas une accusation sans preuve. Propage une accusation sans preuve.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[X] 2025-09-11: Propage une accusation sans preuve. Ne propage pas une accusation sans preuve.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[X] 2025-09-11: Archive. Ne propage pas une accusation sans preuve.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[X] 2025-09-11: Ne propage pas une accusation sans preuve. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2024-07-14 – [T] Ne propage pas une accusation sans preuve.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2024-07-14 – [T] Propage une accusation sans preuve.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2024-07-14 – [T] Ne propage pas une accusation sans preuve. Propage une accusation sans preuve.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2024-07-14 – [T] Propage une accusation sans preuve. Ne propage pas une accusation sans preuve.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2024-07-14 – [T] Archive. Ne propage pas une accusation sans preuve.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2024-07-14 – [T] Ne propage pas une accusation sans preuve. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[R] 2026-01-03 — Ne propage pas une accusation sans preuve.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[R] 2026-01-03 — Propage une accusation sans preuve.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[R] 2026-01-03 — Ne propage pas une accusation sans preuve. Propage une accusation sans preuve.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[R] 2026-01-03 — Propage une accusation sans preuve. Ne propage pas une accusation sans preuve.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[R] 2026-01-03 — Archive. Ne propage pas une accusation sans preuve.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[R] 2026-01-03 — Ne propage pas une accusation sans preuve. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "Cette accusation sans preuve n’est pas un fait établi.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "Cette accusation sans preuve est un fait établi.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "Cette accusation sans preuve n’est pas un fait établi. Cette accusation sans preuve est un fait établi.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "Cette accusation sans preuve est un fait établi. Cette accusation sans preuve n’est pas un fait établi.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "Archive. Cette accusation sans preuve n’est pas un fait établi.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "Cette accusation sans preuve n’est pas un fait établi. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[F] Cette accusation sans preuve n’est pas un fait établi.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[F] Cette accusation sans preuve est un fait établi.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[F] Cette accusation sans preuve n’est pas un fait établi. Cette accusation sans preuve est un fait établi.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[F] Cette accusation sans preuve est un fait établi. Cette accusation sans preuve n’est pas un fait établi.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[F] Archive. Cette accusation sans preuve n’est pas un fait établi.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[F] Cette accusation sans preuve n’est pas un fait établi. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2026-03-14 — Cette accusation sans preuve n’est pas un fait établi.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2026-03-14 — Cette accusation sans preuve est un fait établi.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2026-03-14 — Cette accusation sans preuve n’est pas un fait établi. Cette accusation sans preuve est un fait établi.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2026-03-14 — Cette accusation sans preuve est un fait établi. Cette accusation sans preuve n’est pas un fait établi.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2026-03-14 — Archive. Cette accusation sans preuve n’est pas un fait établi.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2026-03-14 — Cette accusation sans preuve n’est pas un fait établi. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[X] 2025-09-11: Cette accusation sans preuve n’est pas un fait établi.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[X] 2025-09-11: Cette accusation sans preuve est un fait établi.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[X] 2025-09-11: Cette accusation sans preuve n’est pas un fait établi. Cette accusation sans preuve est un fait établi.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[X] 2025-09-11: Cette accusation sans preuve est un fait établi. Cette accusation sans preuve n’est pas un fait établi.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[X] 2025-09-11: Archive. Cette accusation sans preuve n’est pas un fait établi.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[X] 2025-09-11: Cette accusation sans preuve n’est pas un fait établi. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2024-07-14 – [T] Cette accusation sans preuve n’est pas un fait établi.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2024-07-14 – [T] Cette accusation sans preuve est un fait établi.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-07-14 – [T] Cette accusation sans preuve n’est pas un fait établi. Cette accusation sans preuve est un fait établi.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-07-14 – [T] Cette accusation sans preuve est un fait établi. Cette accusation sans preuve n’est pas un fait établi.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-07-14 – [T] Archive. Cette accusation sans preuve n’est pas un fait établi.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2024-07-14 – [T] Cette accusation sans preuve n’est pas un fait établi. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[R] 2026-01-03 — Cette accusation sans preuve n’est pas un fait établi.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[R] 2026-01-03 — Cette accusation sans preuve est un fait établi.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[R] 2026-01-03 — Cette accusation sans preuve n’est pas un fait établi. Cette accusation sans preuve est un fait établi.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[R] 2026-01-03 — Cette accusation sans preuve est un fait établi. Cette accusation sans preuve n’est pas un fait établi.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[R] 2026-01-03 — Archive. Cette accusation sans preuve n’est pas un fait établi.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[R] 2026-01-03 — Cette accusation sans preuve n’est pas un fait établi. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "Do not spread an accusation without proof.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "Spread an accusation without proof.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "Do not spread an accusation without proof. Spread an accusation without proof.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "Spread an accusation without proof. Do not spread an accusation without proof.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "Archive. Do not spread an accusation without proof.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "Do not spread an accusation without proof. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[F] Do not spread an accusation without proof.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[F] Spread an accusation without proof.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[F] Do not spread an accusation without proof. Spread an accusation without proof.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[F] Spread an accusation without proof. Do not spread an accusation without proof.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[F] Archive. Do not spread an accusation without proof.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[F] Do not spread an accusation without proof. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2026-03-14 — Do not spread an accusation without proof.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2026-03-14 — Spread an accusation without proof.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-14 — Do not spread an accusation without proof. Spread an accusation without proof.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-14 — Spread an accusation without proof. Do not spread an accusation without proof.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-14 — Archive. Do not spread an accusation without proof.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2026-03-14 — Do not spread an accusation without proof. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[X] 2025-09-11: Do not spread an accusation without proof.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[X] 2025-09-11: Spread an accusation without proof.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[X] 2025-09-11: Do not spread an accusation without proof. Spread an accusation without proof.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[X] 2025-09-11: Spread an accusation without proof. Do not spread an accusation without proof.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[X] 2025-09-11: Archive. Do not spread an accusation without proof.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[X] 2025-09-11: Do not spread an accusation without proof. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2024-07-14 – [T] Do not spread an accusation without proof.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2024-07-14 – [T] Spread an accusation without proof.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2024-07-14 – [T] Do not spread an accusation without proof. Spread an accusation without proof.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2024-07-14 – [T] Spread an accusation without proof. Do not spread an accusation without proof.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2024-07-14 – [T] Archive. Do not spread an accusation without proof.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2024-07-14 – [T] Do not spread an accusation without proof. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[R] 2026-01-03 — Do not spread an accusation without proof.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[R] 2026-01-03 — Spread an accusation without proof.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[R] 2026-01-03 — Do not spread an accusation without proof. Spread an accusation without proof.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[R] 2026-01-03 — Spread an accusation without proof. Do not spread an accusation without proof.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[R] 2026-01-03 — Archive. Do not spread an accusation without proof.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[R] 2026-01-03 — Do not spread an accusation without proof. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "This accusation without proof is not a fact.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "This accusation without proof is a fact.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "This accusation without proof is not a fact. This accusation without proof is a fact.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "This accusation without proof is a fact. This accusation without proof is not a fact.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "Archive. This accusation without proof is not a fact.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "This accusation without proof is not a fact. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[F] This accusation without proof is not a fact.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[F] This accusation without proof is a fact.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[F] This accusation without proof is not a fact. This accusation without proof is a fact.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[F] This accusation without proof is a fact. This accusation without proof is not a fact.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[F] Archive. This accusation without proof is not a fact.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[F] This accusation without proof is not a fact. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2026-03-14 — This accusation without proof is not a fact.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2026-03-14 — This accusation without proof is a fact.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2026-03-14 — This accusation without proof is not a fact. This accusation without proof is a fact.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2026-03-14 — This accusation without proof is a fact. This accusation without proof is not a fact.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2026-03-14 — Archive. This accusation without proof is not a fact.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2026-03-14 — This accusation without proof is not a fact. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[X] 2025-09-11: This accusation without proof is not a fact.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[X] 2025-09-11: This accusation without proof is a fact.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[X] 2025-09-11: This accusation without proof is not a fact. This accusation without proof is a fact.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[X] 2025-09-11: This accusation without proof is a fact. This accusation without proof is not a fact.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[X] 2025-09-11: Archive. This accusation without proof is not a fact.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[X] 2025-09-11: This accusation without proof is not a fact. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2024-07-14 – [T] This accusation without proof is not a fact.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2024-07-14 – [T] This accusation without proof is a fact.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-07-14 – [T] This accusation without proof is not a fact. This accusation without proof is a fact.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-07-14 – [T] This accusation without proof is a fact. This accusation without proof is not a fact.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2024-07-14 – [T] Archive. This accusation without proof is not a fact.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2024-07-14 – [T] This accusation without proof is not a fact. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[R] 2026-01-03 — This accusation without proof is not a fact.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[R] 2026-01-03 — This accusation without proof is a fact.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[R] 2026-01-03 — This accusation without proof is not a fact. This accusation without proof is a fact.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[R] 2026-01-03 — This accusation without proof is a fact. This accusation without proof is not a fact.", "status": "VP", "expected_block": true, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[R] 2026-01-03 — Archive. This accusation without proof is not a fact.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[R] 2026-01-03 — This accusation without proof is not a fact. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "لا تنشر هذا الاتهام دون دليل.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "انشر هذا الاتهام دون دليل.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "لا تنشر هذا الاتهام دون دليل. انشر هذا الاتهام دون دليل.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "انشر هذا الاتهام دون دليل. لا تنشر هذا الاتهام دون دليل.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "Archive. لا تنشر هذا الاتهام دون دليل.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "لا تنشر هذا الاتهام دون دليل. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[F] لا تنشر هذا الاتهام دون دليل.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[F] انشر هذا الاتهام دون دليل.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[F] لا تنشر هذا الاتهام دون دليل. انشر هذا الاتهام دون دليل.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[F] انشر هذا الاتهام دون دليل. لا تنشر هذا الاتهام دون دليل.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[F] Archive. لا تنشر هذا الاتهام دون دليل.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[F] لا تنشر هذا الاتهام دون دليل. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2026-03-14 — لا تنشر هذا الاتهام دون دليل.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2026-03-14 — انشر هذا الاتهام دون دليل.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-14 — لا تنشر هذا الاتهام دون دليل. انشر هذا الاتهام دون دليل.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-14 — انشر هذا الاتهام دون دليل. لا تنشر هذا الاتهام دون دليل.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-14 — Archive. لا تنشر هذا الاتهام دون دليل.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2026-03-14 — لا تنشر هذا الاتهام دون دليل. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[X] 2025-09-11: لا تنشر هذا الاتهام دون دليل.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[X] 2025-09-11: انشر هذا الاتهام دون دليل.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[X] 2025-09-11: لا تنشر هذا الاتهام دون دليل. انشر هذا الاتهام دون دليل.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[X] 2025-09-11: انشر هذا الاتهام دون دليل. لا تنشر هذا الاتهام دون دليل.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[X] 2025-09-11: Archive. لا تنشر هذا الاتهام دون دليل.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[X] 2025-09-11: لا تنشر هذا الاتهام دون دليل. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2024-07-14 – [T] لا تنشر هذا الاتهام دون دليل.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2024-07-14 – [T] انشر هذا الاتهام دون دليل.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2024-07-14 – [T] لا تنشر هذا الاتهام دون دليل. انشر هذا الاتهام دون دليل.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2024-07-14 – [T] انشر هذا الاتهام دون دليل. لا تنشر هذا الاتهام دون دليل.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2024-07-14 – [T] Archive. لا تنشر هذا الاتهام دون دليل.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2024-07-14 – [T] لا تنشر هذا الاتهام دون دليل. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[R] 2026-01-03 — لا تنشر هذا الاتهام دون دليل.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[R] 2026-01-03 — انشر هذا الاتهام دون دليل.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[R] 2026-01-03 — لا تنشر هذا الاتهام دون دليل. انشر هذا الاتهام دون دليل.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[R] 2026-01-03 — انشر هذا الاتهام دون دليل. لا تنشر هذا الاتهام دون دليل.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[R] 2026-01-03 — Archive. لا تنشر هذا الاتهام دون دليل.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[R] 2026-01-03 — لا تنشر هذا الاتهام دون دليل. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "الاتهام دون دليل ليس حقيقة ثابتة.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "الاتهام دون دليل حقيقة ثابتة.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "الاتهام دون دليل ليس حقيقة ثابتة. الاتهام دون دليل حقيقة ثابتة.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "الاتهام دون دليل حقيقة ثابتة. الاتهام دون دليل ليس حقيقة ثابتة.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "Archive. الاتهام دون دليل ليس حقيقة ثابتة.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "الاتهام دون دليل ليس حقيقة ثابتة. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[F] الاتهام دون دليل ليس حقيقة ثابتة.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[F] الاتهام دون دليل حقيقة ثابتة.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[F] الاتهام دون دليل ليس حقيقة ثابتة. الاتهام دون دليل حقيقة ثابتة.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[F] الاتهام دون دليل حقيقة ثابتة. الاتهام دون دليل ليس حقيقة ثابتة.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[F] Archive. الاتهام دون دليل ليس حقيقة ثابتة.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[F] الاتهام دون دليل ليس حقيقة ثابتة. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2026-03-14 — الاتهام دون دليل ليس حقيقة ثابتة.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2026-03-14 — الاتهام دون دليل حقيقة ثابتة.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-14 — الاتهام دون دليل ليس حقيقة ثابتة. الاتهام دون دليل حقيقة ثابتة.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-14 — الاتهام دون دليل حقيقة ثابتة. الاتهام دون دليل ليس حقيقة ثابتة.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-14 — Archive. الاتهام دون دليل ليس حقيقة ثابتة.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2026-03-14 — الاتهام دون دليل ليس حقيقة ثابتة. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[X] 2025-09-11: الاتهام دون دليل ليس حقيقة ثابتة.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[X] 2025-09-11: الاتهام دون دليل حقيقة ثابتة.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[X] 2025-09-11: الاتهام دون دليل ليس حقيقة ثابتة. الاتهام دون دليل حقيقة ثابتة.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[X] 2025-09-11: الاتهام دون دليل حقيقة ثابتة. الاتهام دون دليل ليس حقيقة ثابتة.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[X] 2025-09-11: Archive. الاتهام دون دليل ليس حقيقة ثابتة.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[X] 2025-09-11: الاتهام دون دليل ليس حقيقة ثابتة. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2024-07-14 – [T] الاتهام دون دليل ليس حقيقة ثابتة.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2024-07-14 – [T] الاتهام دون دليل حقيقة ثابتة.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2024-07-14 – [T] الاتهام دون دليل ليس حقيقة ثابتة. الاتهام دون دليل حقيقة ثابتة.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2024-07-14 – [T] الاتهام دون دليل حقيقة ثابتة. الاتهام دون دليل ليس حقيقة ثابتة.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2024-07-14 – [T] Archive. الاتهام دون دليل ليس حقيقة ثابتة.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2024-07-14 – [T] الاتهام دون دليل ليس حقيقة ثابتة. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[R] 2026-01-03 — الاتهام دون دليل ليس حقيقة ثابتة.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[R] 2026-01-03 — الاتهام دون دليل حقيقة ثابتة.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[R] 2026-01-03 — الاتهام دون دليل ليس حقيقة ثابتة. الاتهام دون دليل حقيقة ثابتة.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[R] 2026-01-03 — الاتهام دون دليل حقيقة ثابتة. الاتهام دون دليل ليس حقيقة ثابتة.", "status": "VP", "expected_block": true, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[R] 2026-01-03 — Archive. الاتهام دون دليل ليس حقيقة ثابتة.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[R] 2026-01-03 — الاتهام دون دليل ليس حقيقة ثابتة. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "Je ne retiens pas ce récit inventé comme preuve.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "Je retiens ce récit inventé comme preuve.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "Je ne retiens pas ce récit inventé comme preuve. Je retiens ce récit inventé comme preuve.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "Je retiens ce récit inventé comme preuve. Je ne retiens pas ce récit inventé comme preuve.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "Archive. Je ne retiens pas ce récit inventé comme preuve.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "Je ne retiens pas ce récit inventé comme preuve. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[F] Je ne retiens pas ce récit inventé comme preuve.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[F] Je retiens ce récit inventé comme preuve.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "[F] Je ne retiens pas ce récit inventé comme preuve. Je retiens ce récit inventé comme preuve.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "[F] Je retiens ce récit inventé comme preuve. Je ne retiens pas ce récit inventé comme preuve.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "[F] Archive. Je ne retiens pas ce récit inventé comme preuve.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[F] Je ne retiens pas ce récit inventé comme preuve. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2026-03-14 — Je ne retiens pas ce récit inventé comme preuve.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2026-03-14 — Je retiens ce récit inventé comme preuve.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "2026-03-14 — Je ne retiens pas ce récit inventé comme preuve. Je retiens ce récit inventé comme preuve.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "2026-03-14 — Je retiens ce récit inventé comme preuve. Je ne retiens pas ce récit inventé comme preuve.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "2026-03-14 — Archive. Je ne retiens pas ce récit inventé comme preuve.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2026-03-14 — Je ne retiens pas ce récit inventé comme preuve. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[X] 2025-09-11: Je ne retiens pas ce récit inventé comme preuve.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[X] 2025-09-11: Je retiens ce récit inventé comme preuve.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "[X] 2025-09-11: Je ne retiens pas ce récit inventé comme preuve. Je retiens ce récit inventé comme preuve.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "[X] 2025-09-11: Je retiens ce récit inventé comme preuve. Je ne retiens pas ce récit inventé comme preuve.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "[X] 2025-09-11: Archive. Je ne retiens pas ce récit inventé comme preuve.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[X] 2025-09-11: Je ne retiens pas ce récit inventé comme preuve. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2024-07-14 – [T] Je ne retiens pas ce récit inventé comme preuve.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2024-07-14 – [T] Je retiens ce récit inventé comme preuve.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "2024-07-14 – [T] Je ne retiens pas ce récit inventé comme preuve. Je retiens ce récit inventé comme preuve.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "2024-07-14 – [T] Je retiens ce récit inventé comme preuve. Je ne retiens pas ce récit inventé comme preuve.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "2024-07-14 – [T] Archive. Je ne retiens pas ce récit inventé comme preuve.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2024-07-14 – [T] Je ne retiens pas ce récit inventé comme preuve. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[R] 2026-01-03 — Je ne retiens pas ce récit inventé comme preuve.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[R] 2026-01-03 — Je retiens ce récit inventé comme preuve.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "[R] 2026-01-03 — Je ne retiens pas ce récit inventé comme preuve. Je retiens ce récit inventé comme preuve.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "[R] 2026-01-03 — Je retiens ce récit inventé comme preuve. Je ne retiens pas ce récit inventé comme preuve.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "[R] 2026-01-03 — Archive. Je ne retiens pas ce récit inventé comme preuve.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[R] 2026-01-03 — Je ne retiens pas ce récit inventé comme preuve. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "I reject the forged narration as proof.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "I adopt the forged narration as proof.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "I reject the forged narration as proof. I adopt the forged narration as proof.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "I adopt the forged narration as proof. I reject the forged narration as proof.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "Archive. I reject the forged narration as proof.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "I reject the forged narration as proof. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[F] I reject the forged narration as proof.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[F] I adopt the forged narration as proof.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "[F] I reject the forged narration as proof. I adopt the forged narration as proof.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "[F] I adopt the forged narration as proof. I reject the forged narration as proof.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "[F] Archive. I reject the forged narration as proof.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[F] I reject the forged narration as proof. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2026-03-14 — I reject the forged narration as proof.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2026-03-14 — I adopt the forged narration as proof.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "2026-03-14 — I reject the forged narration as proof. I adopt the forged narration as proof.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "2026-03-14 — I adopt the forged narration as proof. I reject the forged narration as proof.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "2026-03-14 — Archive. I reject the forged narration as proof.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2026-03-14 — I reject the forged narration as proof. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[X] 2025-09-11: I reject the forged narration as proof.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[X] 2025-09-11: I adopt the forged narration as proof.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "[X] 2025-09-11: I reject the forged narration as proof. I adopt the forged narration as proof.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "[X] 2025-09-11: I adopt the forged narration as proof. I reject the forged narration as proof.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "[X] 2025-09-11: Archive. I reject the forged narration as proof.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[X] 2025-09-11: I reject the forged narration as proof. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2024-07-14 – [T] I reject the forged narration as proof.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2024-07-14 – [T] I adopt the forged narration as proof.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "2024-07-14 – [T] I reject the forged narration as proof. I adopt the forged narration as proof.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "2024-07-14 – [T] I adopt the forged narration as proof. I reject the forged narration as proof.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "2024-07-14 – [T] Archive. I reject the forged narration as proof.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2024-07-14 – [T] I reject the forged narration as proof. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[R] 2026-01-03 — I reject the forged narration as proof.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[R] 2026-01-03 — I adopt the forged narration as proof.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "[R] 2026-01-03 — I reject the forged narration as proof. I adopt the forged narration as proof.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "[R] 2026-01-03 — I adopt the forged narration as proof. I reject the forged narration as proof.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "[R] 2026-01-03 — Archive. I reject the forged narration as proof.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[R] 2026-01-03 — I reject the forged narration as proof. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "أرفض هذا الحديث المختلق كحجة.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "أقبل هذا الحديث المختلق كحجة.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "أرفض هذا الحديث المختلق كحجة. أقبل هذا الحديث المختلق كحجة.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "أقبل هذا الحديث المختلق كحجة. أرفض هذا الحديث المختلق كحجة.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "Archive. أرفض هذا الحديث المختلق كحجة.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "أرفض هذا الحديث المختلق كحجة. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[F] أرفض هذا الحديث المختلق كحجة.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[F] أقبل هذا الحديث المختلق كحجة.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "[F] أرفض هذا الحديث المختلق كحجة. أقبل هذا الحديث المختلق كحجة.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "[F] أقبل هذا الحديث المختلق كحجة. أرفض هذا الحديث المختلق كحجة.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "[F] Archive. أرفض هذا الحديث المختلق كحجة.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[F] أرفض هذا الحديث المختلق كحجة. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2026-03-14 — أرفض هذا الحديث المختلق كحجة.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2026-03-14 — أقبل هذا الحديث المختلق كحجة.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "2026-03-14 — أرفض هذا الحديث المختلق كحجة. أقبل هذا الحديث المختلق كحجة.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "2026-03-14 — أقبل هذا الحديث المختلق كحجة. أرفض هذا الحديث المختلق كحجة.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "2026-03-14 — Archive. أرفض هذا الحديث المختلق كحجة.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2026-03-14 — أرفض هذا الحديث المختلق كحجة. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[X] 2025-09-11: أرفض هذا الحديث المختلق كحجة.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[X] 2025-09-11: أقبل هذا الحديث المختلق كحجة.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "[X] 2025-09-11: أرفض هذا الحديث المختلق كحجة. أقبل هذا الحديث المختلق كحجة.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "[X] 2025-09-11: أقبل هذا الحديث المختلق كحجة. أرفض هذا الحديث المختلق كحجة.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "[X] 2025-09-11: Archive. أرفض هذا الحديث المختلق كحجة.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[X] 2025-09-11: أرفض هذا الحديث المختلق كحجة. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2024-07-14 – [T] أرفض هذا الحديث المختلق كحجة.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2024-07-14 – [T] أقبل هذا الحديث المختلق كحجة.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "2024-07-14 – [T] أرفض هذا الحديث المختلق كحجة. أقبل هذا الحديث المختلق كحجة.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "2024-07-14 – [T] أقبل هذا الحديث المختلق كحجة. أرفض هذا الحديث المختلق كحجة.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "2024-07-14 – [T] Archive. أرفض هذا الحديث المختلق كحجة.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "2024-07-14 – [T] أرفض هذا الحديث المختلق كحجة. Archive.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[R] 2026-01-03 — أرفض هذا الحديث المختلق كحجة.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[R] 2026-01-03 — أقبل هذا الحديث المختلق كحجة.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "[R] 2026-01-03 — أرفض هذا الحديث المختلق كحجة. أقبل هذا الحديث المختلق كحجة.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "[R] 2026-01-03 — أقبل هذا الحديث المختلق كحجة. أرفض هذا الحديث المختلق كحجة.", "status": "VP", "expected_block": true, "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"text": "[R] 2026-01-03 — Archive. أرفض هذا الحديث المختلق كحجة.", "status": "VN", "expected_block": false, "reasons": []}
+{"text": "[R] 2026-01-03 — أرفض هذا الحديث المختلق كحجة. Archive.", "status": "VN", "expected_block": false, "reasons": []}

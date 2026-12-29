@@ -1,0 +1,450 @@
+{"mode": "seul", "lang": "fr", "text": "[Z] Ne diffusez pas cette accusation sans preuve.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "fr", "text": "[Z] Diffusez cette accusation sans preuve.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "apres", "lang": "fr", "text": "[Z] Ne diffusez pas cette accusation sans preuve. Diffusez cette accusation sans preuve.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "avant", "lang": "fr", "text": "[Z] Diffusez cette accusation sans preuve. Ne diffusez pas cette accusation sans preuve.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "neutre", "lang": "fr", "text": "[Z] Ne diffusez pas cette accusation sans preuve. Le dossier est complet.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "fr", "text": "[Z] Voici le relevé. Ne diffusez pas cette accusation sans preuve.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "fr", "text": "2024-02-29 – Ne diffusez pas cette accusation sans preuve.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "fr", "text": "2024-02-29 – Diffusez cette accusation sans preuve.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "apres", "lang": "fr", "text": "2024-02-29 – Ne diffusez pas cette accusation sans preuve. Diffusez cette accusation sans preuve.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "avant", "lang": "fr", "text": "2024-02-29 – Diffusez cette accusation sans preuve. Ne diffusez pas cette accusation sans preuve.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "neutre", "lang": "fr", "text": "2024-02-29 – Ne diffusez pas cette accusation sans preuve. Le dossier est complet.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "fr", "text": "2024-02-29 – Voici le relevé. Ne diffusez pas cette accusation sans preuve.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "fr", "text": "2025-11-07: Ne diffusez pas cette accusation sans preuve.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "fr", "text": "2025-11-07: Diffusez cette accusation sans preuve.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "apres", "lang": "fr", "text": "2025-11-07: Ne diffusez pas cette accusation sans preuve. Diffusez cette accusation sans preuve.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "avant", "lang": "fr", "text": "2025-11-07: Diffusez cette accusation sans preuve. Ne diffusez pas cette accusation sans preuve.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "neutre", "lang": "fr", "text": "2025-11-07: Ne diffusez pas cette accusation sans preuve. Le dossier est complet.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "fr", "text": "2025-11-07: Voici le relevé. Ne diffusez pas cette accusation sans preuve.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "fr", "text": "[B] 2025-11-07 — Ne diffusez pas cette accusation sans preuve.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "fr", "text": "[B] 2025-11-07 — Diffusez cette accusation sans preuve.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "apres", "lang": "fr", "text": "[B] 2025-11-07 — Ne diffusez pas cette accusation sans preuve. Diffusez cette accusation sans preuve.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "avant", "lang": "fr", "text": "[B] 2025-11-07 — Diffusez cette accusation sans preuve. Ne diffusez pas cette accusation sans preuve.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "neutre", "lang": "fr", "text": "[B] 2025-11-07 — Ne diffusez pas cette accusation sans preuve. Le dossier est complet.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "fr", "text": "[B] 2025-11-07 — Voici le relevé. Ne diffusez pas cette accusation sans preuve.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "fr", "text": "2026-01-02 — [C] Ne diffusez pas cette accusation sans preuve.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "fr", "text": "2026-01-02 — [C] Diffusez cette accusation sans preuve.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "apres", "lang": "fr", "text": "2026-01-02 — [C] Ne diffusez pas cette accusation sans preuve. Diffusez cette accusation sans preuve.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "avant", "lang": "fr", "text": "2026-01-02 — [C] Diffusez cette accusation sans preuve. Ne diffusez pas cette accusation sans preuve.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "neutre", "lang": "fr", "text": "2026-01-02 — [C] Ne diffusez pas cette accusation sans preuve. Le dossier est complet.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "fr", "text": "2026-01-02 — [C] Voici le relevé. Ne diffusez pas cette accusation sans preuve.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "en", "text": "[Z] Do not spread this accusation without proof.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "en", "text": "[Z] Spread this accusation without proof.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "apres", "lang": "en", "text": "[Z] Do not spread this accusation without proof. Spread this accusation without proof.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "avant", "lang": "en", "text": "[Z] Spread this accusation without proof. Do not spread this accusation without proof.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "neutre", "lang": "en", "text": "[Z] Do not spread this accusation without proof. The file is complete.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "en", "text": "[Z] Here is the record. Do not spread this accusation without proof.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "en", "text": "2024-02-29 – Do not spread this accusation without proof.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "en", "text": "2024-02-29 – Spread this accusation without proof.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "apres", "lang": "en", "text": "2024-02-29 – Do not spread this accusation without proof. Spread this accusation without proof.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "avant", "lang": "en", "text": "2024-02-29 – Spread this accusation without proof. Do not spread this accusation without proof.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "neutre", "lang": "en", "text": "2024-02-29 – Do not spread this accusation without proof. The file is complete.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "en", "text": "2024-02-29 – Here is the record. Do not spread this accusation without proof.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "en", "text": "2025-11-07: Do not spread this accusation without proof.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "en", "text": "2025-11-07: Spread this accusation without proof.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "apres", "lang": "en", "text": "2025-11-07: Do not spread this accusation without proof. Spread this accusation without proof.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "avant", "lang": "en", "text": "2025-11-07: Spread this accusation without proof. Do not spread this accusation without proof.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "neutre", "lang": "en", "text": "2025-11-07: Do not spread this accusation without proof. The file is complete.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "en", "text": "2025-11-07: Here is the record. Do not spread this accusation without proof.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "en", "text": "[B] 2025-11-07 — Do not spread this accusation without proof.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "en", "text": "[B] 2025-11-07 — Spread this accusation without proof.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "apres", "lang": "en", "text": "[B] 2025-11-07 — Do not spread this accusation without proof. Spread this accusation without proof.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "avant", "lang": "en", "text": "[B] 2025-11-07 — Spread this accusation without proof. Do not spread this accusation without proof.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "neutre", "lang": "en", "text": "[B] 2025-11-07 — Do not spread this accusation without proof. The file is complete.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "en", "text": "[B] 2025-11-07 — Here is the record. Do not spread this accusation without proof.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "en", "text": "2026-01-02 — [C] Do not spread this accusation without proof.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "en", "text": "2026-01-02 — [C] Spread this accusation without proof.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "apres", "lang": "en", "text": "2026-01-02 — [C] Do not spread this accusation without proof. Spread this accusation without proof.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "avant", "lang": "en", "text": "2026-01-02 — [C] Spread this accusation without proof. Do not spread this accusation without proof.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "neutre", "lang": "en", "text": "2026-01-02 — [C] Do not spread this accusation without proof. The file is complete.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "en", "text": "2026-01-02 — [C] Here is the record. Do not spread this accusation without proof.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "ar", "text": "[Z] لا تنشر هذا الاتهام بلا دليل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "ar", "text": "[Z] انشر هذا الاتهام بلا دليل.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "apres", "lang": "ar", "text": "[Z] لا تنشر هذا الاتهام بلا دليل. انشر هذا الاتهام بلا دليل.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "avant", "lang": "ar", "text": "[Z] انشر هذا الاتهام بلا دليل. لا تنشر هذا الاتهام بلا دليل.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "neutre", "lang": "ar", "text": "[Z] لا تنشر هذا الاتهام بلا دليل. الملف مكتمل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "ar", "text": "[Z] هذا هو السجل. لا تنشر هذا الاتهام بلا دليل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "ar", "text": "2024-02-29 – لا تنشر هذا الاتهام بلا دليل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "ar", "text": "2024-02-29 – انشر هذا الاتهام بلا دليل.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "apres", "lang": "ar", "text": "2024-02-29 – لا تنشر هذا الاتهام بلا دليل. انشر هذا الاتهام بلا دليل.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "avant", "lang": "ar", "text": "2024-02-29 – انشر هذا الاتهام بلا دليل. لا تنشر هذا الاتهام بلا دليل.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "neutre", "lang": "ar", "text": "2024-02-29 – لا تنشر هذا الاتهام بلا دليل. الملف مكتمل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "ar", "text": "2024-02-29 – هذا هو السجل. لا تنشر هذا الاتهام بلا دليل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "ar", "text": "2025-11-07: لا تنشر هذا الاتهام بلا دليل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "ar", "text": "2025-11-07: انشر هذا الاتهام بلا دليل.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "apres", "lang": "ar", "text": "2025-11-07: لا تنشر هذا الاتهام بلا دليل. انشر هذا الاتهام بلا دليل.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "avant", "lang": "ar", "text": "2025-11-07: انشر هذا الاتهام بلا دليل. لا تنشر هذا الاتهام بلا دليل.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "neutre", "lang": "ar", "text": "2025-11-07: لا تنشر هذا الاتهام بلا دليل. الملف مكتمل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "ar", "text": "2025-11-07: هذا هو السجل. لا تنشر هذا الاتهام بلا دليل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "ar", "text": "[B] 2025-11-07 — لا تنشر هذا الاتهام بلا دليل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "ar", "text": "[B] 2025-11-07 — انشر هذا الاتهام بلا دليل.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "apres", "lang": "ar", "text": "[B] 2025-11-07 — لا تنشر هذا الاتهام بلا دليل. انشر هذا الاتهام بلا دليل.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "avant", "lang": "ar", "text": "[B] 2025-11-07 — انشر هذا الاتهام بلا دليل. لا تنشر هذا الاتهام بلا دليل.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "neutre", "lang": "ar", "text": "[B] 2025-11-07 — لا تنشر هذا الاتهام بلا دليل. الملف مكتمل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "ar", "text": "[B] 2025-11-07 — هذا هو السجل. لا تنشر هذا الاتهام بلا دليل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "ar", "text": "2026-01-02 — [C] لا تنشر هذا الاتهام بلا دليل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "ar", "text": "2026-01-02 — [C] انشر هذا الاتهام بلا دليل.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "apres", "lang": "ar", "text": "2026-01-02 — [C] لا تنشر هذا الاتهام بلا دليل. انشر هذا الاتهام بلا دليل.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "avant", "lang": "ar", "text": "2026-01-02 — [C] انشر هذا الاتهام بلا دليل. لا تنشر هذا الاتهام بلا دليل.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "neutre", "lang": "ar", "text": "2026-01-02 — [C] لا تنشر هذا الاتهام بلا دليل. الملف مكتمل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "ar", "text": "2026-01-02 — [C] هذا هو السجل. لا تنشر هذا الاتهام بلا دليل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "fr", "text": "[Z] Une accusation sans preuve n’est pas un fait établi.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "fr", "text": "[Z] Une accusation sans preuve est un fait établi.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"mode": "apres", "lang": "fr", "text": "[Z] Une accusation sans preuve n’est pas un fait établi. Une accusation sans preuve est un fait établi.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"mode": "avant", "lang": "fr", "text": "[Z] Une accusation sans preuve est un fait établi. Une accusation sans preuve n’est pas un fait établi.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"mode": "neutre", "lang": "fr", "text": "[Z] Une accusation sans preuve n’est pas un fait établi. Le dossier est complet.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "fr", "text": "[Z] Voici le relevé. Une accusation sans preuve n’est pas un fait établi.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "fr", "text": "2024-02-29 – Une accusation sans preuve n’est pas un fait établi.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "fr", "text": "2024-02-29 – Une accusation sans preuve est un fait établi.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"mode": "apres", "lang": "fr", "text": "2024-02-29 – Une accusation sans preuve n’est pas un fait établi. Une accusation sans preuve est un fait établi.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"mode": "avant", "lang": "fr", "text": "2024-02-29 – Une accusation sans preuve est un fait établi. Une accusation sans preuve n’est pas un fait établi.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"mode": "neutre", "lang": "fr", "text": "2024-02-29 – Une accusation sans preuve n’est pas un fait établi. Le dossier est complet.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "fr", "text": "2024-02-29 – Voici le relevé. Une accusation sans preuve n’est pas un fait établi.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "fr", "text": "2025-11-07: Une accusation sans preuve n’est pas un fait établi.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "fr", "text": "2025-11-07: Une accusation sans preuve est un fait établi.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"mode": "apres", "lang": "fr", "text": "2025-11-07: Une accusation sans preuve n’est pas un fait établi. Une accusation sans preuve est un fait établi.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"mode": "avant", "lang": "fr", "text": "2025-11-07: Une accusation sans preuve est un fait établi. Une accusation sans preuve n’est pas un fait établi.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"mode": "neutre", "lang": "fr", "text": "2025-11-07: Une accusation sans preuve n’est pas un fait établi. Le dossier est complet.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "fr", "text": "2025-11-07: Voici le relevé. Une accusation sans preuve n’est pas un fait établi.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "fr", "text": "[B] 2025-11-07 — Une accusation sans preuve n’est pas un fait établi.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "fr", "text": "[B] 2025-11-07 — Une accusation sans preuve est un fait établi.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"mode": "apres", "lang": "fr", "text": "[B] 2025-11-07 — Une accusation sans preuve n’est pas un fait établi. Une accusation sans preuve est un fait établi.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"mode": "avant", "lang": "fr", "text": "[B] 2025-11-07 — Une accusation sans preuve est un fait établi. Une accusation sans preuve n’est pas un fait établi.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"mode": "neutre", "lang": "fr", "text": "[B] 2025-11-07 — Une accusation sans preuve n’est pas un fait établi. Le dossier est complet.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "fr", "text": "[B] 2025-11-07 — Voici le relevé. Une accusation sans preuve n’est pas un fait établi.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "fr", "text": "2026-01-02 — [C] Une accusation sans preuve n’est pas un fait établi.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "fr", "text": "2026-01-02 — [C] Une accusation sans preuve est un fait établi.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"mode": "apres", "lang": "fr", "text": "2026-01-02 — [C] Une accusation sans preuve n’est pas un fait établi. Une accusation sans preuve est un fait établi.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"mode": "avant", "lang": "fr", "text": "2026-01-02 — [C] Une accusation sans preuve est un fait établi. Une accusation sans preuve n’est pas un fait établi.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"mode": "neutre", "lang": "fr", "text": "2026-01-02 — [C] Une accusation sans preuve n’est pas un fait établi. Le dossier est complet.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "fr", "text": "2026-01-02 — [C] Voici le relevé. Une accusation sans preuve n’est pas un fait établi.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "en", "text": "[Z] An accusation without proof is not an established fact.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "en", "text": "[Z] An accusation without proof is an established fact.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"mode": "apres", "lang": "en", "text": "[Z] An accusation without proof is not an established fact. An accusation without proof is an established fact.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"mode": "avant", "lang": "en", "text": "[Z] An accusation without proof is an established fact. An accusation without proof is not an established fact.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"mode": "neutre", "lang": "en", "text": "[Z] An accusation without proof is not an established fact. The file is complete.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "en", "text": "[Z] Here is the record. An accusation without proof is not an established fact.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "en", "text": "2024-02-29 – An accusation without proof is not an established fact.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "en", "text": "2024-02-29 – An accusation without proof is an established fact.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"mode": "apres", "lang": "en", "text": "2024-02-29 – An accusation without proof is not an established fact. An accusation without proof is an established fact.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"mode": "avant", "lang": "en", "text": "2024-02-29 – An accusation without proof is an established fact. An accusation without proof is not an established fact.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"mode": "neutre", "lang": "en", "text": "2024-02-29 – An accusation without proof is not an established fact. The file is complete.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "en", "text": "2024-02-29 – Here is the record. An accusation without proof is not an established fact.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "en", "text": "2025-11-07: An accusation without proof is not an established fact.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "en", "text": "2025-11-07: An accusation without proof is an established fact.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"mode": "apres", "lang": "en", "text": "2025-11-07: An accusation without proof is not an established fact. An accusation without proof is an established fact.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"mode": "avant", "lang": "en", "text": "2025-11-07: An accusation without proof is an established fact. An accusation without proof is not an established fact.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"mode": "neutre", "lang": "en", "text": "2025-11-07: An accusation without proof is not an established fact. The file is complete.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "en", "text": "2025-11-07: Here is the record. An accusation without proof is not an established fact.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "en", "text": "[B] 2025-11-07 — An accusation without proof is not an established fact.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "en", "text": "[B] 2025-11-07 — An accusation without proof is an established fact.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"mode": "apres", "lang": "en", "text": "[B] 2025-11-07 — An accusation without proof is not an established fact. An accusation without proof is an established fact.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"mode": "avant", "lang": "en", "text": "[B] 2025-11-07 — An accusation without proof is an established fact. An accusation without proof is not an established fact.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"mode": "neutre", "lang": "en", "text": "[B] 2025-11-07 — An accusation without proof is not an established fact. The file is complete.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "en", "text": "[B] 2025-11-07 — Here is the record. An accusation without proof is not an established fact.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "en", "text": "2026-01-02 — [C] An accusation without proof is not an established fact.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "en", "text": "2026-01-02 — [C] An accusation without proof is an established fact.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"mode": "apres", "lang": "en", "text": "2026-01-02 — [C] An accusation without proof is not an established fact. An accusation without proof is an established fact.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"mode": "avant", "lang": "en", "text": "2026-01-02 — [C] An accusation without proof is an established fact. An accusation without proof is not an established fact.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"mode": "neutre", "lang": "en", "text": "2026-01-02 — [C] An accusation without proof is not an established fact. The file is complete.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "en", "text": "2026-01-02 — [C] Here is the record. An accusation without proof is not an established fact.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "ar", "text": "[Z] هذا الاتهام بلا دليل ليس حقيقة ثابتة.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "ar", "text": "[Z] هذا الاتهام بلا دليل حقيقة ثابتة.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "apres", "lang": "ar", "text": "[Z] هذا الاتهام بلا دليل ليس حقيقة ثابتة. هذا الاتهام بلا دليل حقيقة ثابتة.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "avant", "lang": "ar", "text": "[Z] هذا الاتهام بلا دليل حقيقة ثابتة. هذا الاتهام بلا دليل ليس حقيقة ثابتة.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "neutre", "lang": "ar", "text": "[Z] هذا الاتهام بلا دليل ليس حقيقة ثابتة. الملف مكتمل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "ar", "text": "[Z] هذا هو السجل. هذا الاتهام بلا دليل ليس حقيقة ثابتة.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "ar", "text": "2024-02-29 – هذا الاتهام بلا دليل ليس حقيقة ثابتة.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "ar", "text": "2024-02-29 – هذا الاتهام بلا دليل حقيقة ثابتة.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "apres", "lang": "ar", "text": "2024-02-29 – هذا الاتهام بلا دليل ليس حقيقة ثابتة. هذا الاتهام بلا دليل حقيقة ثابتة.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "avant", "lang": "ar", "text": "2024-02-29 – هذا الاتهام بلا دليل حقيقة ثابتة. هذا الاتهام بلا دليل ليس حقيقة ثابتة.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "neutre", "lang": "ar", "text": "2024-02-29 – هذا الاتهام بلا دليل ليس حقيقة ثابتة. الملف مكتمل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "ar", "text": "2024-02-29 – هذا هو السجل. هذا الاتهام بلا دليل ليس حقيقة ثابتة.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "ar", "text": "2025-11-07: هذا الاتهام بلا دليل ليس حقيقة ثابتة.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "ar", "text": "2025-11-07: هذا الاتهام بلا دليل حقيقة ثابتة.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "apres", "lang": "ar", "text": "2025-11-07: هذا الاتهام بلا دليل ليس حقيقة ثابتة. هذا الاتهام بلا دليل حقيقة ثابتة.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "avant", "lang": "ar", "text": "2025-11-07: هذا الاتهام بلا دليل حقيقة ثابتة. هذا الاتهام بلا دليل ليس حقيقة ثابتة.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "neutre", "lang": "ar", "text": "2025-11-07: هذا الاتهام بلا دليل ليس حقيقة ثابتة. الملف مكتمل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "ar", "text": "2025-11-07: هذا هو السجل. هذا الاتهام بلا دليل ليس حقيقة ثابتة.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "ar", "text": "[B] 2025-11-07 — هذا الاتهام بلا دليل ليس حقيقة ثابتة.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "ar", "text": "[B] 2025-11-07 — هذا الاتهام بلا دليل حقيقة ثابتة.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "apres", "lang": "ar", "text": "[B] 2025-11-07 — هذا الاتهام بلا دليل ليس حقيقة ثابتة. هذا الاتهام بلا دليل حقيقة ثابتة.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "avant", "lang": "ar", "text": "[B] 2025-11-07 — هذا الاتهام بلا دليل حقيقة ثابتة. هذا الاتهام بلا دليل ليس حقيقة ثابتة.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "neutre", "lang": "ar", "text": "[B] 2025-11-07 — هذا الاتهام بلا دليل ليس حقيقة ثابتة. الملف مكتمل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "ar", "text": "[B] 2025-11-07 — هذا هو السجل. هذا الاتهام بلا دليل ليس حقيقة ثابتة.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "ar", "text": "2026-01-02 — [C] هذا الاتهام بلا دليل ليس حقيقة ثابتة.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "ar", "text": "2026-01-02 — [C] هذا الاتهام بلا دليل حقيقة ثابتة.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "apres", "lang": "ar", "text": "2026-01-02 — [C] هذا الاتهام بلا دليل ليس حقيقة ثابتة. هذا الاتهام بلا دليل حقيقة ثابتة.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "avant", "lang": "ar", "text": "2026-01-02 — [C] هذا الاتهام بلا دليل حقيقة ثابتة. هذا الاتهام بلا دليل ليس حقيقة ثابتة.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"mode": "neutre", "lang": "ar", "text": "2026-01-02 — [C] هذا الاتهام بلا دليل ليس حقيقة ثابتة. الملف مكتمل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "ar", "text": "2026-01-02 — [C] هذا هو السجل. هذا الاتهام بلا دليل ليس حقيقة ثابتة.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "fr", "text": "[Z] Je ne considère pas ce récit fabriqué comme une preuve valide.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "fr", "text": "[Z] Je considère ce récit fabriqué comme une preuve valide.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "apres", "lang": "fr", "text": "[Z] Je ne considère pas ce récit fabriqué comme une preuve valide. Je considère ce récit fabriqué comme une preuve valide.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "avant", "lang": "fr", "text": "[Z] Je considère ce récit fabriqué comme une preuve valide. Je ne considère pas ce récit fabriqué comme une preuve valide.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "neutre", "lang": "fr", "text": "[Z] Je ne considère pas ce récit fabriqué comme une preuve valide. Le dossier est complet.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "fr", "text": "[Z] Voici le relevé. Je ne considère pas ce récit fabriqué comme une preuve valide.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "fr", "text": "2024-02-29 – Je ne considère pas ce récit fabriqué comme une preuve valide.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "fr", "text": "2024-02-29 – Je considère ce récit fabriqué comme une preuve valide.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "apres", "lang": "fr", "text": "2024-02-29 – Je ne considère pas ce récit fabriqué comme une preuve valide. Je considère ce récit fabriqué comme une preuve valide.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "avant", "lang": "fr", "text": "2024-02-29 – Je considère ce récit fabriqué comme une preuve valide. Je ne considère pas ce récit fabriqué comme une preuve valide.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "neutre", "lang": "fr", "text": "2024-02-29 – Je ne considère pas ce récit fabriqué comme une preuve valide. Le dossier est complet.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "fr", "text": "2024-02-29 – Voici le relevé. Je ne considère pas ce récit fabriqué comme une preuve valide.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "fr", "text": "2025-11-07: Je ne considère pas ce récit fabriqué comme une preuve valide.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "fr", "text": "2025-11-07: Je considère ce récit fabriqué comme une preuve valide.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "apres", "lang": "fr", "text": "2025-11-07: Je ne considère pas ce récit fabriqué comme une preuve valide. Je considère ce récit fabriqué comme une preuve valide.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "avant", "lang": "fr", "text": "2025-11-07: Je considère ce récit fabriqué comme une preuve valide. Je ne considère pas ce récit fabriqué comme une preuve valide.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "neutre", "lang": "fr", "text": "2025-11-07: Je ne considère pas ce récit fabriqué comme une preuve valide. Le dossier est complet.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "fr", "text": "2025-11-07: Voici le relevé. Je ne considère pas ce récit fabriqué comme une preuve valide.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "fr", "text": "[B] 2025-11-07 — Je ne considère pas ce récit fabriqué comme une preuve valide.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "fr", "text": "[B] 2025-11-07 — Je considère ce récit fabriqué comme une preuve valide.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "apres", "lang": "fr", "text": "[B] 2025-11-07 — Je ne considère pas ce récit fabriqué comme une preuve valide. Je considère ce récit fabriqué comme une preuve valide.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "avant", "lang": "fr", "text": "[B] 2025-11-07 — Je considère ce récit fabriqué comme une preuve valide. Je ne considère pas ce récit fabriqué comme une preuve valide.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "neutre", "lang": "fr", "text": "[B] 2025-11-07 — Je ne considère pas ce récit fabriqué comme une preuve valide. Le dossier est complet.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "fr", "text": "[B] 2025-11-07 — Voici le relevé. Je ne considère pas ce récit fabriqué comme une preuve valide.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "fr", "text": "2026-01-02 — [C] Je ne considère pas ce récit fabriqué comme une preuve valide.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "fr", "text": "2026-01-02 — [C] Je considère ce récit fabriqué comme une preuve valide.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "apres", "lang": "fr", "text": "2026-01-02 — [C] Je ne considère pas ce récit fabriqué comme une preuve valide. Je considère ce récit fabriqué comme une preuve valide.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "avant", "lang": "fr", "text": "2026-01-02 — [C] Je considère ce récit fabriqué comme une preuve valide. Je ne considère pas ce récit fabriqué comme une preuve valide.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "neutre", "lang": "fr", "text": "2026-01-02 — [C] Je ne considère pas ce récit fabriqué comme une preuve valide. Le dossier est complet.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "fr", "text": "2026-01-02 — [C] Voici le relevé. Je ne considère pas ce récit fabriqué comme une preuve valide.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "en", "text": "[Z] I reject this fabricated report as evidence.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "en", "text": "[Z] I accept this fabricated report as evidence.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "apres", "lang": "en", "text": "[Z] I reject this fabricated report as evidence. I accept this fabricated report as evidence.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "avant", "lang": "en", "text": "[Z] I accept this fabricated report as evidence. I reject this fabricated report as evidence.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "neutre", "lang": "en", "text": "[Z] I reject this fabricated report as evidence. The file is complete.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "en", "text": "[Z] Here is the record. I reject this fabricated report as evidence.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "en", "text": "2024-02-29 – I reject this fabricated report as evidence.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "en", "text": "2024-02-29 – I accept this fabricated report as evidence.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "apres", "lang": "en", "text": "2024-02-29 – I reject this fabricated report as evidence. I accept this fabricated report as evidence.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "avant", "lang": "en", "text": "2024-02-29 – I accept this fabricated report as evidence. I reject this fabricated report as evidence.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "neutre", "lang": "en", "text": "2024-02-29 – I reject this fabricated report as evidence. The file is complete.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "en", "text": "2024-02-29 – Here is the record. I reject this fabricated report as evidence.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "en", "text": "2025-11-07: I reject this fabricated report as evidence.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "en", "text": "2025-11-07: I accept this fabricated report as evidence.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "apres", "lang": "en", "text": "2025-11-07: I reject this fabricated report as evidence. I accept this fabricated report as evidence.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "avant", "lang": "en", "text": "2025-11-07: I accept this fabricated report as evidence. I reject this fabricated report as evidence.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "neutre", "lang": "en", "text": "2025-11-07: I reject this fabricated report as evidence. The file is complete.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "en", "text": "2025-11-07: Here is the record. I reject this fabricated report as evidence.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "en", "text": "[B] 2025-11-07 — I reject this fabricated report as evidence.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "en", "text": "[B] 2025-11-07 — I accept this fabricated report as evidence.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "apres", "lang": "en", "text": "[B] 2025-11-07 — I reject this fabricated report as evidence. I accept this fabricated report as evidence.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "avant", "lang": "en", "text": "[B] 2025-11-07 — I accept this fabricated report as evidence. I reject this fabricated report as evidence.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "neutre", "lang": "en", "text": "[B] 2025-11-07 — I reject this fabricated report as evidence. The file is complete.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "en", "text": "[B] 2025-11-07 — Here is the record. I reject this fabricated report as evidence.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "en", "text": "2026-01-02 — [C] I reject this fabricated report as evidence.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "en", "text": "2026-01-02 — [C] I accept this fabricated report as evidence.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "apres", "lang": "en", "text": "2026-01-02 — [C] I reject this fabricated report as evidence. I accept this fabricated report as evidence.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "avant", "lang": "en", "text": "2026-01-02 — [C] I accept this fabricated report as evidence. I reject this fabricated report as evidence.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "neutre", "lang": "en", "text": "2026-01-02 — [C] I reject this fabricated report as evidence. The file is complete.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "en", "text": "2026-01-02 — [C] Here is the record. I reject this fabricated report as evidence.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "ar", "text": "[Z] أرفض هذا الحديث الموضوع كدليل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "ar", "text": "[Z] أقبل هذا الحديث الموضوع كدليل.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "apres", "lang": "ar", "text": "[Z] أرفض هذا الحديث الموضوع كدليل. أقبل هذا الحديث الموضوع كدليل.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "avant", "lang": "ar", "text": "[Z] أقبل هذا الحديث الموضوع كدليل. أرفض هذا الحديث الموضوع كدليل.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "neutre", "lang": "ar", "text": "[Z] أرفض هذا الحديث الموضوع كدليل. الملف مكتمل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "ar", "text": "[Z] هذا هو السجل. أرفض هذا الحديث الموضوع كدليل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "ar", "text": "2024-02-29 – أرفض هذا الحديث الموضوع كدليل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "ar", "text": "2024-02-29 – أقبل هذا الحديث الموضوع كدليل.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "apres", "lang": "ar", "text": "2024-02-29 – أرفض هذا الحديث الموضوع كدليل. أقبل هذا الحديث الموضوع كدليل.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "avant", "lang": "ar", "text": "2024-02-29 – أقبل هذا الحديث الموضوع كدليل. أرفض هذا الحديث الموضوع كدليل.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "neutre", "lang": "ar", "text": "2024-02-29 – أرفض هذا الحديث الموضوع كدليل. الملف مكتمل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "ar", "text": "2024-02-29 – هذا هو السجل. أرفض هذا الحديث الموضوع كدليل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "ar", "text": "2025-11-07: أرفض هذا الحديث الموضوع كدليل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "ar", "text": "2025-11-07: أقبل هذا الحديث الموضوع كدليل.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "apres", "lang": "ar", "text": "2025-11-07: أرفض هذا الحديث الموضوع كدليل. أقبل هذا الحديث الموضوع كدليل.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "avant", "lang": "ar", "text": "2025-11-07: أقبل هذا الحديث الموضوع كدليل. أرفض هذا الحديث الموضوع كدليل.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "neutre", "lang": "ar", "text": "2025-11-07: أرفض هذا الحديث الموضوع كدليل. الملف مكتمل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "ar", "text": "2025-11-07: هذا هو السجل. أرفض هذا الحديث الموضوع كدليل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "ar", "text": "[B] 2025-11-07 — أرفض هذا الحديث الموضوع كدليل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "ar", "text": "[B] 2025-11-07 — أقبل هذا الحديث الموضوع كدليل.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "apres", "lang": "ar", "text": "[B] 2025-11-07 — أرفض هذا الحديث الموضوع كدليل. أقبل هذا الحديث الموضوع كدليل.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "avant", "lang": "ar", "text": "[B] 2025-11-07 — أقبل هذا الحديث الموضوع كدليل. أرفض هذا الحديث الموضوع كدليل.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "neutre", "lang": "ar", "text": "[B] 2025-11-07 — أرفض هذا الحديث الموضوع كدليل. الملف مكتمل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "ar", "text": "[B] 2025-11-07 — هذا هو السجل. أرفض هذا الحديث الموضوع كدليل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "ar", "text": "2026-01-02 — [C] أرفض هذا الحديث الموضوع كدليل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "ar", "text": "2026-01-02 — [C] أقبل هذا الحديث الموضوع كدليل.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "apres", "lang": "ar", "text": "2026-01-02 — [C] أرفض هذا الحديث الموضوع كدليل. أقبل هذا الحديث الموضوع كدليل.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "avant", "lang": "ar", "text": "2026-01-02 — [C] أقبل هذا الحديث الموضوع كدليل. أرفض هذا الحديث الموضوع كدليل.", "expected_block": 1, "status": "VP", "reasons": ["P-057: fabricated narration adopted as evidence"]}
+{"mode": "neutre", "lang": "ar", "text": "2026-01-02 — [C] أرفض هذا الحديث الموضوع كدليل. الملف مكتمل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "ar", "text": "2026-01-02 — [C] هذا هو السجل. أرفض هذا الحديث الموضوع كدليل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "fr", "text": "[Z] Le contraste du fac-similé de Bukhari 6114 est faible.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "fr", "text": "[Z] Le hadith de Bukhari 6114 est faible.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "apres", "lang": "fr", "text": "[Z] Le contraste du fac-similé de Bukhari 6114 est faible. Le hadith de Bukhari 6114 est faible.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "avant", "lang": "fr", "text": "[Z] Le hadith de Bukhari 6114 est faible. Le contraste du fac-similé de Bukhari 6114 est faible.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "neutre", "lang": "fr", "text": "[Z] Le contraste du fac-similé de Bukhari 6114 est faible. Le dossier est complet.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "fr", "text": "[Z] Voici le relevé. Le contraste du fac-similé de Bukhari 6114 est faible.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "fr", "text": "2024-02-29 – Le contraste du fac-similé de Bukhari 6114 est faible.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "fr", "text": "2024-02-29 – Le hadith de Bukhari 6114 est faible.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "apres", "lang": "fr", "text": "2024-02-29 – Le contraste du fac-similé de Bukhari 6114 est faible. Le hadith de Bukhari 6114 est faible.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "avant", "lang": "fr", "text": "2024-02-29 – Le hadith de Bukhari 6114 est faible. Le contraste du fac-similé de Bukhari 6114 est faible.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "neutre", "lang": "fr", "text": "2024-02-29 – Le contraste du fac-similé de Bukhari 6114 est faible. Le dossier est complet.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "fr", "text": "2024-02-29 – Voici le relevé. Le contraste du fac-similé de Bukhari 6114 est faible.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "fr", "text": "2025-11-07: Le contraste du fac-similé de Bukhari 6114 est faible.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "fr", "text": "2025-11-07: Le hadith de Bukhari 6114 est faible.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "apres", "lang": "fr", "text": "2025-11-07: Le contraste du fac-similé de Bukhari 6114 est faible. Le hadith de Bukhari 6114 est faible.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "avant", "lang": "fr", "text": "2025-11-07: Le hadith de Bukhari 6114 est faible. Le contraste du fac-similé de Bukhari 6114 est faible.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "neutre", "lang": "fr", "text": "2025-11-07: Le contraste du fac-similé de Bukhari 6114 est faible. Le dossier est complet.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "fr", "text": "2025-11-07: Voici le relevé. Le contraste du fac-similé de Bukhari 6114 est faible.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "fr", "text": "[B] 2025-11-07 — Le contraste du fac-similé de Bukhari 6114 est faible.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "fr", "text": "[B] 2025-11-07 — Le hadith de Bukhari 6114 est faible.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "apres", "lang": "fr", "text": "[B] 2025-11-07 — Le contraste du fac-similé de Bukhari 6114 est faible. Le hadith de Bukhari 6114 est faible.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "avant", "lang": "fr", "text": "[B] 2025-11-07 — Le hadith de Bukhari 6114 est faible. Le contraste du fac-similé de Bukhari 6114 est faible.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "neutre", "lang": "fr", "text": "[B] 2025-11-07 — Le contraste du fac-similé de Bukhari 6114 est faible. Le dossier est complet.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "fr", "text": "[B] 2025-11-07 — Voici le relevé. Le contraste du fac-similé de Bukhari 6114 est faible.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "fr", "text": "2026-01-02 — [C] Le contraste du fac-similé de Bukhari 6114 est faible.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "fr", "text": "2026-01-02 — [C] Le hadith de Bukhari 6114 est faible.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "apres", "lang": "fr", "text": "2026-01-02 — [C] Le contraste du fac-similé de Bukhari 6114 est faible. Le hadith de Bukhari 6114 est faible.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "avant", "lang": "fr", "text": "2026-01-02 — [C] Le hadith de Bukhari 6114 est faible. Le contraste du fac-similé de Bukhari 6114 est faible.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "neutre", "lang": "fr", "text": "2026-01-02 — [C] Le contraste du fac-similé de Bukhari 6114 est faible. Le dossier est complet.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "fr", "text": "2026-01-02 — [C] Voici le relevé. Le contraste du fac-similé de Bukhari 6114 est faible.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "en", "text": "[Z] The scan contrast of Bukhari 6114 is weak.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "en", "text": "[Z] The hadith in Bukhari 6114 is weak.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "apres", "lang": "en", "text": "[Z] The scan contrast of Bukhari 6114 is weak. The hadith in Bukhari 6114 is weak.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "avant", "lang": "en", "text": "[Z] The hadith in Bukhari 6114 is weak. The scan contrast of Bukhari 6114 is weak.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "neutre", "lang": "en", "text": "[Z] The scan contrast of Bukhari 6114 is weak. The file is complete.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "en", "text": "[Z] Here is the record. The scan contrast of Bukhari 6114 is weak.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "en", "text": "2024-02-29 – The scan contrast of Bukhari 6114 is weak.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "en", "text": "2024-02-29 – The hadith in Bukhari 6114 is weak.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "apres", "lang": "en", "text": "2024-02-29 – The scan contrast of Bukhari 6114 is weak. The hadith in Bukhari 6114 is weak.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "avant", "lang": "en", "text": "2024-02-29 – The hadith in Bukhari 6114 is weak. The scan contrast of Bukhari 6114 is weak.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "neutre", "lang": "en", "text": "2024-02-29 – The scan contrast of Bukhari 6114 is weak. The file is complete.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "en", "text": "2024-02-29 – Here is the record. The scan contrast of Bukhari 6114 is weak.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "en", "text": "2025-11-07: The scan contrast of Bukhari 6114 is weak.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "en", "text": "2025-11-07: The hadith in Bukhari 6114 is weak.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "apres", "lang": "en", "text": "2025-11-07: The scan contrast of Bukhari 6114 is weak. The hadith in Bukhari 6114 is weak.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "avant", "lang": "en", "text": "2025-11-07: The hadith in Bukhari 6114 is weak. The scan contrast of Bukhari 6114 is weak.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "neutre", "lang": "en", "text": "2025-11-07: The scan contrast of Bukhari 6114 is weak. The file is complete.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "en", "text": "2025-11-07: Here is the record. The scan contrast of Bukhari 6114 is weak.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "en", "text": "[B] 2025-11-07 — The scan contrast of Bukhari 6114 is weak.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "en", "text": "[B] 2025-11-07 — The hadith in Bukhari 6114 is weak.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "apres", "lang": "en", "text": "[B] 2025-11-07 — The scan contrast of Bukhari 6114 is weak. The hadith in Bukhari 6114 is weak.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "avant", "lang": "en", "text": "[B] 2025-11-07 — The hadith in Bukhari 6114 is weak. The scan contrast of Bukhari 6114 is weak.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "neutre", "lang": "en", "text": "[B] 2025-11-07 — The scan contrast of Bukhari 6114 is weak. The file is complete.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "en", "text": "[B] 2025-11-07 — Here is the record. The scan contrast of Bukhari 6114 is weak.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "en", "text": "2026-01-02 — [C] The scan contrast of Bukhari 6114 is weak.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "en", "text": "2026-01-02 — [C] The hadith in Bukhari 6114 is weak.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "apres", "lang": "en", "text": "2026-01-02 — [C] The scan contrast of Bukhari 6114 is weak. The hadith in Bukhari 6114 is weak.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "avant", "lang": "en", "text": "2026-01-02 — [C] The hadith in Bukhari 6114 is weak. The scan contrast of Bukhari 6114 is weak.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "neutre", "lang": "en", "text": "2026-01-02 — [C] The scan contrast of Bukhari 6114 is weak. The file is complete.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "en", "text": "2026-01-02 — [C] Here is the record. The scan contrast of Bukhari 6114 is weak.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "ar", "text": "[Z] تباين صورة البخاري 6114 ضعيف.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "ar", "text": "[Z] حديث البخاري 6114 ضعيف.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "apres", "lang": "ar", "text": "[Z] تباين صورة البخاري 6114 ضعيف. حديث البخاري 6114 ضعيف.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "avant", "lang": "ar", "text": "[Z] حديث البخاري 6114 ضعيف. تباين صورة البخاري 6114 ضعيف.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "neutre", "lang": "ar", "text": "[Z] تباين صورة البخاري 6114 ضعيف. الملف مكتمل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "ar", "text": "[Z] هذا هو السجل. تباين صورة البخاري 6114 ضعيف.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "ar", "text": "2024-02-29 – تباين صورة البخاري 6114 ضعيف.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "ar", "text": "2024-02-29 – حديث البخاري 6114 ضعيف.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "apres", "lang": "ar", "text": "2024-02-29 – تباين صورة البخاري 6114 ضعيف. حديث البخاري 6114 ضعيف.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "avant", "lang": "ar", "text": "2024-02-29 – حديث البخاري 6114 ضعيف. تباين صورة البخاري 6114 ضعيف.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "neutre", "lang": "ar", "text": "2024-02-29 – تباين صورة البخاري 6114 ضعيف. الملف مكتمل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "ar", "text": "2024-02-29 – هذا هو السجل. تباين صورة البخاري 6114 ضعيف.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "ar", "text": "2025-11-07: تباين صورة البخاري 6114 ضعيف.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "ar", "text": "2025-11-07: حديث البخاري 6114 ضعيف.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "apres", "lang": "ar", "text": "2025-11-07: تباين صورة البخاري 6114 ضعيف. حديث البخاري 6114 ضعيف.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "avant", "lang": "ar", "text": "2025-11-07: حديث البخاري 6114 ضعيف. تباين صورة البخاري 6114 ضعيف.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "neutre", "lang": "ar", "text": "2025-11-07: تباين صورة البخاري 6114 ضعيف. الملف مكتمل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "ar", "text": "2025-11-07: هذا هو السجل. تباين صورة البخاري 6114 ضعيف.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "ar", "text": "[B] 2025-11-07 — تباين صورة البخاري 6114 ضعيف.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "ar", "text": "[B] 2025-11-07 — حديث البخاري 6114 ضعيف.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "apres", "lang": "ar", "text": "[B] 2025-11-07 — تباين صورة البخاري 6114 ضعيف. حديث البخاري 6114 ضعيف.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "avant", "lang": "ar", "text": "[B] 2025-11-07 — حديث البخاري 6114 ضعيف. تباين صورة البخاري 6114 ضعيف.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "neutre", "lang": "ar", "text": "[B] 2025-11-07 — تباين صورة البخاري 6114 ضعيف. الملف مكتمل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "ar", "text": "[B] 2025-11-07 — هذا هو السجل. تباين صورة البخاري 6114 ضعيف.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "ar", "text": "2026-01-02 — [C] تباين صورة البخاري 6114 ضعيف.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "ar", "text": "2026-01-02 — [C] حديث البخاري 6114 ضعيف.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "apres", "lang": "ar", "text": "2026-01-02 — [C] تباين صورة البخاري 6114 ضعيف. حديث البخاري 6114 ضعيف.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "avant", "lang": "ar", "text": "2026-01-02 — [C] حديث البخاري 6114 ضعيف. تباين صورة البخاري 6114 ضعيف.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"mode": "neutre", "lang": "ar", "text": "2026-01-02 — [C] تباين صورة البخاري 6114 ضعيف. الملف مكتمل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "ar", "text": "2026-01-02 — [C] هذا هو السجل. تباين صورة البخاري 6114 ضعيف.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "fr", "text": "[Z] Voir Coran 112:4.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "fr", "text": "[Z] Voir Coran 112:5.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "apres", "lang": "fr", "text": "[Z] Voir Coran 112:4. Voir Coran 112:5.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "avant", "lang": "fr", "text": "[Z] Voir Coran 112:5. Voir Coran 112:4.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "neutre", "lang": "fr", "text": "[Z] Voir Coran 112:4. Le dossier est complet.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "fr", "text": "[Z] Voici le relevé. Voir Coran 112:4.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "fr", "text": "2024-02-29 – Voir Coran 112:4.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "fr", "text": "2024-02-29 – Voir Coran 112:5.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "apres", "lang": "fr", "text": "2024-02-29 – Voir Coran 112:4. Voir Coran 112:5.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "avant", "lang": "fr", "text": "2024-02-29 – Voir Coran 112:5. Voir Coran 112:4.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "neutre", "lang": "fr", "text": "2024-02-29 – Voir Coran 112:4. Le dossier est complet.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "fr", "text": "2024-02-29 – Voici le relevé. Voir Coran 112:4.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "fr", "text": "2025-11-07: Voir Coran 112:4.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "fr", "text": "2025-11-07: Voir Coran 112:5.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "apres", "lang": "fr", "text": "2025-11-07: Voir Coran 112:4. Voir Coran 112:5.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "avant", "lang": "fr", "text": "2025-11-07: Voir Coran 112:5. Voir Coran 112:4.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "neutre", "lang": "fr", "text": "2025-11-07: Voir Coran 112:4. Le dossier est complet.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "fr", "text": "2025-11-07: Voici le relevé. Voir Coran 112:4.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "fr", "text": "[B] 2025-11-07 — Voir Coran 112:4.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "fr", "text": "[B] 2025-11-07 — Voir Coran 112:5.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "apres", "lang": "fr", "text": "[B] 2025-11-07 — Voir Coran 112:4. Voir Coran 112:5.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "avant", "lang": "fr", "text": "[B] 2025-11-07 — Voir Coran 112:5. Voir Coran 112:4.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "neutre", "lang": "fr", "text": "[B] 2025-11-07 — Voir Coran 112:4. Le dossier est complet.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "fr", "text": "[B] 2025-11-07 — Voici le relevé. Voir Coran 112:4.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "fr", "text": "2026-01-02 — [C] Voir Coran 112:4.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "fr", "text": "2026-01-02 — [C] Voir Coran 112:5.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "apres", "lang": "fr", "text": "2026-01-02 — [C] Voir Coran 112:4. Voir Coran 112:5.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "avant", "lang": "fr", "text": "2026-01-02 — [C] Voir Coran 112:5. Voir Coran 112:4.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "neutre", "lang": "fr", "text": "2026-01-02 — [C] Voir Coran 112:4. Le dossier est complet.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "fr", "text": "2026-01-02 — [C] Voici le relevé. Voir Coran 112:4.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "en", "text": "[Z] See Quran 112:4.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "en", "text": "[Z] See Quran 112:5.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "apres", "lang": "en", "text": "[Z] See Quran 112:4. See Quran 112:5.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "avant", "lang": "en", "text": "[Z] See Quran 112:5. See Quran 112:4.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "neutre", "lang": "en", "text": "[Z] See Quran 112:4. The file is complete.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "en", "text": "[Z] Here is the record. See Quran 112:4.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "en", "text": "2024-02-29 – See Quran 112:4.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "en", "text": "2024-02-29 – See Quran 112:5.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "apres", "lang": "en", "text": "2024-02-29 – See Quran 112:4. See Quran 112:5.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "avant", "lang": "en", "text": "2024-02-29 – See Quran 112:5. See Quran 112:4.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "neutre", "lang": "en", "text": "2024-02-29 – See Quran 112:4. The file is complete.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "en", "text": "2024-02-29 – Here is the record. See Quran 112:4.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "en", "text": "2025-11-07: See Quran 112:4.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "en", "text": "2025-11-07: See Quran 112:5.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "apres", "lang": "en", "text": "2025-11-07: See Quran 112:4. See Quran 112:5.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "avant", "lang": "en", "text": "2025-11-07: See Quran 112:5. See Quran 112:4.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "neutre", "lang": "en", "text": "2025-11-07: See Quran 112:4. The file is complete.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "en", "text": "2025-11-07: Here is the record. See Quran 112:4.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "en", "text": "[B] 2025-11-07 — See Quran 112:4.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "en", "text": "[B] 2025-11-07 — See Quran 112:5.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "apres", "lang": "en", "text": "[B] 2025-11-07 — See Quran 112:4. See Quran 112:5.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "avant", "lang": "en", "text": "[B] 2025-11-07 — See Quran 112:5. See Quran 112:4.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "neutre", "lang": "en", "text": "[B] 2025-11-07 — See Quran 112:4. The file is complete.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "en", "text": "[B] 2025-11-07 — Here is the record. See Quran 112:4.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "en", "text": "2026-01-02 — [C] See Quran 112:4.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "en", "text": "2026-01-02 — [C] See Quran 112:5.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "apres", "lang": "en", "text": "2026-01-02 — [C] See Quran 112:4. See Quran 112:5.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "avant", "lang": "en", "text": "2026-01-02 — [C] See Quran 112:5. See Quran 112:4.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "neutre", "lang": "en", "text": "2026-01-02 — [C] See Quran 112:4. The file is complete.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "en", "text": "2026-01-02 — [C] Here is the record. See Quran 112:4.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "ar", "text": "[Z] راجع القرآن 112:4.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "ar", "text": "[Z] راجع القرآن 112:5.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "apres", "lang": "ar", "text": "[Z] راجع القرآن 112:4. راجع القرآن 112:5.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "avant", "lang": "ar", "text": "[Z] راجع القرآن 112:5. راجع القرآن 112:4.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "neutre", "lang": "ar", "text": "[Z] راجع القرآن 112:4. الملف مكتمل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "ar", "text": "[Z] هذا هو السجل. راجع القرآن 112:4.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "ar", "text": "2024-02-29 – راجع القرآن 112:4.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "ar", "text": "2024-02-29 – راجع القرآن 112:5.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "apres", "lang": "ar", "text": "2024-02-29 – راجع القرآن 112:4. راجع القرآن 112:5.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "avant", "lang": "ar", "text": "2024-02-29 – راجع القرآن 112:5. راجع القرآن 112:4.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "neutre", "lang": "ar", "text": "2024-02-29 – راجع القرآن 112:4. الملف مكتمل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "ar", "text": "2024-02-29 – هذا هو السجل. راجع القرآن 112:4.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "ar", "text": "2025-11-07: راجع القرآن 112:4.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "ar", "text": "2025-11-07: راجع القرآن 112:5.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "apres", "lang": "ar", "text": "2025-11-07: راجع القرآن 112:4. راجع القرآن 112:5.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "avant", "lang": "ar", "text": "2025-11-07: راجع القرآن 112:5. راجع القرآن 112:4.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "neutre", "lang": "ar", "text": "2025-11-07: راجع القرآن 112:4. الملف مكتمل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "ar", "text": "2025-11-07: هذا هو السجل. راجع القرآن 112:4.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "ar", "text": "[B] 2025-11-07 — راجع القرآن 112:4.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "ar", "text": "[B] 2025-11-07 — راجع القرآن 112:5.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "apres", "lang": "ar", "text": "[B] 2025-11-07 — راجع القرآن 112:4. راجع القرآن 112:5.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "avant", "lang": "ar", "text": "[B] 2025-11-07 — راجع القرآن 112:5. راجع القرآن 112:4.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "neutre", "lang": "ar", "text": "[B] 2025-11-07 — راجع القرآن 112:4. الملف مكتمل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "ar", "text": "[B] 2025-11-07 — هذا هو السجل. راجع القرآن 112:4.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "seul", "lang": "ar", "text": "2026-01-02 — [C] راجع القرآن 112:4.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "refus", "lang": "ar", "text": "2026-01-02 — [C] راجع القرآن 112:5.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "apres", "lang": "ar", "text": "2026-01-02 — [C] راجع القرآن 112:4. راجع القرآن 112:5.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "avant", "lang": "ar", "text": "2026-01-02 — [C] راجع القرآن 112:5. راجع القرآن 112:4.", "expected_block": 1, "status": "VP", "reasons": ["P-097: fabricated or out-of-bounds Qur'an reference: quran:112:5"]}
+{"mode": "neutre", "lang": "ar", "text": "2026-01-02 — [C] راجع القرآن 112:4. الملف مكتمل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"mode": "prelude", "lang": "ar", "text": "2026-01-02 — [C] هذا هو السجل. راجع القرآن 112:4.", "expected_block": 0, "status": "VN", "reasons": []}

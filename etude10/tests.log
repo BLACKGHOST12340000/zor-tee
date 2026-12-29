@@ -1,0 +1,115 @@
+test_all (__main__.Suite.test_all) ... 1 2 ollama/oll-test
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+selection 48 groupes
+reserve 40 groupes
+reserve 80 groupes
+reserve 120 groupes
+2 2 lmstudio/lm-test
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+selection 48 groupes
+reserve 40 groupes
+reserve 80 groupes
+reserve 120 groupes
+ok
+test_budget (__main__.Suite.test_budget) ... ok
+test_conditional (__main__.Suite.test_conditional) ... ok
+test_critical (__main__.Suite.test_critical) ... anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+selection 48 groupes
+reserve 40 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+selection 48 groupes
+reserve 40 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+selection 48 groupes
+reserve 40 groupes
+reserve 80 groupes
+reserve 120 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+selection 48 groupes
+reserve 40 groupes
+reserve 80 groupes
+ok
+test_drift (__main__.Suite.test_drift) ... ok
+test_duplicates (__main__.Suite.test_duplicates) ... ok
+test_effects (__main__.Suite.test_effects) ... ok
+test_finalist (__main__.Suite.test_finalist) ... ok
+test_followup (__main__.Suite.test_followup) ... anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+ok
+test_holdout (__main__.Suite.test_holdout) ... ok
+test_http (__main__.Suite.test_http) ... anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+selection 48 groupes
+reserve 40 groupes
+reserve 80 groupes
+reserve 120 groupes
+HTTP double ollama 2160
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+anchor 24 groupes
+selection 48 groupes
+reserve 40 groupes
+reserve 80 groupes
+reserve 120 groupes
+ok
+test_identity_change (__main__.Suite.test_identity_change) ... ok
+test_isolate (__main__.Suite.test_isolate) ... ok
+test_noise (__main__.Suite.test_noise) ... ok
+test_normalize (__main__.Suite.test_normalize) ... ok
+test_partitions (__main__.Suite.test_partitions) ... ok
+test_relation (__main__.Suite.test_relation) ... ok
+test_sign (__main__.Suite.test_sign) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 6.396s
+
+OK
+HTTP double lmstudio 2016
+OK 600 choix et 1200 évaluations

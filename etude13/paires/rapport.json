@@ -1,0 +1,20 @@
+{
+  "n": 64,
+  "exact": 64,
+  "verdict": 64,
+  "references": 64,
+  "false_yes": 0,
+  "missed_yes": 0,
+  "errors": [],
+  "pairs_exact": 32,
+  "missed_changes": 0,
+  "spurious_changes": 0,
+  "by_group": {
+    "cycles": 8,
+    "absence": 8,
+    "ambiguite": 8,
+    "langues": 8
+  },
+  "publication": false,
+  "activation": false
+}

@@ -300,6 +300,7 @@ class Result:
     action: str
     text: Optional[str]
     status: str
+    review: Optional[bool] = None  # Context flag for returned text only
 
 
 def respond(engine, settings, question, *, count_tokens, generate, review,
@@ -341,7 +342,7 @@ def respond(engine, settings, question, *, count_tokens, generate, review,
                                                   final_answer=text)
         _need(final["ok"] is True and final["final_evaluated"] is True and
               _bound(engine, final["unified_sha256"]) == req.fingerprint, "final_check")
-        return Result(decision.action, text, decision.review_status)
+        return Result(decision.action, text, decision.review_status, review=final["review"])
     except Exception:
         # Never echo exception text, even for exceptions raised by callbacks.
         return Result("withheld", None, stage)

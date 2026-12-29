@@ -1,0 +1,254 @@
+[
+  {
+    "question": "يستقبل المكتب طلبات الباحثين والطلاب الأجانب. | باحث محلي A1/1+,A10/3-,A20/3+,A10/3+ | ========!! =========! ==!=!==!=! | ",
+    "depth": 30,
+    "language": "ar",
+    "given": "CNI",
+    "expected": "CNI"
+  },
+  {
+    "question": "Nora a prévenu Salma que son dossier était accepté. | Nora A1/1+,A20/3+,B2/3+,A10/3- | ======!?== | Salma C",
+    "depth": 10,
+    "language": "fr",
+    "given": "MCI",
+    "expected": "MCI"
+  },
+  {
+    "question": "The desk handles applications from visiting students and researchers. | local researcher A10/3-,A15/3+,A1/1+,A20/3+ | =!=!!====! =========! | ",
+    "depth": 20,
+    "language": "en",
+    "given": "NNN",
+    "expected": "NNN"
+  },
+  {
+    "question": "يُقبل الملف بجواز سفر أو بطاقة هوية وإيصال. | جواز A1/1+,A10/3-,A20/3+,A10/3+ | =====!===! ====!!=!!! ====!!==== | بطاقة N, إيصال N",
+    "depth": 30,
+    "language": "ar",
+    "given": "NCI",
+    "expected": "NCI"
+  },
+  {
+    "question": "أخبرت نورا سلمى بأن طلبها قد قُبل. | نورا A15/3+,A1/1+,A20/3+,A10/3- | =====!==== ========== =========! ========== ==!======= ========== ========== =====?==== !========= ========== | سلمى Y",
+    "depth": 100,
+    "language": "ar",
+    "given": "MYI",
+    "expected": "MYI"
+  },
+  {
+    "question": "Le bureau reçoit les dossiers des chercheurs et des étudiants étrangers. | chercheur local A20/3+,A10/3-,A1/1+,A15/3+ | ====!===!= ========== =========! =!======== !====?==== | ",
+    "depth": 50,
+    "language": "fr",
+    "given": "MNI",
+    "expected": "MNI"
+  },
+  {
+    "question": "Nora told Salma that her application had been approved. | Nora A1/1+,A20/3+,A15/30,A10/3- | ==!==!===! ==!=====!= | Salma Y",
+    "depth": 20,
+    "language": "en",
+    "given": "MYI",
+    "expected": "MYI"
+  },
+  {
+    "question": "The file passes with a passport or an ID card and a receipt. | passport A15/30,A1/1+,A10/3-,A20/3+ | !!!==!==!= =!====!!=! | ID N, receipt Y",
+    "depth": 20,
+    "language": "en",
+    "given": "MMM",
+    "expected": "MMM"
+  },
+  {
+    "question": "يُقبل الملف بجواز سفر أو بطاقة هوية وإيصال. | جواز A15/30,A10/3-,A1/1+,A20/3+ | !========= ========== ====!===== ========== ===!====== ====!===== ========== =====!==== ========== ========== | بطاقة M, إيصال N",
+    "depth": 100,
+    "language": "ar",
+    "given": "NMI",
+    "expected": "NMI"
+  },
+  {
+    "question": "Nora a prévenu Salma que son dossier était accepté. | Nora A10/3+,A1/1+,A20/3+,A10/3- | ======!!== | Salma C",
+    "depth": 10,
+    "language": "fr",
+    "given": "CCC",
+    "expected": "CCC"
+  },
+  {
+    "question": "Le bureau reçoit les dossiers des chercheurs et des étudiants étrangers. | chercheur local A10/3-,A1/1+,A20/3+,A15/30 | !!=======! !========! !=======!= ===!====== ===!====== | ",
+    "depth": 50,
+    "language": "fr",
+    "given": "MNI",
+    "expected": "MNI"
+  },
+  {
+    "question": "Le dossier passe si on fournit un passeport ou une carte et un reçu. | passeport B2/3+,A10/3-,A1/1+,A20/3+ | !=!!!=!!== | carte C, reçu N",
+    "depth": 10,
+    "language": "fr",
+    "given": "NCI",
+    "expected": "NCI"
+  },
+  {
+    "question": "Le dossier passe si on fournit un passeport ou une carte et un reçu. | passeport A20/3+,A1/1+,B17/3+,A10/3- | !========= =!=====!== =========! ====!===== ========== | carte Y, reçu M",
+    "depth": 50,
+    "language": "fr",
+    "given": "MYI",
+    "expected": "MYI"
+  },
+  {
+    "question": "يستقبل المكتب طلبات الباحثين والطلاب الأجانب. | باحث محلي A20/3+,A15/3+,A1/1+,A10/3- | ========== ========== ======!!!! ========== ========== =======!== !========= ========!= =======!== =========! | ",
+    "depth": 100,
+    "language": "ar",
+    "given": "NNN",
+    "expected": "NNN"
+  },
+  {
+    "question": "Le bureau reçoit les dossiers des chercheurs et des étudiants étrangers. | chercheur local A10/3-,B2/3+,A1/1+,A20/3+ | ===!=====! | ",
+    "depth": 10,
+    "language": "fr",
+    "given": "CNI",
+    "expected": "CNI"
+  },
+  {
+    "question": "يستقبل المكتب طلبات الباحثين والطلاب الأجانب. | باحث محلي B17/3+,A20/3+,A10/3-,A1/1+ | ==!!=!==== ========== ========== ========== ========== ===!====== ========== ===!====== ========== ========== | ",
+    "depth": 100,
+    "language": "ar",
+    "given": "YNI",
+    "expected": "YNI"
+  },
+  {
+    "question": "The file passes with a passport or an ID card and a receipt. | passport B17/3+,A10/3-,A20/3+,A1/1+ | ====!===== ==!======= | ID C, receipt Y",
+    "depth": 20,
+    "language": "en",
+    "given": "CCC",
+    "expected": "CCC"
+  },
+  {
+    "question": "The desk handles applications from visiting students and researchers. | local researcher A1/1+,A20/3+,A15/30,A10/3- | =!======== !===!===!= | ",
+    "depth": 20,
+    "language": "en",
+    "given": "MNI",
+    "expected": "MNI"
+  },
+  {
+    "question": "The desk handles applications from visiting students and researchers. | local researcher A10/3+,A20/3+,A1/1+,A10/3- | ===!====== =========! ==!======= ========== ====!!==== ==!===!=== ========!= ===== | ",
+    "depth": 75,
+    "language": "en",
+    "given": "CNI",
+    "expected": "CNI"
+  },
+  {
+    "question": "The file passes with a passport or an ID card and a receipt. | passport A10/3-,A1/1+,A20/3+,B14/3- | ========== ========== ========== ========== ========!= ========!= ===!====== ===== | ID N, receipt N",
+    "depth": 75,
+    "language": "en",
+    "given": "NYI",
+    "expected": "NYI"
+  },
+  {
+    "question": "Le dossier passe si on fournit un passeport ou une carte et un reçu. | passeport B14/3-,A10/3-,A1/1+,A20/3+ | ===!!!!!=! | carte M, reçu M",
+    "depth": 10,
+    "language": "fr",
+    "given": "MMM",
+    "expected": "MMM"
+  },
+  {
+    "question": "Nora told Salma that her application had been approved. | Nora A20/3+,A10/3+,A1/1+,A10/3- | =!=!!===== ========== =========! ========== =====!==== ========== ==!!====== ===== | Salma N",
+    "depth": 75,
+    "language": "en",
+    "given": "CNI",
+    "expected": "CNI"
+  },
+  {
+    "question": "The file passes with a passport or an ID card and a receipt. | passport A1/1+,A10/3-,A20/3+,B2/3+ | !====!==== ====!====! ========== ======!!== ===!====!= ======?=== ========== ==!== | ID M, receipt C",
+    "depth": 75,
+    "language": "en",
+    "given": "NMI",
+    "expected": "NMI"
+  },
+  {
+    "question": "Nora a prévenu Salma que son dossier était accepté. | Nora A20/3+,A15/30,A10/3-,A1/1+ | =!======== ==!======= =======!== ========== ========== | Salma N",
+    "depth": 50,
+    "language": "fr",
+    "given": "MNI",
+    "expected": "MNI"
+  },
+  {
+    "question": "يستقبل المكتب طلبات الباحثين والطلاب الأجانب. | باحث محلي B14/3-,A10/3-,A1/1+,A20/3+ | =!=====!== ===!==!=== !!==!===== | ",
+    "depth": 30,
+    "language": "ar",
+    "given": "YNI",
+    "expected": "YNI"
+  },
+  {
+    "question": "أخبرت نورا سلمى بأن طلبها قد قُبل. | نورا A1/1+,A10/3-,B14/3-,A20/3+ | !==!===!=! !====!==== !========= | سلمى N",
+    "depth": 30,
+    "language": "ar",
+    "given": "YNI",
+    "expected": "YNI"
+  },
+  {
+    "question": "أخبرت نورا سلمى بأن طلبها قد قُبل. | نورا A1/1+,A10/3-,A20/3+,A10/3+ | !========= =========! ===!====== | سلمى M",
+    "depth": 30,
+    "language": "ar",
+    "given": "CMI",
+    "expected": "CMI"
+  },
+  {
+    "question": "Le bureau reçoit les dossiers des chercheurs et des étudiants étrangers. | chercheur local A1/1+,A10/3+,A10/3-,A20/3+ | !!!!!!!!=! | ",
+    "depth": 10,
+    "language": "fr",
+    "given": "CNI",
+    "expected": "CNI"
+  },
+  {
+    "question": "يُقبل الملف بجواز سفر أو بطاقة هوية وإيصال. | جواز A10/3-,B2/3+,A20/3+,A1/1+ | ======!=== =====!==== =!!======= | بطاقة M, إيصال N",
+    "depth": 30,
+    "language": "ar",
+    "given": "NCI",
+    "expected": "NCI"
+  },
+  {
+    "question": "يُقبل الملف بجواز سفر أو بطاقة هوية وإيصال. | جواز A20/3+,A10/3-,A1/1+,B17/3+ | =====!==== ====!===== ========!= ========== ====!===== ========== !========= ======!=== ========== =!======!! | بطاقة C, إيصال Y",
+    "depth": 100,
+    "language": "ar",
+    "given": "YYY",
+    "expected": "YYY"
+  },
+  {
+    "question": "Nora told Salma that her application had been approved. | Nora B14/3-,A10/3-,A1/1+,A20/3+ | ========== !======!== ========== ======!!== =!!======= ========!= ===!====== ===== | Salma C",
+    "depth": 75,
+    "language": "en",
+    "given": "NCI",
+    "expected": "NCI"
+  },
+  {
+    "question": "Nora a prévenu Salma que son dossier était accepté. | Nora A15/3+,A10/3-,A1/1+,A20/3+ | =======!== ========== ==!======= =======!== ========== | Salma Y",
+    "depth": 50,
+    "language": "fr",
+    "given": "NYI",
+    "expected": "NYI"
+  },
+  {
+    "question": "Le dossier passe si on fournit un passeport ou une carte et un reçu. | passeport A20/3+,A15/3+,A1/1+,A10/3- | ====!===== ==!======= =====!!=!! ========== ========== | carte M, reçu N",
+    "depth": 50,
+    "language": "fr",
+    "given": "NYI",
+    "expected": "NYI"
+  },
+  {
+    "question": "أخبرت نورا سلمى بأن طلبها قد قُبل. | نورا B17/3+,A10/3-,A1/1+,A20/3+ | ========== ========== ======!=!= =========! ========== ========== ========!! =====!==== !========= ========== | سلمى C",
+    "depth": 100,
+    "language": "ar",
+    "given": "YCI",
+    "expected": "YCI"
+  },
+  {
+    "question": "Nora told Salma that her application had been approved. | Nora A10/3-,A1/1+,A15/3+,A20/3+ | =======!== ====!=!=!= | Salma Y",
+    "depth": 20,
+    "language": "en",
+    "given": "YYY",
+    "expected": "YYY"
+  },
+  {
+    "question": "The desk handles applications from visiting students and researchers. | local researcher B14/3-,A20/3+,A1/1+,A10/3- | !========= ========== !====!==!= ========== !========= =!======== =!======== ===== | ",
+    "depth": 75,
+    "language": "en",
+    "given": "YNI",
+    "expected": "YNI"
+  }
+]

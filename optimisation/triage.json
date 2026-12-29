@@ -1,0 +1,74 @@
+{
+  "ultime": {
+    "n": 180,
+    "normal_queue": 52,
+    "strict_queue": 108,
+    "extra": 56,
+    "extra_on_negative": 36,
+    "silent_normal": 20,
+    "silent_strict": 0
+  },
+  "validation": {
+    "n": 216,
+    "normal_queue": 108,
+    "strict_queue": 144,
+    "extra": 36,
+    "extra_on_negative": 36,
+    "silent_normal": 0,
+    "silent_strict": 0
+  },
+  "epreuve": {
+    "n": 144,
+    "normal_queue": 56,
+    "strict_queue": 90,
+    "extra": 34,
+    "extra_on_negative": 34,
+    "silent_normal": 0,
+    "silent_strict": 0
+  },
+  "reserve": {
+    "n": 72,
+    "normal_queue": 16,
+    "strict_queue": 34,
+    "extra": 18,
+    "extra_on_negative": 18,
+    "silent_normal": 0,
+    "silent_strict": 0
+  },
+  "difficile": {
+    "n": 108,
+    "normal_queue": 0,
+    "strict_queue": 44,
+    "extra": 44,
+    "extra_on_negative": 44,
+    "silent_normal": 0,
+    "silent_strict": 0
+  },
+  "initial": {
+    "n": 72,
+    "normal_queue": 8,
+    "strict_queue": 14,
+    "extra": 6,
+    "extra_on_negative": 6,
+    "silent_normal": 9,
+    "silent_strict": 9
+  },
+  "relecture": {
+    "n": 120,
+    "normal_queue": 60,
+    "strict_queue": 96,
+    "extra": 36,
+    "extra_on_negative": 36,
+    "silent_normal": 0,
+    "silent_strict": 0
+  },
+  "transfert": {
+    "n": 288,
+    "normal_queue": 96,
+    "strict_queue": 192,
+    "extra": 96,
+    "extra_on_negative": 96,
+    "silent_normal": 0,
+    "silent_strict": 0
+  }
+}

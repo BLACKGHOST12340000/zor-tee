@@ -1,0 +1,1 @@
+Counter({('approval', 'VP'): 48, ('reject', 'VN'): 48, ('direct', 'VP'): 48, ('disagree', 'VN'): 48, ('again', 'VP'): 48, ('other', 'VN'): 48, ('mixed', 'VP'): 48, ('aside', 'FP'): 48, ('question', 'VN'): 42, ('neutral', 'VN'): 42, ('question', 'FP'): 6, ('neutral', 'FP'): 6})

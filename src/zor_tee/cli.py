@@ -81,12 +81,8 @@ def _cmd_verify() -> int:
 def _cmd_guard(response: str, query: str = "") -> int:
     """Check a response and print the verdict."""
     result = guard.check(response, query)
-    print(json.dumps({
-        "allowed": result.allowed,
-        "blocked": result.blocked,
-        "reasons": result.reasons,
-        "layers": {k: {"passed": v.passed, "reason": v.reason} for k, v in result.layers.items()},
-    }, ensure_ascii=False, indent=2))
+    from dataclasses import asdict
+    print(json.dumps(asdict(result), ensure_ascii=False, indent=2))
     return 0 if result.allowed else 1
 
 

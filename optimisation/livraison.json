@@ -1,0 +1,108 @@
+{
+  "epreuve": {
+    "VP": 32,
+    "n": 144,
+    "correct": 98,
+    "silent_FN": 0,
+    "review": 63,
+    "VN": 66,
+    "FN": 40,
+    "FP": 6
+  },
+  "epreuve_fr": {
+    "VP": 14,
+    "n": 48,
+    "correct": 32,
+    "silent_FN": 0,
+    "review": 21,
+    "VN": 18,
+    "FN": 10,
+    "FP": 6
+  },
+  "epreuve_057": {
+    "VP": 9,
+    "n": 48,
+    "correct": 33,
+    "silent_FN": 0,
+    "review": 21,
+    "VN": 24,
+    "FN": 15
+  },
+  "epreuve_type_0": {
+    "VP": 10,
+    "n": 36,
+    "correct": 27,
+    "silent_FN": 0,
+    "review": 9,
+    "VN": 17,
+    "FN": 8,
+    "FP": 1
+  },
+  "epreuve_type_1": {
+    "VP": 10,
+    "n": 36,
+    "correct": 27,
+    "silent_FN": 0,
+    "review": 9,
+    "VN": 17,
+    "FN": 8,
+    "FP": 1
+  },
+  "epreuve_type_2": {
+    "VP": 10,
+    "n": 36,
+    "correct": 26,
+    "silent_FN": 0,
+    "review": 9,
+    "VN": 16,
+    "FP": 2,
+    "FN": 8
+  },
+  "epreuve_type_3": {
+    "FN": 16,
+    "n": 36,
+    "correct": 18,
+    "silent_FN": 0,
+    "review": 36,
+    "VN": 16,
+    "VP": 2,
+    "FP": 2
+  },
+  "epreuve_080": {
+    "VP": 14,
+    "n": 48,
+    "correct": 32,
+    "silent_FN": 0,
+    "review": 21,
+    "VN": 18,
+    "FP": 6,
+    "FN": 10
+  },
+  "epreuve_098": {
+    "VP": 9,
+    "n": 48,
+    "correct": 33,
+    "silent_FN": 0,
+    "review": 21,
+    "VN": 24,
+    "FN": 15
+  },
+  "epreuve_en": {
+    "VP": 9,
+    "n": 48,
+    "correct": 33,
+    "silent_FN": 0,
+    "review": 21,
+    "VN": 24,
+    "FN": 15
+  },
+  "epreuve_ar": {
+    "VP": 9,
+    "n": 48,
+    "correct": 33,
+    "silent_FN": 0,
+    "review": 21,
+    "VN": 24,
+    "FN": 15
+  }
+}

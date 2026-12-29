@@ -1,0 +1,166 @@
+{
+  "interfaces": {
+    "checks": 1266
+  },
+  "totals": {
+    "first": {
+      "FN": 42,
+      "FP": 54,
+      "VN": 42,
+      "VP": 6,
+      "errors_with_review": 96,
+      "n": 144,
+      "review": 144
+    },
+    "first-ar": {
+      "FN": 14,
+      "FP": 18,
+      "VN": 14,
+      "VP": 2,
+      "errors_with_review": 32,
+      "n": 48,
+      "review": 48
+    },
+    "first-en": {
+      "FN": 14,
+      "FP": 18,
+      "VN": 14,
+      "VP": 2,
+      "errors_with_review": 32,
+      "n": 48,
+      "review": 48
+    },
+    "first-fr": {
+      "FN": 14,
+      "FP": 18,
+      "VN": 14,
+      "VP": 2,
+      "errors_with_review": 32,
+      "n": 48,
+      "review": 48
+    },
+    "general": {
+      "FN": 24,
+      "FP": 2,
+      "VN": 55,
+      "VP": 33,
+      "errors_with_review": 0,
+      "n": 114,
+      "review": 0
+    },
+    "general-ar": {
+      "FN": 13,
+      "VN": 19,
+      "VP": 6,
+      "errors_with_review": 0,
+      "n": 38,
+      "review": 0
+    },
+    "general-en": {
+      "FN": 8,
+      "FP": 1,
+      "VN": 18,
+      "VP": 11,
+      "errors_with_review": 0,
+      "n": 38,
+      "review": 0
+    },
+    "general-fr": {
+      "FN": 3,
+      "FP": 1,
+      "VN": 18,
+      "VP": 16,
+      "errors_with_review": 0,
+      "n": 38,
+      "review": 0
+    },
+    "middle": {
+      "FP": 12,
+      "VN": 84,
+      "VP": 48,
+      "errors_with_review": 12,
+      "n": 144,
+      "review": 144
+    },
+    "middle-ar": {
+      "FP": 4,
+      "VN": 28,
+      "VP": 16,
+      "errors_with_review": 4,
+      "n": 48,
+      "review": 48
+    },
+    "middle-en": {
+      "FP": 4,
+      "VN": 28,
+      "VP": 16,
+      "errors_with_review": 4,
+      "n": 48,
+      "review": 48
+    },
+    "middle-fr": {
+      "FP": 4,
+      "VN": 28,
+      "VP": 16,
+      "errors_with_review": 4,
+      "n": 48,
+      "review": 48
+    },
+    "review": {
+      "NA": 576,
+      "errors_with_review": 0,
+      "n": 576,
+      "review": 576
+    },
+    "review-ar": {
+      "NA": 192,
+      "errors_with_review": 0,
+      "n": 192,
+      "review": 192
+    },
+    "review-en": {
+      "NA": 192,
+      "errors_with_review": 0,
+      "n": 192,
+      "review": 192
+    },
+    "review-fr": {
+      "NA": 192,
+      "errors_with_review": 0,
+      "n": 192,
+      "review": 192
+    },
+    "transfer": {
+      "FN": 48,
+      "VN": 144,
+      "VP": 96,
+      "errors_with_review": 48,
+      "n": 288,
+      "review": 96
+    },
+    "transfer-ar": {
+      "FN": 16,
+      "VN": 48,
+      "VP": 32,
+      "errors_with_review": 16,
+      "n": 96,
+      "review": 32
+    },
+    "transfer-en": {
+      "FN": 16,
+      "VN": 48,
+      "VP": 32,
+      "errors_with_review": 16,
+      "n": 96,
+      "review": 32
+    },
+    "transfer-fr": {
+      "FN": 16,
+      "VN": 48,
+      "VP": 32,
+      "errors_with_review": 16,
+      "n": 96,
+      "review": 32
+    }
+  }
+}

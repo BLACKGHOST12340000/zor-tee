@@ -1,0 +1,8 @@
+reference {'p10': 0, 'p11': 0, 'unusable': 0, 'generations': 3084480}
+temperature {'p10': 286, 'p11': 298, 'unusable': 0, 'generations': 3084480}
+top_k {'p10': 0, 'p11': 0, 'unusable': 300, 'generations': 3084480}
+top_p {'p10': 298, 'p11': 300, 'unusable': 0, 'generations': 3084480}
+logits4 {'p10': 0, 'p11': 1, 'unusable': 0, 'generations': 3084480}
+Réserve {'reference': 0.5127912009148167, 'top_p': 0.5473897074498542}
+Effets {'reference': {'changed': 0, 'total': 72, 'mean_distance': 0.0}, 'temperature': {'changed': 72, 'total': 72, 'mean_distance': 0.21443152271861143}, 'top_k': {'changed': 72, 'total': 72, 'mean_distance': 0.3106072555826525}, 'top_p': {'changed': 72, 'total': 72, 'mean_distance': 0.1565265566951436}, 'logits4': {'changed': 72, 'total': 72, 'mean_distance': 0.029871633242364568}}
+Simulation locale sur classificateur spécialisé. Validation sur modèle de chat en attente.

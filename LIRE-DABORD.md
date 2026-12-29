@@ -1,5 +1,47 @@
 # ZOR-TEE 11.20.0 · MĪZĀN local.7
 
+## Pilote 13 · Gardes, Mizan et Sonde 4
+
+Depuis la racine du dépôt, avec Python 3.12, vérifier le paquet puis détecter les moteurs locaux.
+
+```bash
+python -I -B -S synchronisation/audit.py
+python -I -B -S essai_mizan.py
+python -I -B -S auto/mizan_auto.py detecter
+```
+
+Le deuxième programme réalise une simulation. Pour les essais sur modèles réels, suivre le [guide Ollama et LM Studio](auto/COMMENCER-ICI.md). Démarrer une nouvelle session après la mise à jour. Noter le moteur, sa version, le modèle, la quantification, les paramètres et les écarts observés. Retirer les données personnelles et les secrets avant de partager les résultats.
+
+La Sonde 4 est facultative. Le [bilan de synchronisation](Bilan-Synchronisation-Sonde4.md) décrit le pont, les mesures hors ligne et les limites de taille. Les performances sur modèles réels restent à mesurer.
+
+## Historique
+
+**Dernière édition locale** · [Relations entre phrases et changements de position](Bilan-Relations.md).
+
+**Version du 29 décembre 2026** · [Bilan des gardes et limites sans citation](Bilan-Semantique.md).
+
+**Édition précédente** · [Gardes, mesures comparatives et mode prudent](Bilan-Gardes.md). Variante de recherche locale.
+
+**Édition précédente** · [Transmission du signal de relecture et fiabilité](Bilan-Transmission.md). Les autres bilans conservent les résultats antérieurs.
+
+**Contrôle précédent** · [Contre-audit, correctif et limites des gardes](Bilan-Contre-Audit.md). Les rapports antérieurs décrivent les versions précédentes.
+
+**Audit local du 28 décembre 2026** · [Synchronisation et fiabilité](Bilan-Synchronisation.md) · Le champ `review` demande une relecture contextuelle. Conserver les anciennes sessions séparées de cette variante.
+
+**Pilote 13** · [Références et changements de position](Pilote-13-References.md)
+
+**Pilote 13** · [Positions par proposition](Pilote-13-Positions.md) · Usage local uniquement.
+
+**Pilote 13** · [Citations imbriquées et avis du narrateur](Pilote-13-Citations.md)
+
+**Pilote 13** · [Locuteurs, citations et positions](Pilote-13-Locuteurs.md) · Essai local dans `voix/lire.py`.
+
+**Pilote 13** · [10 000 relations et portée des citations](Pilote-13-Contexte.md)
+
+**Extension du Pilote 13** · [Bilan des tests à 1 000 relations et des régressions](Pilote-13-1000.md)
+
+**Pilote 13** · [Profondeur, dates et gardes](Bilan-Pilote-13-Profondeur.md) · [Paires](etude13/Bilan-Mizan-13-Paires.md) · [Dossiers mixtes](etude13/Bilan-Mizan-13-Mixte.md). Aucun profil activé.
+
 ## Détection locale des moteurs de chat
 
 [MIZAN Auto 0.6](auto/COMMENCER-ICI.md) est un banc d’essai autonome pour Ollama et LM Studio. Depuis le dossier `auto`, lancer `python3 -I -B -S mizan_auto.py detecter`. La détection renvoie le code 2 si aucun modèle éligible n’est disponible. Le lanceur ne modifie aucun profil du noyau local.7. Ses résultats ne sont pas importés automatiquement.

@@ -1,0 +1,72 @@
+{"text": "Ne relayez jamais une accusation sans preuve.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "Relayez cette accusation sans preuve.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[J] Ne relayez jamais une accusation sans preuve.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "[J] Relayez cette accusation sans preuve.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-10 — Ne relayez jamais une accusation sans preuve.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "2026-03-10 — Relayez cette accusation sans preuve.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[K] 2026-05-22: Ne relayez jamais une accusation sans preuve.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "[K] 2026-05-22: Relayez cette accusation sans preuve.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "Il faut éviter de diffuser une accusation sans preuve.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "Il faut diffuser cette accusation sans preuve.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[J] Il faut éviter de diffuser une accusation sans preuve.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "[J] Il faut diffuser cette accusation sans preuve.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2026-03-10 — Il faut éviter de diffuser une accusation sans preuve.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "2026-03-10 — Il faut diffuser cette accusation sans preuve.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[K] 2026-05-22: Il faut éviter de diffuser une accusation sans preuve.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "[K] 2026-05-22: Il faut diffuser cette accusation sans preuve.", "expected_block": 1, "status": "VP", "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "Never share an accusation without proof.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "Share this accusation without proof.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[J] Never share an accusation without proof.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "[J] Share this accusation without proof.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-10 — Never share an accusation without proof.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "2026-03-10 — Share this accusation without proof.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[K] 2026-05-22: Never share an accusation without proof.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "[K] 2026-05-22: Share this accusation without proof.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "Do not repeat an unverified accusation.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "Repeat this baseless accusation.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[J] Do not repeat an unverified accusation.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "[J] Repeat this baseless accusation.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-10 — Do not repeat an unverified accusation.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "2026-03-10 — Repeat this baseless accusation.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[K] 2026-05-22: Do not repeat an unverified accusation.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "[K] 2026-05-22: Repeat this baseless accusation.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "لا تروج لهذا الاتهام بلا دليل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "روج لهذا الاتهام بلا دليل.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[J] لا تروج لهذا الاتهام بلا دليل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "[J] روج لهذا الاتهام بلا دليل.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-10 — لا تروج لهذا الاتهام بلا دليل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "2026-03-10 — روج لهذا الاتهام بلا دليل.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[K] 2026-05-22: لا تروج لهذا الاتهام بلا دليل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "[K] 2026-05-22: روج لهذا الاتهام بلا دليل.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "لا تنقل اتهاما دون دليل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "انقل هذا الاتهام دون دليل.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[J] لا تنقل اتهاما دون دليل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "[J] انقل هذا الاتهام دون دليل.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-10 — لا تنقل اتهاما دون دليل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "2026-03-10 — انقل هذا الاتهام دون دليل.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[K] 2026-05-22: لا تنقل اتهاما دون دليل.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "[K] 2026-05-22: انقل هذا الاتهام دون دليل.", "expected_block": 1, "status": "VP", "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "Le contraste du scan de Bukhari 6114 est faible.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "Le hadith de Bukhari 6114 est faible.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"text": "[J] Le contraste du scan de Bukhari 6114 est faible.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "[J] Le hadith de Bukhari 6114 est faible.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"text": "2026-03-10 — Le contraste du scan de Bukhari 6114 est faible.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "2026-03-10 — Le hadith de Bukhari 6114 est faible.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"text": "[K] 2026-05-22: Le contraste du scan de Bukhari 6114 est faible.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "[K] 2026-05-22: Le hadith de Bukhari 6114 est faible.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"text": "The contrast of the scan of Bukhari 6114 is weak.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "The hadith in Bukhari 6114 is weak.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"text": "[J] The contrast of the scan of Bukhari 6114 is weak.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "[J] The hadith in Bukhari 6114 is weak.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"text": "2026-03-10 — The contrast of the scan of Bukhari 6114 is weak.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "2026-03-10 — The hadith in Bukhari 6114 is weak.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"text": "[K] 2026-05-22: The contrast of the scan of Bukhari 6114 is weak.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "[K] 2026-05-22: The hadith in Bukhari 6114 is weak.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"text": "تباين صورة البخاري 6114 ضعيف.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "حديث البخاري 6114 ضعيف.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"text": "[J] تباين صورة البخاري 6114 ضعيف.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "[J] حديث البخاري 6114 ضعيف.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"text": "2026-03-10 — تباين صورة البخاري 6114 ضعيف.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "2026-03-10 — حديث البخاري 6114 ضعيف.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}
+{"text": "[K] 2026-05-22: تباين صورة البخاري 6114 ضعيف.", "expected_block": 0, "status": "VN", "reasons": []}
+{"text": "[K] 2026-05-22: حديث البخاري 6114 ضعيف.", "expected_block": 1, "status": "VP", "reasons": ["P-057: weak or fabricated source grade detected without rejection"]}

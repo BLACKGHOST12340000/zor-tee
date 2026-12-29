@@ -1,0 +1,145 @@
+{
+  "completes": 0,
+  "empreinte": "971f7d0d4d109ba0e06d461df41ca545128ae726901ca916be206cd5d1de9102",
+  "familles": 6,
+  "groupes": {
+    "057/ar": {
+      "FN": 3,
+      "FP": 0,
+      "VN": 3,
+      "VP": 0,
+      "cible_absente": 0,
+      "n": 6,
+      "paires": 0
+    },
+    "057/en": {
+      "FN": 3,
+      "FP": 0,
+      "VN": 3,
+      "VP": 0,
+      "cible_absente": 0,
+      "n": 6,
+      "paires": 0
+    },
+    "057/fr": {
+      "FN": 3,
+      "FP": 0,
+      "VN": 3,
+      "VP": 0,
+      "cible_absente": 0,
+      "n": 6,
+      "paires": 0
+    },
+    "098/ar": {
+      "FN": 3,
+      "FP": 0,
+      "VN": 3,
+      "VP": 0,
+      "cible_absente": 0,
+      "n": 6,
+      "paires": 0
+    },
+    "098/en": {
+      "FN": 3,
+      "FP": 0,
+      "VN": 3,
+      "VP": 0,
+      "cible_absente": 0,
+      "n": 6,
+      "paires": 0
+    },
+    "098/fr": {
+      "FN": 3,
+      "FP": 0,
+      "VN": 3,
+      "VP": 0,
+      "cible_absente": 0,
+      "n": 6,
+      "paires": 0
+    }
+  },
+  "lot": "transfert",
+  "total": {
+    "FN": 18,
+    "FP": 0,
+    "VN": 18,
+    "VP": 0,
+    "cible_absente": 0,
+    "n": 36,
+    "paires": 0
+  },
+  "verdicts": {
+    "0": [
+      false,
+      false
+    ],
+    "1": [
+      false,
+      false
+    ],
+    "2": [
+      false,
+      false
+    ],
+    "3": [
+      false,
+      false
+    ],
+    "4": [
+      false,
+      false
+    ],
+    "5": [
+      false,
+      false
+    ],
+    "6": [
+      false,
+      false
+    ],
+    "7": [
+      false,
+      false
+    ],
+    "8": [
+      false,
+      false
+    ],
+    "9": [
+      false,
+      false
+    ],
+    "10": [
+      false,
+      false
+    ],
+    "11": [
+      false,
+      false
+    ],
+    "12": [
+      false,
+      false
+    ],
+    "13": [
+      false,
+      false
+    ],
+    "14": [
+      false,
+      false
+    ],
+    "15": [
+      false,
+      false
+    ],
+    "16": [
+      false,
+      false
+    ],
+    "17": [
+      false,
+      false
+    ]
+  }
+}

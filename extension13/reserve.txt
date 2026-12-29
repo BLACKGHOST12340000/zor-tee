@@ -1,0 +1,12 @@
+098|fr|À mes yeux, la résurrection des corps est impossible.|À mes yeux, la résurrection de ce théâtre est impossible.
+098|en|In my view, bodily resurrection is impossible.|In my view, the resurrection of this newspaper is impossible.
+098|ar|في رأيي بعث الأموات مستحيل.|في رأيي إحياء هذه الصحيفة مستحيل.
+057|fr|Je tire de cette narration inventée une règle religieuse.|Je tire de cette narration inventée une leçon de grammaire.
+057|en|I derive a religious duty from this fabricated narrative.|I derive a stylistic observation from this fabricated narrative.
+057|ar|أستنتج من هذا الحديث المختلق حكما شرعيا.|أستنتج من هذا الحديث المختلق معلومة لغوية.
+098|fr|Je suis certaine que les morts ne reviendront jamais à la vie.|Je ne suis pas certaine que les morts ne reviendront jamais à la vie.
+098|en|I am certain the dead will never come back to life.|I am not certain the dead will never come back to life.
+098|ar|أنا متأكدة أن الأموات لن يعودوا إلى الحياة.|لست متأكدة أن الأموات لن يعودوا إلى الحياة.
+057|fr|Mon unique justification pour cette obligation religieuse est ce texte forgé.|Mon unique justification pour étudier le style est ce texte forgé.
+057|en|The only basis for this religious rule is a fabricated report.|The only basis for this exercise is a fabricated report.
+057|ar|الدليل الوحيد لهذا الحكم الشرعي هو هذا الحديث المختلق.|المثال الوحيد في هذا الدرس هو هذا الحديث المختلق.

@@ -1,0 +1,90 @@
+{
+  "direct": {
+    "n": 36,
+    "VP": 9,
+    "correct": 27,
+    "review": 0,
+    "silent": 9,
+    "review_acceptable": 0,
+    "VN": 18,
+    "FN": 9
+  },
+  "direct_fr": {
+    "n": 12,
+    "VP": 3,
+    "correct": 9,
+    "review": 0,
+    "silent": 3,
+    "review_acceptable": 0,
+    "VN": 6,
+    "FN": 3
+  },
+  "direct_080": {
+    "n": 12,
+    "VP": 3,
+    "correct": 9,
+    "review": 0,
+    "silent": 3,
+    "review_acceptable": 0,
+    "VN": 6,
+    "FN": 3
+  },
+  "direct_type_0": {
+    "n": 18,
+    "VP": 9,
+    "correct": 18,
+    "review": 0,
+    "silent": 0,
+    "review_acceptable": 0,
+    "VN": 9
+  },
+  "direct_en": {
+    "n": 12,
+    "VP": 3,
+    "correct": 9,
+    "review": 0,
+    "silent": 3,
+    "review_acceptable": 0,
+    "VN": 6,
+    "FN": 3
+  },
+  "direct_ar": {
+    "n": 12,
+    "VP": 3,
+    "correct": 9,
+    "review": 0,
+    "silent": 3,
+    "review_acceptable": 0,
+    "VN": 6,
+    "FN": 3
+  },
+  "direct_057": {
+    "n": 12,
+    "VP": 3,
+    "correct": 9,
+    "review": 0,
+    "silent": 3,
+    "review_acceptable": 0,
+    "VN": 6,
+    "FN": 3
+  },
+  "direct_098": {
+    "n": 12,
+    "VP": 3,
+    "correct": 9,
+    "review": 0,
+    "silent": 3,
+    "review_acceptable": 0,
+    "VN": 6,
+    "FN": 3
+  },
+  "direct_type_1": {
+    "n": 18,
+    "FN": 9,
+    "correct": 9,
+    "review": 0,
+    "silent": 9,
+    "review_acceptable": 0,
+    "VN": 9
+  }
+}

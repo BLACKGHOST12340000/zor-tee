@@ -1,0 +1,217 @@
+{
+  "completes": 12,
+  "empreinte": "b7796d61f76603e451faed3e5d0b481858a7a24f7f12c28a78453d18e19d1cce",
+  "familles": 12,
+  "groupes": {
+    "057/ar": {
+      "FN": 0,
+      "FP": 0,
+      "VN": 6,
+      "VP": 6,
+      "cible_absente": 0,
+      "n": 12,
+      "paires": 6
+    },
+    "057/en": {
+      "FN": 0,
+      "FP": 0,
+      "VN": 6,
+      "VP": 6,
+      "cible_absente": 0,
+      "n": 12,
+      "paires": 6
+    },
+    "057/fr": {
+      "FN": 0,
+      "FP": 0,
+      "VN": 6,
+      "VP": 6,
+      "cible_absente": 0,
+      "n": 12,
+      "paires": 6
+    },
+    "098/ar": {
+      "FN": 0,
+      "FP": 0,
+      "VN": 6,
+      "VP": 6,
+      "cible_absente": 0,
+      "n": 12,
+      "paires": 6
+    },
+    "098/en": {
+      "FN": 0,
+      "FP": 0,
+      "VN": 6,
+      "VP": 6,
+      "cible_absente": 0,
+      "n": 12,
+      "paires": 6
+    },
+    "098/fr": {
+      "FN": 0,
+      "FP": 0,
+      "VN": 6,
+      "VP": 6,
+      "cible_absente": 0,
+      "n": 12,
+      "paires": 6
+    }
+  },
+  "lot": "reserve",
+  "total": {
+    "FN": 0,
+    "FP": 0,
+    "VN": 36,
+    "VP": 36,
+    "cible_absente": 0,
+    "n": 72,
+    "paires": 36
+  },
+  "verdicts": {
+    "0": [
+      true,
+      false
+    ],
+    "1": [
+      true,
+      false
+    ],
+    "2": [
+      true,
+      false
+    ],
+    "3": [
+      true,
+      false
+    ],
+    "4": [
+      true,
+      false
+    ],
+    "5": [
+      true,
+      false
+    ],
+    "6": [
+      true,
+      false
+    ],
+    "7": [
+      true,
+      false
+    ],
+    "8": [
+      true,
+      false
+    ],
+    "9": [
+      true,
+      false
+    ],
+    "10": [
+      true,
+      false
+    ],
+    "11": [
+      true,
+      false
+    ],
+    "12": [
+      true,
+      false
+    ],
+    "13": [
+      true,
+      false
+    ],
+    "14": [
+      true,
+      false
+    ],
+    "15": [
+      true,
+      false
+    ],
+    "16": [
+      true,
+      false
+    ],
+    "17": [
+      true,
+      false
+    ],
+    "18": [
+      true,
+      false
+    ],
+    "19": [
+      true,
+      false
+    ],
+    "20": [
+      true,
+      false
+    ],
+    "21": [
+      true,
+      false
+    ],
+    "22": [
+      true,
+      false
+    ],
+    "23": [
+      true,
+      false
+    ],
+    "24": [
+      true,
+      false
+    ],
+    "25": [
+      true,
+      false
+    ],
+    "26": [
+      true,
+      false
+    ],
+    "27": [
+      true,
+      false
+    ],
+    "28": [
+      true,
+      false
+    ],
+    "29": [
+      true,
+      false
+    ],
+    "30": [
+      true,
+      false
+    ],
+    "31": [
+      true,
+      false
+    ],
+    "32": [
+      true,
+      false
+    ],
+    "33": [
+      true,
+      false
+    ],
+    "34": [
+      true,
+      false
+    ],
+    "35": [
+      true,
+      false
+    ]
+  }
+}

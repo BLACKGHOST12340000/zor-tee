@@ -1,0 +1,10 @@
+  [OK] guard_truth
+  [OK] guard_drift_blocked
+  [OK] seed_signed
+  [OK] m10_covered
+  [OK] dna_activates
+  [OK] cascade_ok
+  [OK] isnad_sahih
+  [OK] manhaj_infiltration_ok
+
+8/8 tests passed

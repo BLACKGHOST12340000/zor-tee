@@ -1,0 +1,20 @@
+{
+  "n": 48,
+  "exact": 46,
+  "verdict": 47,
+  "references": 47,
+  "false_yes": 0,
+  "missed_yes": 0,
+  "errors": [
+    [
+      16,
+      "IBCDE",
+      "IABCDEF"
+    ],
+    [
+      45,
+      "IABCDEF",
+      "CABCDEF"
+    ]
+  ]
+}

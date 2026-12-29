@@ -111,16 +111,28 @@ def plan(budget_s: int = _DEFAULT_BUDGET, *, repo_root: Optional[str] = None) ->
                if f"tests/{p.name}" not in listed)
         if tests_dir.is_dir() else []
     )
-    for gid, files in _TEST_GROUPS:
-        cmd_files = files.split()
+    # Reserve room for the seed and three closing checks. Spread overflow
+    # across the shortest existing groups without changing their identifiers.
+    limit = 24
+    slots = _REPORT_MAX_STEPS - len(_TEST_GROUPS) - 4
+    groups = [(gid, files.split()) for gid, files in _TEST_GROUPS]
+    extras = min(slots, len(extra_files))
+    spill = extra_files[extras * limit:]
+    for name in spill:
+        _, batch = min(groups, key=lambda pair: len(pair[1]))
+        if len(batch) >= limit:
+            raise ValueError("universal: test capacity exceeded, increase plan capacity")
+        batch.append(name)
+    extra_files = extra_files[:extras * limit]
+    for gid, cmd_files in groups:
         steps.append({"id": gid, "title": "pytest " + gid.split("pytest-")[1], "timeout": budget,
                       "kind": "pytest", "cmd": [sys.executable, "-m", "pytest"] + cmd_files + ["-q", "--no-header"]})
     # Additional suites must not all run in the original universal step.
     # Bounded deterministic batches keep the existing per-step timeout/resume.
-    for i in range(min(6, len(extra_files))):
+    for i in range(extras):
         gid = "pytest-extra-%02d" % (i + 1)
         steps.append({"id": gid, "title": gid, "timeout": budget, "kind": "pytest",
-                      "cmd": [sys.executable, "-m", "pytest"] + extra_files[i::6] + ["-q", "--no-header"]})
+                      "cmd": [sys.executable, "-m", "pytest"] + extra_files[i::extras] + ["-q", "--no-header"]})
     steps.append({"id": "verify-cli", "title": "zor-tee verify (8 auto-contrôles)", "timeout": budget,
                   "kind": "cmd", "cmd": [sys.executable, "-m", "zor_tee.cli", "verify"]})
     steps.append({"id": "battery", "title": "batterie de stress " + _zor_version(),

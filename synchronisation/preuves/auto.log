@@ -1,0 +1,45 @@
+test_bad_number (__main__.Suite.test_bad_number) ... ok
+test_cli_double (__main__.Suite.test_cli_double) ... ok
+test_cutoffs (__main__.Suite.test_cutoffs) ... ok
+test_evidence (__main__.Suite.test_evidence) ... ok
+test_floor (__main__.Suite.test_floor) ... ok
+test_guide_double (__main__.Suite.test_guide_double) ... ok
+test_http_both (__main__.Suite.test_http_both) ...   S 12/48
+  S 24/48
+  S 36/48
+  S 48/48
+  R 12/48
+  R 24/48
+  R 36/48
+  R 48/48
+  C 12/48
+  C 24/48
+  C 36/48
+  C 48/48
+  S 12/48
+  S 24/48
+  S 36/48
+  S 48/48
+  R 12/48
+  R 24/48
+  R 36/48
+  R 48/48
+  C 12/48
+  C 24/48
+  C 36/48
+  C 48/48
+ok
+test_identity (__main__.Suite.test_identity) ... ok
+test_invalid_usage (__main__.Suite.test_invalid_usage) ... ok
+test_missing_pair (__main__.Suite.test_missing_pair) ... ok
+test_no_drift (__main__.Suite.test_no_drift) ... ok
+test_noise (__main__.Suite.test_noise) ... ok
+test_numeric_semantics (__main__.Suite.test_numeric_semantics) ... ok
+test_one_unavailable (__main__.Suite.test_one_unavailable) ... ok
+test_paraphrases (__main__.Suite.test_paraphrases) ... ok
+test_partitions (__main__.Suite.test_partitions) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 1.137s
+
+OK

@@ -1,0 +1,38 @@
+[
+  {
+    "n": 48,
+    "base": 0.7,
+    "candidate": 0.95,
+    "trials": 1000,
+    "signal": 656,
+    "language": 1,
+    "any_group": 390
+  },
+  {
+    "n": 48,
+    "base": 0.9,
+    "candidate": 0.95,
+    "trials": 1000,
+    "signal": 13,
+    "language": 0,
+    "any_group": 2
+  },
+  {
+    "n": 192,
+    "base": 0.7,
+    "candidate": 0.95,
+    "trials": 1000,
+    "signal": 999,
+    "language": 0,
+    "any_group": 581
+  },
+  {
+    "n": 192,
+    "base": 0.9,
+    "candidate": 0.95,
+    "trials": 1000,
+    "signal": 190,
+    "language": 4,
+    "any_group": 176
+  }
+]

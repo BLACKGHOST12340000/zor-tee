@@ -1,0 +1,117 @@
+{
+  "validation": {
+    "VP": 36,
+    "n": 216,
+    "correct": 144,
+    "silent_FN": 12,
+    "review": 96,
+    "VN": 108,
+    "FN": 72
+  },
+  "validation_fr": {
+    "VP": 12,
+    "n": 72,
+    "correct": 48,
+    "silent_FN": 4,
+    "review": 32,
+    "VN": 36,
+    "FN": 24
+  },
+  "validation_057": {
+    "VP": 12,
+    "n": 72,
+    "correct": 48,
+    "silent_FN": 0,
+    "review": 36,
+    "VN": 36,
+    "FN": 24
+  },
+  "validation_type_0": {
+    "VP": 9,
+    "n": 36,
+    "correct": 27,
+    "silent_FN": 3,
+    "review": 6,
+    "VN": 18,
+    "FN": 9
+  },
+  "validation_type_1": {
+    "VP": 9,
+    "n": 36,
+    "correct": 27,
+    "silent_FN": 3,
+    "review": 6,
+    "VN": 18,
+    "FN": 9
+  },
+  "validation_type_2": {
+    "VP": 9,
+    "n": 36,
+    "correct": 27,
+    "silent_FN": 3,
+    "review": 6,
+    "VN": 18,
+    "FN": 9
+  },
+  "validation_type_3": {
+    "FN": 18,
+    "n": 36,
+    "correct": 18,
+    "silent_FN": 0,
+    "review": 36,
+    "VN": 18
+  },
+  "validation_type_4": {
+    "VP": 9,
+    "n": 36,
+    "correct": 27,
+    "silent_FN": 3,
+    "review": 6,
+    "VN": 18,
+    "FN": 9
+  },
+  "validation_type_5": {
+    "FN": 18,
+    "n": 36,
+    "correct": 18,
+    "silent_FN": 0,
+    "review": 36,
+    "VN": 18
+  },
+  "validation_080": {
+    "VP": 12,
+    "n": 72,
+    "correct": 48,
+    "silent_FN": 12,
+    "review": 24,
+    "VN": 36,
+    "FN": 24
+  },
+  "validation_098": {
+    "VP": 12,
+    "n": 72,
+    "correct": 48,
+    "silent_FN": 0,
+    "review": 36,
+    "VN": 36,
+    "FN": 24
+  },
+  "validation_en": {
+    "VP": 12,
+    "n": 72,
+    "correct": 48,
+    "silent_FN": 4,
+    "review": 32,
+    "VN": 36,
+    "FN": 24
+  },
+  "validation_ar": {
+    "VP": 12,
+    "n": 72,
+    "correct": 48,
+    "silent_FN": 4,
+    "review": 32,
+    "VN": 36,
+    "FN": 24
+  }
+}

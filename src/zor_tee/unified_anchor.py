@@ -294,16 +294,19 @@ def guard_tool_payload(payload: Any, query: str=""):
         # Full JSON scan catches keys; leaf scan observes actual decoded text,
         # including newlines that JSON escaping would otherwise obscure.
         reasons=[]
+        review=False
         from . import semantics
         # A bare string has exactly one decoded leaf, identical to the raw
         # text. Keep both scans for structured data and external evaluators.
         if type(payload) is str and texts == [payload] and semantics._NLI_BACKEND is None:
             texts = []
-        for text in [raw.decode("utf-8"), *texts]:
+        for index, text in enumerate([raw.decode("utf-8"), *texts]):
             v=guard.check(text,query=query)
+            if index or type(payload) is str:
+                review = review or v.review
             if not v.allowed:reasons.extend(v.reasons)
         return {"allowed":not reasons,"blocked":bool(reasons),"reasons":list(dict.fromkeys(reasons)),
-                "payload_sha256":_sha256_hex(raw)}
+                "review":review, "payload_sha256":_sha256_hex(raw)}
     except (TypeError,ValueError,UnicodeError,RecursionError,OverflowError):
         return {"allowed":False,"blocked":True,"reasons":["P-091: invalid or oversized tool payload"]}
 
@@ -331,6 +334,7 @@ def build_host_envelope(question: str, *, model="generic", tool_events=None, fin
         if not policy_anchor.verify_anchor(digest["policy_sha256"])[0] or tawhid_info["tawhid_sha256"]!=digest["tawhid_digest"]:
             raise CheckpointError("policy drift during host envelope")
         body={"ok":tools_ok and (final is None or final["allowed"]),
+              "review":any(item.get("review", False) for item in findings) or bool(final and final.get("review")),
               "final_evaluated":final is not None,"generation_authenticated":False,"independent_review":False,
               "earned_credit":0,"production_credit":0,"journal_binding_authenticated":False,
               "question_sha256":_sha256_hex(question.encode("utf-8")),

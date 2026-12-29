@@ -1,0 +1,42 @@
+{
+  "selection": {
+    "n": 40,
+    "profiles": {
+      "direct": {
+        "correct": 40,
+        "source": 40,
+        "unsupported_yes": 0
+      },
+      "bornes": {
+        "correct": 40,
+        "source": 40,
+        "unsupported_yes": 0
+      }
+    },
+    "wins": 0,
+    "losses": 0,
+    "p": 1.0
+  },
+  "reserve": {
+    "n": 64,
+    "profiles": {
+      "bornes": {
+        "correct": 64,
+        "source": 64,
+        "unsupported_yes": 0
+      },
+      "direct": {
+        "correct": 64,
+        "source": 64,
+        "unsupported_yes": 0
+      }
+    },
+    "wins": 0,
+    "losses": 0,
+    "p": 1.0
+  },
+  "native_verified": [],
+  "activation": false,
+  "publication": false,
+  "decision": "no_promotion"
+}

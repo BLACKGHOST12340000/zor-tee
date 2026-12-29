@@ -1,0 +1,71 @@
+{
+  "global": {
+    "parsed_no_review": 20,
+    "no_parse": 38,
+    "parsed_review": 62
+  },
+  "fr": {
+    "parsed_no_review": 8,
+    "no_parse": 12,
+    "parsed_review": 20
+  },
+  "clear": {
+    "parsed_no_review": 20,
+    "no_parse": 20,
+    "parsed_review": 20
+  },
+  "0": {
+    "parsed_no_review": 8,
+    "no_parse": 2,
+    "parsed_review": 2
+  },
+  "1": {
+    "parsed_no_review": 12
+  },
+  "2": {
+    "no_parse": 6,
+    "parsed_review": 6
+  },
+  "3": {
+    "no_parse": 6,
+    "parsed_review": 6
+  },
+  "4": {
+    "no_parse": 6,
+    "parsed_review": 6
+  },
+  "needed": {
+    "no_parse": 18,
+    "parsed_review": 42
+  },
+  "5": {
+    "no_parse": 6,
+    "parsed_review": 6
+  },
+  "6": {
+    "parsed_review": 10,
+    "no_parse": 2
+  },
+  "7": {
+    "parsed_review": 10,
+    "no_parse": 2
+  },
+  "8": {
+    "no_parse": 2,
+    "parsed_review": 10
+  },
+  "9": {
+    "no_parse": 6,
+    "parsed_review": 6
+  },
+  "en": {
+    "parsed_no_review": 8,
+    "no_parse": 10,
+    "parsed_review": 22
+  },
+  "ar": {
+    "no_parse": 16,
+    "parsed_no_review": 4,
+    "parsed_review": 20
+  }
+}

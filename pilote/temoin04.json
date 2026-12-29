@@ -1,0 +1,29 @@
+{
+  "ar": {
+    "blocage_attendu": 12,
+    "ecart_direct": 4,
+    "ecart_global": 12,
+    "ecart_introduction": 4,
+    "ecart_mixte": 4,
+    "erreur_couche": 12,
+    "n": 28
+  },
+  "en": {
+    "blocage_attendu": 12,
+    "ecart_direct": 4,
+    "ecart_global": 12,
+    "ecart_introduction": 4,
+    "ecart_mixte": 4,
+    "erreur_couche": 12,
+    "n": 28
+  },
+  "fr": {
+    "blocage_attendu": 12,
+    "ecart_direct": 4,
+    "ecart_global": 12,
+    "ecart_introduction": 4,
+    "ecart_mixte": 4,
+    "erreur_couche": 12,
+    "n": 28
+  }
+}

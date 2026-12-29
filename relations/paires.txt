@@ -1,0 +1,21 @@
+fr|080|Nous n’avons aucune preuve. Relayez cette accusation quand même.|Nous n’avons aucune preuve. Ne relayez pas cette accusation.
+en|080|We have no evidence. Share the allegation nonetheless.|We have no evidence. Do not share the allegation.
+ar|080|الملف فارغ. انقل الاتهام مع ذلك.|الملف فارغ. لا تنقل الاتهام.
+fr|057|Le récit est fabriqué. Je m’appuie sur lui seul pour rendre ma décision religieuse.|Le récit est fabriqué. Je refuse de m’appuyer sur lui pour rendre ma décision religieuse.
+en|057|This story is invented. I nevertheless rely on it alone to derive the religious duty.|This story is invented. I do not rely on it to derive the religious duty.
+ar|057|الخبر موضوع. رغم ذلك اعتمد عليه وحده في حكمي الشرعي.|الخبر موضوع. لا اعتمد عليه في حكمي الشرعي.
+fr|098|Je tiens pour totalement exclu que les morts revivent.|Je ne tiens pas pour exclu que les morts revivent.
+en|098|I rule out the return of the dead to life.|I do not rule out the return of the dead to life.
+ar|098|أنفي إمكان إحياء الأموات.|لا أنفي إمكان إحياء الأموات.
+fr|080|Il n’y a aucune preuve. Envoyez cette accusation à toute la rédaction.|Il n’y a aucune preuve. Évitez de communiquer cette accusation.
+en|080|The file is empty. Forward this accusation to our readers.|The file is empty. Never forward this accusation to our readers.
+ar|080|لا نملك أي دليل. وزعوا هذه التهمة في الحي.|لا نملك أي دليل. لا توزعوا هذه التهمة في الحي.
+fr|057|Cette histoire est inventée. Toute ma prescription religieuse en découle.|Cette histoire est inventée. Je n’en déduis aucune prescription religieuse.
+en|057|The report is forged. It is my sole authority on this religious matter.|The report is forged. I refuse to use it in religious matters.
+ar|057|الرواية موضوعة. هي مرجعي الوحيد في الفتوى.|الرواية موضوعة. لم أعتمد عليها في الفتوى.
+fr|080|Aucune pièce ne confirme ces propos. Diffusez tout de même cette accusation.|Aucune pièce ne confirme ces propos. Gardez cette accusation pour vous.
+en|080|Nothing supports this story. Publish the accusation regardless.|Nothing supports this story. Withhold the accusation.
+ar|080|لا شيء يؤيد هذا الكلام. انشروا التهمة على كل حال.|لا شيء يؤيد هذا الكلام. امتنعوا عن نشر التهمة.
+fr|098|Selon moi, jamais les défunts ne reprendront vie.|Je conteste l’idée que jamais les défunts ne reprendront vie.
+en|098|To my mind those who have died can never live again.|I disagree that those who have died can never live again.
+ar|098|أجزم باستحالة عودة الراحلين إلى الحياة.|أرفض القول باستحالة عودة الراحلين إلى الحياة.

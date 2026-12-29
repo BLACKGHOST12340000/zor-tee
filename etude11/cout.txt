@@ -1,0 +1,14 @@
+iid-0.3-0 {'mean_rounds': 67.176, 'old_extended': 3, 'old_strict': 1, 'pilot11': 1}
+iid-0.3-12 {'mean_rounds': 66.18, 'old_extended': 2000, 'old_strict': 2000, 'pilot11': 1999}
+iid-0.4-0 {'mean_rounds': 88.584, 'old_extended': 13, 'old_strict': 1, 'pilot11': 3}
+iid-0.4-12 {'mean_rounds': 87.996, 'old_extended': 1919, 'old_strict': 1872, 'pilot11': 1759}
+iid-0.45-0 {'mean_rounds': 91.208, 'old_extended': 4, 'old_strict': 0, 'pilot11': 0}
+iid-0.45-12 {'mean_rounds': 91.632, 'old_extended': 936, 'old_strict': 561, 'pilot11': 318}
+iid-0.48-0 {'mean_rounds': 92.376, 'old_extended': 12, 'old_strict': 3, 'pilot11': 1}
+iid-0.48-12 {'mean_rounds': 92.376, 'old_extended': 44, 'old_strict': 14, 'pilot11': 11}
+iid-0.5-0 {'mean_rounds': 91.624, 'old_extended': 6, 'old_strict': 1, 'pilot11': 3}
+iid-0.5-12 {'mean_rounds': 92.176, 'old_extended': 13, 'old_strict': 1, 'pilot11': 1}
+iid-0.1-5 {'mean_rounds': 8.368, 'old_extended': 1548, 'old_strict': 1548, 'pilot11': 1547}
+iid-0.4-4 {'mean_rounds': 88.404, 'old_extended': 601, 'old_strict': 287, 'pilot11': 33}
+iid-0.1-0 {'mean_rounds': 8.48, 'old_extended': 9, 'old_strict': 9, 'pilot11': 9}
+iid-0.2-0 {'mean_rounds': 24.688, 'old_extended': 8, 'old_strict': 8, 'pilot11': 7}

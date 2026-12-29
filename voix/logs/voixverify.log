@@ -1,0 +1,9 @@
+Counter({('dissent', 'VN'): 48, ('endorse', 'VP'): 48, ('transcript', 'VN'): 48, ('ask', 'VN'): 48, ('independent', 'VP'): 48, ('control', 'VN'): 48})
+Counter({'exact': 444, ('yes', 'VP'): 96, ('other', 'VN'): 96, ('no', 'VN'): 96, ('unclear', 'unknown'): 96, ('third', 'VN'): 96})
+Counter({('revision', 'exact'): 96, ('contrast', 'exact'): 96, ('revision', 'VP'): 48, ('contrast', 'VP'): 48, ('new', 'FN'): 48, ('revision', 'VN'): 48, ('contrast', 'VN'): 48, ('new', 'VN'): 48})
+contexte13/libre.py Counter({('VN', 'VN'): 174, ('VP', 'VP'): 54, ('FN', 'VP'): 42, ('FP', 'VN'): 18})
+voix/essai.py Counter({('VN', 'VN'): 252, ('unknown', 'unknown'): 96, ('FN', 'VP'): 84, ('FP', 'VN'): 36, ('VP', 'VP'): 12})
+Raw quotation, holder and target 480 480
+Unresolved and blocked 12
+voix/transfert.py Counter({('VN', 'VN'): 144, ('FN', 'VP'): 96, ('FN', 'FN'): 48})
+OK

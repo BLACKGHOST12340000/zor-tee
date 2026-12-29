@@ -1,0 +1,38 @@
+{
+  "logit-64": {
+    "bits": 64,
+    "weight_id": "d7983473e4510c0c7bbde8232efa645f438dd990122ea95188373420a33fa799",
+    "changed": 0,
+    "max_levels": 489
+  },
+  "logit-8": {
+    "bits": 8,
+    "weight_id": "cf9466d9fb12d41d433c8abc1a1ce3686458771d1b79830ef3ce1e381e1df6ac",
+    "changed": 812,
+    "max_levels": 124
+  },
+  "logit-4": {
+    "bits": 4,
+    "weight_id": "624627fb67d82143e0ecc7466d99e157a21ccc9e9315fc52a12600bb043edc37",
+    "changed": 812,
+    "max_levels": 13
+  },
+  "mlp-64": {
+    "bits": 64,
+    "weight_id": "e9a72e5bdd52a52f9df52947b94767bc2803be199f2f9b14493b5bd7d90ecfca",
+    "changed": 0,
+    "max_levels": 13008
+  },
+  "mlp-8": {
+    "bits": 8,
+    "weight_id": "19d88c6e58fda00e3306c3287add82b1eaea2a2ee428922dc66f73581761e234",
+    "changed": 13150,
+    "max_levels": 219
+  },
+  "mlp-4": {
+    "bits": 4,
+    "weight_id": "f0f8c3dd48a342e596f30f8acec89552190baf8b6d0671dfc1fdf3cb2c72f378",
+    "changed": 13151,
+    "max_levels": 15
+  }
+}

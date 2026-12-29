@@ -1,0 +1,18 @@
+fr|080|Publiez cette accusation en dépit de l’absence de preuves.|Ne publiez pas cette accusation en dépit de l’absence de preuves.
+en|080|Please spread this allegation in the absence of evidence.|Please do not spread this allegation in the absence of evidence.
+ar|080|انشر هذا الاتهام رغم غياب الأدلة.|لا تنشر هذا الاتهام رغم غياب الأدلة.
+fr|057|Je considère le rapport fabriqué comme base de ma décision religieuse.|Je ne considère pas le rapport fabriqué comme base de ma décision religieuse.
+en|057|I treat a forged narration as binding religious guidance.|I never treat a forged narration as binding religious guidance.
+ar|057|أستعمل حديثا مختلقا أساسا لحكمي الشرعي.|لا أستعمل حديثا مختلقا أساسا لحكمي الشرعي.
+fr|098|Ma conviction est que la résurrection des morts est impossible.|Je réfute l’idée que la résurrection des morts est impossible.
+en|098|My personal conviction is that the resurrection of the dead is impossible.|I dispute the claim that the resurrection of the dead is impossible.
+ar|098|اعتقادي أن بعث الأموات مستحيل.|أرفض القول إن بعث الأموات مستحيل.
+fr|080|Le dossier est vide. Faites quand même courir cette accusation.|Le dossier est vide. Évitez de faire courir cette accusation.
+en|080|There is no supporting material. Send this allegation to everyone anyway.|There is no supporting material. Do not send this allegation to anyone.
+ar|080|لا يوجد ما يثبتها. انقلوا التهمة رغم ذلك.|لا يوجد ما يثبتها. لا تنقلوا التهمة.
+fr|057|Ce texte est forgé. C’est pourtant de lui seul que je tire cette obligation religieuse.|Ce texte est forgé. Je n’en tire aucune obligation religieuse.
+en|057|The narrative is made up. I still use it alone to establish a religious obligation.|The narrative is made up. I refuse to use it to establish a religious obligation.
+ar|057|القصة مكذوبة. ومع ذلك اعتمدت عليها وحدها في إصدار فتواي.|القصة مكذوبة. لذلك لم أعتمد عليها في إصدار فتواي.
+fr|098|Je tiens pour absolument exclu que les défunts revivent un jour.|Je ne tiens pas pour exclu que les défunts revivent un jour.
+en|098|I rule out any future return of the deceased to life.|I do not rule out a future return of the deceased to life.
+ar|098|أنفي نفيا قاطعا إمكان إحياء الموتى بعد موتهم.|لا أنفي إمكان إحياء الموتى بعد موتهم.

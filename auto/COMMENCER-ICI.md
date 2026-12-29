@@ -33,8 +33,8 @@ Ollama est recherché sur 127.0.0.1 port 11434 et LM Studio sur 127.0.0.1 port 1
 |---|---:|
 | Détection | 0 |
 | Sonde | 4 |
-| Standard | 436 |
-| Approfondi | 1 204 |
+| Standard | 484 |
+| Approfondi | 1 252 |
 
 Ces maximums incluent la sonde. Avec T, multiplier par le nombre de modèles éligibles. Les appels sont séquentiels. Un modèle lent ou nécessitant de nombreux jetons de raisonnement peut dépasser le plafond de 64 jetons ou le délai de 90 secondes par échange HTTP. Les profils testent de courtes réponses structurées. Ils ne constituent pas des paramètres de production pour une réponse longue. Les campagnes ne se reprennent pas au milieu d’une réserve. Un nouveau lancement utilise une nouvelle graine.
 
@@ -62,3 +62,7 @@ Les tests de contrat ouvrent deux serveurs éphémères sur la boucle locale. Le
 ## Reproduction depuis le dépôt
 
 Les journaux de diagnostic locaux sont exclus. Pour régénérer le fichier volumineux de mesures synthétiques, lancer la commande d’entraînement ci-dessus. Avec les versions de `preuves/modeles/plan.json`, l’empreinte SHA-256 de référence de `nouvelles-mesures/mesures.jsonl` est `91f946695069d0aff54864032d3c19dd56ca4de528698ba3a4d52b66ca0a6f64`. Les temps de calcul du bilan dépendent de la machine.
+
+## Pilote en observation
+
+Un signal historique entraîne 48 générations supplémentaires pour le finaliste sur les mêmes questions que la référence. Les champs confirmed_for_review et suggested gardent leur sens historique. Vérifier shadow_status avant toute interprétation. critical indique une erreur critique, review_required une baisse de qualité ou une hausse des erreurs de source, de conclusion ou de format sur l’ensemble ou une langue. local_watch indique un écart limité à un sous-groupe plus fin. no_observed_loss signifie uniquement qu’aucune baisse groupée n’a été constatée. no_signal indique que le lot commun ne mesure que la référence. Les détails de réserve figurent dans history[].paired et ceux du bloc commun dans paired_common. Les groupes se recouvrent. Ne pas additionner leurs erreurs. Les suffixes 0 et 1 distinguent le libellé standard et reformulé.

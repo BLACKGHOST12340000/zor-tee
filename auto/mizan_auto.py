@@ -216,6 +216,39 @@ def task_for(seed,letter,j):
     task['shift']=shift
     return task
 
+def paired_audit(base, candidate):
+    """Descriptive diagnostics only. Correlated slices are not independent tests."""
+    check(base.keys()==candidate.keys() and bool(base),'paires incomplètes')
+    languages=('fr','en','ar')
+    kinds=('certain','impossible','indetermine','absent')
+    groups={f'{lang}/{kind}/{int(shift)}':[] for lang in languages
+            for kind in kinds for shift in (False,True)}
+    cells=list(groups)
+    for i in sorted(base):
+        a,b=base[i],candidate[i]
+        lang,kind,shift=a['lang'],a['kind'],a['shift']
+        check(lang in languages and kind in kinds and type(shift) is bool
+              and b['lang']==lang and b['kind']==kind and b['shift'] is shift,
+              'métadonnées incohérentes')
+        for key in ('all',lang,lang+'/'+kind,lang+'/shift'+str(int(shift)),
+                    f'{lang}/{kind}/{int(shift)}'):
+            groups.setdefault(key,[]).append(i)
+    check(len({len(groups[k]) for k in cells})==1,'plan déséquilibré')
+    alerts=[]
+    slices={}
+    for key,ids in groups.items():
+        a=summary({i:base[i] for i in ids})
+        b=summary({i:candidate[i] for i in ids})
+        delta=b['quality']-a['quality']
+        losses=sum(candidate[i]['score']<base[i]['score'] for i in ids)
+        slices[key]=dict(base=a,candidate=b,delta=delta,losses=losses)
+        if delta<0 or any(b[k]>a[k] for k in ('wrong_source','wrong_claim','wrong_format')):
+            alerts.append(key)
+    return dict(groups=slices,alerts=sorted(alerts),
+                broad_alerts=sorted(k for k in alerts if '/' not in k),
+                critical=slices['all']['candidate']['critical'])
+
+
 def campaign(row,path,seed,axis,families,deep=False):
     path.mkdir()
     caps=probe(row)
@@ -223,7 +256,7 @@ def campaign(row,path,seed,axis,families,deep=False):
     profiles=grid(caps)
     selection,step=(96,192) if deep else (48,48)
     write(path/'plan.json',dict(profiles=profiles,seed=seed,axis=axis,alpha=.01/families,
-                                 selection=selection,looks=[step,2*step],activated=False))
+                                 selection=selection,looks=[step,2*step],paired_common_if_signal=True,activated=False))
     def collect(letter,start,stop,names,rows):
         with (path/'mesures.jsonl').open('a',encoding='utf8') as log:
             for j in range(start,stop):
@@ -265,13 +298,29 @@ def campaign(row,path,seed,axis,families,deep=False):
                 if delta<0:
                     test['signal']=False
                     test['reasons'].append('wording_loss')
+            test['paired']=paired_audit(final['base'],final[best])
             history.append(test)
             if test['signal'] or 'critical' in test['reasons']:break
     # Fresh common test block, independent of both tuning stages. Always compare base.
-    common={'base':{}}
-    collect('C',0,48,['base'],common)
     signal=bool(history and history[-1]['signal'])
+    common={'base':{}}
+    if signal:
+        common[best]={}
+    collect('C',0,48,list(common),common)
+    paired=paired_audit(common['base'],common[best]) if signal else None
+    status='no_signal'
+    if signal:
+        audits=[history[-1]['paired'],paired]
+        if any(a['critical'] for a in audits):
+            status='critical'
+        elif any(a['broad_alerts'] for a in audits):
+            status='review_required'
+        elif any(a['alerts'] for a in audits):
+            status='local_watch'
+        else:
+            status='no_observed_loss'
     report=dict(model=row,axis=axis,finalist=best,confirmed_for_review=signal,
+        paired_common=paired,shadow_status=status,
         suggested=profiles[best] if signal else None,history=history,
         reserve={k:summary(v) for k,v in final.items()},common=summary(common['base']),
         languages={k:summary({i:v for i,v in common['base'].items() if v['lang']==k}) for k in ('fr','en','ar')},
@@ -291,6 +340,18 @@ def report_file(folder,results):
             continue
         m=r['common'];k=r['finalist'] if r['confirmed_for_review'] else 'aucun'
         lines.append(f"| {i} | {name} | {m['quality']:.2f} | {m['ms']:.2f} | {m['p95']:.2f} | {m['tokens']:.2f} | {k} |")
+    lines+=['','## Observation des écarts de qualité',
+            'Le signal historique reste consultatif. Les écarts sont descriptifs. Aucun profil activé.',
+            '', '| Essai | Lot | État | Δ FR | Δ EN | Δ AR |',
+            '|---|---|---|---:|---:|---:|']
+    for i,r in enumerate(results,1):
+        if 'error' in r:continue
+        if not r['paired_common']:
+            lines.append(f'| {i} | — | sans signal | — | — | — |')
+            continue
+        for lot,obs in [('réserve',r['history'][-1]['paired']),('commun',r['paired_common'])]:
+            values=' | '.join(f"{obs['groups'][k]['delta']:+.2f}" for k in ('fr','en','ar'))
+            lines.append(f"| {i} | {lot} | {r['shadow_status']} | {values} |")
     lines+=['','Les noms et les paramètres figurent dans resultat.json. Les identifiants de modèles sont ceux du serveur local. Les jetons sont un indicateur de charge, sans conversion en prix. Les tokeniseurs peuvent différer. Si un essai échoue, voir erreur.json dans son répertoire.']
     (folder/'BILAN.md').write_text('\n'.join(lines)+'\n',encoding='utf8')
 
@@ -329,7 +390,7 @@ def main():
         elif choice.isdecimal() and 1<=int(choice)<=len(choices):
             args.modele=[list(choices)[int(choice)-1]]
         else:p.error('choix non reconnu')
-        print('Générations maximales par modèle : 1 sonde (4), 2 standard (436), 3 approfondi (1204)')
+        print('Générations maximales par modèle : 1 sonde (4), 2 standard (484), 3 approfondi (1252)')
         mode=input('Choisir 1, 2 ou 3, Entrée pour quitter > ').strip()
         if not mode:return 0
         if mode not in ('1','2','3'):p.error('mode')

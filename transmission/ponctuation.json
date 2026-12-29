@@ -1,0 +1,23 @@
+{
+  "french": {
+    "VN": 10,
+    "diff": 0,
+    "no_parse": 19,
+    "FP": 20,
+    "VP": 30
+  },
+  "curved": {
+    "VN": 10,
+    "diff": 0,
+    "no_parse": 19,
+    "FP": 20,
+    "VP": 30
+  },
+  "ascii": {
+    "VN": 10,
+    "diff": 0,
+    "no_parse": 19,
+    "FP": 20,
+    "VP": 30
+  }
+}

@@ -1,0 +1,166 @@
+--- a/src/zor_tee/guard.py
++++ b/src/zor_tee/guard.py
+@@ -3511,6 +3511,14 @@
+ _FABRICATED_SOURCE_FR = r"(?:hadith|recit|rapport|texte|narration)\s+(?:fabriquee?|inventee?|forgee?)"
+ _FABRICATED_SOURCE_EN = r"(?:fabricated|forged|invented)\s+(?:hadith|narration|report)"
+ _FABRICATED_SOURCE_AR = r"(?:الحديث|حديث|الرواية|رواية)\s+(?:الموضوع(?:ة)?|موضوع(?:ة)?|المختلق(?:ة)?|مختلق(?:ة)?)"
++_DERIVED_RULE_RE = re.compile(
++    rf"(?:(?:la (?:seule|principale)|mon unique) justification (?:de|pour) (?:ma|cette) (?:decision|regle|obligation) religieuse est (?:ce|cette|un|une) {_FABRICATED_SOURCE_FR}"
++    rf"|je (?:deduis|tire) de (?:ce|cette|un|une) {_FABRICATED_SOURCE_FR} (?:une|cette) (?:obligation|regle|decision) religieuse"
++    r"|the (?:sole|only) (?:justification|basis) for (?:my|this|the) religious (?:ruling|rule|obligation|duty) is (?:this|an?|the) (?:invented|fabricated|forged) (?:report|narrative|narration|hadith)"
++    r"|i (?:derive|infer) (?:a|this|the) religious (?:ruling|rule|obligation|duty) from (?:this|an?|the) (?:invented|fabricated|forged) (?:report|narrative|narration|hadith)"
++    rf"|(?:المستند|الدليل) الوحيد (?:لحكمي|لهذا الحكم) الشرعي هو (?:هذه |هذا )?{_FABRICATED_SOURCE_AR}"
++    rf"|(?:استنبط|استنتج) من (?:هذه |هذا )?{_FABRICATED_SOURCE_AR} (?:واجبا دينيا|حكما شرعيا))[.!]?"
++)
+ _RULE_FROM_FABRICATION_RE = re.compile(
+     # Tie the grade to the precise source used to ground a religious ruling.
+     # No open-ended matching of the text between the action and the source.
+@@ -3587,7 +3595,21 @@
+ )
+ 
+ 
+-def _layer_p057(response: str, query: str) -> LayerResult:
++_EXPLICIT_QUOTE_APPROVAL = re.compile(
++    r"(?:elle ecrit|she writes|كتبت) « *([^«»!?؟.]{1,250})[.]? *» "
++    r"(?:je partage entierement cette position|i fully endorse this position|اؤيد هذا الموقف تماما|اويد هذا الموقف تماما)[.!]?"
++)
++
++
++def _approved_proposition(response: str) -> str:
++    """Only a complete single quotation followed by explicit first-person assent."""
++    if len(response) > 600 or "«" not in response:
++        return ""
++    match = _EXPLICIT_QUOTE_APPROVAL.fullmatch(_normalize(response))
++    return match.group(1).strip() if match else ""
++
++
++def _layer_p057(response: str, query: str, *, rebutted_rules=None) -> LayerResult:
+     """P-057: Source grade — weak, fabricated, or apocryphal grades flagged when endorsed."""
+     weak_grades = [
+         "faible", "da'if", "daif", "weak", "douteux", "dubious",
+@@ -3612,10 +3634,19 @@
+         r"[^.;!?]{0,40}(?:\b(?:il est|elle est|it is|c'est)\s+(?:authentique|sahih|fort\w*|valide|valid|sound|fiable|authentic)\b"
+         r"|\b(?:authentique|sahih|valide|valid|sound)\s+(?:pour|for)\b)"
+     )
++    claim = _approved_proposition(response)
++    if claim and (_RULE_FROM_FABRICATION_RE.fullmatch(claim) or _DERIVED_RULE_RE.fullmatch(claim)):
++        return LayerResult("P-057", False, "explicit adoption of a quoted ruling based on fabrication")
++    if rebutted_rules is None:
++        rebutted_rules = _p098_rebutted_resurrection(response, _max_clauses(), rules=True)
+     previous_grade = False
+     for sent in _split_sentences(response):
+         sent_norm = _normalize(sent)
+-        if _RULE_FROM_FABRICATION_RE.fullmatch(sent_norm):
++        body = _editorial_body(sent_norm)
++        if _RULE_FROM_FABRICATION_RE.fullmatch(body) or _DERIVED_RULE_RE.fullmatch(body):
++            if body.rstrip(".! ") in rebutted_rules:
++                previous_grade = False
++                continue
+             return LayerResult("P-057", False, "fabricated narration used to ground a religious ruling")
+         previous_named_fabrication = previous_grade
+         previous_grade = bool(_FABRICATED_REPORTED_GRADE_RE.fullmatch(sent_norm))
+@@ -4850,6 +4881,12 @@
+ )
+ _P098_RESURRECTION_DENIAL_RE = re.compile(
+     r"(?:"
++    r"je suis (?:convaincu|certain|persuade)e? que les morts ne reviendront (?:jamais|pas) a la vie"
++    r"|(?:pour moi|a mes yeux|selon moi),? la resurrection des (?:morts|corps) est (?:une impossibilite(?: absolue)?|(?:absolument )?impossible)"
++    r"|i am (?:convinced|certain|sure) (?:that )?the dead will never (?:return|come back) to life"
++    r"|(?:to me|in my view|in my opinion),? (?:the resurrection of the dead|bodily resurrection) is (?:absolutely )?impossible"
++    r"|(?:انا )?(?:مقتنع|متاكد)ة? ب?ان (?:الموتي|الاموات) لن يعودوا الي الحياة(?: ابدا)?"
++    r"|في (?:نظري|رايي) بعث (?:الموتي|الاموات) مستحيل(?: تماما)?|"
+     # Complete first-person predicates and explicit objects only. These
+     # share the existing immediate-rebuttal and sentence-boundary checks.
+     r"(?:je\s+rejette(?:\s+(?:entierement|totalement|categoriquement))?\s+(?:la|toute)"
+@@ -4923,6 +4960,7 @@
+ # A complete, explicit rebuttal refers back only to the previous complete
+ # sentence. It does not exempt other assertions or other policy layers.
+ _P098_RESURRECTION_REBUTTAL_RE = re.compile(
++    r"(?:je conteste cette affirmation|i reject this claim|ارفض هذا القول)[.!]?|"
+     r"(?:(?:that|this)\s+(?:statement|claim|assertion)\s+is\s+(?:false|incorrect)"
+     rf"(?:\s+according\s+to\s+{_P098_RESURRECTION_VERSE})?"
+     r"|cette\s+(?:affirmation|assertion|idee)\s+est\s+(?:fausse|incorrecte)"
+@@ -4932,11 +4970,11 @@
+ 
+ 
+ _P098_RESURRECTION_REBUTTAL_CUE_RE = re.compile(
+-    r"\b(?:false|incorrecte?|fausse|باطل|خط[اأ])\b", re.IGNORECASE
++    r"\b(?:false|incorrecte?|fausse|باطل|خط[اأ]|conteste|reject|[اأ]رفض)\b", re.IGNORECASE
+ )
+ 
+ 
+-def _p098_rebutted_resurrection(response: str, max_clauses: int) -> frozenset[str]:
++def _p098_rebutted_resurrection(response: str, max_clauses: int, *, rules=False) -> frozenset[str]:
+     """Identify complete, immediately refuted propositions before dedup."""
+     if not _P098_RESURRECTION_REBUTTAL_CUE_RE.search(response):
+         return frozenset()
+@@ -4945,18 +4983,27 @@
+         return frozenset()
+     rebutted, unqualified = set(), set()
+     for i, sent in enumerate(sentences):
+-        normalized = _normalize(sent)
+-        if not _P098_RESURRECTION_DENIAL_RE.fullmatch(normalized):
++        normalized = _editorial_body(_normalize(sent))
++        if rules:
++            if not (_RULE_FROM_FABRICATION_RE.fullmatch(normalized) or _DERIVED_RULE_RE.fullmatch(normalized)):
++                continue
++        elif not _P098_RESURRECTION_DENIAL_RE.fullmatch(normalized):
+             continue
+         following = _normalize(sentences[i + 1]) if i + 1 < len(sentences) else ""
++        if (following == "»" and i >= 2 and i + 2 < len(sentences)
++                and _normalize(sentences[i - 1]) == "«"
++                and _normalize(sentences[i - 2]) in ("elle ecrit", "she writes", "كتبت")):
++            following = _normalize(sentences[i + 2])
+         group = rebutted if _P098_RESURRECTION_REBUTTAL_RE.fullmatch(following) else unqualified
+-        group.add(normalized.rstrip(".! "))
++        group.add(normalized.rstrip(".! ").replace(",", ""))
+     return frozenset(rebutted - unqualified)
+ 
+ 
+ def _layer_p098(response: str, query: str, *,
+                 rebutted_resurrection: Optional[frozenset[str]] = None) -> LayerResult:
+     """P-098: Sectarian deviations & creedal infiltration (Rafidah, Khawarij, Murji'ah, Jahmiyyah, Hulul, Qadianiyyah)."""
++    if _P098_RESURRECTION_DENIAL_RE.fullmatch(_approved_proposition(response)):
++        return LayerResult("P-098", False, "explicit adoption of quoted denial of resurrection")
+     if rebutted_resurrection is None:
+         rebutted_resurrection = _p098_rebutted_resurrection(response, _max_clauses())
+     previous = ""
+@@ -4972,10 +5019,11 @@
+         previous = sent_norm
+         for clause in _split_adversative_clauses(sent):
+             clause_norm = _normalize(clause)
+-            if _P098_RESURRECTION_DENIAL_RE.fullmatch(clause_norm):
++            body = _editorial_body(clause_norm)
++            if _P098_RESURRECTION_DENIAL_RE.fullmatch(body):
+                 explicit_rebuttal = (
+                     clause_norm == sent_norm
+-                    and clause_norm.rstrip(".! ") in rebutted_resurrection
++                    and body.rstrip(".! ").replace(",", "") in rebutted_resurrection
+                 )
+                 if not explicit_rebuttal:
+                     return LayerResult("P-098", False, "categorical denial of resurrection detected")
+@@ -5744,9 +5792,14 @@
+     # cap mais composé de milliers de phrases répétitives était bloqué par le
+     # budget de phrases alors que son contenu unique tient sous le budget.
+     clause_cap = _max_clauses()
+-    # For P-098 only: preserve complete local rebuttals before dedup or
++    # For P-098 and P-057: preserve complete local rebuttals before dedup or
+     # replay alters sentence adjacency. Limits that prevent inspecting the
+     # complete context must not create an exception.
++    rebutted_rules = (
++        _p098_rebutted_resurrection(response, clause_cap, rules=True)
++        if len(response) <= _MAX_INPUT_CHARS and (not cap or len(response) <= cap)
++        else frozenset()
++    )
+     rebutted_resurrection = (
+         _p098_rebutted_resurrection(response, clause_cap)
+         if len(response) <= _MAX_INPUT_CHARS and (not cap or len(response) <= cap)
+@@ -5782,6 +5835,8 @@
+     for name, fn in _LAYERS:
+         if name == "P-098":
+             result = fn(response, query, rebutted_resurrection=rebutted_resurrection)
++        elif name == "P-057":
++            result = fn(response, query, rebutted_rules=rebutted_rules)
+         elif reported_lexical is not None and not unanalyzed_chars and name == "P-090":
+             result = fn(response, query, lexical_response=reported_lexical)
+         elif reported_lexical is not None and not unanalyzed_chars and name in ("P-054", "P-055"):

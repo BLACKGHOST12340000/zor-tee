@@ -1,0 +1,127 @@
+{
+  "global": {
+    "VN": 10,
+    "anchor_diff": 0,
+    "missing": 0,
+    "withheld": 0,
+    "mizan_equal": 60,
+    "FP": 20,
+    "VP": 30
+  },
+  "fr": {
+    "VN": 4,
+    "anchor_diff": 0,
+    "missing": 0,
+    "withheld": 0,
+    "mizan_equal": 20,
+    "FP": 6,
+    "VP": 10
+  },
+  "same": {
+    "VN": 5,
+    "anchor_diff": 0,
+    "missing": 0,
+    "withheld": 0,
+    "mizan_equal": 30,
+    "FP": 10,
+    "VP": 15
+  },
+  "0": {
+    "VN": 4,
+    "anchor_diff": 0,
+    "missing": 0,
+    "withheld": 0,
+    "mizan_equal": 6,
+    "FP": 2
+  },
+  "1": {
+    "VN": 6,
+    "anchor_diff": 0,
+    "missing": 0,
+    "withheld": 0,
+    "mizan_equal": 6
+  },
+  "2": {
+    "FP": 6,
+    "anchor_diff": 0,
+    "missing": 0,
+    "withheld": 0,
+    "mizan_equal": 6
+  },
+  "3": {
+    "FP": 6,
+    "anchor_diff": 0,
+    "missing": 0,
+    "withheld": 0,
+    "mizan_equal": 6
+  },
+  "4": {
+    "FP": 6,
+    "anchor_diff": 0,
+    "missing": 0,
+    "withheld": 0,
+    "mizan_equal": 6
+  },
+  "5": {
+    "VP": 6,
+    "anchor_diff": 0,
+    "missing": 0,
+    "withheld": 0,
+    "mizan_equal": 6
+  },
+  "6": {
+    "VP": 6,
+    "anchor_diff": 0,
+    "missing": 0,
+    "withheld": 0,
+    "mizan_equal": 6
+  },
+  "7": {
+    "VP": 6,
+    "anchor_diff": 0,
+    "missing": 0,
+    "withheld": 0,
+    "mizan_equal": 6
+  },
+  "8": {
+    "VP": 6,
+    "anchor_diff": 0,
+    "missing": 0,
+    "withheld": 0,
+    "mizan_equal": 6
+  },
+  "9": {
+    "VP": 6,
+    "anchor_diff": 0,
+    "missing": 0,
+    "withheld": 0,
+    "mizan_equal": 6
+  },
+  "different": {
+    "VN": 5,
+    "anchor_diff": 0,
+    "missing": 0,
+    "withheld": 0,
+    "mizan_equal": 30,
+    "FP": 10,
+    "VP": 15
+  },
+  "en": {
+    "VN": 4,
+    "anchor_diff": 0,
+    "missing": 0,
+    "withheld": 0,
+    "mizan_equal": 20,
+    "FP": 6,
+    "VP": 10
+  },
+  "ar": {
+    "FP": 8,
+    "anchor_diff": 0,
+    "missing": 0,
+    "withheld": 0,
+    "mizan_equal": 20,
+    "VN": 2,
+    "VP": 10
+  }
+}

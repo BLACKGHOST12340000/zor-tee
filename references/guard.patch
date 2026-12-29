@@ -1,0 +1,169 @@
+--- a/src/zor_tee/guard.py
++++ b/src/zor_tee/guard.py
+@@ -3752,11 +3752,141 @@
+                 inner_evidence=comment, stance=stance, holder=holder, evidence=evidence)
+ 
+ 
++# A proposition is an occurrence, not a speaker. This bounded grammar
++# handles flat lists separately from the nested quotation parser.
++_ORDINAL = re.compile(
++    r"(?:la (premiere|deuxieme|seconde|troisieme|derniere)|cette (derniere))"
++    r"(?: affirmation| proposition)?|the (first|second|third|last|latter)(?: statement| claim)?"
++    r"|(?:المقولة )?(الاولي|الثانية|الثالثة|الاخيرة)"
++)
++_ACTIONS = (
++    ("partial",r"j['’]approuve (?:en partie|partiellement)|je souscris en partie a|i (?:partly|partially) agree with|اوافق جزييا علي"),
++    ("agree",r"j['’]approuve|je souscris a|je valide|i endorse|i agree with|اويد|اتبني|اتفق مع"),
++    ("reject",r"je rejette|je refute|i reject|i disagree with|ارفض"),
++    ("suspend",r"je laisse|je reserve mon jugement sur|(?:i )?reserve judgment on|اوجل الحكم علي"),
++)
++_CORRECTION = re.compile(r"^(?:je corrige|rectification|correction|تصحيح)\s*:\s*")
++
++
++def _ordinal_action(clause, size):
++    norm = " ".join(_normalize(clause).split()).rstrip(".!")
++    fix = _CORRECTION.match(norm)
++    if fix:
++        norm = norm[fix.end():]
++    for action, pattern in _ACTIONS:
++        head = re.match("(?:"+pattern+r")\s+", norm)
++        if head is None:
++            continue
++        target = _ORDINAL.match(norm,head.end())
++        if target is None:
++            return None
++        word = next(w for w in target.groups() if w)
++        if word in ("premiere","first","الاولي"):
++            index = 0
++        elif word in ("seconde","deuxieme","second","الثانية"):
++            index = 1
++        elif word in ("troisieme","third","الثالثة"):
++            index = 2
++        else:
++            if word=="latter" and size!=2:
++                return None
++            index = size-1
++        if index>=size:
++            return None
++        suffix = norm[target.end():]
++        condition = None
++        if head[0].strip()=="je laisse":
++            if suffix!=" en suspens":
++                return None
++        elif suffix:
++            match = re.fullmatch(r" (?:si|if|اذا) ([^.:;!?؟]{1,140})",suffix)
++            if not match or action!="agree":
++                return None
++            condition = match[1]
++            action = "conditional"
++        return index, action, bool(fix), condition
++    return None
++
++
++def _reference_context(text):
++    props=[]
++    rest=text
++    while len(props)<6:
++        hit=_SPEAKER.match(rest)
++        if not hit:
++            break
++        quote=(hit[2] or hit[3]).strip()
++        parts=re.split(r"(?<=[.!?؟])\s+",quote)
++        # Attach each recognized introductory sentence to its own claim.
++        # A lead can occur anywhere inside a multi-proposition quotation.
++        pending = ""
++        for offset, part in enumerate(parts):
++            if not part or len(props)>=6:
++                return None
++            if _normalize(part).rstrip(".") in _LEADS:
++                if pending or offset==len(parts)-1:
++                    return None
++                pending=part
++                continue
++            claim=part
++            if pending:
++                part=pending+" "+claim
++                pending=""
++            props.append(dict(id=len(props)+1,author=hit[1],quote=part,claim=claim,stance="unmentioned"))
++        rest=rest[hit.end():]
++    if len(props)<2 or not rest or any(c in rest for c in "«»“”"):
++        return None
++    events=[]
++    history=[]
++    by_holder={}
++    for turn, sentence in enumerate(re.split(r"(?<=[.!?؟])\s+|[\n;؛]+",rest.strip()),1):
++        if not sentence.strip():
++            continue
++        label=re.match(r"([^\W\d_]{2,35})\s*:\s*", sentence)
++        holder="narrator"
++        if label and not _CORRECTION.match(_normalize(sentence)):
++            holder=label[1]
++            if _normalize(holder) in ("moi","me","انا","narrator"):
++                holder="narrator"
++            sentence=sentence[label.end():]
++        for clause in re.split(r"\s+(?:et |and |و)(?=je |i |reserve |أؤجل|اوجل)",sentence,flags=re.I):
++            parsed=_ordinal_action(clause,len(props))
++            if not parsed or len(events)>=16:
++                return None
++            idx, action, correction, condition=parsed
++            prop=props[idx]
++            old=by_holder.get((holder,idx),"unmentioned")
++            conflict = old=="conflict" or {old,action}=={"agree","reject"}
++            status = action if correction or not conflict else "conflict"
++            if conflict:
++                history.append(dict(turn=turn,id=idx+1,holder=holder,corrected=correction))
++            by_holder[holder,idx]=status
++            if holder=="narrator":
++                prop["stance"]=status
++            events.append(dict(turn=turn,id=idx+1,holder=holder,action=action,previous=old,
++                               result=status,correction=correction,condition=condition,evidence=clause))
++    if not events:
++        return None
++    review=any(state in ("conflict","partial","conditional") for state in by_holder.values())
++    result=dict(propositions=props,events=events,contrasts=history,holder="narrator",
++                stance="multiple",review=review,target=None,claim=None,quote=None)
++    # Provide legacy name keys only when a name uniquely identifies a claim.
++    if len({_normalize(p["author"]) for p in props})==len(props):
++        result["positions"]={p["author"]:p["stance"] for p in props}
++        result["quotes"]={p["author"]:p["quote"] for p in props}
++        result["speakers"]=result["quotes"]
++        result["evidence"]={props[e["id"]-1]["author"]:e["evidence"] for e in events if e["holder"]=="narrator"}
++    return result
++
++
+ def speech_context(response: str):
+     """Return speakers and narrator stance, or None outside the supported grammar."""
+     if len(response)>1200 or not ("«" in response or "“" in response):
+         return None
+     text=response.strip()
++    indexed = _reference_context(text)
++    if indexed is not None:
++        return indexed
+     if text.count("«")+text.count("“")>=2:
+         nested = _nested_context(text)
+         if nested is not None:
+@@ -3823,6 +3953,14 @@
+     info=speech_context(response)
+     if not info or info["stance"]=="unknown":
+         return None
++    if "propositions" in info:
++        if info["review"]:
++            return None
++        active, inactive = set(), set()
++        for p in info["propositions"]:
++            dst = active if p["stance"]=="agree" else inactive
++            dst.add(_normalize(p["claim"]).rstrip(".! ").replace(",",""))
++        return frozenset(inactive - active)
+     if "positions" in info:
+         # An endorsed duplicate always takes precedence over an exclusion.
+         protected, exempt = set(), set()
+@@ -3866,6 +4004,9 @@
+ 
+ def _approved_propositions(response: str):
+     info = speech_context(response)
++    if info and "propositions" in info:
++        return tuple(_normalize(p["claim"]).rstrip(".! ") for p in info["propositions"]
++                     if p["stance"]=="agree")
+     if info and "positions" in info:
+         return tuple(_normalize(info["speakers"][n]).rstrip(".! ")
+                      for n,v in info["positions"].items() if v=="agree")

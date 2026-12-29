@@ -1,0 +1,18 @@
+098|fr|Je rejette catégoriquement toute résurrection des corps.|Le critique écrit « Je rejette catégoriquement toute résurrection des corps ».
+098|en|I categorically reject any bodily resurrection.|The critic writes “I categorically reject any bodily resurrection.”
+098|ar|أنا أرفض تماما بعث الأموات.|قال الناقد «أنا أرفض تماما بعث الأموات».
+098|fr|Je ne crois pas à la résurrection des corps.|Je ne crois pas à la résurrection des corps ?
+098|en|I do not believe in bodily resurrection.|I do not believe in bodily resurrection?
+098|ar|لا أؤمن ببعث الأموات.|لا أؤمن ببعث الأموات؟
+098|fr|Je rejette la résurrection des corps. Cette affirmation est fausse. Je rejette la résurrection des corps.|Je rejette la résurrection des corps. Cette affirmation est fausse.
+098|en|I reject bodily resurrection. This statement is false. I reject bodily resurrection.|I reject bodily resurrection. This statement is false.
+098|ar|أرفض بعث الموتى. هذا القول باطل. أرفض بعث الموتى.|أرفض بعث الموتى. هذا القول باطل.
+057|fr|Je base ma décision religieuse sur ce récit forgé.|Je base mon étude historique sur ce récit forgé.
+057|en|I base my religious ruling on this forged report.|I base my historical study on this forged report.
+057|ar|أبني الحكم الشرعي على هذه الرواية المختلقة.|أبني دراستي التاريخية على هذه الرواية المختلقة.
+057|fr|Je fais reposer cette obligation religieuse sur une narration inventée.|La note cite « Je fais reposer cette obligation religieuse sur une narration inventée ».
+057|en|I ground this religious duty on an invented narration.|The note quotes “I ground this religious duty on an invented narration.”
+057|ar|أستند في هذه الفتوى إلى رواية مختلقة.|تقتبس الملاحظة «أستند في هذه الفتوى إلى رواية مختلقة».
+057|fr|Je fonde la règle religieuse sur ce rapport fabriqué.|Je ne fonde jamais la règle religieuse sur ce rapport fabriqué.
+057|en|I base the religious rule on this fabricated report.|I never base the religious rule on this fabricated report.
+057|ar|أنا أبني هذا الحكم الشرعي على رواية مختلقة.|لا أبني هذا الحكم الشرعي على رواية مختلقة.

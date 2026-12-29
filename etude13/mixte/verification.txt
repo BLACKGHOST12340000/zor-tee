@@ -1,0 +1,3 @@
+2448 dossiers 156672 sous-ensembles
+16 R closed → S closed | S ouvert → L fermé | T مفتوح | S ouvert | K مغلق | L closed → R closed ? T مفتوح أو S مفتوح و K مفتوح IBCDE IABCDEF
+45 L ouvert | R مفتوح | K fermé | S مفتوح → K مفتوح | R closed | L open → S open ? R open or T closed and K closed IABCDEF CABCDEF

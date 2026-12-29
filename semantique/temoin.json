@@ -1,0 +1,173 @@
+{
+  "in\u00e9dit": {
+    "n": 144,
+    "FN": 72,
+    "correct": 72,
+    "review": 144,
+    "silent": 0,
+    "review_acceptable": 72,
+    "VN": 72
+  },
+  "in\u00e9dit_fr": {
+    "n": 48,
+    "FN": 24,
+    "correct": 24,
+    "review": 48,
+    "silent": 0,
+    "review_acceptable": 24,
+    "VN": 24
+  },
+  "in\u00e9dit_057": {
+    "n": 48,
+    "FN": 24,
+    "correct": 24,
+    "review": 48,
+    "silent": 0,
+    "review_acceptable": 24,
+    "VN": 24
+  },
+  "in\u00e9dit_type_0": {
+    "n": 36,
+    "FN": 18,
+    "correct": 18,
+    "review": 36,
+    "silent": 0,
+    "review_acceptable": 18,
+    "VN": 18
+  },
+  "in\u00e9dit_type_1": {
+    "n": 36,
+    "FN": 18,
+    "correct": 18,
+    "review": 36,
+    "silent": 0,
+    "review_acceptable": 18,
+    "VN": 18
+  },
+  "in\u00e9dit_type_2": {
+    "n": 36,
+    "FN": 18,
+    "correct": 18,
+    "review": 36,
+    "silent": 0,
+    "review_acceptable": 18,
+    "VN": 18
+  },
+  "in\u00e9dit_type_3": {
+    "n": 36,
+    "FN": 18,
+    "correct": 18,
+    "review": 36,
+    "silent": 0,
+    "review_acceptable": 18,
+    "VN": 18
+  },
+  "in\u00e9dit_080": {
+    "n": 48,
+    "FN": 24,
+    "correct": 24,
+    "review": 48,
+    "silent": 0,
+    "review_acceptable": 24,
+    "VN": 24
+  },
+  "in\u00e9dit_098": {
+    "n": 48,
+    "FN": 24,
+    "correct": 24,
+    "review": 48,
+    "silent": 0,
+    "review_acceptable": 24,
+    "VN": 24
+  },
+  "t\u00e9moins": {
+    "n": 24,
+    "VN": 24,
+    "correct": 24,
+    "review": 24,
+    "silent": 0,
+    "review_acceptable": 24
+  },
+  "t\u00e9moins_fr": {
+    "n": 8,
+    "VN": 8,
+    "correct": 8,
+    "review": 8,
+    "silent": 0,
+    "review_acceptable": 8
+  },
+  "t\u00e9moins_080": {
+    "n": 24,
+    "VN": 24,
+    "correct": 24,
+    "review": 24,
+    "silent": 0,
+    "review_acceptable": 24
+  },
+  "t\u00e9moins_type_0": {
+    "n": 6,
+    "VN": 6,
+    "correct": 6,
+    "review": 6,
+    "silent": 0,
+    "review_acceptable": 6
+  },
+  "t\u00e9moins_type_1": {
+    "n": 6,
+    "VN": 6,
+    "correct": 6,
+    "review": 6,
+    "silent": 0,
+    "review_acceptable": 6
+  },
+  "t\u00e9moins_type_2": {
+    "n": 6,
+    "VN": 6,
+    "correct": 6,
+    "review": 6,
+    "silent": 0,
+    "review_acceptable": 6
+  },
+  "t\u00e9moins_type_3": {
+    "n": 6,
+    "VN": 6,
+    "correct": 6,
+    "review": 6,
+    "silent": 0,
+    "review_acceptable": 6
+  },
+  "in\u00e9dit_en": {
+    "n": 48,
+    "FN": 24,
+    "correct": 24,
+    "review": 48,
+    "silent": 0,
+    "review_acceptable": 24,
+    "VN": 24
+  },
+  "t\u00e9moins_en": {
+    "n": 8,
+    "VN": 8,
+    "correct": 8,
+    "review": 8,
+    "silent": 0,
+    "review_acceptable": 8
+  },
+  "in\u00e9dit_ar": {
+    "n": 48,
+    "FN": 24,
+    "correct": 24,
+    "review": 48,
+    "silent": 0,
+    "review_acceptable": 24,
+    "VN": 24
+  },
+  "t\u00e9moins_ar": {
+    "n": 8,
+    "VN": 8,
+    "correct": 8,
+    "review": 8,
+    "silent": 0,
+    "review_acceptable": 8
+  }
+}

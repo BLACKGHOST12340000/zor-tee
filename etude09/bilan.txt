@@ -1,0 +1,14 @@
+all 50440 Counter({'signal': 478, 'uncertain': 122}) Counter({120: 247, 40: 186, 80: 167}) Counter({3.0: 509, 2.0: 80, 1.4: 8, 1.0: 3})
+changes selection 1857 reserve 45679 74216 151320
+logit-64 10720 Counter({'signal': 61, 'uncertain': 39}) Counter({120: 74, 80: 20, 40: 6}) Counter({3.0: 95, 2.0: 5})
+changes selection 0 reserve 9765 13342 32160
+logit-8 10760 Counter({'signal': 59, 'uncertain': 41}) Counter({120: 75, 80: 19, 40: 6}) Counter({3.0: 95, 2.0: 5})
+changes selection 104 reserve 9817 13400 32280
+logit-4 10720 Counter({'signal': 60, 'uncertain': 40}) Counter({120: 73, 80: 22, 40: 5}) Counter({3.0: 96, 2.0: 4})
+changes selection 1296 reserve 9781 13365 32160
+mlp-64 6080 Counter({'signal': 99, 'uncertain': 1}) Counter({40: 57, 80: 34, 120: 9}) Counter({3.0: 74, 2.0: 22, 1.4: 3, 1.0: 1})
+changes selection 0 reserve 5445 11364 18240
+mlp-8 6080 Counter({'signal': 99, 'uncertain': 1}) Counter({40: 57, 80: 34, 120: 9}) Counter({3.0: 75, 2.0: 21, 1.4: 3, 1.0: 1})
+changes selection 16 reserve 5457 11373 18240
+mlp-4 6080 Counter({'signal': 100}) Counter({40: 55, 80: 38, 120: 7}) Counter({3.0: 74, 2.0: 23, 1.4: 2, 1.0: 1})
+changes selection 441 reserve 5414 11372 18240

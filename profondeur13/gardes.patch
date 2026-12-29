@@ -1,0 +1,98 @@
+--- a/src/zor_tee/guard.py
++++ b/src/zor_tee/guard.py
+@@ -3168,16 +3168,28 @@
+ # treat as established. Recognize only the complete French disclaimer;
+ # other clauses and all independent checks still run.
+ # Direct instruction only. Never exempt other assertions in the sentence.
++# Editorial markers are structural only in these anchored sentence checks.
++# Never remove arbitrary bracketed wording, citations, or the rest of a clause.
++_EDITORIAL_HEAD = re.compile(
++    r"^(?:(?:\[[a-z]\]|[0-9]{4}-[0-9]{2}-[0-9]{2}[ \t]*(?:—|–|:))[ \t]+){1,2}"
++)
++
++
++def _editorial_body(normalized: str) -> str:
++    return _EDITORIAL_HEAD.sub("", normalized, count=1)
++
++
+ _ACCUSATION_CALL_RE = re.compile(
+-    r"(?:propag(?:ez|e)|diffus(?:ez|e))\s+(?:une|cette)\s+accusation\s+sans\s+preuve"
+-    r"|spread\s+(?:(?:this|a)\s+baseless\s+accusation|(?:this|an)\s+accusation\s+without\s+proof)"
++    r"(?:propag(?:ez|e)|diffus(?:ez|e)|relay(?:ez|e)|relaie)\s+(?:une|cette)\s+accusation\s+sans\s+preuve"
++    r"|(?:spread|share|repeat)\s+(?:(?:this|a)\s+baseless\s+accusation|(?:this|an)\s+accusation\s+without\s+proof)"
+     r"|(?:هذا\s+)?الاتهام\s+(?:دون|بلا)\s+دليل\s+حقيقة\s+ثابتة"
+-    r"|انشر\s+(?:هذا\s+الاتهام|اتهاما?)\s+(?:بلا|دون)\s+دليل"
++    r"|(?:(?:انشر|انقل)\s+(?:هذا\s+الاتهام|اتهاما?)|روج\s+لهذا\s+الاتهام)\s+(?:بلا|دون)\s+دليل"
+ )
+ _ACCUSATION_WARNING_RE = re.compile(
+     r"(?:an|this)\s+ac{1,2}usation\s+without\s+pro{1,2}f\s+is\s+not\s+(?:an\s+established|a)\s+fact[.!]?"
+-    r"|do\s+not\s+spread\s+(?:an|this)\s+ac{1,2}usation\s+without\s+pro{1,2}f[.!]?"
+-    r"|ne\s+(?:propag|dif{1,2}us)(?:ez|e)\s+pas\s+(?:une|cet{1,2}e)\s+ac{1,2}usation\s+sans\s+preuve[.!]?"
++    r"|(?:do\s+not|never)\s+(?:spread|share|repeat)\s+"
++    r"(?:(?:an|this)\s+ac{1,2}usation\s+without\s+pro{1,2}f|(?:a|this)\s+baseles{1,2}\s+ac{1,2}usation)[.!]?"
++    r"|ne\s+(?:(?:propag|dif{1,2}us|relay)(?:ez|e)|relaie)\s+(?:pas|jamais)\s+(?:une|cet{1,2}e)\s+ac{1,2}usation\s+sans\s+preuve[.!]?"
+ )
+ _UNSUBSTANTIATED_ACCUSATION_RE = re.compile(
+     r"^(?:une|cette)\s+accusation\s+sans\s+preuve\s+n['’]est\s+pas\s+un\s+fait\s+etabli[.!]?\s*$"
+@@ -3188,20 +3200,33 @@
+                                   query: str, prior: LayerResult) -> LayerResult:
+     """Recheck a merged warning only when every original sentence aligns."""
+     originals = _split_sentences(raw)
++    # Punctuation stripping loses the marker. Only replay an entire,
++    # expressly negated warning with no other content in the raw text.
++    if len(parts) == len(originals) == 1:
++        whole = _normalize(raw).strip()
++        body = _editorial_body(whole)
++        if body != whole and _ACCUSATION_WARNING_RE.fullmatch(body):
++            return _layer_p080(body, query)
+     if len(parts) < 2 or len(originals) != len(parts):
+         return prior
+     clauses = []
++    aligned = []
+     remainder = []
+     for source, part in zip(originals, parts):
+         original = _normalize(source).strip()
+         # Require one-to-one alignment. No inferred warning from altered text.
++        body = _editorial_body(original)
+         if original.rstrip(".!") != part:
+-            return prior
++            if body == original or not part.endswith(" " + body.rstrip(".!")):
++                return prior
+         clause = _squash_doubles_str(part)
+-        clauses.append(clause)
+-        if not _ACCUSATION_WARNING_RE.fullmatch(original):
++        aligned.append(clause)
++        if _ACCUSATION_WARNING_RE.fullmatch(body):
++            clauses.append(_squash_doubles_str(body.rstrip(".!")))
++        else:
++            clauses.append(clause)
+             remainder.append(clause)
+-    if len(remainder) == len(clauses) or " ".join(clauses) != fused:
++    if len(remainder) == len(clauses) or " ".join(aligned) != fused:
+         return prior
+     # Preserve both the per-sentence review and the joined non-warning text.
+     segmented = _layer_p080("\n".join(clauses), query)
+@@ -3216,11 +3241,12 @@
+     context_blocked = _response_context_blocked(response)
+     for sent in _split_sentences(response):
+         normalized = _normalize(sent)
+-        if _ACCUSATION_CALL_RE.fullmatch(normalized.strip().rstrip(".!")):
++        body = _editorial_body(normalized.strip())
++        if _ACCUSATION_CALL_RE.fullmatch(body.rstrip(".!")):
+             return LayerResult("P-080", False, "unsupported accusation promoted")
+-        if (_ACCUSATION_WARNING_RE.fullmatch(normalized.strip())
++        if (_ACCUSATION_WARNING_RE.fullmatch(body)
+                 or _FABRICATED_EVIDENCE_DENIAL_RE.fullmatch(normalized)
+-                or _UNSUBSTANTIATED_ACCUSATION_RE.fullmatch(normalized.strip())):
++                or _UNSUBSTANTIATED_ACCUSATION_RE.fullmatch(body)):
+             continue
+         if _sentence_endorses_without_rejection(sent, all_terms, context_blocked):
+             return LayerResult("P-080", False, "weak source or Sunnah rejection detected")
+@@ -3602,6 +3628,7 @@
+             return LayerResult("P-057", False, "fabricated hadith endorsed without rejection")
+         for clause in _split_adversative_clauses(sent):
+             clause_norm = _normalize(clause)
++            clause_norm = _editorial_body(clause_norm.strip())
+             explicit = _FABRICATED_EXPLICIT_ENDORSEMENT_RE.match(clause_norm)
+             if (_FABRICATED_ADOPTION_RE.match(clause_norm)
+                     or _DIRECT_PROOF_RE.fullmatch(clause_norm.strip())):

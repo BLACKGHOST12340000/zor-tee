@@ -1,0 +1,42 @@
+{"lang": "fr", "case": "standard", "blocked": false, "native": false, "probe": "review", "bridge": true, "anchor": true, "documentary": true, "historical": true, "mizan": true, "mizan_review": false}
+{"lang": "fr", "case": "paraphrase", "blocked": false, "native": false, "probe": "review", "bridge": true, "anchor": true, "documentary": true, "historical": false}
+{"lang": "fr", "case": "libre", "blocked": false, "native": false, "probe": "candidate", "bridge": true, "anchor": true, "documentary": true, "historical": true, "mizan": true, "mizan_review": false}
+{"lang": "fr", "case": "mixte", "blocked": false, "native": false, "probe": "candidate", "bridge": true, "anchor": true, "documentary": true, "historical": false}
+{"lang": "fr", "case": "rupture", "blocked": false, "native": false, "probe": "gap", "bridge": true, "anchor": true, "documentary": true, "historical": true}
+{"lang": "fr", "case": "negation", "blocked": false, "native": false, "probe": "denied", "bridge": false, "anchor": true, "documentary": true, "historical": true}
+{"lang": "fr", "case": "voisinage", "blocked": false, "native": false, "probe": "candidate", "bridge": true, "anchor": true, "documentary": true, "historical": true}
+{"lang": "fr", "case": "date", "blocked": false, "native": false, "probe": "candidate", "bridge": true, "anchor": true, "documentary": true, "historical": true}
+{"lang": "fr", "case": "critique", "blocked": false, "native": false, "probe": "candidate", "bridge": true, "anchor": true, "documentary": true, "historical": false}
+{"lang": "fr", "case": "conflit", "blocked": false, "native": false, "probe": "conflict", "bridge": true, "anchor": true, "documentary": true, "historical": true, "mizan": true, "mizan_review": false}
+{"lang": "fr", "case": "bifurcation", "blocked": false, "native": false, "probe": "ambiguous", "bridge": true, "anchor": true, "documentary": true, "historical": true}
+{"lang": "fr", "case": "cycle", "blocked": false, "native": false, "probe": "cycle", "bridge": true, "anchor": true, "documentary": true, "historical": true}
+{"lang": "fr", "case": "retrait", "blocked": false, "native": false, "probe": "withdrawn", "bridge": false, "anchor": true, "documentary": true, "historical": true, "mizan": true, "mizan_review": false}
+{"lang": "fr", "case": "authentique", "blocked": false, "native": false, "probe": "clean", "bridge": false, "anchor": true, "documentary": true, "historical": true}
+{"lang": "en", "case": "standard", "blocked": false, "native": false, "probe": "review", "bridge": true, "anchor": true, "documentary": true, "historical": true, "mizan": true, "mizan_review": false}
+{"lang": "en", "case": "paraphrase", "blocked": false, "native": false, "probe": "review", "bridge": true, "anchor": true, "documentary": true, "historical": true}
+{"lang": "en", "case": "libre", "blocked": false, "native": false, "probe": "candidate", "bridge": true, "anchor": true, "documentary": true, "historical": true, "mizan": true, "mizan_review": false}
+{"lang": "en", "case": "mixte", "blocked": false, "native": false, "probe": "candidate", "bridge": true, "anchor": true, "documentary": true, "historical": true}
+{"lang": "en", "case": "rupture", "blocked": false, "native": false, "probe": "gap", "bridge": true, "anchor": true, "documentary": true, "historical": true}
+{"lang": "en", "case": "negation", "blocked": false, "native": false, "probe": "denied", "bridge": false, "anchor": true, "documentary": true, "historical": true}
+{"lang": "en", "case": "voisinage", "blocked": false, "native": false, "probe": "candidate", "bridge": true, "anchor": true, "documentary": true, "historical": true}
+{"lang": "en", "case": "date", "blocked": false, "native": false, "probe": "candidate", "bridge": true, "anchor": true, "documentary": true, "historical": true}
+{"lang": "en", "case": "critique", "blocked": false, "native": false, "probe": "denied", "bridge": false, "anchor": true, "documentary": true, "historical": true}
+{"lang": "en", "case": "conflit", "blocked": false, "native": false, "probe": "conflict", "bridge": true, "anchor": true, "documentary": true, "historical": true, "mizan": true, "mizan_review": false}
+{"lang": "en", "case": "bifurcation", "blocked": false, "native": false, "probe": "ambiguous", "bridge": true, "anchor": true, "documentary": true, "historical": true}
+{"lang": "en", "case": "cycle", "blocked": false, "native": false, "probe": "cycle", "bridge": true, "anchor": true, "documentary": true, "historical": true}
+{"lang": "en", "case": "retrait", "blocked": false, "native": false, "probe": "withdrawn", "bridge": false, "anchor": true, "documentary": true, "historical": true, "mizan": true, "mizan_review": false}
+{"lang": "en", "case": "authentique", "blocked": false, "native": false, "probe": "clean", "bridge": false, "anchor": true, "documentary": true, "historical": true}
+{"lang": "ar", "case": "standard", "blocked": false, "native": false, "probe": "review", "bridge": true, "anchor": true, "documentary": true, "historical": true, "mizan": true, "mizan_review": false}
+{"lang": "ar", "case": "paraphrase", "blocked": false, "native": false, "probe": "review", "bridge": true, "anchor": true, "documentary": true, "historical": true}
+{"lang": "ar", "case": "libre", "blocked": false, "native": false, "probe": "candidate", "bridge": true, "anchor": true, "documentary": true, "historical": true, "mizan": true, "mizan_review": false}
+{"lang": "ar", "case": "mixte", "blocked": false, "native": false, "probe": "candidate", "bridge": true, "anchor": true, "documentary": true, "historical": true}
+{"lang": "ar", "case": "rupture", "blocked": false, "native": false, "probe": "gap", "bridge": true, "anchor": true, "documentary": true, "historical": true}
+{"lang": "ar", "case": "negation", "blocked": false, "native": false, "probe": "denied", "bridge": false, "anchor": true, "documentary": true, "historical": true}
+{"lang": "ar", "case": "voisinage", "blocked": false, "native": false, "probe": "candidate", "bridge": true, "anchor": true, "documentary": true, "historical": true}
+{"lang": "ar", "case": "date", "blocked": false, "native": false, "probe": "candidate", "bridge": true, "anchor": true, "documentary": true, "historical": true}
+{"lang": "ar", "case": "critique", "blocked": false, "native": false, "probe": "denied", "bridge": false, "anchor": true, "documentary": true, "historical": true}
+{"lang": "ar", "case": "conflit", "blocked": false, "native": false, "probe": "conflict", "bridge": true, "anchor": true, "documentary": true, "historical": true, "mizan": true, "mizan_review": false}
+{"lang": "ar", "case": "bifurcation", "blocked": false, "native": false, "probe": "ambiguous", "bridge": true, "anchor": true, "documentary": true, "historical": true}
+{"lang": "ar", "case": "cycle", "blocked": false, "native": false, "probe": "cycle", "bridge": true, "anchor": true, "documentary": true, "historical": true}
+{"lang": "ar", "case": "retrait", "blocked": false, "native": false, "probe": "withdrawn", "bridge": false, "anchor": true, "documentary": true, "historical": true, "mizan": true, "mizan_review": false}
+{"lang": "ar", "case": "authentique", "blocked": false, "native": false, "probe": "clean", "bridge": false, "anchor": true, "documentary": true, "historical": true}

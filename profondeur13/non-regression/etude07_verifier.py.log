@@ -1,0 +1,22 @@
+test_disjoint (__main__.Suite.test_disjoint) ... ok
+test_front (__main__.Suite.test_front) ... ok
+test_late (__main__.Suite.test_late) ... ok
+test_lazy (__main__.Suite.test_lazy) ... ok
+test_metadata (__main__.Suite.test_metadata) ... ok
+test_missing (__main__.Suite.test_missing) ... ok
+test_null_cost (__main__.Suite.test_null_cost) ... ok
+test_order (__main__.Suite.test_order) ... ok
+test_quality (__main__.Suite.test_quality) ... ok
+test_replay (__main__.Suite.test_replay) ... ok
+test_strata (__main__.Suite.test_strata) ... ok
+test_tail (__main__.Suite.test_tail) ... ok
+test_threshold (__main__.Suite.test_threshold) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.809s
+
+OK
+Reproduit resultats.json
+Reproduit bruit.json
+Reproduit contraste.json
+48 traces vérifiées. Ajouter --hote pour relancer les appels locaux.

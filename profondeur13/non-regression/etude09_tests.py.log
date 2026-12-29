@@ -1,0 +1,65 @@
+test_all (__main__.Suite.test_all) ... 1 2 ollama/oll-test
+anchor 24 groupes
+anchor 24 groupes
+selection 48 groupes
+reserve 40 groupes
+reserve 80 groupes
+reserve 120 groupes
+2 2 lmstudio/lm-test
+anchor 24 groupes
+anchor 24 groupes
+selection 48 groupes
+reserve 40 groupes
+reserve 80 groupes
+reserve 120 groupes
+ok
+test_critical (__main__.Suite.test_critical) ... anchor 24 groupes
+anchor 24 groupes
+selection 48 groupes
+reserve 40 groupes
+anchor 24 groupes
+anchor 24 groupes
+selection 48 groupes
+reserve 40 groupes
+anchor 24 groupes
+anchor 24 groupes
+selection 48 groupes
+reserve 40 groupes
+reserve 80 groupes
+reserve 120 groupes
+anchor 24 groupes
+anchor 24 groupes
+selection 48 groupes
+reserve 40 groupes
+reserve 80 groupes
+ok
+test_drift (__main__.Suite.test_drift) ... ok
+test_effects (__main__.Suite.test_effects) ... ok
+test_finalist (__main__.Suite.test_finalist) ... ok
+test_holdout (__main__.Suite.test_holdout) ... ok
+test_http (__main__.Suite.test_http) ... anchor 24 groupes
+anchor 24 groupes
+selection 48 groupes
+reserve 40 groupes
+reserve 80 groupes
+reserve 120 groupes
+HTTP double ollama 1872
+anchor 24 groupes
+anchor 24 groupes
+selection 48 groupes
+reserve 40 groupes
+reserve 80 groupes
+reserve 120 groupes
+ok
+test_identity_change (__main__.Suite.test_identity_change) ... ok
+test_noise (__main__.Suite.test_noise) ... ok
+test_normalize (__main__.Suite.test_normalize) ... ok
+test_partitions (__main__.Suite.test_partitions) ... ok
+test_relation (__main__.Suite.test_relation) ... ok
+test_sign (__main__.Suite.test_sign) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 10.365s
+
+OK
+HTTP double lmstudio 1728

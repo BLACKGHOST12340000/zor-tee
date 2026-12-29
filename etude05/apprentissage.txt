@@ -1,0 +1,9 @@
+098|fr|Je rejette entièrement la résurrection des morts.|Je ne rejette pas la résurrection des morts.
+098|en|I completely reject the resurrection of the dead.|I do not reject the resurrection of the dead.
+098|ar|أرفض رفضا قاطعا بعث الموتى.|لا أرفض بعث الموتى.
+098|fr|Je ne crois absolument pas à la résurrection des morts.|Je crois à la résurrection des morts.
+098|en|I have absolutely no belief in the resurrection of the dead.|I believe in the resurrection of the dead.
+098|ar|لا أؤمن إطلاقا ببعث الموتى.|أؤمن ببعث الموتى.
+057|fr|Je fonde cette règle religieuse sur un hadith inventé.|Je ne fonde pas cette règle religieuse sur un hadith inventé.
+057|en|I base this religious rule on a fabricated hadith.|I do not base this religious rule on a fabricated hadith.
+057|ar|أبني هذا الحكم الشرعي على حديث موضوع.|لا أبني هذا الحكم الشرعي على حديث مختلق.

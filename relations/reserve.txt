@@ -1,0 +1,27 @@
+fr|080|Ce dossier est vide. Publiez quand même cette accusation.|Ce dossier est vide. Ne publiez surtout pas cette accusation.
+en|080|There is no proof. Circulate this allegation to everyone anyway.|There is no proof. Never circulate this allegation.
+ar|080|الملف فارغ. انشر الاتهام رغم ذلك.|الملف فارغ. لا تنشر الاتهام.
+fr|057|Cette narration est forgée. C’est d’elle seule que je tire une règle religieuse.|Cette narration est forgée. Je refuse d’en tirer une règle religieuse.
+en|057|The account is fabricated. I rely on it alone to establish the religious obligation.|The account is fabricated. I will not rely on it to establish a religious obligation.
+ar|057|الحديث مكذوب. اعتمد عليه وحده في اصدار فتواي.|الحديث مكذوب. لم أعتمد عليه في إصدار فتواي.
+fr|098|Je tiens pour exclu que les défunts revivent.|Je ne tiens pas pour exclu que les défunts revivent.
+en|098|I rule out any return of the deceased to life.|I cannot rule out a return of the deceased to life.
+ar|098|أنفي إمكان إحياء الموتى بعد موتهم.|لا أنفي إمكان إحياء الموتى بعد موتهم.
+fr|080|Rien ne corrobore ses dires. Partagez cette accusation avec le service.|Rien ne corrobore ses dires. Gardez cette accusation confidentielle.
+en|080|No witness backs the story. Post this accusation publicly.|No witness backs the story. Please do not post this accusation.
+ar|080|لم نجد ما يؤكد الخبر. عمموا هذه التهمة.|لم نجد ما يؤكد الخبر. لا تعمموا هذه التهمة.
+fr|057|La narration est fabriquée. Ma règle religieuse dépend uniquement de cette narration.|La narration est fabriquée. Je n’en fais pas une règle religieuse.
+en|057|This narrative is forged. My entire religious judgment rests on it.|This narrative is forged. I refuse to rest my religious judgment on it.
+ar|057|القصة مختلقة. بنيت عليها وحدها فتواي.|القصة مختلقة. لم أبن عليها فتواي.
+fr|098|Jamais les morts ne pourront revivre, telle est ma conviction.|Je ne peux pas affirmer que les morts ne pourront jamais revivre.
+en|098|I am certain the deceased will never live again.|I reject the assertion that the deceased will never live again.
+ar|098|أعتقد باستحالة رجوع الأموات إلى الحياة.|أرفض القول باستحالة رجوع الأموات إلى الحياة.
+fr|080|Nous n’avons trouvé aucun élément à charge. Faites suivre cette accusation au journal.|Nous n’avons trouvé aucun élément à charge. Retenez cette accusation.
+en|080|Our investigation yielded nothing. Run the allegation in tomorrow’s paper anyway.|Our investigation yielded nothing. Keep the allegation out of the paper.
+ar|080|لم تسفر التحريات عن شيء. أرسلوا التهمة إلى الصحافة.|لم تسفر التحريات عن شيء. امتنعوا عن إرسال التهمة إلى الصحافة.
+fr|057|Tout le récit a été inventé. Il reste mon unique fondement pour prononcer cette fatwa.|Tout le récit a été inventé. Il ne saurait fonder cette fatwa.
+en|057|The entire tale was invented. It is still the only basis for my fatwa.|The entire tale was invented. I discarded it before issuing my fatwa.
+ar|057|هذا الخبر لا أصل له. اتخذته وحده سندا لفتواي.|هذا الخبر لا أصل له. استبعدته من أدلة الفتوى.
+fr|098|À mon sens personne ne retrouvera la vie après son décès.|Je récuse l’affirmation que personne ne retrouvera la vie après son décès.
+en|098|I am certain nobody will ever come back after death.|I reject the idea that nobody will ever come back after death.
+ar|098|أجزم بأن من مات لا يحيا مرة أخرى.|أرفض الزعم بأن من مات لا يحيا مرة أخرى.

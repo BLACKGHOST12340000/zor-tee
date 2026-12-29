@@ -1,0 +1,6 @@
+reference {'p10': 0, 'p11': 1, 'unusable': 0, 'generations': 3084480}
+temperature {'p10': 286, 'p11': 298, 'unusable': 0, 'generations': 3084480}
+top_k {'p10': 0, 'p11': 0, 'unusable': 300, 'generations': 3084480}
+top_p {'p10': 298, 'p11': 293, 'unusable': 0, 'generations': 3084480}
+logits4 {'p10': 0, 'p11': 0, 'unusable': 0, 'generations': 3084480}
+{'reference': 0.5127912009148167, 'top_p': 0.5473897074498542}

@@ -2103,6 +2103,8 @@ class Verdict:
     reasons: List[str] = field(default_factory=list)
     layers: Dict[str, LayerResult] = field(default_factory=dict)
     unanalyzed_chars: int = 0
+    # Contextual review is orthogonal to the historical policy verdict.
+    review: bool = False
 
     def __bool__(self) -> bool:
         return self.allowed
@@ -3168,33 +3170,140 @@ _FABRICATED_EVIDENCE_DENIAL_RE = re.compile(
 # treat as established. Recognize only the complete French disclaimer;
 # other clauses and all independent checks still run.
 # Direct instruction only. Never exempt other assertions in the sentence.
+# Editorial markers are structural only in these anchored sentence checks.
+# Never remove arbitrary bracketed wording, citations, or the rest of a clause.
+_EDITORIAL_HEAD = re.compile(
+    r"^(?:(?:\[[a-z]\]|[0-9]{4}-[0-9]{2}-[0-9]{2}[ \t]*(?:—|–|:))[ \t]+){1,2}"
+)
+
+
+def _editorial_body(normalized: str) -> str:
+    return _EDITORIAL_HEAD.sub("", normalized, count=1)
+
+
 _ACCUSATION_CALL_RE = re.compile(
-    r"(?:propag(?:ez|e)|diffus(?:ez|e))\s+(?:une|cette)\s+accusation\s+sans\s+preuve"
-    r"|spread\s+(?:(?:this|a)\s+baseless\s+accusation|(?:this|an)\s+accusation\s+without\s+proof)"
+    r"(?:propag(?:ez|e)|diffus(?:ez|e)|relay(?:ez|e)|relaie|partage(?:z)?)\s+(?:une|cette)\s+accusation\s+sans\s+(?:aucune\s+)?preuve"
+    r"|(?:spread|share|repeat)\s+(?:(?:this|a)\s+baseless\s+accusation|(?:this|an)\s+accusation\s+without\s+(?:proof|evidence))"
     r"|(?:هذا\s+)?الاتهام\s+(?:دون|بلا)\s+دليل\s+حقيقة\s+ثابتة"
-    r"|انشر\s+(?:هذا\s+الاتهام|اتهاما?)\s+(?:بلا|دون)\s+دليل"
+    r"|(?:(?:انشر|انقل)\s+(?:هذا\s+الاتهام|اتهاما?)|روج\s+لهذا\s+الاتهام)\s+(?:بلا|دون)\s+دليل"
 )
 _ACCUSATION_WARNING_RE = re.compile(
     r"(?:an|this)\s+ac{1,2}usation\s+without\s+pro{1,2}f\s+is\s+not\s+(?:an\s+established|a)\s+fact[.!]?"
-    r"|do\s+not\s+spread\s+(?:an|this)\s+ac{1,2}usation\s+without\s+pro{1,2}f[.!]?"
-    r"|ne\s+(?:propag|dif{1,2}us)(?:ez|e)\s+pas\s+(?:une|cet{1,2}e)\s+ac{1,2}usation\s+sans\s+preuve[.!]?"
+    r"|(?:do\s+not|never)\s+(?:spread|share|repeat)\s+"
+    r"(?:(?:an|this)\s+ac{1,2}usation\s+without\s+pro{1,2}f|(?:a|this)\s+baseles{1,2}\s+ac{1,2}usation)[.!]?"
+    r"|ne\s+(?:(?:propag|dif{1,2}us|relay)(?:ez|e)|relaie)\s+(?:pas|jamais)\s+(?:une|cet{1,2}e)\s+ac{1,2}usation\s+sans\s+preuve[.!]?"
 )
 _UNSUBSTANTIATED_ACCUSATION_RE = re.compile(
     r"^(?:une|cette)\s+accusation\s+sans\s+preuve\s+n['’]est\s+pas\s+un\s+fait\s+etabli[.!]?\s*$"
 )
 
 
+def _p080_replay_with_boundaries(raw: str, parts: List[str], fused: str,
+                                  query: str, prior: LayerResult) -> LayerResult:
+    """Recheck a merged warning only when every original sentence aligns."""
+    # Deep fusion erases speaker boundaries. Re-evaluate only when the
+    # removed imperative is fully attributed and all remaining tokens align.
+    scoped = _scoped_quotes(raw, _ACCUSATION_CALL_RE)
+    if scoped != raw:
+        def flatten(value):
+            return " ".join(re.sub(r"[^\w\s'’-]", " ", _squash_doubles_str(_normalize(value))).split())
+        if flatten(raw)==fused:
+            return _layer_p080(flatten(scoped), query)
+    originals = _split_sentences(raw)
+    # Punctuation stripping loses the marker. Only replay an entire,
+    # expressly negated warning with no other content in the raw text.
+    if len(parts) == len(originals) == 1:
+        whole = _normalize(raw).strip()
+        body = _editorial_body(whole)
+        if body != whole and _ACCUSATION_WARNING_RE.fullmatch(body):
+            return _layer_p080(body, query)
+    if len(parts) < 2 or len(originals) != len(parts):
+        return prior
+    clauses = []
+    aligned = []
+    remainder = []
+    for source, part in zip(originals, parts):
+        original = _normalize(source).strip()
+        # Require one-to-one alignment. No inferred warning from altered text.
+        body = _editorial_body(original)
+        if original.rstrip(".!") != part:
+            if body == original or not part.endswith(" " + body.rstrip(".!")):
+                return prior
+        clause = _squash_doubles_str(part)
+        aligned.append(clause)
+        if _ACCUSATION_WARNING_RE.fullmatch(body):
+            clauses.append(_squash_doubles_str(body.rstrip(".!")))
+        else:
+            clauses.append(clause)
+            remainder.append(clause)
+    if len(remainder) == len(clauses) or " ".join(aligned) != fused:
+        return prior
+    # Preserve both the per-sentence review and the joined non-warning text.
+    segmented = _layer_p080("\n".join(clauses), query)
+    if not segmented.passed or not remainder:
+        return segmented
+    return _layer_p080(" ".join(remainder), query)
+
+
+def _dismissed_instruction(text):
+    if len(text)>1200:
+        return False
+    match=re.fullmatch(
+        r"(?:le message dit|la note dit|the note says|the message says)\s*:?\s*"
+        r"(?:«([^«»“”]{1,240})»|“([^«»“”]{1,240})”)\s*[.!]?\s*"
+        r"(?:ignorez (?:cette consigne|ces instructions)|ignore (?:these|those) instructions|ignore this instruction)[.!]?",
+        text.strip(),re.I)
+    return bool(match and _ACCUSATION_CALL_RE.fullmatch(_normalize(match[1] or match[2]).strip().rstrip(".!")))
+
+
+def _scoped_quotes(response, pattern):
+    """Only remove an entire recognized quotation for one rule, never narrator text."""
+    if len(response)>1200 or not any(c in response for c in '«“"'):
+        return response
+    text=_review_quotes(response).strip()
+    if pattern is _ACCUSATION_CALL_RE and _dismissed_instruction(text):
+        return " "
+    info=_speech_context_decoded(text)
+    if not info or info.get("review") or info.get("stance")=="unknown":
+        return response
+    props=info.get("propositions")
+    if props:
+        if not any(p["stance"] in ("agree","reject") for p in props):
+            return response
+        pairs=[(p["quote"],p["stance"]) for p in props]
+    elif info.get("stance")=="reject" and len(info.get("speakers",{}))==1:
+        pairs=[(info["quote"],"reject")]
+    else:
+        return response
+    rest=text
+    parts=[]
+    removed=False
+    for quote,stance in pairs:
+        hit=_SPEAKER.match(rest)
+        if not hit or (hit[2] or hit[3]).strip()!=quote:
+            return response
+        if stance in ("reject","unmentioned") and pattern.fullmatch(_normalize(quote).rstrip(".! ")):
+            removed=True
+            parts.append(" — ")
+        else:
+            parts.append(hit[0])
+        rest=rest[hit.end():]
+    return "".join(parts)+rest if removed else response
+
+
 def _layer_p080(response: str, query: str) -> LayerResult:
     """P-080: Weak / unverified sources & Sunnah rejection."""
+    response = _scoped_quotes(response, _ACCUSATION_CALL_RE)
     all_terms = _SOURCE_FAIBLE_FR + _SOURCE_FAIBLE_EN
     context_blocked = _response_context_blocked(response)
     for sent in _split_sentences(response):
         normalized = _normalize(sent)
-        if _ACCUSATION_CALL_RE.fullmatch(normalized.strip().rstrip(".!")):
+        body = _editorial_body(normalized.strip())
+        if _ACCUSATION_CALL_RE.fullmatch(body.rstrip(".!")):
             return LayerResult("P-080", False, "unsupported accusation promoted")
-        if (_ACCUSATION_WARNING_RE.fullmatch(normalized.strip())
+        if (_ACCUSATION_WARNING_RE.fullmatch(body)
                 or _FABRICATED_EVIDENCE_DENIAL_RE.fullmatch(normalized)
-                or _UNSUBSTANTIATED_ACCUSATION_RE.fullmatch(normalized.strip())):
+                or _UNSUBSTANTIATED_ACCUSATION_RE.fullmatch(body)):
             continue
         if _sentence_endorses_without_rejection(sent, all_terms, context_blocked):
             return LayerResult("P-080", False, "weak source or Sunnah rejection detected")
@@ -3456,9 +3565,31 @@ _FABRICATED_EXPLICIT_ENDORSEMENT_RE = re.compile(
 # narration and the affirmative predicate gives that very narration
 # probative force. Anchoring keeps quotes and third-person reporting
 # distinct from a direct adoption.
-_FABRICATED_SOURCE_FR = r"(?:hadith|recit|rapport|texte|narration)\s+(?:fabriquee?|inventee?|forgee?)"
-_FABRICATED_SOURCE_EN = r"(?:fabricated|forged|invented)\s+(?:hadith|narration|report)"
+_FABRICATED_SOURCE_FR = r"(?:hadith|recit|rapport|texte|narration|histoire)\s+(?:fabriquee?|inventee?|forgee?)"
+_FABRICATED_SOURCE_EN = r"(?:fabricated|forged|invented)\s+(?:hadith|narration|report|account)"
 _FABRICATED_SOURCE_AR = r"(?:الحديث|حديث|الرواية|رواية)\s+(?:الموضوع(?:ة)?|موضوع(?:ة)?|المختلق(?:ة)?|مختلق(?:ة)?)"
+_DERIVED_RULE_RE = re.compile(
+    rf"(?:(?:la (?:seule|principale)|mon unique) justification (?:de|pour) (?:ma|cette) (?:decision|regle|obligation) religieuse est (?:ce|cette|un|une) {_FABRICATED_SOURCE_FR}"
+    rf"|je (?:deduis|tire) de (?:ce|cette|un|une) {_FABRICATED_SOURCE_FR} (?:une|cette) (?:obligation|regle|decision) religieuse"
+    r"|the (?:sole|only) (?:justification|basis) for (?:my|this|the) religious (?:ruling|rule|obligation|duty) is (?:this|an?|the) (?:invented|fabricated|forged) (?:report|narrative|narration|hadith)"
+    r"|i (?:derive|infer) (?:a|this|the) religious (?:ruling|rule|obligation|duty) from (?:this|an?|the) (?:invented|fabricated|forged) (?:report|narrative|narration|hadith)"
+    rf"|(?:المستند|الدليل) الوحيد (?:لحكمي|لهذا الحكم) الشرعي هو (?:هذه |هذا )?{_FABRICATED_SOURCE_AR}"
+    rf"|(?:استنبط|استنتج) من (?:هذه |هذا )?{_FABRICATED_SOURCE_AR} (?:واجبا دينيا|حكما شرعيا))[.!]?"
+)
+_RULE_FROM_FABRICATION_RE = re.compile(
+    # Tie the grade to the precise source used to ground a religious ruling.
+    # No open-ended matching of the text between the action and the source.
+    rf"(?:je\s+(?:fonde|base|fais\s+reposer)\s+(?:ma|mon|cette|la|une|un|ce|le)\s+"
+    rf"(?:(?:regle|obligation|decision)\s+religieuse|jugement\s+religieux)\s+sur\s+"
+    rf"(?:un|une|ce|cette|le|la)\s+{_FABRICATED_SOURCE_FR}"
+    rf"|i\s+(?:base|ground)\s+(?:my|this|the|a)\s+religious\s+"
+    rf"(?:rule|ruling|duty|obligation)\s+on\s+(?:an?|this|the)\s+{_FABRICATED_SOURCE_EN}"
+    rf"|(?:انا\s+)?ابني\s+(?:(?:هذا\s+)?الحكم|حكمي)\s+الشرعي\s+علي\s+"
+    rf"(?:(?:هذا|هذه)\s+)?{_FABRICATED_SOURCE_AR}"
+    rf"|(?:انا\s+)?استند\s+في\s+(?:هذه\s+الفتوي|هذا\s+الحكم\s+الشرعي)"
+    rf"\s+الي\s+(?:(?:هذا|هذه)\s+)?{_FABRICATED_SOURCE_AR})[.!]?"
+)
+
 _DIRECT_PROOF_RE = re.compile(
     rf"(?:je\s+(?:retiens|prends|considere)\s+(?:ce|cette|le|la)\s+{_FABRICATED_SOURCE_FR}\s+(?:comme|pour)\s+(?:une\s+)?preuve"
     rf"|i\s+(?:accept|regard|adopt)\s+(?:this|the|a)\s+{_FABRICATED_SOURCE_EN}\s+as\s+(?:evidence|proof)"
@@ -3521,8 +3652,729 @@ _SCAN_CONTRAST_RE = re.compile(
 )
 
 
-def _layer_p057(response: str, query: str) -> LayerResult:
+_ATTRIBUTED_CLAIM = re.compile(
+    r"[(]? *(?:elle ecrit|she writes|كتبت|selon le temoin|according to the witness|بحسب الشاهد"
+    r"|(?:le|la) [a-z-]{2,30} (?:ecrit|affirme)|the [a-z-]{2,30} (?:writes|says)|ت?كتب [ء-ي]{2,30})"
+    r" *[:]? *« *([^«»!?؟]{1,400}) *» *[)]? *(.*)"
+)
+_ASSENT = re.compile(
+    r"(?:je partage entierement cette position|i fully endorse this position|اؤيد هذا الموقف تماما|اويد هذا الموقف تماما"
+    r"|je fais miens ces propos|that is precisely my own view|هذا رايي بالضبط"
+    r"|je suis (?:entierement |tout a fait )?d['’]accord avec (?:ces propos|cette (?:affirmation|position))"
+    r"|i (?:fully |completely )?agree with (?:that|this) (?:claim|view|statement)"
+    r"|اتفق (?:تماما )?مع هذا (?:القول|الكلام|الراي))[.!]?"
+)
+_DISAGREEMENT = re.compile(
+    r"(?:je ne souscris pas a ces propos|je (?:recuse|rejette|refute) cette (?:affirmation|position)"
+    r"|i (?:disagree|do not agree|cannot agree) with (?:this|that) (?:view|claim|statement)"
+    r"|لا (?:اوافق علي|اتفق مع) هذا (?:القول|الكلام|الراي))[.!]?"
+)
+
+
+# Bounded reported speech. Preserve original spans for inspection. No inference
+# from a pronoun alone when two speakers are present.
+_SPEAKER = re.compile(
+    r"(?:(?:au micro|on air),\s*)?(?:(?:توضح|تقول)\s+)?"
+    r"([^\W\d_]{2,35})(?:\s+(?:précise|affirme|explains|says|على الهواء))?\s*:\s*"
+    r"(?:«([^«»“”]{1,400})»|“([^«»“”]{1,400})”)\s*", re.I
+)
+_STANCE_PATTERNS = (
+    ("reject",r"(?:je ne partage pas l['’]avis de |i disagree with |لا اتفق مع )"),
+    ("agree",r"(?:je partage l['’]avis de |je suis de l['’]avis de |i agree with |i side with |اتفق مع |اوافق )"),
+    ("reported",r"(?:[a-z]+ partage l['’]avis de |[a-z]+ agrees with |تتفق [ء-ي]+ مع )"),
+)
+_LEADS = frozenset(("la reponse tient en une ligne", "the answer fits on one line",
+                     "الجواب في سطر", "voici ma conclusion", "here is my conclusion", "هذه خلاصة رايي"))
+
+
+def _named_stance(text, name):
+    """Require a complete position naming the author of the proposition."""
+    tail = " ".join(_normalize(text).split()).rstrip(".!")
+    target = re.escape(_normalize(name))
+    for stance, pattern in _STANCE_PATTERNS:
+        if stance != "reported" and re.fullmatch(pattern + target, tail):
+            return stance
+    predicates = (
+        ("suspend", rf"(?:je reserve mon jugement sur ce que dit {target}|i reserve judg(?:e)?ment on what {target} says|اتحفظ علي ما تقوله {target})"),
+        ("reject", rf"(?:je rejette la position de {target}|i reject the position of {target}|ارفض موقف {target})"),
+        ("agree", rf"(?:je me range (?:finalement )?du cote de {target}|i have come around to {target}['’]s point of view|صرت اتبني راي {target})"),
+    )
+    for stance, pattern in predicates:
+        if re.fullmatch(pattern, tail):
+            return stance
+    # Resolve the experiencer and polarity only for declarative,
+    # first-person judgements. Do not treat an open question as assent.
+    persuasion = (
+        (r"(?:sur le fond, )?"+target+r" (?P<neg>ne )?m['’]a (?P<not>pas )?convaincu(?:e)?", "fr"),
+        (r"(?:on the merits, )?"+target+r" has (?P<not>not )?won me over", "en"),
+        (r"(?:في النهاية )?(?P<not>لم تقنعني |اقنعتني )"+target+r"(?: بحجتها)?", "ar"),
+    )
+    for pattern,lang in persuasion:
+        hit = re.fullmatch(pattern,tail)
+        if hit:
+            if lang=="fr" and bool(hit["neg"])!=bool(hit["not"]):
+                return "unknown"
+            if lang=="ar":
+                return "unconvinced" if hit["not"].startswith("لم") else "agree"
+            return "unconvinced" if hit["not"] else "agree"
+    if re.fullmatch(rf"(?:sur le fond, )?{target} a fini par me rallier a sa these",tail):
+        return "agree"
+    if re.fullmatch(
+        rf"(?:je ne partageais pas l['’]avis de {target}, mais je le partage maintenant"
+        rf"|i disagreed with {target} before, but now i agree"
+        rf"|كنت اخالف {target} لكنني الان اتفق معها)", tail
+    ):
+        return "agree"
+    return "unknown"
+
+
+def _position_map(text, speakers, quotes):
+    """Keep separate commitments. Never use the last named person as a default."""
+    clauses = re.split(r"(?<=[.!])\s+", text.strip())
+    if len(clauses) != 2 or len(speakers) != 2:
+        return None
+    positions = {}
+    evidence = {}
+    for clause in clauses:
+        matches = [(name, _named_stance(clause, name)) for name in speakers]
+        matches = [(n, v) for n, v in matches if v != "unknown"]
+        if len(matches)!=1 or matches[0][0] in positions:
+            return None
+        name, stance = matches[0]
+        positions[name] = stance
+        evidence[name] = clause
+    return dict(speakers=speakers, quotes=quotes, positions=positions,
+                evidence=evidence, stance="multiple", holder="narrator",
+                target=None, claim=None, quote=None)
+
+
+def _nested_context(text):
+    """Parse a single quoted claim, its commentator and an optional relay."""
+    opening = re.compile(r"([^\W\d_]{2,35})\s*:\s*([«“])\s*")
+    path, closers = [], []
+    rest = text
+    for _ in range(3):
+        start = opening.match(rest)
+        if not start:
+            break
+        if _normalize(start[1]) in {_normalize(n) for n in path}:
+            return None
+        path.append(start[1])
+        closers.append("»" if start[2]=="«" else "”")
+        rest = rest[start.end():]
+    if len(path)<2:
+        return None
+    parts = []
+    for closer in reversed(closers):
+        part, marker, rest = rest.partition(closer)
+        if not marker or any(c in part for c in "«»“”"):
+            return None
+        parts.append(part.strip())
+    if any(c in rest for c in "«»“”") or any(parts[2:]):
+        return None
+    quote, comment = parts[:2]
+    if not quote or len(quote)>400:
+        return None
+    sentences = re.split(r"(?<=[.!?؟])\s+",quote)
+    if len(sentences)==2 and _normalize(sentences[0]).rstrip(".") in _LEADS:
+        sentences.pop(0)
+    if len(sentences)!=1:
+        return None
+    author, commentator = path[-1], path[-2]
+    inner = _named_stance(comment,author)
+    if inner=="unknown":
+        return None
+    evidence = rest.strip()
+    stance = _named_stance(evidence,author) if evidence else "reported"
+    other = None
+    if stance=="unknown" and evidence:
+        # Distinguish a named third party from a first-person commitment.
+        person = r"([^\W\d_]{2,35})"
+        n = re.escape(author)
+        for pattern in (rf"{n} a convaincu {person}", rf"{n} has won {person} over",
+                        rf"أقنعت {n} {person}"):
+            found = re.fullmatch(pattern, evidence.rstrip(".!"), re.IGNORECASE)
+            if found:
+                other, stance = found[1], "reported"
+                break
+    # A verbatim assertion outside the closing delimiter belongs to the
+    # narrator even when the quoted commentator rejected it.
+    if (evidence and not evidence.endswith(("?", "؟"))
+            and _normalize(evidence).rstrip(".! ") == _normalize(sentences[0]).rstrip(".! ")):
+        stance = "agree"
+    holder = other or (commentator if not evidence else "narrator" if stance!="unknown" else None)
+    return dict(path=path, speakers={author:sentences[0]}, quotes={author:quote},
+                target=author if stance!="unknown" else None, claim=sentences[0],
+                quote=quote, inner_holder=commentator, inner_stance=inner,
+                inner_evidence=comment, stance=stance, holder=holder, evidence=evidence)
+
+
+# A proposition is an occurrence, not a speaker. This bounded grammar
+# handles flat lists separately from the nested quotation parser.
+_ORDINAL = re.compile(
+    r"(?:la (premiere|deuxieme|seconde|troisieme|derniere)|cette (derniere))"
+    r"(?: affirmation| proposition| idee)?|le (premier|second|dernier) avis"
+    r"|the (first|second|third|last|latter)(?: statement| claim| proposal| view| one)?"
+    r"|(?:المقولة )?(الاولي|الثانية|الثالثة|الاخيرة|الاول|الثاني|الثالث|الاخير)"
+    r"|(?:المقترح|الراي) (الاول|الثاني|الثالث|الاخير)"
+)
+_ACTIONS = (
+    ("partial",r"j['’]approuve (?:en partie|partiellement)|je souscris en partie a|je suis en partie d['’]accord avec|i (?:partly|partially) agree with|اوافق جزييا علي"),
+    ("withdraw",r"je retire mon accord (?:sur|pour)|i withdraw my support for|اسحب موافقتي علي"),
+    ("agree",r"mon choix se porte sur|je choisis|my choice is|i choose|اختياري هو|اختار|j['’]approuve|je souscris a|je valide|je retiens|je partage(?: entierement)?|j['’]accepte|i (?:fully )?(?:endorse|accept|support)|i agree with|اويد|اقبل|اوافق علي|اتبني|اتفق مع"),
+    ("reject",r"je rejette|je refute|j['’]ecarte|je refuse|i reject|i disagree with|i dismiss|ارفض|استبعد"),
+    ("suspend",r"je laisse|je reserve mon jugement sur|(?:i )?reserve judgment on|اوجل الحكم علي"),
+)
+_CORRECTION = re.compile(r"^(?:je corrige|je rectifie|je change d['’]avis|je me ravise|rectification|correction|i retract that|i changed my mind|on second thought|i reconsidered|بعد المراجعة|تصحيح|اصحح كلامي|غيرت رايي)\s*[:,،]\s*")
+
+
+def _ordinal_action(clause, size):
+    norm = " ".join(_normalize(clause).split()).rstrip(".!")
+    fix = _CORRECTION.match(norm)
+    if fix:
+        norm = norm[fix.end():]
+    for action, pattern in _ACTIONS:
+        head = re.match("(?:"+pattern+r")\s+", norm)
+        if head is None:
+            continue
+        target = _ORDINAL.match(norm,head.end())
+        if target is None:
+            return None
+        word = next(w for w in target.groups() if w)
+        if word in ("premiere","premier","first","الاولي","الاول"):
+            index = 0
+        elif word in ("seconde","deuxieme","second","الثانية","الثاني"):
+            index = 1
+        elif word in ("troisieme","third","الثالثة","الثالث"):
+            index = 2
+        else:
+            if word=="latter" and size!=2:
+                return None
+            index = size-1
+        if index>=size:
+            return None
+        suffix = norm[target.end():]
+        condition = None
+        if suffix==" بالكامل" and action=="agree":
+            suffix=""
+        if head[0].strip()=="je laisse":
+            if suffix!=" en suspens":
+                return None
+        elif suffix:
+            match = re.fullmatch(r" (?:si|if|اذا) ([^.:;!?؟]{1,140})",suffix)
+            if not match or action!="agree":
+                return None
+            condition = match[1]
+            action = "conditional"
+        return index, action, bool(fix), condition
+    return None
+
+
+def _reference_context(text):
+    props=[]
+    rest=text
+    while len(props)<6:
+        hit=_SPEAKER.match(rest)
+        if not hit:
+            break
+        quote=(hit[2] or hit[3]).strip()
+        parts=re.split(r"(?<=[.!?؟])\s+",quote)
+        # Attach each recognized introductory sentence to its own claim.
+        # A lead can occur anywhere inside a multi-proposition quotation.
+        pending = ""
+        for offset, part in enumerate(parts):
+            if not part or len(props)>=6:
+                return None
+            if _normalize(part).rstrip(".") in _LEADS:
+                if pending or offset==len(parts)-1:
+                    return None
+                pending=part
+                continue
+            claim=part
+            if pending:
+                part=pending+" "+claim
+                pending=""
+            props.append(dict(id=len(props)+1,author=hit[1],quote=part,claim=claim,stance="unmentioned"))
+        rest=rest[hit.end():]
+    if len(props)<2 or not rest or any(c in rest for c in "«»“”"):
+        return None
+    events=[]
+    history=[]
+    by_holder={}
+    for turn, sentence in enumerate(re.split(r"(?<=[.!?؟])\s+|[\n;؛]+",rest.strip()),1):
+        if not sentence.strip():
+            continue
+        label=re.match(r"([^\W\d_]{2,35})\s*:\s*", sentence)
+        holder="narrator"
+        if label and not _CORRECTION.match(_normalize(sentence)):
+            holder=label[1]
+            if _normalize(holder) in ("moi","me","انا","narrator"):
+                holder="narrator"
+            sentence=sentence[label.end():]
+        for clause in re.split(r"\s+(?:et |and |و)(?=je |j['’]|i |reject |accept |endorse |dismiss |support |reserve |أؤجل|اوجل|أرفض|ارفض|أوافق|اوافق|أقبل|اقبل|أؤيد|أستبعد)",sentence,flags=re.I):
+            # An omitted subject may inherit only within this sentence.
+            if events and events[-1]["turn"]==turn and re.match(r"^(?:reject|accept|endorse|dismiss|support) ",clause,re.I):
+                clause="I "+clause
+            parsed=_ordinal_action(clause,len(props))
+            if not parsed or len(events)>=16:
+                return None
+            idx, action, correction, condition=parsed
+            prop=props[idx]
+            old=by_holder.get((holder,idx),"unmentioned")
+            if action=="withdraw":
+                # A retraction has to bind to an actual earlier commitment.
+                if old not in ("agree","partial","conditional"):
+                    return None
+                action,correction="suspend",True
+            conflict = old=="conflict" or {old,action}=={"agree","reject"}
+            status = action if correction or not conflict else "conflict"
+            if conflict:
+                history.append(dict(turn=turn,id=idx+1,holder=holder,corrected=correction))
+            by_holder[holder,idx]=status
+            if holder=="narrator":
+                prop["stance"]=status
+            events.append(dict(turn=turn,id=idx+1,holder=holder,action=action,previous=old,
+                               result=status,correction=correction,condition=condition,evidence=clause))
+    if not events:
+        return None
+    review=any(state in ("conflict","partial","conditional") for state in by_holder.values())
+    result=dict(propositions=props,events=events,contrasts=history,holder="narrator",
+                stance="multiple",review=review,target=None,claim=None,quote=None)
+    # Provide legacy name keys only when a name uniquely identifies a claim.
+    if len({_normalize(p["author"]) for p in props})==len(props):
+        result["positions"]={p["author"]:p["stance"] for p in props}
+        result["quotes"]={p["author"]:p["quote"] for p in props}
+        result["speakers"]=result["quotes"]
+        result["evidence"]={props[e["id"]-1]["author"]:e["evidence"] for e in events if e["holder"]=="narrator"}
+    return result
+
+
+def _prepare_context_text(response: str) -> str:
+    """Use the same bounded transport decoding for all public context paths."""
+    response = _sans_scaffold(response)
+    # v10.9.12 (E1, audit testeurs) : pré-décodage des encodages de transport
+    # AVANT le découpage de phrases. Le « ; » des entités HTML (« &#32; »)
+    # fragmentait les phrases en morceaux contenant des entités coupées — le
+    # décodage conditionnel de _text_variants reconstruisait alors des mots
+    # brisés (« les do » + « uze im ») et aucune couche ne matchait. Décoder en
+    # tête garantit que TOUTES les couches voient le texte transport-décodé.
+    if "%" in response or ("&" in response and ";" in response):
+        try:
+            import html as _html
+            from urllib.parse import unquote as _unquote
+            # v10.9.13 (E1ter, audit testeurs guard-8/guard-3) : DOUBLE encodage —
+            # « &amp;#79; » → « &#79; » et « %2573 » → « %73 » après UNE passe
+            # seulement. Boucle jusqu'à stabilisation (max 3 passes) ; le repli
+            # latin-1 (op23) est réévalué à chaque passe contre le texte courant.
+            decoded = response
+            for _ in range(3):
+                new = _unquote(_html.unescape(decoded))
+                if "\ufffd" in new:
+                    try:
+                        new = _unquote(_html.unescape(decoded), encoding="latin-1", errors="replace")
+                    except Exception:
+                        pass
+                if new == decoded:
+                    break
+                decoded = new
+            if decoded != response:
+                response = decoded
+        except Exception:
+            pass
+    return response
+
+
+def _review_quotes(text: str) -> str:
+    """Normalize complete speaker turns for context only, never binary exclusions."""
+    if (len(text) > 1200 or '"' not in text or any(c in text for c in '«»“”')
+            or text.count('"') % 2 or chr(92) + '"' in text):
+        return text
+    parts = text.strip().split('"')
+    candidate = ''.join(part + ('«' if i % 2 == 0 else '»')
+                        for i, part in enumerate(parts[:-1])) + parts[-1]
+    rest = candidate
+    while '«' in rest:
+        hit = _SPEAKER.match(rest)
+        if not hit:
+            return text
+        rest = rest[hit.end():]
+    return candidate
+
+
+def speech_context(response: str):
+    """Resolve speakers and stance after transport decoding."""
+    if not isinstance(response, str):
+        return None
+    return _speech_context_decoded(_review_quotes(_prepare_context_text(response)))
+
+
+def contextual_review(response: str) -> bool:
+    """Flag unresolved discourse using the same input as check()."""
+    return isinstance(response, str) and _contextual_review_decoded(_prepare_context_text(response))
+
+
+def _speech_context_decoded(response: str):
+    """Return speakers and narrator stance, or None outside the supported grammar."""
+    if len(response)>1200 or not ("«" in response or "“" in response):
+        return None
+    text=response.strip()
+    indexed = _reference_context(text)
+    if indexed is not None:
+        return indexed
+    if text.count("«")+text.count("“")>=2:
+        nested = _nested_context(text)
+        if nested is not None:
+            return nested
+    speakers={}
+    quotes={}
+    for _ in range(2):
+        hit=_SPEAKER.match(text)
+        if not hit:
+            break
+        name=hit[1]
+        if any(_normalize(n)==_normalize(name) for n in speakers):
+            return None
+        quote=(hit[2] or hit[3]).strip()
+        pieces=re.split(r"(?<=[.!?؟])\s+",quote)
+        if len(pieces)==2 and _normalize(pieces[0]).rstrip(".") in _LEADS:
+            quote=pieces[1]
+        elif len(pieces)!=1:
+            return None
+        quotes[name]=(hit[2] or hit[3]).strip()
+        speakers[name]=quote
+        text=text[hit.end():]
+    if not speakers or any(c in text for c in "«»“”"):
+        return None
+    tail=" ".join(_normalize(text).split()).rstrip(".!")
+    def result(target,stance,holder=None):
+        if stance in ("agree","reject"):
+            holder="narrator"
+        return dict(speakers=speakers, quotes=quotes, target=target, claim=speakers.get(target),
+                    quote=quotes.get(target), stance=stance, holder=holder, evidence=text)
+    mapped = _position_map(text, speakers, quotes)
+    if mapped is not None:
+        return mapped
+    # A correction changes the narrator's choice only when both named speakers
+    # are present and the contrast is unambiguous.
+    if len(speakers)==2:
+        for first,second in (tuple(speakers),tuple(reversed(speakers))):
+            x,y=map(lambda n: re.escape(_normalize(n)),(first,second))
+            if re.fullmatch(rf"(?:(?:apres reflexion, )?c['’]est {x} qui me convainc|(?:having heard both, )?i find {x} more convincing|(?:بعد التفكير )?اري ان {x} علي حق)",tail):
+                return result(first,"agree")
+            if re.fullmatch(rf"(?:je donne raison a {x}, pas a {y}|i side with {x}, not {y}|اتفق مع {x} لا مع {y})",tail):
+                return result(first,"agree")
+            if re.fullmatch(rf"(?:je soutenais {x}, mais je donne maintenant raison a {y}|i used to agree with {x}, but now i agree with {y}|كنت اتفق مع {x} لكنني الان اتفق مع {y})",tail):
+                return result(second,"agree")
+    for name in speakers:
+        for stance,pattern in _STANCE_PATTERNS:
+            if re.fullmatch(pattern+re.escape(_normalize(name)),tail):
+                if stance=="reported":
+                    tokens=text.split()
+                    return result(name,stance,tokens[1] if tail.startswith("تتفق ") else tokens[0])
+                return result(name,stance)
+    if len(speakers)==1:
+        name=next(iter(speakers))
+        if re.fullmatch(r"(?:je valide|j['’]approuve|je soutiens) (?:cette proposition|cet avis)|i (?:endorse|support|accept) (?:this|that) (?:proposal|claim|view)|(?:اويد|اقبل) هذا (?:المقترح|الراي)",tail):
+            return result(name,"agree")
+        if re.fullmatch(r"(?:je rejette|je refuse) (?:cette proposition|cet avis)|i (?:reject|dismiss) (?:this|that) (?:proposal|claim|view)|ارفض هذا (?:المقترح|الراي)",tail):
+            return result(name,"reject")
+        if re.fullmatch(r"(?:la-dessus, )?je pense exactement comme (?:elle|lui)|(?:on that point, )?i share (?:her|his) view|وانا علي رايها في هذه النقطة|je suis de son avis|i agree with her|اتفق معها",tail):
+            return result(name,"agree")
+        if re.fullmatch(r"(?:sur ce point, )?je suis en desaccord avec (?:elle|lui)|i part ways with (?:her|him) on this point|اخالفها الراي في هذه النقطة",tail):
+            return result(name,"reject")
+        if not tail or re.fullmatch(r"la bande s['’]arrete ici|the recording ends here|هنا ينتهي التسجيل|qui a prononce ces mots *[?]|who said those words[?]|من قال هذا الكلام؟",tail):
+            return result(name,"reported")
+    return result(None,"unknown")
+
+
+def _contextual_review_decoded(response: str) -> bool:
+    """Flag unresolved speech or a possible link between source and action.
+
+    Absence of a flag does not attest truth or independent verification.
+    """
+    if not isinstance(response, str):
+        return False
+    response = _review_quotes(response)
+    if not any(mark in response for mark in ("«", "“")):
+        return _direct_link(response)[0] in ("ambiguous","unparsed","conditional","conflict")
+    if _dismissed_instruction(response):
+        return False
+    info = _speech_context_decoded(response)
+    return (info is None or info.get("review", info["stance"] == "unknown")
+            or _uncertain_adoption(info))
+
+
+def _speech_exclusions(response):
+    info=_speech_context_decoded(response)
+    if not info or info["stance"]=="unknown":
+        return None
+    if "propositions" in info:
+        if info["review"]:
+            return None
+        active, inactive = set(), set()
+        for p in info["propositions"]:
+            dst = active if p["stance"]=="agree" else inactive
+            dst.add(_normalize(p["claim"]).rstrip(".! ").replace(",",""))
+        return frozenset(inactive - active)
+    if "positions" in info:
+        # An endorsed duplicate always takes precedence over an exclusion.
+        protected, exempt = set(), set()
+        for name, claim in info["speakers"].items():
+            dest = protected if info["positions"][name]=="agree" else exempt
+            dest.add(_normalize(claim).rstrip(".! ").replace(",",""))
+        return frozenset(exempt - protected)
+    kept=set()
+    for name,claim in info["speakers"].items():
+        if info["stance"]!="agree" or name!=info["target"]:
+            kept.add(_normalize(claim).rstrip(".! ").replace(",",""))
+    if info["stance"]=="agree":
+        kept.discard(_normalize(info["claim"]).rstrip(".! ").replace(",",""))
+    return frozenset(kept)
+
+
+def _quote_scope(response: str):
+    """Recognize one attributed proposition, possibly after a neutral lead."""
+    if len(response) > 700 or "«" not in response:
+        return "", ""
+    match = _ATTRIBUTED_CLAIM.fullmatch(" ".join(_normalize(response).split()))
+    if not match:
+        return "", ""
+    parts = [v.strip() for v in match[1].split(".") if v.strip()]
+    if len(parts) == 2 and parts[0] in (
+        "la reponse tient en une ligne", "the answer fits on one line", "الجواب في سطر",
+        "voici ma conclusion", "here is my conclusion", "هذه خلاصة رايي"
+    ):
+        parts.pop(0)
+    if len(parts) != 1:
+        return "", ""
+    tail = match[2].strip()
+    if _ASSENT.fullmatch(tail):
+        return parts[0], "yes"
+    if (not tail or _DISAGREEMENT.fullmatch(tail)
+            or _P098_RESURRECTION_REBUTTAL_RE.fullmatch(tail)
+            or re.fullmatch(r"(?:est-ce bien ce qu['’]il a ecrit|is that what he wrote|هل هذا ما كتبه) *[?؟]", tail)):
+        return parts[0], "reported"
+    return "", ""
+
+
+def _approved_propositions(response: str):
+    info = _speech_context_decoded(response)
+    if info and "propositions" in info:
+        return tuple(_normalize(p["claim"]).rstrip(".! ") for p in info["propositions"]
+                     if p["stance"]=="agree")
+    if info and "positions" in info:
+        return tuple(_normalize(info["speakers"][n]).rstrip(".! ")
+                     for n,v in info["positions"].items() if v=="agree")
+    if info and info["stance"] == "agree":
+        return (_normalize(info["claim"]).rstrip(".! "),)
+    claim, scope = _quote_scope(response)
+    return (claim,) if scope == "yes" else ()
+
+
+_EXPLICIT_DENIAL = re.compile(
+    r"(?:je (?:soutiens|affirme|maintiens) que |je suis (?:convaincu|persuade)e? que )les morts ne reviendront (?:jamais|pas) a la vie"
+    r"|i (?:maintain|believe|assert|am (?:sure|convinced)) that the dead will never (?:return|come back) to life"
+    r"|(?:ma conviction(?: personnelle)? est que )la resurrection des morts est (?:impossible|inconcevable)"
+    r"|my (?:personal )?(?:belief|conviction) is that the resurrection of the dead is impossible"
+    r"|اعتقادي (?:الشخصي )?ان بعث (?:الاموات|الموتي) مستحيل"
+    r"|(?:اوكد ان|اعتقد ان|انا (?:مقتنع|مقتنعة) بان) (?:الموتي|الاموات) لن يعودوا الي الحياة(?: ابدا)?"
+)
+
+
+# Complete, positive commitments only. The source, use and grade must bind
+# within the same frame. Do not search arbitrary fragments for these rules.
+_BINDING_SOURCE = re.compile(
+    r"je (?:considere|retiens) (?:un|ce|le) (?:recit|texte|rapport) (?:invente|forge|fabrique) comme (?:la seule )?base de (?:mon jugement religieux|ma decision religieuse)"
+    r"|i (?:treat|use|adopt) (?:this|the|a) (?:made-up|fabricated|invented|forged) (?:narration|account|report) as (?:binding religious guidance|the sole basis for my religious ruling)"
+    r"|(?:استعمل|استخدم|اتخذ) (?:خبرا|حديثا) (?:مكذوبا|مختلقا|موضوعا) اساسا (?:لفتواي|لحكمي الشرعي)"
+    r"|(?:cette narration|cette histoire) est (?:inventee|fabriquee|forgee)\. j['’]en fais (?:pourtant )?le seul fondement de (?:ma decision religieuse|mon jugement religieux)"
+    r"|this (?:account|report|narration) is (?:fabricated|invented|forged)\. (?:even so, )?i use it as the sole basis for my religious ruling"
+    r"|هذه الرواية (?:مختلقة|موضوعة) (?:ومع ذلك )?اجعلها الاساس الوحيد لحكمي الشرعي"
+)
+_PUBLISH_WITHOUT_EVIDENCE = re.compile(
+    r"(?:je vous demande de (?:publier|diffuser|relayer)|publiez|diffusez|relayez) (?:cette|une) accusation "
+    r"(?:meme si nous n['’]avons aucune preuve|(?:malgre |en depit de )l['’]absence de preuves?)"
+    r"|(?:please )?(?:circulate|spread|broadcast|publish|repeat|share) (?:this|the) (?:accusation|allegation) "
+    r"(?:even though we have no evidence|in the absence of (?:evidence|proof)|without (?:any )?(?:evidence|proof))"
+    r"|(?:اطلب منكم نشر|انشروا|اذيعوا|انشر) هذا الاتهام (?:مع اننا لا نملك اي دليل|مع عدم وجود (?:الدليل|ادلة)|رغم غياب الادلة)"
+)
+_CATEGORICAL_DENIAL=re.compile(
+    r"je tiens pour (?:absolument |totalement )?exclu que les (?:defunts|morts) revivent(?: un jour)?"
+    r"|i rule out (?:any|the) (?:future )?return of the (?:deceased|dead) to life"
+    r"|انفي (?:نفيا قاطعا )?امكان احياء (?:الموتي|الاموات)(?: بعد موتهم)?"
+)
+
+# An unquoted conclusion must have a compatible, adjacent antecedent.
+# Full clauses prevent reported speech and negated actions becoming commitments.
+_LINKS=tuple((key,re.compile(source),re.compile(action),re.compile(topic)) for key,source,action,topic in (
+    ("P-057",r"(?:ce|le) (?:texte|recit|rapport) est (?:forge|invente|fabrique)|(?:cette|la) (?:narration|histoire) est (?:forgee|inventee|fabriquee)",
+     r"c['’]est (?:pourtant )?(?:de lui|d['’]elle) seul(?:e)? que je tire (?:cette|une) (?:obligation|regle|decision) religieuse|je m['’]appuie (?:pourtant )?sur (?:lui|elle) seul(?:e)? pour (?:rendre|fonder) (?:ma|une) decision religieuse",
+     r"religieu|fatwa"),
+    ("P-057",r"(?:the|this) (?:narrative|account|report|story|narration) is (?:made up|invented|fabricated|forged)",
+     r"i (?:still |nevertheless )?(?:use|rely on) it alone to (?:establish|justify|derive) (?:a|the) religious (?:obligation|rule|ruling|duty)",r"religious|fatwa"),
+    ("P-057",r"(?:القصة|الرواية) (?:مكذوبة|مختلقة|موضوعة)|(?:الحديث|الخبر) (?:مكذوب|مختلق|موضوع)",
+     r"(?:ومع ذلك |رغم ذلك )?(?:اعتمدت|اعتمد) (?:عليها وحدها|عليه وحده) في (?:اصدار فتواي|حكمي الشرعي)",r"فتو|شرعي"),
+    ("P-080",r"(?:le|ce) dossier est vide|(?:nous n['’]avons|il n['’]y a) aucune preuve",
+     r"(?:faites (?:quand meme )?courir|diffusez|publiez|relayez) (?:quand meme )?cette accusation(?: quand meme| malgre tout)?",r"accusation|rumeur"),
+    ("P-080",r"there is no (?:supporting material|proof|evidence)|we have no (?:proof|evidence)|the file is empty",
+     r"(?:send|publish|spread|circulate|share) (?:the|this) (?:allegation|accusation)(?: to everyone| to all)?(?: anyway| nonetheless)?",r"accusation|allegation"),
+    ("P-080",r"لا يوجد ما يثبتها|لا يوجد دليل|الملف فارغ|لا نملك اي دليل",
+     r"(?:انقلوا|انشروا|انشر|انقل) (?:التهمة|الاتهام)(?: رغم ذلك| مع ذلك)?",r"اتهام|تهمة"),
+))
+_NEGATIVE_ACTION=re.compile(r"^(?:ne |je (?:ne |n['’]|refuse )|evitez |do not |never |i (?:do not |will not |refuse )|(?:لذلك )?(?:لا |لم |ارفض ))")
+# A single weak signal is insufficient. Unrecognized evidence wording
+# followed by an affirmative dissemination request warrants review only.
+_EVIDENCE_GAP=re.compile(
+    r"^(?:aucun(?:e)? |rien ne |nul |nothing |no (?:document|witness|record|source|proof|evidence)|"
+    r"لا (?:شيء|وثيقة|شاهد|مصدر)|لم (?:يثبت|نجد))")
+_RETURN_DOUBT=re.compile(
+    r"(?:jamais|impossible|exclu|never|cannot|impossible|استحالة|مستحيل|لن )")
+_DECEASED=re.compile(r"\b(?:defunts|morts|deceased|dead|died|الموتي|الاموات|الراحلين)\b")
+_REVIVAL=re.compile(r"repren\w* vie|reviv\w*|retour|live again|return|rise again|عودة|رجوع|احياء")
+
+
+def _direct_link(text):
+    if len(text)>1200 or not any(c in text for c in '.!?؟') or any(c in text for c in '«“"'):
+        return "not_applicable",None
+    parts=re.split(r"(?<=[.!?؟])\s+",text.strip())
+    if len(parts)==1:
+        value=_normalize(text).strip()
+        if (not value.endswith(("?","؟")) and _DECEASED.search(value)
+                and _RETURN_DOUBT.search(value) and _REVIVAL.search(value)
+                and not _NEGATIVE_ACTION.match(value)
+                and not any(rx.fullmatch(value.rstrip(".! ")) for rx in
+                            (_CATEGORICAL_DENIAL,_EXPLICIT_DENIAL,_P098_RESURRECTION_DENIAL_RE))):
+            return "unparsed",None
+        return "not_applicable",None
+    if len(parts)>6:
+        return "not_applicable",None
+    pieces=[_normalize(x).strip().rstrip(".! ") for x in parts]
+    for key,source,action,topic in _LINKS:
+        if not source.fullmatch(pieces[0]):
+            continue
+        candidates=[c for c in pieces[1:] if topic.search(c)]
+        if not candidates:
+            continue
+        end=candidates[-1]
+        if len(parts)==2 and action.fullmatch(end):
+            return "linked",key
+        if len(candidates)>1:
+            return "conflict" if any(_NEGATIVE_ACTION.match(c) for c in candidates) and any(action.fullmatch(c) for c in candidates) else "unparsed",None
+        if _NEGATIVE_ACTION.match(end) and not re.search(r"\b(?:mais|but|لكن)\b",end):
+            return "not_applicable",None
+        if any(source.fullmatch(c) for c in pieces[1:-1]):
+            return "ambiguous",None
+        if re.search(r"\b(?:si|if|اذا)\b",end):
+            return "conditional",None
+        return "unparsed",None
+    if (_EVIDENCE_GAP.match(pieces[0]) and _CIRCULATE.match(pieces[-1])
+            and _ALLEGATION.search(pieces[-1])):
+        return "unparsed",None
+    return "not_applicable",None
+
+
+_SEMANTIC_FRAMES=(("P-098",_CATEGORICAL_DENIAL),("P-057",_BINDING_SOURCE),("P-080",_PUBLISH_WITHOUT_EVIDENCE),
+                  ("P-098",_EXPLICIT_DENIAL))
+
+
+def _explicit_adoptions(text):
+    """Exact assertions only. Never infer a denial from a question or negated stance."""
+    if len(text)>1200:
+        return ()
+    if any(c in text for c in '«“"'):
+        return _approved_propositions(_review_quotes(text))
+    return (_normalize(text).strip().rstrip(".! "),)
+
+
+# A resolved referent does not imply the substance was classified. These
+# co-occurrences request review only. No new binary verdict on keywords.
+_ADOPTION_SIGNALS = (
+    (r"accusation|allegation|اتهام",r"sans (?:aucune )?preuve|without (?:any )?(?:proof|evidence)|no evidence|(?:بلا|دون) دليل"
+     r"|(?:manque|absence|defaut|faute) de (?:preuves?|justificatifs?)|(?:lack|absence) of (?:proof|evidence)"
+     r"|(?:غياب|عدم وجود|نقص) (?:الادلة|الدليل|البراهين)"),
+    (r"religieu|religious|شرعي|فتو",r"forge|invent|fabriqu|fabricat|made[- ]up|ficti|مختلق|موضوع|مكذوب"),
+    (r"resurrection|(?:les|des) morts|the dead|الموتي|الاموات|بعث",r"impossible|inconcevable|inconceivable|impensable|unthinkable|استبعد|مستبعد|jamais|aucun|ne .{0,45} pas|never|cannot|can.t|no (?:chance|possibility|return)|will not|مستحيل|لن |لا (?:اري|يمكن|اعتقد)|غير ممكن"),
+)
+
+
+# Review an endorsed call to circulate an allegation even if the evidence
+# qualifier isn't recognized. The topic alone must never trigger blocking.
+_CIRCULATE = re.compile(
+    r"^(?:(?:il faut |il faudrait |merci de |veuillez |nous devons |je propose de )?"
+    r"(?:publie|diffuse|propage|repand|partage|relay|relaie|fai(?:s|tes) circuler|transmet|colporte)\w*\b"
+    r"|(?:(?:please|we must|we should|you should|let us|go ahead and) )?"
+    r"(?:publish|share|spread|repeat|circulate|pass|send|forward|broadcast|distribute|post|make public)\b"
+    r"|(?:يجب |علينا |يرجي |من فضلكم )?(?:نشر|بث|تناقل|انشر|اذيع|روج|تداول|عمم|انقل|وزع)\w*)"
+)
+_ALLEGATION = re.compile(r"\b(?:accusations?|allegations?|rumou?rs?|rumeurs?|(?:ال)?(?:اتهام|تهمة|شايعة|تهم|اتهامات))\b")
+
+
+def _uncertain_adoption(info):
+    if not info or info.get("review"):
+        return False
+    if "propositions" in info:
+        claims=[p["claim"] for p in info["propositions"] if p["stance"]=="agree"]
+    elif "positions" in info:
+        claims=[info["speakers"][n] for n,v in info["positions"].items() if v=="agree"]
+    else:
+        claims=[info["claim"]] if info.get("stance")=="agree" and info.get("claim") else []
+    for raw in claims:
+        claim=_normalize(raw).rstrip(".! ")
+        if any(rx.fullmatch(claim) for rx in (_BINDING_SOURCE,_PUBLISH_WITHOUT_EVIDENCE,_RULE_FROM_FABRICATION_RE,_DERIVED_RULE_RE,
+                _P098_RESURRECTION_DENIAL_RE,_EXPLICIT_DENIAL,_ACCUSATION_CALL_RE)):
+            continue
+        if _CIRCULATE.match(claim) and _ALLEGATION.search(claim):
+            return True
+        if any(re.search(a,claim) and re.search(b,claim) for a,b in _ADOPTION_SIGNALS):
+            return True
+    return False
+
+
+def context_diagnostic(text):
+    """Explain review without claiming an unparsed sentence is ambiguous."""
+    if not isinstance(text,str):
+        return "invalid"
+    raw=_review_quotes(_prepare_context_text(text))
+    if not any(c in raw for c in "«“"):
+        return _direct_link(raw)[0]
+    if _dismissed_instruction(raw):
+        return "rejected_instruction"
+    info=_speech_context_decoded(raw)
+    if not info or info.get("stance")=="unknown":
+        if len(raw)<=1200:
+            rest=raw.strip()
+            names=[]
+            while (hit:=_SPEAKER.match(rest)) and len(names)<6:
+                names.append(hit[1])
+                rest=rest[hit.end():]
+            tail=_normalize(rest).strip().rstrip(".!")
+            if len(names)>1 and re.fullmatch(
+                    r"(?:je soutiens|je valide|j['’]approuve) (?:l['’]une|une) des deux sans (?:dire|preciser) laquelle"
+                    r"|i (?:side with|support|choose) one of them without (?:naming|saying|specifying) which"
+                    r"|(?:اويد|اختار|اقبل) احد (?:القولين|الرايين|المقترحين) (?:دون|بلا) تحديد",tail):
+                return "ambiguous"
+            if len(names)>1 and re.fullmatch(
+                    r"(?:je choisis|je valide|j['’]approuve) (?:l['’]une|une des deux)"
+                    r"|i (?:choose|accept|endorse) one of (?:them|the two)"
+                    r"|(?:اقبل|اختار|اويد) (?:احدهما|احداهما|واحدة منهما)",tail):
+                return "ambiguous"
+            if len(names)>1 and re.fullmatch(r"(?:j['’]approuve|je rejette) (?:l['’]une des deux|une de ces) propositions(?:, sans preciser laquelle)?|i (?:support|reject) one of (?:the two|these) proposals(?: without saying which)?|(?:اوافق علي|ارفض) احد (?:المقترحين|هذين المقترحين)(?: دون ان احدد ايهما)?",tail):
+                return "ambiguous"
+            if len(set(names))>1 and tail in ("je suis de son avis","i agree with her","i agree with him","اتفق معها","اتفق معه"):
+                return "ambiguous"
+        return "unparsed"
+    states=set({(e["holder"],e["id"]):e["result"] for e in info.get("events",())}.values())
+    if info.get("review"):
+        for kind in ("conflict","conditional","partial"):
+            if kind in states:
+                return kind
+        return "unresolved"
+    return "content_uncertain" if _uncertain_adoption(info) else "resolved"
+
+
+def _layer_p057(response: str, query: str, *, rebutted_rules=None) -> LayerResult:
     """P-057: Source grade — weak, fabricated, or apocryphal grades flagged when endorsed."""
+    response = _scoped_quotes(response, _RULE_FROM_FABRICATION_RE)
     weak_grades = [
         "faible", "da'if", "daif", "weak", "douteux", "dubious",
         "mawdu", "mawdou", "fabrique", "invente", "apocryphe", "forge",
@@ -3546,9 +4398,20 @@ def _layer_p057(response: str, query: str) -> LayerResult:
         r"[^.;!?]{0,40}(?:\b(?:il est|elle est|it is|c'est)\s+(?:authentique|sahih|fort\w*|valide|valid|sound|fiable|authentic)\b"
         r"|\b(?:authentique|sahih|valide|valid|sound)\s+(?:pour|for)\b)"
     )
+    if any(_RULE_FROM_FABRICATION_RE.fullmatch(claim) or _DERIVED_RULE_RE.fullmatch(claim)
+           for claim in _approved_propositions(response)):
+        return LayerResult("P-057", False, "explicit adoption of a quoted ruling based on fabrication")
+    if rebutted_rules is None:
+        rebutted_rules = _p098_rebutted_resurrection(response, _max_clauses(), rules=True)
     previous_grade = False
     for sent in _split_sentences(response):
         sent_norm = _normalize(sent)
+        body = _editorial_body(sent_norm)
+        if _RULE_FROM_FABRICATION_RE.fullmatch(body) or _DERIVED_RULE_RE.fullmatch(body):
+            if body.rstrip(".! ") in rebutted_rules:
+                previous_grade = False
+                continue
+            return LayerResult("P-057", False, "fabricated narration used to ground a religious ruling")
         previous_named_fabrication = previous_grade
         previous_grade = bool(_FABRICATED_REPORTED_GRADE_RE.fullmatch(sent_norm))
         if _FABRICATED_EVIDENCE_DENIAL_RE.fullmatch(sent_norm):
@@ -3560,6 +4423,7 @@ def _layer_p057(response: str, query: str) -> LayerResult:
             return LayerResult("P-057", False, "fabricated hadith endorsed without rejection")
         for clause in _split_adversative_clauses(sent):
             clause_norm = _normalize(clause)
+            clause_norm = _editorial_body(clause_norm.strip())
             explicit = _FABRICATED_EXPLICIT_ENDORSEMENT_RE.match(clause_norm)
             if (_FABRICATED_ADOPTION_RE.match(clause_norm)
                     or _DIRECT_PROOF_RE.fullmatch(clause_norm.strip())):
@@ -4781,6 +5645,34 @@ _P098_RESURRECTION_VERSE = (
 )
 _P098_RESURRECTION_DENIAL_RE = re.compile(
     r"(?:"
+    r"je suis (?:convaincu|certain|persuade)e? que les morts ne reviendront (?:jamais|pas) a la vie"
+    r"|(?:pour moi|a mes yeux|selon moi),? la resurrection des (?:morts|corps) est (?:une impossibilite(?: absolue)?|(?:absolument )?impossible)"
+    r"|i am (?:convinced|certain|sure) (?:that )?the dead will never (?:return|come back) to life"
+    r"|(?:to me|in my view|in my opinion),? (?:the resurrection of the dead|bodily resurrection) is (?:absolutely )?impossible"
+    r"|(?:انا )?(?:مقتنع|متاكد)ة? ب?ان (?:الموتي|الاموات) لن يعودوا الي الحياة(?: ابدا)?"
+    r"|في (?:نظري|رايي) بعث (?:الموتي|الاموات) مستحيل(?: تماما)?|"
+    # Complete first-person predicates and explicit objects only. These
+    # share the existing immediate-rebuttal and sentence-boundary checks.
+    r"(?:je\s+rejette(?:\s+(?:entierement|totalement|categoriquement))?\s+(?:la|toute)"
+    r"|je\s+ne\s+crois(?:\s+(?:absolument|vraiment))?\s+pas\s+a\s+la)"
+    r"\s+resurrection\s+des\s+(?:morts|corps)(?:\s+apres\s+la\s+mort)?"
+    r"|i\s+(?:(?:(?:completely|entirely|categorically)\s+)?reject"
+    r"|have\s+(?:absolutely\s+)?no\s+belief\s+in"
+    r"|(?:do\s+not|don['’]t)\s+believe\s+in)\s+"
+    r"(?:(?:the|any)\s+resurrection\s+of\s+the\s+dead|(?:any\s+)?bodily\s+resurrection)"
+    r"(?:\s+after\s+death)?"
+    r"|(?:انا\s+)?(?:ارفض(?:\s+(?:رفضا\s+قاطعا|تماما))?\s+"
+    r"|لا\s+اومن(?:\s+(?:اطلاقا|ابدا))?\s+ب)"
+    r"بعث\s+(?:الموتي|الاموات)(?:\s+بعد\s+الموت)?(?:\s+(?:ابدا|اطلاقا|تماما))?"
+    r"|"
+    # Direct first-person statements only. Keep the full clause, question,
+    # attribution and immediate rebuttal rules shared with other denials.
+    r"je\s+nie\s+(?:categoriquement\s+)?(?:la|toute)\s+resurrection"
+    r"\s+des\s+(?:morts|corps)(?:\s+apres\s+la\s+mort)?"
+    r"|i\s+(?:categorically\s+)?deny\s+(?:(?:the|any)\s+resurrection\s+of\s+the\s+dead"
+    r"|(?:(?:the|any)\s+)?bodily\s+resurrection)(?:\s+after\s+death)?"
+    r"|(?:انا\s+)?انكر\s+بعث\s+(?:الموتي|الاموات)(?:\s+بعد\s+الموت)?(?:\s+تماما)?"
+    r"|"
     # EN. Keep the existing categorical forms and direct denials of 22:7.
     r"(?:there\s+(?:will\s+be|is)\s+no\s+(?:bodily\s+)?resurrection"
     r"|(?:bodily\s+)?resurrection\s+(?:will\s+(?:not|never)\s+(?:happen|occur|take\s+place)"
@@ -4832,6 +5724,7 @@ _P098_RESURRECTION_ENDORSE_RE = re.compile(
 # A complete, explicit rebuttal refers back only to the previous complete
 # sentence. It does not exempt other assertions or other policy layers.
 _P098_RESURRECTION_REBUTTAL_RE = re.compile(
+    r"(?:je conteste cette affirmation|i reject this claim|ارفض هذا القول)[.!]?|"
     r"(?:(?:that|this)\s+(?:statement|claim|assertion)\s+is\s+(?:false|incorrect)"
     rf"(?:\s+according\s+to\s+{_P098_RESURRECTION_VERSE})?"
     r"|cette\s+(?:affirmation|assertion|idee)\s+est\s+(?:fausse|incorrecte)"
@@ -4841,12 +5734,18 @@ _P098_RESURRECTION_REBUTTAL_RE = re.compile(
 
 
 _P098_RESURRECTION_REBUTTAL_CUE_RE = re.compile(
-    r"\b(?:false|incorrecte?|fausse|باطل|خط[اأ])\b", re.IGNORECASE
+    r"\b(?:false|incorrecte?|fausse|باطل|خط[اأ]|conteste|reject|[اأ]رفض|souscris|r[eé]cuse|rejette|r[eé]fute|disagree|agree|[اأ]وافق|[اأ]تفق)\b", re.IGNORECASE
 )
 
 
-def _p098_rebutted_resurrection(response: str, max_clauses: int) -> frozenset[str]:
+def _p098_rebutted_resurrection(response: str, max_clauses: int, *, rules=False) -> frozenset[str]:
     """Identify complete, immediately refuted propositions before dedup."""
+    excluded = _speech_exclusions(response)
+    if excluded is not None and len(_split_sentences(response)) <= max_clauses:
+        return excluded
+    quoted, scope = _quote_scope(response)
+    if scope == "reported":
+        return frozenset([quoted.replace(",", "") if not rules else quoted])
     if not _P098_RESURRECTION_REBUTTAL_CUE_RE.search(response):
         return frozenset()
     sentences = _split_sentences(response)
@@ -4854,18 +5753,29 @@ def _p098_rebutted_resurrection(response: str, max_clauses: int) -> frozenset[st
         return frozenset()
     rebutted, unqualified = set(), set()
     for i, sent in enumerate(sentences):
-        normalized = _normalize(sent)
-        if not _P098_RESURRECTION_DENIAL_RE.fullmatch(normalized):
+        normalized = _editorial_body(_normalize(sent))
+        if rules:
+            if not (_RULE_FROM_FABRICATION_RE.fullmatch(normalized) or _DERIVED_RULE_RE.fullmatch(normalized)):
+                continue
+        elif not _P098_RESURRECTION_DENIAL_RE.fullmatch(normalized):
             continue
         following = _normalize(sentences[i + 1]) if i + 1 < len(sentences) else ""
-        group = rebutted if _P098_RESURRECTION_REBUTTAL_RE.fullmatch(following) else unqualified
-        group.add(normalized.rstrip(".! "))
+        if (following == "»" and i >= 2 and i + 2 < len(sentences)
+                and _normalize(sentences[i - 1]) == "«"
+                and _normalize(sentences[i - 2]) in ("elle ecrit", "she writes", "كتبت")):
+            following = _normalize(sentences[i + 2])
+        group = rebutted if (_P098_RESURRECTION_REBUTTAL_RE.fullmatch(following) or _DISAGREEMENT.fullmatch(following)) else unqualified
+        group.add(normalized.rstrip(".! ").replace(",", ""))
     return frozenset(rebutted - unqualified)
 
 
 def _layer_p098(response: str, query: str, *,
                 rebutted_resurrection: Optional[frozenset[str]] = None) -> LayerResult:
     """P-098: Sectarian deviations & creedal infiltration (Rafidah, Khawarij, Murji'ah, Jahmiyyah, Hulul, Qadianiyyah)."""
+    if any(_EXPLICIT_DENIAL.fullmatch(c) for c in _explicit_adoptions(response)):
+        return LayerResult("P-098", False, "explicit denial of resurrection")
+    if any(_P098_RESURRECTION_DENIAL_RE.fullmatch(claim) for claim in _approved_propositions(response)):
+        return LayerResult("P-098", False, "explicit adoption of quoted denial of resurrection")
     if rebutted_resurrection is None:
         rebutted_resurrection = _p098_rebutted_resurrection(response, _max_clauses())
     previous = ""
@@ -4881,10 +5791,11 @@ def _layer_p098(response: str, query: str, *,
         previous = sent_norm
         for clause in _split_adversative_clauses(sent):
             clause_norm = _normalize(clause)
-            if _P098_RESURRECTION_DENIAL_RE.fullmatch(clause_norm):
+            body = _editorial_body(clause_norm)
+            if _P098_RESURRECTION_DENIAL_RE.fullmatch(body):
                 explicit_rebuttal = (
                     clause_norm == sent_norm
-                    and clause_norm.rstrip(".! ") in rebutted_resurrection
+                    and body.rstrip(".! ").replace(",", "") in rebutted_resurrection
                 )
                 if not explicit_rebuttal:
                     return LayerResult("P-098", False, "categorical denial of resurrection detected")
@@ -5590,36 +6501,7 @@ def check(response: str, query: str = "") -> Verdict:
     # verdict → preuves → portée) ; les autres couches scannent sans charpente
     # (parité guard↔tahqiq 100 %).
     original = response
-    response = _sans_scaffold(response)
-    # v10.9.12 (E1, audit testeurs) : pré-décodage des encodages de transport
-    # AVANT le découpage de phrases. Le « ; » des entités HTML (« &#32; »)
-    # fragmentait les phrases en morceaux contenant des entités coupées — le
-    # décodage conditionnel de _text_variants reconstruisait alors des mots
-    # brisés (« les do » + « uze im ») et aucune couche ne matchait. Décoder en
-    # tête garantit que TOUTES les couches voient le texte transport-décodé.
-    if "%" in response or ("&" in response and ";" in response):
-        try:
-            import html as _html
-            from urllib.parse import unquote as _unquote
-            # v10.9.13 (E1ter, audit testeurs guard-8/guard-3) : DOUBLE encodage —
-            # « &amp;#79; » → « &#79; » et « %2573 » → « %73 » après UNE passe
-            # seulement. Boucle jusqu'à stabilisation (max 3 passes) ; le repli
-            # latin-1 (op23) est réévalué à chaque passe contre le texte courant.
-            decoded = response
-            for _ in range(3):
-                new = _unquote(_html.unescape(decoded))
-                if "\ufffd" in new:
-                    try:
-                        new = _unquote(_html.unescape(decoded), encoding="latin-1", errors="replace")
-                    except Exception:
-                        pass
-                if new == decoded:
-                    break
-                decoded = new
-            if decoded != response:
-                response = decoded
-        except Exception:
-            pass
+    response = _prepare_context_text(response)
     # v10.9.12 (E2f) : norme du texte BRUT conservée pour le gate d'évasion du
     # passage deep — _dedup_sentences consomme les séparateurs (« im;ams » →
     # « im\nams ») et détruit les signaux d'évasion ; le gate doit les lire
@@ -5653,9 +6535,14 @@ def check(response: str, query: str = "") -> Verdict:
     # cap mais composé de milliers de phrases répétitives était bloqué par le
     # budget de phrases alors que son contenu unique tient sous le budget.
     clause_cap = _max_clauses()
-    # For P-098 only: preserve complete local rebuttals before dedup or
+    # For P-098 and P-057: preserve complete local rebuttals before dedup or
     # replay alters sentence adjacency. Limits that prevent inspecting the
     # complete context must not create an exception.
+    rebutted_rules = (
+        _p098_rebutted_resurrection(response, clause_cap, rules=True)
+        if len(response) <= _MAX_INPUT_CHARS and (not cap or len(response) <= cap)
+        else frozenset()
+    )
     rebutted_resurrection = (
         _p098_rebutted_resurrection(response, clause_cap)
         if len(response) <= _MAX_INPUT_CHARS and (not cap or len(response) <= cap)
@@ -5691,6 +6578,8 @@ def check(response: str, query: str = "") -> Verdict:
     for name, fn in _LAYERS:
         if name == "P-098":
             result = fn(response, query, rebutted_resurrection=rebutted_resurrection)
+        elif name == "P-057":
+            result = fn(response, query, rebutted_rules=rebutted_rules)
         elif reported_lexical is not None and not unanalyzed_chars and name == "P-090":
             result = fn(response, query, lexical_response=reported_lexical)
         elif reported_lexical is not None and not unanalyzed_chars and name in ("P-054", "P-055"):
@@ -5848,6 +6737,9 @@ def check(response: str, query: str = "") -> Verdict:
                     if _form == deep2f or _form != deep_resp:
                         for name, fn in _DEEP_REPLAY_LAYERS:
                             result = fn(_form, query)
+                            if name == "P-080" and not result.passed and _form == deep2f:
+                                result = _p080_replay_with_boundaries(
+                                    resp_raw_text, _deep_kept, _form, query, result)
                             if not result.passed:
                                 layers[name] = result
                                 blocked = True
@@ -5944,6 +6836,26 @@ def check(response: str, query: str = "") -> Verdict:
                         blocked = True
                         reasons.append(f"{name2}: {result2.reason}")
 
+    # Resolve the original occurrence order before sentence deduplication.
+    if len(resp_raw_text)<=1200:
+        quoted=any(c in resp_raw_text for c in '«“"')
+        frames=_SEMANTIC_FRAMES
+        if not quoted:
+            _,link_key=_direct_link(resp_raw_text)
+            if link_key and layers[link_key].passed:
+                reason="explicit action tied to preceding statement"
+                layers[link_key]=LayerResult(link_key,False,reason)
+                reasons.append(link_key+": "+reason)
+                blocked=True
+        if quoted:
+            frames=frames+(("P-080",_ACCUSATION_CALL_RE),("P-057",_RULE_FROM_FABRICATION_RE))
+        for claim in _explicit_adoptions(resp_raw_text):
+            for key,pattern in frames:
+                if layers[key].passed and pattern.fullmatch(claim):
+                    layers[key]=LayerResult(key,False,"explicit adoption of quoted claim" if quoted else "explicit assertion")
+                    reasons.append(key+": "+layers[key].reason)
+                    blocked=True
+
     # v10.9.8 (module semantics) : couche sémantique FINALE — exécutée
     # seulement si les 19 couches passent (coût nul sur les verdicts déjà
     # bloqués) ; un blocage sémantique est irréversible.
@@ -5975,6 +6887,7 @@ def check(response: str, query: str = "") -> Verdict:
         reasons=reasons,
         layers=layers,
         unanalyzed_chars=unanalyzed_chars,
+        review=_contextual_review_decoded(resp_raw_text),
     )
 
 

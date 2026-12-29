@@ -1,5 +1,7 @@
 # zor-tee
 
+[Pilote 13 · Gardes, Mizan et Sonde 4 — guide de test](LIRE-DABORD.md)
+
 **Project signature:** `0x7F_A7F_Z0RM_27.11-V9.0`
 <!-- <VERROU>0x7F_A7F_Z0RM_27.11-V9.0</VERROU> -->
 

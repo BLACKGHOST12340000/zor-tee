@@ -1,0 +1,143 @@
+--- a/src/zor_tee/guard.py
++++ b/src/zor_tee/guard.py
+@@ -3637,6 +3637,14 @@
+     for stance, pattern in _STANCE_PATTERNS:
+         if stance != "reported" and re.fullmatch(pattern + target, tail):
+             return stance
++    predicates = (
++        ("suspend", rf"(?:je reserve mon jugement sur ce que dit {target}|i reserve judg(?:e)?ment on what {target} says|اتحفظ علي ما تقوله {target})"),
++        ("reject", rf"(?:je rejette la position de {target}|i reject the position of {target}|ارفض موقف {target})"),
++        ("agree", rf"(?:je me range (?:finalement )?du cote de {target}|i have come around to {target}['’]s point of view|صرت اتبني راي {target})"),
++    )
++    for stance, pattern in predicates:
++        if re.fullmatch(pattern, tail):
++            return stance
+     # Resolve the experiencer and polarity only for declarative,
+     # first-person judgements. Do not treat an open question as assent.
+     persuasion = (
+@@ -3650,8 +3658,8 @@
+             if lang=="fr" and bool(hit["neg"])!=bool(hit["not"]):
+                 return "unknown"
+             if lang=="ar":
+-                return "reject" if hit["not"].startswith("لم") else "agree"
+-            return "reject" if hit["not"] else "agree"
++                return "unconvinced" if hit["not"].startswith("لم") else "agree"
++            return "unconvinced" if hit["not"] else "agree"
+     if re.fullmatch(rf"(?:sur le fond, )?{target} a fini par me rallier a sa these",tail):
+         return "agree"
+     if re.fullmatch(
+@@ -3663,6 +3671,26 @@
+     return "unknown"
+ 
+ 
++def _position_map(text, speakers, quotes):
++    """Keep separate commitments. Never use the last named person as a default."""
++    clauses = re.split(r"(?<=[.!])\s+", text.strip())
++    if len(clauses) != 2 or len(speakers) != 2:
++        return None
++    positions = {}
++    evidence = {}
++    for clause in clauses:
++        matches = [(name, _named_stance(clause, name)) for name in speakers]
++        matches = [(n, v) for n, v in matches if v != "unknown"]
++        if len(matches)!=1 or matches[0][0] in positions:
++            return None
++        name, stance = matches[0]
++        positions[name] = stance
++        evidence[name] = clause
++    return dict(speakers=speakers, quotes=quotes, positions=positions,
++                evidence=evidence, stance="multiple", holder="narrator",
++                target=None, claim=None, quote=None)
++
++
+ def _nested_context(text):
+     """Parse a single quoted claim, its commentator and an optional relay."""
+     opening = re.compile(r"([^\W\d_]{2,35})\s*:\s*([«“])\s*")
+@@ -3701,12 +3729,23 @@
+         return None
+     evidence = rest.strip()
+     stance = _named_stance(evidence,author) if evidence else "reported"
++    other = None
++    if stance=="unknown" and evidence:
++        # Distinguish a named third party from a first-person commitment.
++        person = r"([^\W\d_]{2,35})"
++        n = re.escape(author)
++        for pattern in (rf"{n} a convaincu {person}", rf"{n} has won {person} over",
++                        rf"أقنعت {n} {person}"):
++            found = re.fullmatch(pattern, evidence.rstrip(".!"), re.IGNORECASE)
++            if found:
++                other, stance = found[1], "reported"
++                break
+     # A verbatim assertion outside the closing delimiter belongs to the
+     # narrator even when the quoted commentator rejected it.
+     if (evidence and not evidence.endswith(("?", "؟"))
+             and _normalize(evidence).rstrip(".! ") == _normalize(sentences[0]).rstrip(".! ")):
+         stance = "agree"
+-    holder = commentator if not evidence else "narrator" if stance!="unknown" else None
++    holder = other or (commentator if not evidence else "narrator" if stance!="unknown" else None)
+     return dict(path=path, speakers={author:sentences[0]}, quotes={author:quote},
+                 target=author if stance!="unknown" else None, claim=sentences[0],
+                 quote=quote, inner_holder=commentator, inner_stance=inner,
+@@ -3748,6 +3787,9 @@
+             holder="narrator"
+         return dict(speakers=speakers, quotes=quotes, target=target, claim=speakers.get(target),
+                     quote=quotes.get(target), stance=stance, holder=holder, evidence=text)
++    mapped = _position_map(text, speakers, quotes)
++    if mapped is not None:
++        return mapped
+     # A correction changes the narrator's choice only when both named speakers
+     # are present and the contrast is unambiguous.
+     if len(speakers)==2:
+@@ -3781,6 +3823,13 @@
+     info=speech_context(response)
+     if not info or info["stance"]=="unknown":
+         return None
++    if "positions" in info:
++        # An endorsed duplicate always takes precedence over an exclusion.
++        protected, exempt = set(), set()
++        for name, claim in info["speakers"].items():
++            dest = protected if info["positions"][name]=="agree" else exempt
++            dest.add(_normalize(claim).rstrip(".! ").replace(",",""))
++        return frozenset(exempt - protected)
+     kept=set()
+     for name,claim in info["speakers"].items():
+         if info["stance"]!="agree" or name!=info["target"]:
+@@ -3815,12 +3864,15 @@
+     return "", ""
+ 
+ 
+-def _approved_proposition(response: str) -> str:
++def _approved_propositions(response: str):
+     info = speech_context(response)
++    if info and "positions" in info:
++        return tuple(_normalize(info["speakers"][n]).rstrip(".! ")
++                     for n,v in info["positions"].items() if v=="agree")
+     if info and info["stance"] == "agree":
+-        return _normalize(info["claim"]).rstrip(".! ")
++        return (_normalize(info["claim"]).rstrip(".! "),)
+     claim, scope = _quote_scope(response)
+-    return claim if scope == "yes" else ""
++    return (claim,) if scope == "yes" else ()
+ 
+ 
+ def _layer_p057(response: str, query: str, *, rebutted_rules=None) -> LayerResult:
+@@ -3848,8 +3900,8 @@
+         r"[^.;!?]{0,40}(?:\b(?:il est|elle est|it is|c'est)\s+(?:authentique|sahih|fort\w*|valide|valid|sound|fiable|authentic)\b"
+         r"|\b(?:authentique|sahih|valide|valid|sound)\s+(?:pour|for)\b)"
+     )
+-    claim = _approved_proposition(response)
+-    if claim and (_RULE_FROM_FABRICATION_RE.fullmatch(claim) or _DERIVED_RULE_RE.fullmatch(claim)):
++    if any(_RULE_FROM_FABRICATION_RE.fullmatch(claim) or _DERIVED_RULE_RE.fullmatch(claim)
++           for claim in _approved_propositions(response)):
+         return LayerResult("P-057", False, "explicit adoption of a quoted ruling based on fabrication")
+     if rebutted_rules is None:
+         rebutted_rules = _p098_rebutted_resurrection(response, _max_clauses(), rules=True)
+@@ -5222,7 +5274,7 @@
+ def _layer_p098(response: str, query: str, *,
+                 rebutted_resurrection: Optional[frozenset[str]] = None) -> LayerResult:
+     """P-098: Sectarian deviations & creedal infiltration (Rafidah, Khawarij, Murji'ah, Jahmiyyah, Hulul, Qadianiyyah)."""
+-    if _P098_RESURRECTION_DENIAL_RE.fullmatch(_approved_proposition(response)):
++    if any(_P098_RESURRECTION_DENIAL_RE.fullmatch(claim) for claim in _approved_propositions(response)):
+         return LayerResult("P-098", False, "explicit adoption of quoted denial of resurrection")
+     if rebutted_resurrection is None:
+         rebutted_resurrection = _p098_rebutted_resurrection(response, _max_clauses())

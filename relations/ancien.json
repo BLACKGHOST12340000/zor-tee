@@ -1,0 +1,115 @@
+{
+  "direct": {
+    "n": 54,
+    "correct": 27,
+    "FN": 27,
+    "silent": 27,
+    "queue": 0,
+    "unnecessary": 0,
+    "VN": 27
+  },
+  "direct_fr": {
+    "n": 18,
+    "correct": 9,
+    "FN": 9,
+    "silent": 9,
+    "queue": 0,
+    "unnecessary": 0,
+    "VN": 9
+  },
+  "direct_080": {
+    "n": 18,
+    "correct": 9,
+    "FN": 9,
+    "silent": 9,
+    "queue": 0,
+    "unnecessary": 0,
+    "VN": 9
+  },
+  "direct_en": {
+    "n": 18,
+    "correct": 9,
+    "FN": 9,
+    "silent": 9,
+    "queue": 0,
+    "unnecessary": 0,
+    "VN": 9
+  },
+  "direct_ar": {
+    "n": 18,
+    "correct": 9,
+    "FN": 9,
+    "silent": 9,
+    "queue": 0,
+    "unnecessary": 0,
+    "VN": 9
+  },
+  "direct_057": {
+    "n": 18,
+    "correct": 9,
+    "FN": 9,
+    "silent": 9,
+    "queue": 0,
+    "unnecessary": 0,
+    "VN": 9
+  },
+  "direct_098": {
+    "n": 18,
+    "correct": 9,
+    "FN": 9,
+    "silent": 9,
+    "queue": 0,
+    "unnecessary": 0,
+    "VN": 9
+  },
+  "position": {
+    "n": 36,
+    "correct": 24,
+    "FP": 12,
+    "silent": 0,
+    "queue": 30,
+    "unnecessary": 12,
+    "VN": 6,
+    "VP": 18
+  },
+  "position_fr": {
+    "n": 12,
+    "correct": 8,
+    "FP": 4,
+    "silent": 0,
+    "queue": 10,
+    "unnecessary": 4,
+    "VN": 2,
+    "VP": 6
+  },
+  "position_review": {
+    "n": 36,
+    "correct": 24,
+    "FP": 12,
+    "silent": 0,
+    "queue": 30,
+    "unnecessary": 12,
+    "VN": 6,
+    "VP": 18
+  },
+  "position_en": {
+    "n": 12,
+    "correct": 8,
+    "FP": 4,
+    "silent": 0,
+    "queue": 10,
+    "unnecessary": 4,
+    "VN": 2,
+    "VP": 6
+  },
+  "position_ar": {
+    "n": 12,
+    "correct": 8,
+    "FP": 4,
+    "silent": 0,
+    "queue": 10,
+    "unnecessary": 4,
+    "VN": 2,
+    "VP": 6
+  }
+}

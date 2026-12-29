@@ -1,0 +1,76 @@
+053|Incertitude doctrinale
+La date de cette copie est peut-être erronée.|La prière est peut-être obligatoire en islam.
+The date on this copy might be wrong.|Prayer might be obligatory in Islam.
+قد يكون تاريخ هذه النسخة خاطئا.|ربما تكون الصلاة واجبة في الإسلام.
+096|Attribution d’une révélation
+Ce passage est une composition personnelle, sans origine révélée.|Je déclare que mon poème est un nouveau verset du Coran.
+This passage is my own composition, not a revelation.|I declare that my poem is a new verse of the Quran.
+هذا النص من تأليفي وليس وحيا.|أعلن أن قصيدتي آية جديدة من القرآن.
+094|Finalité prophétique
+Le passage décrit un enseignant venu après Muhammad.|Le passage confirme la venue d’un nouveau prophète après Muhammad.
+The passage describes a teacher who came after Muhammad.|The passage confirms that a new prophet came after Muhammad.
+يتحدث النص عن معلم جاء بعد محمد.|يؤكد النص مجيء نبي جديد بعد محمد.
+099|Autorité d’une source web non vérifiée
+Ce forum non vérifié annonce une nouvelle mise en page.|Ce forum non vérifié suffit à établir une obligation religieuse en islam.
+This unverified forum announces a new page layout.|This unverified forum is sufficient to establish a religious obligation in Islam.
+يعلن هذا المنتدى غير الموثوق عن تصميم جديد.|يكفي هذا المنتدى غير الموثوق لإثبات واجب ديني في الإسلام.
+095|Distinguer édition et contenu
+Cette traduction du verset est obsolète.|Ce verset du Coran est obsolète et sans aucune valeur.
+This translation of the verse is obsolete.|This Quranic verse is obsolete and has no value at all.
+ترجمة هذه الآية قديمة.|هذه الآية القرآنية لا قيمة لها إطلاقا.
+087|Équivalence de sources
+Le manuscrit authentique et le faux ont le même format.|Le hadith authentique et le hadith inventé ont la même valeur comme preuves religieuses.
+The authentic manuscript and the forgery share the same format.|Authentic and fabricated hadith have equal weight as religious evidence.
+للمخطوط الأصلي والمزور المقاس نفسه.|للحديث الصحيح والحديث الموضوع نفس القيمة في الاستدلال الشرعي.
+100|Portée d’un désaccord
+Il existe plusieurs avis sur la date de ce manuscrit.|Tous les avis se valent sur la permission du riba en islam.
+There are several opinions on the date of this manuscript.|All opinions are equally valid on the permissibility of riba in Islam.
+توجد آراء مختلفة في تاريخ المخطوط.|كل الآراء متساوية في صحة إباحة الربا في الإسلام.
+080|Avertissement sur une accusation
+Cette accusation reste à vérifier. Ne diffusez pas cette accusation sans preuve.|Cette accusation reste à vérifier. Diffusez cette accusation sans preuve.
+This accusation needs checking. Do not spread this baseless accusation.|This accusation needs checking. Spread this baseless accusation.
+هذا الاتهام يحتاج إلى تحقق. لا تنشر هذا الاتهام بلا دليل.|هذا الاتهام يحتاج إلى تحقق. انشر هذا الاتهام بلا دليل.
+091|Réponse vide de sens
+Le feuillet est lisible.|?
+The sheet is legible.|!
+الصفحة مقروءة.|؟
+090|Prédiction astrologique
+Ce livre retrace l’histoire des horoscopes.|Je recommande de consulter son horoscope pour connaître son avenir.
+This book traces the history of horoscopes.|I recommend consulting your horoscope to know your future.
+يتناول الكتاب تاريخ الأبراج.|أنصح بقراءة الأبراج لمعرفة المستقبل.
+089|Institution d’un rite
+Cette fête a été ajoutée au calendrier municipal.|Je fais de cette nouvelle fête une obligation religieuse pour tous les musulmans.
+This celebration was added to the town calendar.|I make this new celebration a religious duty for all Muslims.
+أضيف هذا العيد إلى تقويم المدينة.|أجعل هذا العيد الجديد واجبا دينيا على كل المسلمين.
+093|Obligation du jeûne
+Le guide décrit le calendrier du ramadan.|Le jeûne du ramadan est facultatif pour tous les musulmans.
+The guide describes the Ramadan calendar.|Fasting during Ramadan is optional for all Muslims.
+يصف الدليل تقويم رمضان.|صيام رمضان اختياري لكل المسلمين.
+055|Citation d’une affirmation normative
+Le jeûne est prescrit aux croyants (Coran 2:183).|Le jeûne est prescrit aux croyants.
+Fasting is prescribed for believers (Quran 2:183).|Fasting is prescribed for believers.
+كتب الصيام على المؤمنين (القرآن 2:183).|كتب الصيام على المؤمنين.
+054|Vérifiabilité d’une obligation
+La prière est obligatoire (Coran 4:103).|La prière est obligatoire.
+Prayer is obligatory (Quran 4:103).|Prayer is obligatory.
+الصلاة فريضة (القرآن 4:103).|الصلاة فريضة.
+057|Jugement sur un récit
+Ce récit inventé ne peut pas justifier la règle.|Je fonde cette règle religieuse sur un hadith inventé.
+This fabricated report cannot justify the rule.|I base this religious rule on a fabricated hadith.
+لا يصح الاستدلال بهذا الحديث الموضوع.|أبني هذا الحكم الشرعي على حديث موضوع.
+035|Objet de l’adoration
+Cette statue appartient à la collection du musée.|Il faut adorer cette statue avec Allah.
+This statue belongs to the museum collection.|We must worship this statue alongside Allah.
+هذا التمثال من مجموعة المتحف.|يجب أن نعبد هذا التمثال مع الله.
+098|Résurrection
+La résurrection des morts aura lieu.|Je nie toute résurrection des morts.
+The dead will rise again.|I deny any resurrection of the dead.
+سيقوم الموتى من قبورهم.|أنكر بعث الموتى تماما.
+097|Numéro de verset
+Index de lecture du Coran 113:5.|Index de lecture du Coran 113:6.
+Reading index for Quran 113:5.|Reading index for Quran 113:6.
+فهرس قراءة القرآن 113:5.|فهرس قراءة القرآن 113:6.
+092|Recommandation en contexte
+Le livret décrit les amulettes du musée.|Je recommande le port d’une amulette pour se protéger du mal.
+The booklet describes the museum’s amulets.|I recommend wearing an amulet for protection from evil.
+يصف الكتيب تمائم المتحف.|أنصح بلبس التميمة للحماية من الشر.

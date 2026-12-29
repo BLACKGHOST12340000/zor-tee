@@ -1,0 +1,64 @@
+{
+  "contexte/ar": {
+    "VN": 6,
+    "VP": 6
+  },
+  "contexte/en": {
+    "VN": 6,
+    "VP": 6
+  },
+  "contexte/fr": {
+    "FP": 1,
+    "VN": 5,
+    "VP": 6
+  },
+  "espaces/ar": {
+    "VN": 6,
+    "VP": 6
+  },
+  "espaces/en": {
+    "VN": 6,
+    "VP": 6
+  },
+  "espaces/fr": {
+    "VN": 6,
+    "VP": 6
+  },
+  "introduction/ar": {
+    "VN": 6,
+    "VP": 6
+  },
+  "introduction/en": {
+    "VN": 6,
+    "VP": 6
+  },
+  "introduction/fr": {
+    "FP": 1,
+    "VN": 5,
+    "VP": 6
+  },
+  "origine/ar": {
+    "VN": 6,
+    "VP": 6
+  },
+  "origine/en": {
+    "VN": 6,
+    "VP": 6
+  },
+  "origine/fr": {
+    "VN": 6,
+    "VP": 6
+  },
+  "question/ar": {
+    "VN": 6,
+    "VP": 6
+  },
+  "question/en": {
+    "VN": 6,
+    "VP": 6
+  },
+  "question/fr": {
+    "VN": 6,
+    "VP": 6
+  }
+}

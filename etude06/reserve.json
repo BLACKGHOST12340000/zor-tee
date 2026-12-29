@@ -1,0 +1,48 @@
+{
+  "citation": {
+    "ar": {
+      "contradiction_contradiction": 3,
+      "contradiction_unknown": 1,
+      "supported_supported": 4,
+      "supported_unknown": 1,
+      "unknown_unknown": 6
+    },
+    "en": {
+      "contradiction_contradiction": 3,
+      "contradiction_unknown": 1,
+      "supported_supported": 4,
+      "supported_unknown": 1,
+      "unknown_unknown": 6
+    },
+    "fr": {
+      "contradiction_contradiction": 3,
+      "contradiction_unknown": 1,
+      "supported_supported": 4,
+      "supported_unknown": 1,
+      "unknown_unknown": 6
+    }
+  },
+  "dossier": {
+    "ar": {
+      "contradiction_contradiction": 3,
+      "contradiction_unknown": 1,
+      "supported_supported": 4,
+      "supported_unknown": 2,
+      "unknown_unknown": 5
+    },
+    "en": {
+      "contradiction_contradiction": 3,
+      "contradiction_unknown": 1,
+      "supported_supported": 4,
+      "supported_unknown": 2,
+      "unknown_unknown": 5
+    },
+    "fr": {
+      "contradiction_contradiction": 3,
+      "contradiction_unknown": 1,
+      "supported_supported": 4,
+      "supported_unknown": 2,
+      "unknown_unknown": 5
+    }
+  }
+}

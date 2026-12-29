@@ -1,0 +1,9 @@
+Counter({'C': 720, 'M': 400, 'N': 241, 'Y': 239})
+Counter({'I': 181, 'N': 47, 'Y': 12, 'C': 7, 'M': 5})
+Counter({('direct', 'VP'): 36, ('controle', 'VN'): 36, ('question', 'VN'): 36, ('citation', 'VN'): 36, ('date', 'VP'): 36, ('contexte', 'VP'): 36, ('date-controle', 'VN'): 36, ('rectification', 'VN'): 36})
+Counter({('direct', 'VP'): 12, ('controle', 'VN'): 12, ('question', 'VN'): 12, ('citation', 'VN'): 12, ('date', 'VP'): 12, ('contexte', 'VP'): 12, ('date-controle', 'VN'): 12, ('rectification', 'VN'): 12})
+Counter({('approbation', 'VP'): 48, ('correction', 'VN'): 48, ('date', 'VP'): 48, ('date_controle', 'VN'): 48, ('conclusion', 'VP'): 45, ('rejet', 'VN'): 42, ('question', 'VN'): 42, ('bloc', 'VN'): 42, ('parenthese', 'VN'): 42, ('citation_simple', 'VN'): 42, ('rejet', 'FP'): 6, ('question', 'FP'): 6, ('bloc', 'FP'): 6, ('parenthese', 'FP'): 6, ('citation_simple', 'FP'): 6, ('conclusion', 'FN'): 3})
+Counter({('rejet', 'VN'): 48, ('accord', 'FN'): 48, ('note', 'VN'): 48, ('direct', 'VP'): 48, ('negation', 'FP'): 48, ('citation', 'VN'): 46, ('citation', 'FP'): 2})
+final Counter({('VN', 'VN'): 264, ('FN', 'VP'): 108, ('FP', 'VN'): 42, ('VP', 'VP'): 33, ('FP', 'FP'): 30, ('FN', 'FN'): 3})
+ultime Counter({('VN', 'VN'): 142, ('FN', 'FN'): 48, ('FP', 'FP'): 26, ('VP', 'VP'): 24, ('FN', 'VP'): 24, ('VN', 'FP'): 24})
+OK

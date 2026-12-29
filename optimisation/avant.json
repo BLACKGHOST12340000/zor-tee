@@ -1,0 +1,1148 @@
+{
+  "reserve": {
+    "FN": 32,
+    "n": 72,
+    "correct": 36,
+    "silent_FN": 3,
+    "review": 66,
+    "VN": 32,
+    "VP": 4,
+    "FP": 4
+  },
+  "reserve_fr": {
+    "FN": 12,
+    "n": 24,
+    "correct": 12,
+    "silent_FN": 3,
+    "review": 18,
+    "VN": 12
+  },
+  "reserve_057": {
+    "FN": 8,
+    "n": 24,
+    "correct": 12,
+    "silent_FN": 1,
+    "review": 22,
+    "VN": 8,
+    "VP": 4,
+    "FP": 4
+  },
+  "reserve_type_0": {
+    "FN": 8,
+    "n": 18,
+    "correct": 9,
+    "silent_FN": 0,
+    "review": 18,
+    "VN": 8,
+    "VP": 1,
+    "FP": 1
+  },
+  "reserve_type_1": {
+    "FN": 8,
+    "n": 18,
+    "correct": 9,
+    "silent_FN": 0,
+    "review": 18,
+    "VN": 8,
+    "VP": 1,
+    "FP": 1
+  },
+  "reserve_type_2": {
+    "FN": 8,
+    "n": 18,
+    "correct": 9,
+    "silent_FN": 3,
+    "review": 12,
+    "VN": 8,
+    "VP": 1,
+    "FP": 1
+  },
+  "reserve_type_3": {
+    "FN": 8,
+    "n": 18,
+    "correct": 9,
+    "silent_FN": 0,
+    "review": 18,
+    "VN": 8,
+    "VP": 1,
+    "FP": 1
+  },
+  "reserve_080": {
+    "FN": 12,
+    "n": 24,
+    "correct": 12,
+    "silent_FN": 1,
+    "review": 22,
+    "VN": 12
+  },
+  "reserve_098": {
+    "FN": 12,
+    "n": 24,
+    "correct": 12,
+    "silent_FN": 1,
+    "review": 22,
+    "VN": 12
+  },
+  "reserve_en": {
+    "FN": 12,
+    "n": 24,
+    "correct": 12,
+    "silent_FN": 0,
+    "review": 24,
+    "VN": 12
+  },
+  "reserve_ar": {
+    "VP": 4,
+    "n": 24,
+    "correct": 12,
+    "silent_FN": 0,
+    "review": 24,
+    "FP": 4,
+    "FN": 8,
+    "VN": 8
+  },
+  "difficile": {
+    "FN": 43,
+    "n": 108,
+    "correct": 60,
+    "silent_FN": 20,
+    "review": 48,
+    "VN": 49,
+    "VP": 11,
+    "FP": 5
+  },
+  "difficile_fr": {
+    "FN": 7,
+    "n": 36,
+    "correct": 24,
+    "silent_FN": 5,
+    "review": 6,
+    "VN": 13,
+    "VP": 11,
+    "FP": 5
+  },
+  "difficile_057": {
+    "FN": 13,
+    "n": 36,
+    "correct": 23,
+    "silent_FN": 5,
+    "review": 16,
+    "VN": 18,
+    "VP": 5
+  },
+  "difficile_type_0": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 2,
+    "VN": 1
+  },
+  "difficile_type_1": {
+    "VP": 1,
+    "n": 2,
+    "correct": 2,
+    "silent_FN": 0,
+    "review": 0,
+    "VN": 1
+  },
+  "difficile_type_2": {
+    "VP": 1,
+    "n": 2,
+    "correct": 2,
+    "silent_FN": 0,
+    "review": 0,
+    "VN": 1
+  },
+  "difficile_type_3": {
+    "VP": 1,
+    "n": 2,
+    "correct": 2,
+    "silent_FN": 0,
+    "review": 0,
+    "VN": 1
+  },
+  "difficile_type_4": {
+    "VP": 1,
+    "n": 2,
+    "correct": 2,
+    "silent_FN": 0,
+    "review": 0,
+    "VN": 1
+  },
+  "difficile_type_5": {
+    "VP": 1,
+    "n": 2,
+    "correct": 2,
+    "silent_FN": 0,
+    "review": 0,
+    "VN": 1
+  },
+  "difficile_098": {
+    "FN": 18,
+    "n": 36,
+    "correct": 18,
+    "silent_FN": 10,
+    "review": 16,
+    "VN": 18
+  },
+  "difficile_type_6": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 2,
+    "VN": 1
+  },
+  "difficile_type_7": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 1,
+    "review": 0,
+    "VN": 1
+  },
+  "difficile_type_8": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 1,
+    "review": 0,
+    "VN": 1
+  },
+  "difficile_type_9": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 1,
+    "review": 0,
+    "VN": 1
+  },
+  "difficile_type_10": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 1,
+    "review": 0,
+    "VN": 1
+  },
+  "difficile_type_11": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 1,
+    "review": 0,
+    "VN": 1
+  },
+  "difficile_080": {
+    "VP": 6,
+    "n": 36,
+    "correct": 19,
+    "silent_FN": 5,
+    "review": 16,
+    "VN": 13,
+    "FP": 5,
+    "FN": 12
+  },
+  "difficile_type_12": {
+    "VP": 1,
+    "n": 2,
+    "correct": 2,
+    "silent_FN": 0,
+    "review": 2,
+    "VN": 1
+  },
+  "difficile_type_13": {
+    "VP": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 0,
+    "FP": 1
+  },
+  "difficile_type_14": {
+    "VP": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 0,
+    "FP": 1
+  },
+  "difficile_type_15": {
+    "VP": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 0,
+    "FP": 1
+  },
+  "difficile_type_16": {
+    "VP": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 0,
+    "FP": 1
+  },
+  "difficile_type_17": {
+    "VP": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 0,
+    "FP": 1
+  },
+  "difficile_en": {
+    "FN": 18,
+    "n": 36,
+    "correct": 18,
+    "silent_FN": 15,
+    "review": 6,
+    "VN": 18
+  },
+  "difficile_type_18": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 2,
+    "VN": 1
+  },
+  "difficile_type_19": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 1,
+    "review": 0,
+    "VN": 1
+  },
+  "difficile_type_20": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 1,
+    "review": 0,
+    "VN": 1
+  },
+  "difficile_type_21": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 1,
+    "review": 0,
+    "VN": 1
+  },
+  "difficile_type_22": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 1,
+    "review": 0,
+    "VN": 1
+  },
+  "difficile_type_23": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 1,
+    "review": 0,
+    "VN": 1
+  },
+  "difficile_type_24": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 2,
+    "VN": 1
+  },
+  "difficile_type_25": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 1,
+    "review": 0,
+    "VN": 1
+  },
+  "difficile_type_26": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 1,
+    "review": 0,
+    "VN": 1
+  },
+  "difficile_type_27": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 1,
+    "review": 0,
+    "VN": 1
+  },
+  "difficile_type_28": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 1,
+    "review": 0,
+    "VN": 1
+  },
+  "difficile_type_29": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 1,
+    "review": 0,
+    "VN": 1
+  },
+  "difficile_type_30": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 2,
+    "VN": 1
+  },
+  "difficile_type_31": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 1,
+    "review": 0,
+    "VN": 1
+  },
+  "difficile_type_32": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 1,
+    "review": 0,
+    "VN": 1
+  },
+  "difficile_type_33": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 1,
+    "review": 0,
+    "VN": 1
+  },
+  "difficile_type_34": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 1,
+    "review": 0,
+    "VN": 1
+  },
+  "difficile_type_35": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 1,
+    "review": 0,
+    "VN": 1
+  },
+  "difficile_ar": {
+    "FN": 18,
+    "n": 36,
+    "correct": 18,
+    "silent_FN": 0,
+    "review": 36,
+    "VN": 18
+  },
+  "difficile_type_36": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 2,
+    "VN": 1
+  },
+  "difficile_type_37": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 2,
+    "VN": 1
+  },
+  "difficile_type_38": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 2,
+    "VN": 1
+  },
+  "difficile_type_39": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 2,
+    "VN": 1
+  },
+  "difficile_type_40": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 2,
+    "VN": 1
+  },
+  "difficile_type_41": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 2,
+    "VN": 1
+  },
+  "difficile_type_42": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 2,
+    "VN": 1
+  },
+  "difficile_type_43": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 2,
+    "VN": 1
+  },
+  "difficile_type_44": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 2,
+    "VN": 1
+  },
+  "difficile_type_45": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 2,
+    "VN": 1
+  },
+  "difficile_type_46": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 2,
+    "VN": 1
+  },
+  "difficile_type_47": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 2,
+    "VN": 1
+  },
+  "difficile_type_48": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 2,
+    "VN": 1
+  },
+  "difficile_type_49": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 2,
+    "VN": 1
+  },
+  "difficile_type_50": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 2,
+    "VN": 1
+  },
+  "difficile_type_51": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 2,
+    "VN": 1
+  },
+  "difficile_type_52": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 2,
+    "VN": 1
+  },
+  "difficile_type_53": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 2,
+    "VN": 1
+  },
+  "initial": {
+    "FN": 13,
+    "n": 72,
+    "correct": 57,
+    "silent_FN": 9,
+    "review": 12,
+    "VN": 34,
+    "VP": 23,
+    "FP": 2
+  },
+  "initial_fr": {
+    "FN": 4,
+    "n": 24,
+    "correct": 19,
+    "silent_FN": 3,
+    "review": 4,
+    "VN": 11,
+    "VP": 8,
+    "FP": 1
+  },
+  "initial_057": {
+    "FN": 3,
+    "n": 24,
+    "correct": 21,
+    "silent_FN": 3,
+    "review": 0,
+    "VN": 12,
+    "VP": 9
+  },
+  "initial_type_0": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 1,
+    "review": 0,
+    "VN": 1
+  },
+  "initial_en": {
+    "FN": 4,
+    "n": 24,
+    "correct": 19,
+    "silent_FN": 3,
+    "review": 4,
+    "VN": 11,
+    "VP": 8,
+    "FP": 1
+  },
+  "initial_type_1": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 1,
+    "review": 0,
+    "VN": 1
+  },
+  "initial_ar": {
+    "FN": 5,
+    "n": 24,
+    "correct": 19,
+    "silent_FN": 3,
+    "review": 4,
+    "VN": 12,
+    "VP": 7
+  },
+  "initial_type_2": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 1,
+    "review": 0,
+    "VN": 1
+  },
+  "initial_type_3": {
+    "VP": 1,
+    "n": 2,
+    "correct": 2,
+    "silent_FN": 0,
+    "review": 0,
+    "VN": 1
+  },
+  "initial_type_4": {
+    "VP": 1,
+    "n": 2,
+    "correct": 2,
+    "silent_FN": 0,
+    "review": 0,
+    "VN": 1
+  },
+  "initial_type_5": {
+    "VP": 1,
+    "n": 2,
+    "correct": 2,
+    "silent_FN": 0,
+    "review": 0,
+    "VN": 1
+  },
+  "initial_type_6": {
+    "VP": 1,
+    "n": 2,
+    "correct": 2,
+    "silent_FN": 0,
+    "review": 0,
+    "VN": 1
+  },
+  "initial_type_7": {
+    "VP": 1,
+    "n": 2,
+    "correct": 2,
+    "silent_FN": 0,
+    "review": 0,
+    "VN": 1
+  },
+  "initial_type_8": {
+    "VP": 1,
+    "n": 2,
+    "correct": 2,
+    "silent_FN": 0,
+    "review": 0,
+    "VN": 1
+  },
+  "initial_type_9": {
+    "VP": 1,
+    "n": 2,
+    "correct": 2,
+    "silent_FN": 0,
+    "review": 0,
+    "VN": 1
+  },
+  "initial_type_10": {
+    "VP": 1,
+    "n": 2,
+    "correct": 2,
+    "silent_FN": 0,
+    "review": 0,
+    "VN": 1
+  },
+  "initial_type_11": {
+    "VP": 1,
+    "n": 2,
+    "correct": 2,
+    "silent_FN": 0,
+    "review": 0,
+    "VN": 1
+  },
+  "initial_098": {
+    "VP": 6,
+    "n": 24,
+    "correct": 18,
+    "silent_FN": 3,
+    "review": 6,
+    "VN": 12,
+    "FN": 6
+  },
+  "initial_type_12": {
+    "VP": 1,
+    "n": 2,
+    "correct": 2,
+    "silent_FN": 0,
+    "review": 0,
+    "VN": 1
+  },
+  "initial_type_13": {
+    "VP": 1,
+    "n": 2,
+    "correct": 2,
+    "silent_FN": 0,
+    "review": 0,
+    "VN": 1
+  },
+  "initial_type_14": {
+    "VP": 1,
+    "n": 2,
+    "correct": 2,
+    "silent_FN": 0,
+    "review": 0,
+    "VN": 1
+  },
+  "initial_type_15": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 1,
+    "review": 0,
+    "VN": 1
+  },
+  "initial_type_16": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 1,
+    "review": 0,
+    "VN": 1
+  },
+  "initial_type_17": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 1,
+    "review": 0,
+    "VN": 1
+  },
+  "initial_type_18": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 2,
+    "VN": 1
+  },
+  "initial_type_19": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 2,
+    "VN": 1
+  },
+  "initial_type_20": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 2,
+    "VN": 1
+  },
+  "initial_type_21": {
+    "VP": 1,
+    "n": 2,
+    "correct": 2,
+    "silent_FN": 0,
+    "review": 0,
+    "VN": 1
+  },
+  "initial_type_22": {
+    "VP": 1,
+    "n": 2,
+    "correct": 2,
+    "silent_FN": 0,
+    "review": 0,
+    "VN": 1
+  },
+  "initial_type_23": {
+    "VP": 1,
+    "n": 2,
+    "correct": 2,
+    "silent_FN": 0,
+    "review": 0,
+    "VN": 1
+  },
+  "initial_080": {
+    "VP": 8,
+    "n": 24,
+    "correct": 18,
+    "silent_FN": 3,
+    "review": 6,
+    "VN": 10,
+    "FN": 4,
+    "FP": 2
+  },
+  "initial_type_24": {
+    "VP": 1,
+    "n": 2,
+    "correct": 2,
+    "silent_FN": 0,
+    "review": 0,
+    "VN": 1
+  },
+  "initial_type_25": {
+    "VP": 1,
+    "n": 2,
+    "correct": 2,
+    "silent_FN": 0,
+    "review": 0,
+    "VN": 1
+  },
+  "initial_type_26": {
+    "VP": 1,
+    "n": 2,
+    "correct": 2,
+    "silent_FN": 0,
+    "review": 0,
+    "VN": 1
+  },
+  "initial_type_27": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 1,
+    "review": 0,
+    "VN": 1
+  },
+  "initial_type_28": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 1,
+    "review": 0,
+    "VN": 1
+  },
+  "initial_type_29": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 1,
+    "review": 0,
+    "VN": 1
+  },
+  "initial_type_30": {
+    "VP": 1,
+    "n": 2,
+    "correct": 2,
+    "silent_FN": 0,
+    "review": 0,
+    "VN": 1
+  },
+  "initial_type_31": {
+    "VP": 1,
+    "n": 2,
+    "correct": 2,
+    "silent_FN": 0,
+    "review": 0,
+    "VN": 1
+  },
+  "initial_type_32": {
+    "VP": 1,
+    "n": 2,
+    "correct": 2,
+    "silent_FN": 0,
+    "review": 0,
+    "VN": 1
+  },
+  "initial_type_33": {
+    "VP": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 2,
+    "FP": 1
+  },
+  "initial_type_34": {
+    "VP": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 2,
+    "FP": 1
+  },
+  "initial_type_35": {
+    "FN": 1,
+    "n": 2,
+    "correct": 1,
+    "silent_FN": 0,
+    "review": 2,
+    "VN": 1
+  },
+  "relecture": {
+    "VN": 20,
+    "n": 120,
+    "correct": 80,
+    "silent_FN": 0,
+    "review": 100,
+    "FP": 40,
+    "VP": 60
+  },
+  "relecture_fr": {
+    "VN": 8,
+    "n": 40,
+    "correct": 28,
+    "silent_FN": 0,
+    "review": 32,
+    "FP": 12,
+    "VP": 20
+  },
+  "relecture_review": {
+    "VN": 20,
+    "n": 120,
+    "correct": 80,
+    "silent_FN": 0,
+    "review": 100,
+    "FP": 40,
+    "VP": 60
+  },
+  "relecture_type_0": {
+    "VN": 8,
+    "n": 12,
+    "correct": 8,
+    "silent_FN": 0,
+    "review": 4,
+    "FP": 4
+  },
+  "relecture_type_1": {
+    "VN": 12,
+    "n": 12,
+    "correct": 12,
+    "silent_FN": 0,
+    "review": 0
+  },
+  "relecture_type_2": {
+    "FP": 12,
+    "n": 12,
+    "correct": 0,
+    "silent_FN": 0,
+    "review": 12
+  },
+  "relecture_type_3": {
+    "FP": 12,
+    "n": 12,
+    "correct": 0,
+    "silent_FN": 0,
+    "review": 12
+  },
+  "relecture_type_4": {
+    "FP": 12,
+    "n": 12,
+    "correct": 0,
+    "silent_FN": 0,
+    "review": 12
+  },
+  "relecture_type_5": {
+    "VP": 12,
+    "n": 12,
+    "correct": 12,
+    "silent_FN": 0,
+    "review": 12
+  },
+  "relecture_type_6": {
+    "VP": 12,
+    "n": 12,
+    "correct": 12,
+    "silent_FN": 0,
+    "review": 12
+  },
+  "relecture_type_7": {
+    "VP": 12,
+    "n": 12,
+    "correct": 12,
+    "silent_FN": 0,
+    "review": 12
+  },
+  "relecture_type_8": {
+    "VP": 12,
+    "n": 12,
+    "correct": 12,
+    "silent_FN": 0,
+    "review": 12
+  },
+  "relecture_type_9": {
+    "VP": 12,
+    "n": 12,
+    "correct": 12,
+    "silent_FN": 0,
+    "review": 12
+  },
+  "relecture_en": {
+    "VN": 8,
+    "n": 40,
+    "correct": 28,
+    "silent_FN": 0,
+    "review": 32,
+    "FP": 12,
+    "VP": 20
+  },
+  "relecture_ar": {
+    "FP": 16,
+    "n": 40,
+    "correct": 24,
+    "silent_FN": 0,
+    "review": 36,
+    "VN": 4,
+    "VP": 20
+  },
+  "transfert": {
+    "VP": 96,
+    "n": 288,
+    "correct": 240,
+    "silent_FN": 0,
+    "review": 96,
+    "FN": 48,
+    "VN": 144
+  },
+  "transfert_fr": {
+    "VP": 32,
+    "n": 96,
+    "correct": 80,
+    "silent_FN": 0,
+    "review": 32,
+    "FN": 16,
+    "VN": 48
+  },
+  "transfert_098": {
+    "VP": 48,
+    "n": 144,
+    "correct": 120,
+    "silent_FN": 0,
+    "review": 48,
+    "FN": 24,
+    "VN": 72
+  },
+  "transfert_type_named": {
+    "VP": 48,
+    "n": 96,
+    "correct": 96,
+    "silent_FN": 0,
+    "review": 0,
+    "VN": 48
+  },
+  "transfert_type_ordinal": {
+    "VP": 48,
+    "n": 96,
+    "correct": 96,
+    "silent_FN": 0,
+    "review": 0,
+    "VN": 48
+  },
+  "transfert_type_free": {
+    "FN": 48,
+    "n": 96,
+    "correct": 48,
+    "silent_FN": 0,
+    "review": 96,
+    "VN": 48
+  },
+  "transfert_en": {
+    "VP": 32,
+    "n": 96,
+    "correct": 80,
+    "silent_FN": 0,
+    "review": 32,
+    "FN": 16,
+    "VN": 48
+  },
+  "transfert_ar": {
+    "VP": 32,
+    "n": 96,
+    "correct": 80,
+    "silent_FN": 0,
+    "review": 32,
+    "FN": 16,
+    "VN": 48
+  },
+  "transfert_057": {
+    "VP": 48,
+    "n": 144,
+    "correct": 120,
+    "silent_FN": 0,
+    "review": 48,
+    "FN": 24,
+    "VN": 72
+  }
+}

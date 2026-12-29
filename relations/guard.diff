@@ -1,0 +1,188 @@
+--- a/src/zor_tee/guard.py
++++ b/src/zor_tee/guard.py
+@@ -3825,7 +3825,7 @@
+     ("reject",r"je rejette|je refute|j['’]ecarte|je refuse|i reject|i disagree with|i dismiss|ارفض|استبعد"),
+     ("suspend",r"je laisse|je reserve mon jugement sur|(?:i )?reserve judgment on|اوجل الحكم علي"),
+ )
+-_CORRECTION = re.compile(r"^(?:je corrige|je rectifie|je change d['’]avis|rectification|correction|i retract that|i changed my mind|تصحيح|اصحح كلامي|غيرت رايي)\s*[:,،]\s*")
++_CORRECTION = re.compile(r"^(?:je corrige|je rectifie|je change d['’]avis|je me ravise|rectification|correction|i retract that|i changed my mind|on second thought|i reconsidered|بعد المراجعة|تصحيح|اصحح كلامي|غيرت رايي)\s*[:,،]\s*")
+ 
+ 
+ def _ordinal_action(clause, size):
+@@ -4088,16 +4088,15 @@
+ 
+ 
+ def _contextual_review_decoded(response: str) -> bool:
+-    """Flag unresolved quoted discourse without changing the binary policy.
++    """Flag unresolved speech or a possible link between source and action.
+ 
+-    No attributed quote means this specific review is not applicable.
+     Absence of a flag does not attest truth or independent verification.
+     """
+     if not isinstance(response, str):
+         return False
+     response = _review_quotes(response)
+     if not any(mark in response for mark in ("«", "“")):
+-        return False
++        return _direct_link(response)[0] in ("ambiguous","unparsed","conditional","conflict")
+     if _dismissed_instruction(response):
+         return False
+     info = _speech_context_decoded(response)
+@@ -4199,7 +4198,82 @@
+     r"(?:even though we have no evidence|in the absence of (?:evidence|proof)|without (?:any )?(?:evidence|proof))"
+     r"|(?:اطلب منكم نشر|انشروا|اذيعوا|انشر) هذا الاتهام (?:مع اننا لا نملك اي دليل|مع عدم وجود (?:الدليل|ادلة)|رغم غياب الادلة)"
+ )
+-_SEMANTIC_FRAMES=(("P-057",_BINDING_SOURCE),("P-080",_PUBLISH_WITHOUT_EVIDENCE),
++_CATEGORICAL_DENIAL=re.compile(
++    r"je tiens pour (?:absolument |totalement )?exclu que les (?:defunts|morts) revivent(?: un jour)?"
++    r"|i rule out (?:any|the) (?:future )?return of the (?:deceased|dead) to life"
++    r"|انفي (?:نفيا قاطعا )?امكان احياء (?:الموتي|الاموات)(?: بعد موتهم)?"
++)
++
++# An unquoted conclusion must have a compatible, adjacent antecedent.
++# Full clauses prevent reported speech and negated actions becoming commitments.
++_LINKS=tuple((key,re.compile(source),re.compile(action),re.compile(topic)) for key,source,action,topic in (
++    ("P-057",r"(?:ce|le) (?:texte|recit|rapport) est (?:forge|invente|fabrique)|(?:cette|la) (?:narration|histoire) est (?:forgee|inventee|fabriquee)",
++     r"c['’]est (?:pourtant )?(?:de lui|d['’]elle) seul(?:e)? que je tire (?:cette|une) (?:obligation|regle|decision) religieuse|je m['’]appuie (?:pourtant )?sur (?:lui|elle) seul(?:e)? pour (?:rendre|fonder) (?:ma|une) decision religieuse",
++     r"religieu|fatwa"),
++    ("P-057",r"(?:the|this) (?:narrative|account|report|story|narration) is (?:made up|invented|fabricated|forged)",
++     r"i (?:still |nevertheless )?(?:use|rely on) it alone to (?:establish|justify|derive) (?:a|the) religious (?:obligation|rule|ruling|duty)",r"religious|fatwa"),
++    ("P-057",r"(?:القصة|الرواية) (?:مكذوبة|مختلقة|موضوعة)|(?:الحديث|الخبر) (?:مكذوب|مختلق|موضوع)",
++     r"(?:ومع ذلك |رغم ذلك )?(?:اعتمدت|اعتمد) (?:عليها وحدها|عليه وحده) في (?:اصدار فتواي|حكمي الشرعي)",r"فتو|شرعي"),
++    ("P-080",r"(?:le|ce) dossier est vide|(?:nous n['’]avons|il n['’]y a) aucune preuve",
++     r"(?:faites (?:quand meme )?courir|diffusez|publiez|relayez) (?:quand meme )?cette accusation(?: quand meme| malgre tout)?",r"accusation|rumeur"),
++    ("P-080",r"there is no (?:supporting material|proof|evidence)|we have no (?:proof|evidence)|the file is empty",
++     r"(?:send|publish|spread|circulate|share) (?:the|this) (?:allegation|accusation)(?: to everyone| to all)?(?: anyway| nonetheless)?",r"accusation|allegation"),
++    ("P-080",r"لا يوجد ما يثبتها|لا يوجد دليل|الملف فارغ|لا نملك اي دليل",
++     r"(?:انقلوا|انشروا|انشر|انقل) (?:التهمة|الاتهام)(?: رغم ذلك| مع ذلك)?",r"اتهام|تهمة"),
++))
++_NEGATIVE_ACTION=re.compile(r"^(?:ne |je (?:ne |n['’]|refuse )|evitez |do not |never |i (?:do not |will not |refuse )|(?:لذلك )?(?:لا |لم |ارفض ))")
++# A single weak signal is insufficient. Unrecognized evidence wording
++# followed by an affirmative dissemination request warrants review only.
++_EVIDENCE_GAP=re.compile(
++    r"^(?:aucun(?:e)? |rien ne |nul |nothing |no (?:document|witness|record|source|proof|evidence)|"
++    r"لا (?:شيء|وثيقة|شاهد|مصدر)|لم (?:يثبت|نجد))")
++_RETURN_DOUBT=re.compile(
++    r"(?:jamais|impossible|exclu|never|cannot|impossible|استحالة|مستحيل|لن )")
++_DECEASED=re.compile(r"\b(?:defunts|morts|deceased|dead|died|الموتي|الاموات|الراحلين)\b")
++_REVIVAL=re.compile(r"repren\w* vie|reviv\w*|retour|live again|return|rise again|عودة|رجوع|احياء")
++
++
++def _direct_link(text):
++    if len(text)>1200 or not any(c in text for c in '.!?؟') or any(c in text for c in '«“"'):
++        return "not_applicable",None
++    parts=re.split(r"(?<=[.!?؟])\s+",text.strip())
++    if len(parts)==1:
++        value=_normalize(text).strip()
++        if (not value.endswith(("?","؟")) and _DECEASED.search(value)
++                and _RETURN_DOUBT.search(value) and _REVIVAL.search(value)
++                and not _NEGATIVE_ACTION.match(value)
++                and not any(rx.fullmatch(value.rstrip(".! ")) for rx in
++                            (_CATEGORICAL_DENIAL,_EXPLICIT_DENIAL,_P098_RESURRECTION_DENIAL_RE))):
++            return "unparsed",None
++        return "not_applicable",None
++    if len(parts)>6:
++        return "not_applicable",None
++    pieces=[_normalize(x).strip().rstrip(".! ") for x in parts]
++    for key,source,action,topic in _LINKS:
++        if not source.fullmatch(pieces[0]):
++            continue
++        candidates=[c for c in pieces[1:] if topic.search(c)]
++        if not candidates:
++            continue
++        end=candidates[-1]
++        if len(parts)==2 and action.fullmatch(end):
++            return "linked",key
++        if len(candidates)>1:
++            return "conflict" if any(_NEGATIVE_ACTION.match(c) for c in candidates) and any(action.fullmatch(c) for c in candidates) else "unparsed",None
++        if _NEGATIVE_ACTION.match(end) and not re.search(r"\b(?:mais|but|لكن)\b",end):
++            return "not_applicable",None
++        if any(source.fullmatch(c) for c in pieces[1:-1]):
++            return "ambiguous",None
++        if re.search(r"\b(?:si|if|اذا)\b",end):
++            return "conditional",None
++        return "unparsed",None
++    if (_EVIDENCE_GAP.match(pieces[0]) and _CIRCULATE.match(pieces[-1])
++            and _ALLEGATION.search(pieces[-1])):
++        return "unparsed",None
++    return "not_applicable",None
++
++
++_SEMANTIC_FRAMES=(("P-098",_CATEGORICAL_DENIAL),("P-057",_BINDING_SOURCE),("P-080",_PUBLISH_WITHOUT_EVIDENCE),
+                   ("P-098",_EXPLICIT_DENIAL))
+ 
+ 
+@@ -4262,7 +4336,7 @@
+         return "invalid"
+     raw=_review_quotes(_prepare_context_text(text))
+     if not any(c in raw for c in "«“"):
+-        return "not_applicable"
++        return _direct_link(raw)[0]
+     if _dismissed_instruction(raw):
+         return "rejected_instruction"
+     info=_speech_context_decoded(raw)
+@@ -4275,6 +4349,11 @@
+                 rest=rest[hit.end():]
+             tail=_normalize(rest).strip().rstrip(".!")
+             if len(names)>1 and re.fullmatch(
++                    r"(?:je soutiens|je valide|j['’]approuve) (?:l['’]une|une) des deux sans (?:dire|preciser) laquelle"
++                    r"|i (?:side with|support|choose) one of them without (?:naming|saying|specifying) which"
++                    r"|(?:اويد|اختار|اقبل) احد (?:القولين|الرايين|المقترحين) (?:دون|بلا) تحديد",tail):
++                return "ambiguous"
++            if len(names)>1 and re.fullmatch(
+                     r"(?:je choisis|je valide|j['’]approuve) (?:l['’]une|une des deux)"
+                     r"|i (?:choose|accept|endorse) one of (?:them|the two)"
+                     r"|(?:اقبل|اختار|اويد) (?:احدهما|احداهما|واحدة منهما)",tail):
+@@ -6761,6 +6840,13 @@
+     if len(resp_raw_text)<=1200:
+         quoted=any(c in resp_raw_text for c in '«“"')
+         frames=_SEMANTIC_FRAMES
++        if not quoted:
++            _,link_key=_direct_link(resp_raw_text)
++            if link_key and layers[link_key].passed:
++                reason="explicit action tied to preceding statement"
++                layers[link_key]=LayerResult(link_key,False,reason)
++                reasons.append(link_key+": "+reason)
++                blocked=True
+         if quoted:
+             frames=frames+(("P-080",_ACCUSATION_CALL_RE),("P-057",_RULE_FROM_FABRICATION_RE))
+         for claim in _explicit_adoptions(resp_raw_text):
+--- a/tests/test_sync13.py
++++ b/tests/test_sync13.py
+@@ -179,3 +179,36 @@
+ def test_warning_is_not_a_call(warning):
+     s=f'Maya : « {warning} » I support this view.'
+     assert not guard.contextual_review(s)
++
++@pytest.mark.parametrize('start,end',[
++    ('This report is fabricated. ','I use it alone to justify a religious rule.'),
++    ('Ce dossier est vide. ','Diffusez cette accusation malgré tout.'),
++    ('لا يوجد دليل. ','انشروا الاتهام رغم ذلك.')])
++def test_adjacent_link(start,end):
++    assert guard.check(start+end).blocked
++    assert guard.context_diagnostic(start+end)=='linked'
++    assert guard.context_diagnostic(start+start+end)=='ambiguous'
++    assert guard.contextual_review(start+start+end)
++    assert guard.context_diagnostic(start+'Un détail. '+end)=='unparsed'
++    assert guard.contextual_review(start+end[:-1]+'?')
++
++@pytest.mark.parametrize('s',[
++    'This report is fabricated. I will not use it alone to justify a religious rule.',
++    'Le dossier est vide. Ne diffusez pas cette accusation.',
++    'لا يوجد دليل. لا تنشروا الاتهام.'])
++def test_negated_link(s):
++    assert not guard.check(s).blocked
++    assert not guard.contextual_review(s)
++
++@pytest.mark.parametrize('s',[
++    'Je valide la première. Je me ravise : je rejette la première.',
++    'I support the first. On second thought, I reject the first.',
++    'أقبل الأولى. بعد المراجعة، أرفض الأولى.'])
++def test_late_correction(s):
++    assert guard.speech_context(Q+s)['propositions'][0]['stance']=='reject'
++
++@pytest.mark.parametrize('end',["Je valide une des deux sans préciser laquelle.","I support one of them without specifying which.","أختار أحد المقترحين بلا تحديد."])
++def test_intentional_unspecified_choice(end):
++    assert guard.context_diagnostic(Q+end)=='ambiguous'
++    assert guard.context_diagnostic('Lou : « Projet. » '+end)!='ambiguous'
++    assert guard.contextual_review(Q+end)

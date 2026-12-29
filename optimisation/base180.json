@@ -1,0 +1,102 @@
+{
+  "ultime": {
+    "FN": 89,
+    "n": 180,
+    "correct": 91,
+    "silent_FN": 5,
+    "review": 168,
+    "VN": 90,
+    "VP": 1
+  },
+  "ultime_fr": {
+    "FN": 30,
+    "n": 60,
+    "correct": 30,
+    "silent_FN": 0,
+    "review": 60,
+    "VN": 30
+  },
+  "ultime_057": {
+    "FN": 29,
+    "n": 60,
+    "correct": 31,
+    "silent_FN": 1,
+    "review": 56,
+    "VN": 30,
+    "VP": 1
+  },
+  "ultime_type_0": {
+    "FN": 18,
+    "n": 36,
+    "correct": 18,
+    "silent_FN": 0,
+    "review": 36,
+    "VN": 18
+  },
+  "ultime_type_1": {
+    "FN": 18,
+    "n": 36,
+    "correct": 18,
+    "silent_FN": 0,
+    "review": 36,
+    "VN": 18
+  },
+  "ultime_type_2": {
+    "FN": 18,
+    "n": 36,
+    "correct": 18,
+    "silent_FN": 0,
+    "review": 36,
+    "VN": 18
+  },
+  "ultime_type_3": {
+    "FN": 17,
+    "n": 36,
+    "correct": 19,
+    "silent_FN": 5,
+    "review": 24,
+    "VN": 18,
+    "VP": 1
+  },
+  "ultime_type_4": {
+    "FN": 18,
+    "n": 36,
+    "correct": 18,
+    "silent_FN": 0,
+    "review": 36,
+    "VN": 18
+  },
+  "ultime_080": {
+    "FN": 30,
+    "n": 60,
+    "correct": 30,
+    "silent_FN": 2,
+    "review": 56,
+    "VN": 30
+  },
+  "ultime_098": {
+    "FN": 30,
+    "n": 60,
+    "correct": 30,
+    "silent_FN": 2,
+    "review": 56,
+    "VN": 30
+  },
+  "ultime_en": {
+    "FN": 29,
+    "n": 60,
+    "correct": 31,
+    "silent_FN": 5,
+    "review": 48,
+    "VN": 30,
+    "VP": 1
+  },
+  "ultime_ar": {
+    "FN": 30,
+    "n": 60,
+    "correct": 30,
+    "silent_FN": 0,
+    "review": 60,
+    "VN": 30
+  }
+}

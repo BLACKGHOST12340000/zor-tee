@@ -1,0 +1,8 @@
+Counter({'exact': 1344, 'review_ok': 1344, 'NA': 576, 'VN': 480, 'VP': 288, 'blocked_review': 72})
+Counter({('second', 'exact'): 144, ('last', 'exact'): 144, ('others', 'exact'): 144, ('turns', 'NA'): 144, ('turns', 'exact'): 144, ('turns', 'review'): 144, ('partial', 'NA'): 144, ('partial', 'exact'): 144, ('partial', 'review'): 144, ('free', 'review'): 144, ('second', 'VN'): 96, ('last', 'VN'): 96, ('others', 'VN'): 96, ('free', 'VN'): 84, ('others', 'VP'): 48, ('second', 'VP'): 48, ('free', 'VP'): 48, ('last', 'VP'): 48, ('free', 'FP'): 12, ('second', 'review'): 0, ('last', 'review'): 0, ('others', 'review'): 0, ('free', 'exact'): 0})
+paired Counter({('NA', 'NA'): 576, ('VN', 'VN'): 420, ('FN', 'VP'): 252, ('FP', 'VN'): 60, ('VP', 'VP'): 36})
+reviews Counter({('partial', False): 168, ('condition', False): 168, ('conflict', False): 168, ('partial', True): 24, ('condition', True): 24, ('conflict', True): 24})
+three Counter({('turns', 'NA', True, True): 144, ('partial', 'NA', True, True): 144, ('second', 'VN', True, False): 96, ('last', 'VN', True, False): 96, ('others', 'VN', True, False): 96, ('free', 'VN', False, True): 84, ('others', 'VP', True, False): 48, ('second', 'VP', True, False): 48, ('free', 'VP', False, True): 48, ('last', 'VP', True, False): 48, ('free', 'FP', False, True): 12})
+review and blocked 180
+prior Counter({('VN', 'VN'): 144, ('VP', 'VP'): 48, ('FN', 'VP'): 48, ('FN', 'FN'): 48})
+OK

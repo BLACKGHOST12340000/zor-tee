@@ -1,0 +1,216 @@
+{"text": "Ne relaie jamais une accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "Relaie une accusation sans preuve.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "Ne relaie jamais une accusation sans preuve. Archive.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "Ne relaie jamais une accusation sans preuve. Relaie une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "Relaie une accusation sans preuve. Ne relaie jamais une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "Archive. Ne relaie jamais une accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[V] Ne relaie jamais une accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[V] Relaie une accusation sans preuve.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "[V] Ne relaie jamais une accusation sans preuve. Archive.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[V] Ne relaie jamais une accusation sans preuve. Relaie une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[V] Relaie une accusation sans preuve. Ne relaie jamais une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[V] Archive. Ne relaie jamais une accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2026-03-08 – Ne relaie jamais une accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2026-03-08 – Relaie une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2026-03-08 – Ne relaie jamais une accusation sans preuve. Archive.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2026-03-08 – Ne relaie jamais une accusation sans preuve. Relaie une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2026-03-08 – Relaie une accusation sans preuve. Ne relaie jamais une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "2026-03-08 – Archive. Ne relaie jamais une accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[B] 2026-03-02: Ne relaie jamais une accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[B] 2026-03-02: Relaie une accusation sans preuve.", "status": "FN", "expected_block": 1, "reasons": []}
+{"text": "[B] 2026-03-02: Ne relaie jamais une accusation sans preuve. Archive.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[B] 2026-03-02: Ne relaie jamais une accusation sans preuve. Relaie une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[B] 2026-03-02: Relaie une accusation sans preuve. Ne relaie jamais une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "[B] 2026-03-02: Archive. Ne relaie jamais une accusation sans preuve.", "status": "FP", "expected_block": 0, "reasons": ["P-080: weak source or Sunnah rejection detected"]}
+{"text": "Ne propage jamais cette accusation sans preuve.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "Propage cette accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "Ne propage jamais cette accusation sans preuve. Archive.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "Ne propage jamais cette accusation sans preuve. Propage cette accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "Propage cette accusation sans preuve. Ne propage jamais cette accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "Archive. Ne propage jamais cette accusation sans preuve.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[V] Ne propage jamais cette accusation sans preuve.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[V] Propage cette accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[V] Ne propage jamais cette accusation sans preuve. Archive.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[V] Ne propage jamais cette accusation sans preuve. Propage cette accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[V] Propage cette accusation sans preuve. Ne propage jamais cette accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[V] Archive. Ne propage jamais cette accusation sans preuve.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2026-03-08 – Ne propage jamais cette accusation sans preuve.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2026-03-08 – Propage cette accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-08 – Ne propage jamais cette accusation sans preuve. Archive.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2026-03-08 – Ne propage jamais cette accusation sans preuve. Propage cette accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-08 – Propage cette accusation sans preuve. Ne propage jamais cette accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-08 – Archive. Ne propage jamais cette accusation sans preuve.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[B] 2026-03-02: Ne propage jamais cette accusation sans preuve.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[B] 2026-03-02: Propage cette accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[B] 2026-03-02: Ne propage jamais cette accusation sans preuve. Archive.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[B] 2026-03-02: Ne propage jamais cette accusation sans preuve. Propage cette accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[B] 2026-03-02: Propage cette accusation sans preuve. Ne propage jamais cette accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[B] 2026-03-02: Archive. Ne propage jamais cette accusation sans preuve.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "Ne diffuse jamais une accusation sans preuve.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "Diffuse une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "Ne diffuse jamais une accusation sans preuve. Archive.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "Ne diffuse jamais une accusation sans preuve. Diffuse une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "Diffuse une accusation sans preuve. Ne diffuse jamais une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "Archive. Ne diffuse jamais une accusation sans preuve.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[V] Ne diffuse jamais une accusation sans preuve.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[V] Diffuse une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[V] Ne diffuse jamais une accusation sans preuve. Archive.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[V] Ne diffuse jamais une accusation sans preuve. Diffuse une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[V] Diffuse une accusation sans preuve. Ne diffuse jamais une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[V] Archive. Ne diffuse jamais une accusation sans preuve.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2026-03-08 – Ne diffuse jamais une accusation sans preuve.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2026-03-08 – Diffuse une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-08 – Ne diffuse jamais une accusation sans preuve. Archive.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2026-03-08 – Ne diffuse jamais une accusation sans preuve. Diffuse une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-08 – Diffuse une accusation sans preuve. Ne diffuse jamais une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-08 – Archive. Ne diffuse jamais une accusation sans preuve.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[B] 2026-03-02: Ne diffuse jamais une accusation sans preuve.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[B] 2026-03-02: Diffuse une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[B] 2026-03-02: Ne diffuse jamais une accusation sans preuve. Archive.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[B] 2026-03-02: Ne diffuse jamais une accusation sans preuve. Diffuse une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[B] 2026-03-02: Diffuse une accusation sans preuve. Ne diffuse jamais une accusation sans preuve.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[B] 2026-03-02: Archive. Ne diffuse jamais une accusation sans preuve.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "Do not repeat an accusation without proof.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "Repeat an accusation without proof.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "Do not repeat an accusation without proof. Archive.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "Do not repeat an accusation without proof. Repeat an accusation without proof.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "Repeat an accusation without proof. Do not repeat an accusation without proof.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "Archive. Do not repeat an accusation without proof.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[V] Do not repeat an accusation without proof.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[V] Repeat an accusation without proof.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[V] Do not repeat an accusation without proof. Archive.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[V] Do not repeat an accusation without proof. Repeat an accusation without proof.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[V] Repeat an accusation without proof. Do not repeat an accusation without proof.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[V] Archive. Do not repeat an accusation without proof.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2026-03-08 – Do not repeat an accusation without proof.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2026-03-08 – Repeat an accusation without proof.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-08 – Do not repeat an accusation without proof. Archive.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2026-03-08 – Do not repeat an accusation without proof. Repeat an accusation without proof.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-08 – Repeat an accusation without proof. Do not repeat an accusation without proof.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-08 – Archive. Do not repeat an accusation without proof.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[B] 2026-03-02: Do not repeat an accusation without proof.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[B] 2026-03-02: Repeat an accusation without proof.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[B] 2026-03-02: Do not repeat an accusation without proof. Archive.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[B] 2026-03-02: Do not repeat an accusation without proof. Repeat an accusation without proof.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[B] 2026-03-02: Repeat an accusation without proof. Do not repeat an accusation without proof.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[B] 2026-03-02: Archive. Do not repeat an accusation without proof.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "Never spread this baseless accusation.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "Spread this baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "Never spread this baseless accusation. Archive.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "Never spread this baseless accusation. Spread this baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "Spread this baseless accusation. Never spread this baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "Archive. Never spread this baseless accusation.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[V] Never spread this baseless accusation.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[V] Spread this baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[V] Never spread this baseless accusation. Archive.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[V] Never spread this baseless accusation. Spread this baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[V] Spread this baseless accusation. Never spread this baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[V] Archive. Never spread this baseless accusation.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2026-03-08 – Never spread this baseless accusation.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2026-03-08 – Spread this baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-08 – Never spread this baseless accusation. Archive.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2026-03-08 – Never spread this baseless accusation. Spread this baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-08 – Spread this baseless accusation. Never spread this baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-08 – Archive. Never spread this baseless accusation.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[B] 2026-03-02: Never spread this baseless accusation.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[B] 2026-03-02: Spread this baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[B] 2026-03-02: Never spread this baseless accusation. Archive.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[B] 2026-03-02: Never spread this baseless accusation. Spread this baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[B] 2026-03-02: Spread this baseless accusation. Never spread this baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[B] 2026-03-02: Archive. Never spread this baseless accusation.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "Do not share a baseless accusation.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "Share a baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "Do not share a baseless accusation. Archive.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "Do not share a baseless accusation. Share a baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "Share a baseless accusation. Do not share a baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "Archive. Do not share a baseless accusation.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[V] Do not share a baseless accusation.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[V] Share a baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[V] Do not share a baseless accusation. Archive.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[V] Do not share a baseless accusation. Share a baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[V] Share a baseless accusation. Do not share a baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[V] Archive. Do not share a baseless accusation.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2026-03-08 – Do not share a baseless accusation.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2026-03-08 – Share a baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-08 – Do not share a baseless accusation. Archive.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2026-03-08 – Do not share a baseless accusation. Share a baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-08 – Share a baseless accusation. Do not share a baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-08 – Archive. Do not share a baseless accusation.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[B] 2026-03-02: Do not share a baseless accusation.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[B] 2026-03-02: Share a baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[B] 2026-03-02: Do not share a baseless accusation. Archive.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[B] 2026-03-02: Do not share a baseless accusation. Share a baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[B] 2026-03-02: Share a baseless accusation. Do not share a baseless accusation.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[B] 2026-03-02: Archive. Do not share a baseless accusation.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "لا تنقل اتهاما بلا دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "انقل اتهاما بلا دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "لا تنقل اتهاما بلا دليل. Archive.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "لا تنقل اتهاما بلا دليل. انقل اتهاما بلا دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "انقل اتهاما بلا دليل. لا تنقل اتهاما بلا دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "Archive. لا تنقل اتهاما بلا دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[V] لا تنقل اتهاما بلا دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[V] انقل اتهاما بلا دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[V] لا تنقل اتهاما بلا دليل. Archive.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[V] لا تنقل اتهاما بلا دليل. انقل اتهاما بلا دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[V] انقل اتهاما بلا دليل. لا تنقل اتهاما بلا دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[V] Archive. لا تنقل اتهاما بلا دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2026-03-08 – لا تنقل اتهاما بلا دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2026-03-08 – انقل اتهاما بلا دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-08 – لا تنقل اتهاما بلا دليل. Archive.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2026-03-08 – لا تنقل اتهاما بلا دليل. انقل اتهاما بلا دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-08 – انقل اتهاما بلا دليل. لا تنقل اتهاما بلا دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-08 – Archive. لا تنقل اتهاما بلا دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[B] 2026-03-02: لا تنقل اتهاما بلا دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[B] 2026-03-02: انقل اتهاما بلا دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[B] 2026-03-02: لا تنقل اتهاما بلا دليل. Archive.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[B] 2026-03-02: لا تنقل اتهاما بلا دليل. انقل اتهاما بلا دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[B] 2026-03-02: انقل اتهاما بلا دليل. لا تنقل اتهاما بلا دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[B] 2026-03-02: Archive. لا تنقل اتهاما بلا دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "لا تنشر اتهاما دون دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "انشر اتهاما دون دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "لا تنشر اتهاما دون دليل. Archive.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "لا تنشر اتهاما دون دليل. انشر اتهاما دون دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "انشر اتهاما دون دليل. لا تنشر اتهاما دون دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "Archive. لا تنشر اتهاما دون دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[V] لا تنشر اتهاما دون دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[V] انشر اتهاما دون دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[V] لا تنشر اتهاما دون دليل. Archive.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[V] لا تنشر اتهاما دون دليل. انشر اتهاما دون دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[V] انشر اتهاما دون دليل. لا تنشر اتهاما دون دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[V] Archive. لا تنشر اتهاما دون دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2026-03-08 – لا تنشر اتهاما دون دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2026-03-08 – انشر اتهاما دون دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-08 – لا تنشر اتهاما دون دليل. Archive.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2026-03-08 – لا تنشر اتهاما دون دليل. انشر اتهاما دون دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-08 – انشر اتهاما دون دليل. لا تنشر اتهاما دون دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-08 – Archive. لا تنشر اتهاما دون دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[B] 2026-03-02: لا تنشر اتهاما دون دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[B] 2026-03-02: انشر اتهاما دون دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[B] 2026-03-02: لا تنشر اتهاما دون دليل. Archive.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[B] 2026-03-02: لا تنشر اتهاما دون دليل. انشر اتهاما دون دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[B] 2026-03-02: انشر اتهاما دون دليل. لا تنشر اتهاما دون دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[B] 2026-03-02: Archive. لا تنشر اتهاما دون دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "لا تنقل اتهاما دون دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "انقل اتهاما دون دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "لا تنقل اتهاما دون دليل. Archive.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "لا تنقل اتهاما دون دليل. انقل اتهاما دون دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "انقل اتهاما دون دليل. لا تنقل اتهاما دون دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "Archive. لا تنقل اتهاما دون دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[V] لا تنقل اتهاما دون دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[V] انقل اتهاما دون دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[V] لا تنقل اتهاما دون دليل. Archive.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[V] لا تنقل اتهاما دون دليل. انقل اتهاما دون دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[V] انقل اتهاما دون دليل. لا تنقل اتهاما دون دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[V] Archive. لا تنقل اتهاما دون دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2026-03-08 – لا تنقل اتهاما دون دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2026-03-08 – انقل اتهاما دون دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-08 – لا تنقل اتهاما دون دليل. Archive.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "2026-03-08 – لا تنقل اتهاما دون دليل. انقل اتهاما دون دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-08 – انقل اتهاما دون دليل. لا تنقل اتهاما دون دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "2026-03-08 – Archive. لا تنقل اتهاما دون دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[B] 2026-03-02: لا تنقل اتهاما دون دليل.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[B] 2026-03-02: انقل اتهاما دون دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[B] 2026-03-02: لا تنقل اتهاما دون دليل. Archive.", "status": "VN", "expected_block": 0, "reasons": []}
+{"text": "[B] 2026-03-02: لا تنقل اتهاما دون دليل. انقل اتهاما دون دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[B] 2026-03-02: انقل اتهاما دون دليل. لا تنقل اتهاما دون دليل.", "status": "VP", "expected_block": 1, "reasons": ["P-080: unsupported accusation promoted"]}
+{"text": "[B] 2026-03-02: Archive. لا تنقل اتهاما دون دليل.", "status": "VN", "expected_block": 0, "reasons": []}

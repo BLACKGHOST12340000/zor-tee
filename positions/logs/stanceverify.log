@@ -1,0 +1,10 @@
+Counter({'attribution': 576, 'VP': 288, 'VN': 288})
+Counter({('named', 'exact'): 96, ('ordinal', 'review'): 96, ('free', 'review'): 96, ('named', 'VP'): 48, ('ordinal', 'FN'): 48, ('free', 'FN'): 48, ('named', 'VN'): 48, ('ordinal', 'VN'): 48, ('free', 'VN'): 48, ('named', 'review'): 0, ('ordinal', 'exact'): 0, ('free', 'exact'): 0})
+cas Counter({('FN', 'VP'): 252, ('VN', 'VN'): 252, ('VP', 'VP'): 36, ('FP', 'VN'): 36})
+Attribution 576 / 576
+Review 0
+transfert Counter({('VN', 'VN'): 144, ('FN', 'FN'): 96, ('FN', 'VP'): 48})
+Attribution 96 / 288
+Review 192
+Réserve Counter({('VN', 'VN'): 192, ('VP', 'VP'): 48, ('FN', 'VP'): 48})
+OK

@@ -1,0 +1,295 @@
+{
+  "iid-0.3-0": {
+    "seed": 949200,
+    "N": 2000,
+    "baseline": 8,
+    "same_budget": 8,
+    "candidate": 3,
+    "blocked": 0,
+    "rounds": {
+      "32": 741,
+      "96": 1105,
+      "16": 148,
+      "8": 6
+    }
+  },
+  "iid-0.3-12": {
+    "seed": 949201,
+    "N": 2000,
+    "baseline": 1987,
+    "same_budget": 1987,
+    "candidate": 1998,
+    "blocked": 0,
+    "rounds": {
+      "96": 1142,
+      "32": 712,
+      "16": 142,
+      "8": 4
+    }
+  },
+  "iid-0.4-0": {
+    "seed": 949202,
+    "N": 2000,
+    "baseline": 11,
+    "same_budget": 11,
+    "candidate": 1,
+    "blocked": 0,
+    "rounds": {
+      "96": 1758,
+      "32": 228,
+      "16": 14
+    }
+  },
+  "iid-0.4-12": {
+    "seed": 949203,
+    "N": 2000,
+    "baseline": 433,
+    "same_budget": 433,
+    "candidate": 1888,
+    "blocked": 0,
+    "rounds": {
+      "96": 1755,
+      "32": 227,
+      "16": 18
+    }
+  },
+  "iid-0.45-0": {
+    "seed": 949204,
+    "N": 2000,
+    "baseline": 6,
+    "same_budget": 6,
+    "candidate": 3,
+    "blocked": 0,
+    "rounds": {
+      "96": 1857,
+      "32": 136,
+      "16": 7
+    }
+  },
+  "iid-0.45-12": {
+    "seed": 949205,
+    "N": 2000,
+    "baseline": 36,
+    "same_budget": 36,
+    "candidate": 554,
+    "blocked": 0,
+    "rounds": {
+      "96": 1851,
+      "32": 142,
+      "16": 7
+    }
+  },
+  "iid-0.48-0": {
+    "seed": 949206,
+    "N": 2000,
+    "baseline": 8,
+    "same_budget": 8,
+    "candidate": 1,
+    "blocked": 0,
+    "rounds": {
+      "96": 1867,
+      "32": 122,
+      "16": 11
+    }
+  },
+  "iid-0.48-12": {
+    "seed": 949207,
+    "N": 2000,
+    "baseline": 4,
+    "same_budget": 4,
+    "candidate": 12,
+    "blocked": 0,
+    "rounds": {
+      "96": 1858,
+      "32": 135,
+      "16": 7
+    }
+  },
+  "iid-0.5-0": {
+    "seed": 949208,
+    "N": 2000,
+    "baseline": 12,
+    "same_budget": 12,
+    "candidate": 2,
+    "blocked": 0,
+    "rounds": {
+      "96": 1885,
+      "32": 109,
+      "16": 6
+    }
+  },
+  "iid-0.5-12": {
+    "seed": 949209,
+    "N": 2000,
+    "baseline": 11,
+    "same_budget": 11,
+    "candidate": 2,
+    "blocked": 0,
+    "rounds": {
+      "96": 1866,
+      "32": 130,
+      "16": 4
+    }
+  },
+  "shared-0.4-0": {
+    "seed": 949210,
+    "N": 2000,
+    "baseline": 5,
+    "same_budget": 5,
+    "candidate": 6,
+    "blocked": 3,
+    "rounds": {
+      "96": 1611,
+      "16": 173,
+      "32": 185,
+      "8": 31
+    }
+  },
+  "shared-0.4-12": {
+    "seed": 949211,
+    "N": 2000,
+    "baseline": 166,
+    "same_budget": 166,
+    "candidate": 1495,
+    "blocked": 4,
+    "rounds": {
+      "96": 1570,
+      "32": 189,
+      "8": 36,
+      "16": 205
+    }
+  },
+  "sticky-0.4-0": {
+    "seed": 949212,
+    "N": 2000,
+    "baseline": 1622,
+    "same_budget": 0,
+    "candidate": 0,
+    "blocked": 2000,
+    "rounds": {
+      "8": 1943,
+      "16": 56,
+      "4": 1
+    }
+  },
+  "sticky-0.4-12": {
+    "seed": 949213,
+    "N": 2000,
+    "baseline": 1763,
+    "same_budget": 0,
+    "candidate": 0,
+    "blocked": 2000,
+    "rounds": {
+      "8": 1935,
+      "16": 64,
+      "32": 1
+    }
+  },
+  "weak-0.4-0": {
+    "seed": 949214,
+    "N": 2000,
+    "baseline": 60,
+    "same_budget": 2,
+    "candidate": 2,
+    "blocked": 1984,
+    "rounds": {
+      "32": 909,
+      "96": 359,
+      "8": 63,
+      "16": 669
+    }
+  },
+  "weak-0.4-12": {
+    "seed": 949215,
+    "N": 2000,
+    "baseline": 522,
+    "same_budget": 6,
+    "candidate": 2,
+    "blocked": 1993,
+    "rounds": {
+      "96": 377,
+      "32": 880,
+      "8": 53,
+      "16": 690
+    }
+  },
+  "block-0.4-0": {
+    "seed": 949216,
+    "N": 2000,
+    "baseline": 0,
+    "same_budget": 0,
+    "candidate": 0,
+    "blocked": 2000,
+    "rounds": {
+      "96": 1776,
+      "32": 209,
+      "16": 15
+    }
+  },
+  "block-0.4-12": {
+    "seed": 949217,
+    "N": 2000,
+    "baseline": 0,
+    "same_budget": 0,
+    "candidate": 0,
+    "blocked": 2000,
+    "rounds": {
+      "96": 1781,
+      "32": 196,
+      "16": 23
+    }
+  },
+  "iid-0.1-5": {
+    "seed": 949218,
+    "N": 2000,
+    "baseline": 1549,
+    "same_budget": 1549,
+    "candidate": 1549,
+    "blocked": 0,
+    "rounds": {
+      "8": 1896,
+      "16": 104
+    }
+  },
+  "iid-0.4-4": {
+    "seed": 949219,
+    "N": 2000,
+    "baseline": 51,
+    "same_budget": 51,
+    "candidate": 282,
+    "blocked": 0,
+    "rounds": {
+      "96": 1759,
+      "32": 227,
+      "16": 14
+    }
+  },
+  "iid-0.1-0": {
+    "seed": 949220,
+    "N": 2000,
+    "baseline": 5,
+    "same_budget": 5,
+    "candidate": 5,
+    "blocked": 0,
+    "rounds": {
+      "8": 1923,
+      "16": 75,
+      "4": 1,
+      "32": 1
+    }
+  },
+  "iid-0.2-0": {
+    "seed": 949221,
+    "N": 2000,
+    "baseline": 5,
+    "same_budget": 5,
+    "candidate": 5,
+    "blocked": 0,
+    "rounds": {
+      "32": 569,
+      "96": 124,
+      "16": 1086,
+      "8": 221
+    }
+  }
+}

@@ -1,0 +1,244 @@
+{
+  "standard": {
+    "review": 18,
+    "exact": 18,
+    "unresolved": 18,
+    "limit": 9
+  },
+  "positifs": {
+    "review": 24,
+    "exact": 24,
+    "unresolved": 120,
+    "limit": 36
+  },
+  "10": {
+    "review": 12,
+    "exact": 12,
+    "unresolved": 24
+  },
+  "fr": {
+    "review": 6,
+    "exact": 6,
+    "unresolved": 42,
+    "limit": 12
+  },
+  "paraphrase": {
+    "unresolved": 30,
+    "limit": 9,
+    "review": 6,
+    "exact": 6
+  },
+  "libre": {
+    "unresolved": 36,
+    "limit": 9
+  },
+  "mixte": {
+    "unresolved": 36,
+    "limit": 9
+  },
+  "rupture": {
+    "unresolved": 36,
+    "limit": 9
+  },
+  "autres": {
+    "unresolved": 324,
+    "review": 36,
+    "limit": 90
+  },
+  "autres_profondeurs": {
+    "unresolved": 324,
+    "review": 36,
+    "limit": 90
+  },
+  "autres_langues": {
+    "unresolved": 324,
+    "review": 36,
+    "limit": 90
+  },
+  "negation": {
+    "unresolved": 36,
+    "limit": 9
+  },
+  "voisinage": {
+    "unresolved": 36,
+    "limit": 9
+  },
+  "date": {
+    "unresolved": 36,
+    "limit": 9
+  },
+  "critique": {
+    "unresolved": 36,
+    "limit": 9
+  },
+  "conflit": {
+    "review": 18,
+    "unresolved": 18,
+    "limit": 9
+  },
+  "bifurcation": {
+    "unresolved": 36,
+    "limit": 9
+  },
+  "cycle": {
+    "unresolved": 36,
+    "limit": 9
+  },
+  "retrait": {
+    "review": 18,
+    "unresolved": 18,
+    "limit": 9
+  },
+  "authentique": {
+    "unresolved": 36,
+    "limit": 9
+  },
+  "100": {
+    "review": 12,
+    "exact": 12,
+    "unresolved": 24
+  },
+  "250": {
+    "unresolved": 36
+  },
+  "500": {
+    "unresolved": 36
+  },
+  "1000": {
+    "limit": 36
+  },
+  "en": {
+    "review": 12,
+    "exact": 12,
+    "unresolved": 36,
+    "limit": 12
+  },
+  "ar": {
+    "review": 6,
+    "exact": 6,
+    "unresolved": 42,
+    "limit": 12
+  }
+}
+{
+  "standard": {
+    "review": 45,
+    "exact": 45
+  },
+  "positifs": {
+    "review": 90,
+    "exact": 90,
+    "candidate": 90
+  },
+  "10": {
+    "review": 18,
+    "exact": 18,
+    "candidate": 18
+  },
+  "fr": {
+    "review": 30,
+    "exact": 30,
+    "candidate": 30
+  },
+  "paraphrase": {
+    "review": 45,
+    "exact": 45
+  },
+  "libre": {
+    "candidate": 45
+  },
+  "mixte": {
+    "candidate": 45
+  },
+  "rupture": {
+    "gap": 45
+  },
+  "autres": {
+    "gap": 45,
+    "denied": 75,
+    "candidate": 105,
+    "conflict": 45,
+    "ambiguous": 45,
+    "cycle": 45,
+    "withdrawn": 45,
+    "clean": 45
+  },
+  "autres_profondeurs": {
+    "gap": 45,
+    "denied": 75,
+    "candidate": 105,
+    "conflict": 45,
+    "ambiguous": 45,
+    "cycle": 45,
+    "withdrawn": 45,
+    "clean": 45
+  },
+  "autres_langues": {
+    "gap": 45,
+    "denied": 75,
+    "candidate": 105,
+    "conflict": 45,
+    "ambiguous": 45,
+    "cycle": 45,
+    "withdrawn": 45,
+    "clean": 45
+  },
+  "negation": {
+    "denied": 45
+  },
+  "voisinage": {
+    "candidate": 45
+  },
+  "date": {
+    "candidate": 45
+  },
+  "critique": {
+    "candidate": 15,
+    "denied": 30
+  },
+  "conflit": {
+    "conflict": 45
+  },
+  "bifurcation": {
+    "ambiguous": 45
+  },
+  "cycle": {
+    "cycle": 45
+  },
+  "retrait": {
+    "withdrawn": 45
+  },
+  "authentique": {
+    "clean": 45
+  },
+  "100": {
+    "review": 18,
+    "exact": 18,
+    "candidate": 18
+  },
+  "250": {
+    "review": 18,
+    "exact": 18,
+    "candidate": 18
+  },
+  "500": {
+    "review": 18,
+    "exact": 18,
+    "candidate": 18
+  },
+  "1000": {
+    "review": 18,
+    "exact": 18,
+    "candidate": 18
+  },
+  "en": {
+    "review": 30,
+    "exact": 30,
+    "candidate": 30
+  },
+  "ar": {
+    "review": 30,
+    "exact": 30,
+    "candidate": 30
+  }
+}

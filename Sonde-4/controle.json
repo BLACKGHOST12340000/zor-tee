@@ -1,0 +1,16 @@
+{
+  "capacite": {
+    "review": 60,
+    "exact": 60,
+    "unresolved": 120
+  },
+  "positive": {
+    "review": 36,
+    "ordered": 54,
+    "candidate": 18
+  },
+  "negative": {
+    "candidate": 54,
+    "ordered": 54
+  }
+}

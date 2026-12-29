@@ -1,0 +1,20 @@
+iid-0.3-0 {'N': 200, 'baseline': 1, 'same_budget': 0, 'candidate': 0, 'blocked': 0, 'rounds': {96: 124, 32: 76}}
+iid-0.3-12 {'N': 200, 'baseline': 199, 'same_budget': 193, 'candidate': 199, 'blocked': 0, 'rounds': {32: 85, 96: 114, 8: 1}}
+iid-0.4-0 {'N': 200, 'baseline': 1, 'same_budget': 0, 'candidate': 0, 'blocked': 0, 'rounds': {96: 176, 32: 24}}
+iid-0.4-12 {'N': 200, 'baseline': 43, 'same_budget': 19, 'candidate': 179, 'blocked': 0, 'rounds': {96: 180, 32: 20}}
+iid-0.45-0 {'N': 200, 'baseline': 0, 'same_budget': 0, 'candidate': 0, 'blocked': 0, 'rounds': {96: 182, 32: 18}}
+iid-0.45-12 {'N': 200, 'baseline': 1, 'same_budget': 0, 'candidate': 24, 'blocked': 0, 'rounds': {96: 188, 32: 12}}
+iid-0.48-0 {'N': 200, 'baseline': 1, 'same_budget': 0, 'candidate': 0, 'blocked': 0, 'rounds': {96: 189, 32: 11}}
+iid-0.48-12 {'N': 200, 'baseline': 2, 'same_budget': 1, 'candidate': 1, 'blocked': 0, 'rounds': {96: 185, 32: 15}}
+iid-0.5-0 {'N': 200, 'baseline': 2, 'same_budget': 0, 'candidate': 0, 'blocked': 0, 'rounds': {96: 187, 32: 13}}
+iid-0.5-12 {'N': 200, 'baseline': 0, 'same_budget': 0, 'candidate': 0, 'blocked': 0, 'rounds': {96: 184, 32: 16}}
+shared-0.4-0 {'N': 200, 'baseline': 0, 'same_budget': 0, 'candidate': 0, 'blocked': 0, 'rounds': {32: 32, 96: 164, 8: 4}}
+shared-0.4-12 {'N': 200, 'baseline': 22, 'same_budget': 10, 'candidate': 106, 'blocked': 0, 'rounds': {32: 29, 96: 163, 8: 8}}
+sticky-0.4-0 {'N': 200, 'baseline': 158, 'same_budget': 0, 'candidate': 0, 'blocked': 200, 'rounds': {8: 195, 32: 5}}
+sticky-0.4-12 {'N': 200, 'baseline': 181, 'same_budget': 0, 'candidate': 0, 'blocked': 200, 'rounds': {8: 195, 32: 5}}
+weak-0.4-0 {'N': 200, 'baseline': 7, 'same_budget': 1, 'candidate': 0, 'blocked': 200, 'rounds': {32: 151, 96: 44, 8: 5}}
+weak-0.4-12 {'N': 200, 'baseline': 51, 'same_budget': 1, 'candidate': 0, 'blocked': 199, 'rounds': {32: 149, 96: 45, 8: 6}}
+block-0.4-0 {'N': 200, 'baseline': 0, 'same_budget': 0, 'candidate': 0, 'blocked': 200, 'rounds': {96: 173, 32: 27}}
+block-0.4-12 {'N': 200, 'baseline': 0, 'same_budget': 0, 'candidate': 0, 'blocked': 200, 'rounds': {96: 176, 32: 24}}
+iid-0.1-5 {'N': 200, 'baseline': 162, 'same_budget': 162, 'candidate': 144, 'blocked': 0, 'rounds': {8: 182, 32: 18}}
+iid-0.4-4 {'N': 200, 'baseline': 6, 'same_budget': 1, 'candidate': 5, 'blocked': 0, 'rounds': {96: 177, 32: 23}}

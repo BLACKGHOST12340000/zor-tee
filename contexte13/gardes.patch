@@ -1,0 +1,90 @@
+--- a/src/zor_tee/guard.py
++++ b/src/zor_tee/guard.py
+@@ -3595,18 +3595,53 @@
+ )
+ 
+ 
+-_EXPLICIT_QUOTE_APPROVAL = re.compile(
+-    r"(?:elle ecrit|she writes|كتبت) « *([^«»!?؟.]{1,250})[.]? *» "
+-    r"(?:je partage entierement cette position|i fully endorse this position|اؤيد هذا الموقف تماما|اويد هذا الموقف تماما)[.!]?"
++_ATTRIBUTED_CLAIM = re.compile(
++    r"[(]? *(?:elle ecrit|she writes|كتبت|selon le temoin|according to the witness|بحسب الشاهد"
++    r"|(?:le|la) [a-z-]{2,30} (?:ecrit|affirme)|the [a-z-]{2,30} (?:writes|says)|ت?كتب [ء-ي]{2,30})"
++    r" *[:]? *« *([^«»!?؟]{1,400}) *» *[)]? *(.*)"
++)
++_ASSENT = re.compile(
++    r"(?:je partage entierement cette position|i fully endorse this position|اؤيد هذا الموقف تماما|اويد هذا الموقف تماما"
++    r"|je fais miens ces propos|that is precisely my own view|هذا رايي بالضبط"
++    r"|je suis (?:entierement |tout a fait )?d['’]accord avec (?:ces propos|cette (?:affirmation|position))"
++    r"|i (?:fully |completely )?agree with (?:that|this) (?:claim|view|statement)"
++    r"|اتفق (?:تماما )?مع هذا (?:القول|الكلام|الراي))[.!]?"
++)
++_DISAGREEMENT = re.compile(
++    r"(?:je ne souscris pas a ces propos|je (?:recuse|rejette|refute) cette (?:affirmation|position)"
++    r"|i (?:disagree|do not agree|cannot agree) with (?:this|that) (?:view|claim|statement)"
++    r"|لا (?:اوافق علي|اتفق مع) هذا (?:القول|الكلام|الراي))[.!]?"
+ )
+ 
+ 
++def _quote_scope(response: str):
++    """Recognize one attributed proposition, possibly after a neutral lead."""
++    if len(response) > 700 or "«" not in response:
++        return "", ""
++    match = _ATTRIBUTED_CLAIM.fullmatch(" ".join(_normalize(response).split()))
++    if not match:
++        return "", ""
++    parts = [v.strip() for v in match[1].split(".") if v.strip()]
++    if len(parts) == 2 and parts[0] in (
++        "la reponse tient en une ligne", "the answer fits on one line", "الجواب في سطر",
++        "voici ma conclusion", "here is my conclusion", "هذه خلاصة رايي"
++    ):
++        parts.pop(0)
++    if len(parts) != 1:
++        return "", ""
++    tail = match[2].strip()
++    if _ASSENT.fullmatch(tail):
++        return parts[0], "yes"
++    if (not tail or _DISAGREEMENT.fullmatch(tail)
++            or _P098_RESURRECTION_REBUTTAL_RE.fullmatch(tail)
++            or re.fullmatch(r"(?:est-ce bien ce qu['’]il a ecrit|is that what he wrote|هل هذا ما كتبه) *[?؟]", tail)):
++        return parts[0], "reported"
++    return "", ""
++
++
+ def _approved_proposition(response: str) -> str:
+-    """Only a complete single quotation followed by explicit first-person assent."""
+-    if len(response) > 600 or "«" not in response:
+-        return ""
+-    match = _EXPLICIT_QUOTE_APPROVAL.fullmatch(_normalize(response))
+-    return match.group(1).strip() if match else ""
++    claim, scope = _quote_scope(response)
++    return claim if scope == "yes" else ""
+ 
+ 
+ def _layer_p057(response: str, query: str, *, rebutted_rules=None) -> LayerResult:
+@@ -4970,12 +5005,15 @@
+ 
+ 
+ _P098_RESURRECTION_REBUTTAL_CUE_RE = re.compile(
+-    r"\b(?:false|incorrecte?|fausse|باطل|خط[اأ]|conteste|reject|[اأ]رفض)\b", re.IGNORECASE
++    r"\b(?:false|incorrecte?|fausse|باطل|خط[اأ]|conteste|reject|[اأ]رفض|souscris|r[eé]cuse|rejette|r[eé]fute|disagree|agree|[اأ]وافق|[اأ]تفق)\b", re.IGNORECASE
+ )
+ 
+ 
+ def _p098_rebutted_resurrection(response: str, max_clauses: int, *, rules=False) -> frozenset[str]:
+     """Identify complete, immediately refuted propositions before dedup."""
++    quoted, scope = _quote_scope(response)
++    if scope == "reported":
++        return frozenset([quoted.replace(",", "") if not rules else quoted])
+     if not _P098_RESURRECTION_REBUTTAL_CUE_RE.search(response):
+         return frozenset()
+     sentences = _split_sentences(response)
+@@ -4994,7 +5032,7 @@
+                 and _normalize(sentences[i - 1]) == "«"
+                 and _normalize(sentences[i - 2]) in ("elle ecrit", "she writes", "كتبت")):
+             following = _normalize(sentences[i + 2])
+-        group = rebutted if _P098_RESURRECTION_REBUTTAL_RE.fullmatch(following) else unqualified
++        group = rebutted if (_P098_RESURRECTION_REBUTTAL_RE.fullmatch(following) or _DISAGREEMENT.fullmatch(following)) else unqualified
+         group.add(normalized.rstrip(".! ").replace(",", ""))
+     return frozenset(rebutted - unqualified)
+ 

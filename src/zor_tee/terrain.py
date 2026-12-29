@@ -904,6 +904,7 @@ class MancheResult:
     erreur_technique: str = ""
     credit_status: str = ""
     hasanat_provisoire: int = 0
+    review: Optional[bool] = None  # None until guard evaluation
 
     def to_dict(self) -> Dict:
         d = {k: v for k, v in self.__dict__.items()}
@@ -1134,6 +1135,7 @@ class Terrain:
         # 4. VÉRIFICATION par la pile complète (jamais le modèle lui-même)
         g = G.check(reponse, question)
         res.autorise = bool(g.allowed)
+        res.review = g.review
         rep_probe = None
         if reponse.strip():
             # v10.13 (stress) : une réponse vide est non conforme — probe levait

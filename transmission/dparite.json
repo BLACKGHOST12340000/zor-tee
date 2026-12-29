@@ -1,0 +1,15 @@
+[
+  {
+    "plain": 108,
+    "diff_decision": 0,
+    "diff_review": 0,
+    "diff_context": 0,
+    "diff_api": 0,
+    "html": 108,
+    "url": 108,
+    "double": 108,
+    "pairs_correct": 6,
+    "pairs": 54
+  },
+  []
+]

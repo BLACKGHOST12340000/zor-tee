@@ -1,0 +1,596 @@
+{
+  "logit-64": {
+    "candidate": 3.0,
+    "eligible": true,
+    "calls": 2304,
+    "median_ms": 0.050542000000000004,
+    "probability_changed": 1440,
+    "reserve": {
+      "base_score": 58.16798964908276,
+      "candidate_score": 66.10859584068851,
+      "accuracy": 0.44166666666666665,
+      "temp_flips": 0,
+      "weight_flips": 0,
+      "mean_tv": 0.0,
+      "languages": {
+        "fr": 8.268945505559252,
+        "en": 7.09376593407754,
+        "ar": 8.459107135180444
+      },
+      "history": [
+        {
+          "wins": 22,
+          "losses": 18,
+          "ties": 0,
+          "p": 0.3179140013144206,
+          "n": 40,
+          "delta": 9.155059542772849,
+          "alpha": 0.002777777777777778,
+          "signal": false
+        },
+        {
+          "wins": 42,
+          "losses": 38,
+          "ties": 0,
+          "p": 0.3687771544921613,
+          "n": 80,
+          "delta": 7.8531183171055305,
+          "alpha": 0.002777777777777778,
+          "signal": false
+        },
+        {
+          "wins": 66,
+          "losses": 54,
+          "ties": 0,
+          "p": 0.1576516504161289,
+          "n": 120,
+          "delta": 7.940606191605745,
+          "alpha": 0.002777777777777778,
+          "signal": false
+        }
+      ]
+    },
+    "shift": {
+      "base_score": 58.873798567886475,
+      "candidate_score": 64.71817472194341,
+      "accuracy": 0.3138888888888889,
+      "temp_flips": 0,
+      "weight_flips": 0,
+      "mean_tv": 0.0,
+      "languages": {
+        "fr": 6.244664359891541,
+        "en": 5.636214229168071,
+        "ar": 5.652249873111185
+      },
+      "history": [
+        {
+          "wins": 26,
+          "losses": 14,
+          "ties": 0,
+          "p": 0.0403452338759962,
+          "n": 40,
+          "delta": 5.767667177796242,
+          "alpha": 0.002777777777777778,
+          "signal": false
+        },
+        {
+          "wins": 51,
+          "losses": 29,
+          "ties": 0,
+          "p": 0.009158048758458158,
+          "n": 80,
+          "delta": 5.281109056488651,
+          "alpha": 0.002777777777777778,
+          "signal": false
+        },
+        {
+          "wins": 79,
+          "losses": 41,
+          "ties": 0,
+          "p": 0.00033336194850176,
+          "n": 120,
+          "delta": 5.844376154056932,
+          "alpha": 0.002777777777777778,
+          "signal": true
+        }
+      ]
+    },
+    "review_only": false,
+    "activated": false
+  },
+  "logit-8": {
+    "candidate": 3.0,
+    "eligible": true,
+    "calls": 2304,
+    "median_ms": 0.0503965,
+    "probability_changed": 1440,
+    "reserve": {
+      "base_score": 58.24862288562822,
+      "candidate_score": 66.13933738110332,
+      "accuracy": 0.4388888888888889,
+      "temp_flips": 0,
+      "weight_flips": 3,
+      "mean_tv": 0.00616354249669559,
+      "languages": {
+        "fr": 8.216146851143092,
+        "en": 7.047827368324891,
+        "ar": 8.40816926695731
+      },
+      "history": [
+        {
+          "wins": 23,
+          "losses": 17,
+          "ties": 0,
+          "p": 0.21479525392169307,
+          "n": 40,
+          "delta": 9.086911826604377,
+          "alpha": 0.002777777777777778,
+          "signal": false
+        },
+        {
+          "wins": 43,
+          "losses": 37,
+          "ties": 0,
+          "p": 0.28821531309419657,
+          "n": 80,
+          "delta": 7.786168023219902,
+          "alpha": 0.002777777777777778,
+          "signal": false
+        },
+        {
+          "wins": 67,
+          "losses": 53,
+          "ties": 0,
+          "p": 0.11760168398626233,
+          "n": 120,
+          "delta": 7.890714495475097,
+          "alpha": 0.002777777777777778,
+          "signal": false
+        }
+      ]
+    },
+    "shift": {
+      "base_score": 58.983485430355316,
+      "candidate_score": 64.75880375977354,
+      "accuracy": 0.33611111111111114,
+      "temp_flips": 0,
+      "weight_flips": 18,
+      "mean_tv": 0.009682101833678382,
+      "languages": {
+        "fr": 6.163356813404671,
+        "en": 5.561288721149335,
+        "ar": 5.601309453700688
+      },
+      "history": [
+        {
+          "wins": 25,
+          "losses": 15,
+          "ties": 0,
+          "p": 0.07692997208141605,
+          "n": 40,
+          "delta": 5.753144887948018,
+          "alpha": 0.002777777777777778,
+          "signal": false
+        },
+        {
+          "wins": 50,
+          "losses": 30,
+          "ties": 0,
+          "p": 0.01649630921323809,
+          "n": 80,
+          "delta": 5.214415552149126,
+          "alpha": 0.002777777777777778,
+          "signal": false
+        },
+        {
+          "wins": 77,
+          "losses": 43,
+          "ties": 0,
+          "p": 0.0012234283814070795,
+          "n": 120,
+          "delta": 5.775318329418232,
+          "alpha": 0.002777777777777778,
+          "signal": true
+        }
+      ]
+    },
+    "review_only": false,
+    "activated": false
+  },
+  "logit-4": {
+    "candidate": 3.0,
+    "eligible": true,
+    "calls": 2304,
+    "median_ms": 0.050186,
+    "probability_changed": 1440,
+    "reserve": {
+      "base_score": 58.36257850852953,
+      "candidate_score": 66.06574320247796,
+      "accuracy": 0.425,
+      "temp_flips": 0,
+      "weight_flips": 30,
+      "mean_tv": 0.07217576313236165,
+      "languages": {
+        "fr": 7.974096202130417,
+        "en": 6.542304779941395,
+        "ar": 8.593093099773471
+      },
+      "history": [
+        {
+          "wins": 23,
+          "losses": 17,
+          "ties": 0,
+          "p": 0.21479525392169307,
+          "n": 40,
+          "delta": 8.368979709728801,
+          "alpha": 0.002777777777777778,
+          "signal": false
+        },
+        {
+          "wins": 43,
+          "losses": 37,
+          "ties": 0,
+          "p": 0.28821531309419657,
+          "n": 80,
+          "delta": 7.347291959447421,
+          "alpha": 0.002777777777777778,
+          "signal": false
+        },
+        {
+          "wins": 68,
+          "losses": 52,
+          "ties": 0,
+          "p": 0.08532260656517583,
+          "n": 120,
+          "delta": 7.703164693948428,
+          "alpha": 0.002777777777777778,
+          "signal": false
+        }
+      ]
+    },
+    "shift": {
+      "base_score": 59.600484947715096,
+      "candidate_score": 64.82483882698762,
+      "accuracy": 0.33055555555555555,
+      "temp_flips": 0,
+      "weight_flips": 71,
+      "mean_tv": 0.09362576804232817,
+      "languages": {
+        "fr": 5.498598362867407,
+        "en": 5.221631426316166,
+        "ar": 4.9528318486339655
+      },
+      "history": [
+        {
+          "wins": 23,
+          "losses": 17,
+          "ties": 0,
+          "p": 0.21479525392169307,
+          "n": 40,
+          "delta": 3.682712842282108,
+          "alpha": 0.002777777777777778,
+          "signal": false
+        },
+        {
+          "wins": 48,
+          "losses": 32,
+          "ties": 0,
+          "p": 0.046455941110273104,
+          "n": 80,
+          "delta": 4.15845307685429,
+          "alpha": 0.002777777777777778,
+          "signal": false
+        },
+        {
+          "wins": 76,
+          "losses": 44,
+          "ties": 0,
+          "p": 0.002227511588775477,
+          "n": 120,
+          "delta": 5.224353879272512,
+          "alpha": 0.002777777777777778,
+          "signal": true
+        }
+      ]
+    },
+    "review_only": false,
+    "activated": false
+  },
+  "mlp-64": {
+    "candidate": 3.0,
+    "eligible": true,
+    "calls": 2304,
+    "median_ms": 0.048143000000000005,
+    "probability_changed": 1440,
+    "reserve": {
+      "base_score": 66.6060593996955,
+      "candidate_score": 71.90865103577187,
+      "accuracy": 0.6194444444444445,
+      "temp_flips": 0,
+      "weight_flips": 0,
+      "mean_tv": 0.0,
+      "languages": {
+        "fr": 5.441038074427014,
+        "en": 5.186144615780084,
+        "ar": 5.280592218022024
+      },
+      "history": [
+        {
+          "wins": 16,
+          "losses": 24,
+          "ties": 0,
+          "p": 0.923070027918584,
+          "n": 40,
+          "delta": 6.80632346580512,
+          "alpha": 0.002777777777777778,
+          "signal": false
+        },
+        {
+          "wins": 30,
+          "losses": 50,
+          "ties": 0,
+          "p": 0.9908419512415418,
+          "n": 80,
+          "delta": 5.184490259037859,
+          "alpha": 0.002777777777777778,
+          "signal": false
+        },
+        {
+          "wins": 46,
+          "losses": 74,
+          "ties": 0,
+          "p": 0.9960767034387801,
+          "n": 120,
+          "delta": 5.302591636076374,
+          "alpha": 0.002777777777777778,
+          "signal": false
+        }
+      ]
+    },
+    "shift": {
+      "base_score": 50.45497968685782,
+      "candidate_score": 61.568448850878134,
+      "accuracy": 0.30277777777777776,
+      "temp_flips": 0,
+      "weight_flips": 0,
+      "mean_tv": 0.0,
+      "languages": {
+        "fr": 10.146965068842146,
+        "en": 12.227072570224902,
+        "ar": 10.966369852993893
+      },
+      "history": [
+        {
+          "wins": 31,
+          "losses": 9,
+          "ties": 0,
+          "p": 0.00033977412749663927,
+          "n": 40,
+          "delta": 12.355362335303141,
+          "alpha": 0.002777777777777778,
+          "signal": true
+        },
+        {
+          "wins": 56,
+          "losses": 24,
+          "ties": 0,
+          "p": 0.00022575863595740534,
+          "n": 80,
+          "delta": 10.559629130640428,
+          "alpha": 0.002777777777777778,
+          "signal": true
+        },
+        {
+          "wins": 86,
+          "losses": 34,
+          "ties": 0,
+          "p": 1.137628952282198e-06,
+          "n": 120,
+          "delta": 11.113469164020314,
+          "alpha": 0.002777777777777778,
+          "signal": true
+        }
+      ]
+    },
+    "review_only": false,
+    "activated": false
+  },
+  "mlp-8": {
+    "candidate": 3.0,
+    "eligible": true,
+    "calls": 2304,
+    "median_ms": 0.047347,
+    "probability_changed": 1440,
+    "reserve": {
+      "base_score": 66.62026116067763,
+      "candidate_score": 71.91995999750331,
+      "accuracy": 0.6194444444444445,
+      "temp_flips": 0,
+      "weight_flips": 0,
+      "mean_tv": 0.002021949633374378,
+      "languages": {
+        "fr": 5.435748323428974,
+        "en": 5.167700057265857,
+        "ar": 5.295648129782208
+      },
+      "history": [
+        {
+          "wins": 16,
+          "losses": 24,
+          "ties": 0,
+          "p": 0.923070027918584,
+          "n": 40,
+          "delta": 6.759638075528131,
+          "alpha": 0.002777777777777778,
+          "signal": false
+        },
+        {
+          "wins": 30,
+          "losses": 50,
+          "ties": 0,
+          "p": 0.9908419512415418,
+          "n": 80,
+          "delta": 5.170805762842168,
+          "alpha": 0.002777777777777778,
+          "signal": false
+        },
+        {
+          "wins": 46,
+          "losses": 74,
+          "ties": 0,
+          "p": 0.9960767034387801,
+          "n": 120,
+          "delta": 5.29969883682568,
+          "alpha": 0.002777777777777778,
+          "signal": false
+        }
+      ]
+    },
+    "shift": {
+      "base_score": 50.51194607917767,
+      "candidate_score": 61.564117629384725,
+      "accuracy": 0.3055555555555556,
+      "temp_flips": 0,
+      "weight_flips": 1,
+      "mean_tv": 0.0041917905143556864,
+      "languages": {
+        "fr": 10.109663689214258,
+        "en": 12.19147990846853,
+        "ar": 10.855371052938382
+      },
+      "history": [
+        {
+          "wins": 31,
+          "losses": 9,
+          "ties": 0,
+          "p": 0.00033977412749663927,
+          "n": 40,
+          "delta": 12.244266460085177,
+          "alpha": 0.002777777777777778,
+          "signal": true
+        },
+        {
+          "wins": 56,
+          "losses": 24,
+          "ties": 0,
+          "p": 0.00022575863595740534,
+          "n": 80,
+          "delta": 10.491117533836515,
+          "alpha": 0.002777777777777778,
+          "signal": true
+        },
+        {
+          "wins": 86,
+          "losses": 34,
+          "ties": 0,
+          "p": 1.137628952282198e-06,
+          "n": 120,
+          "delta": 11.052171550207056,
+          "alpha": 0.002777777777777778,
+          "signal": true
+        }
+      ]
+    },
+    "review_only": false,
+    "activated": false
+  },
+  "mlp-4": {
+    "candidate": 3.0,
+    "eligible": true,
+    "calls": 2304,
+    "median_ms": 0.047617,
+    "probability_changed": 1440,
+    "reserve": {
+      "base_score": 66.56604247424636,
+      "candidate_score": 72.18341619354734,
+      "accuracy": 0.6055555555555555,
+      "temp_flips": 0,
+      "weight_flips": 11,
+      "mean_tv": 0.024702474660274403,
+      "languages": {
+        "fr": 5.653035772263089,
+        "en": 5.739639784340982,
+        "ar": 5.459445601298887
+      },
+      "history": [
+        {
+          "wins": 16,
+          "losses": 24,
+          "ties": 0,
+          "p": 0.923070027918584,
+          "n": 40,
+          "delta": 6.533385078311326,
+          "alpha": 0.002777777777777778,
+          "signal": false
+        },
+        {
+          "wins": 29,
+          "losses": 51,
+          "ties": 0,
+          "p": 0.9951585750384712,
+          "n": 80,
+          "delta": 5.123751740931649,
+          "alpha": 0.002777777777777778,
+          "signal": false
+        },
+        {
+          "wins": 46,
+          "losses": 74,
+          "ties": 0,
+          "p": 0.9960767034387801,
+          "n": 120,
+          "delta": 5.617373719300986,
+          "alpha": 0.002777777777777778,
+          "signal": false
+        }
+      ]
+    },
+    "shift": {
+      "base_score": 50.34615360716895,
+      "candidate_score": 61.45874473893428,
+      "accuracy": 0.30833333333333335,
+      "temp_flips": 0,
+      "weight_flips": 14,
+      "mean_tv": 0.036004920681455416,
+      "languages": {
+        "fr": 10.194189302680222,
+        "en": 12.044527880348355,
+        "ar": 11.099056212267408
+      },
+      "history": [
+        {
+          "wins": 31,
+          "losses": 9,
+          "ties": 0,
+          "p": 0.00033977412749663927,
+          "n": 40,
+          "delta": 12.157510467403306,
+          "alpha": 0.002777777777777778,
+          "signal": true
+        },
+        {
+          "wins": 56,
+          "losses": 24,
+          "ties": 0,
+          "p": 0.00022575863595740534,
+          "n": 80,
+          "delta": 10.618239836134858,
+          "alpha": 0.002777777777777778,
+          "signal": true
+        },
+        {
+          "wins": 86,
+          "losses": 34,
+          "ties": 0,
+          "p": 1.137628952282198e-06,
+          "n": 120,
+          "delta": 11.112591131765328,
+          "alpha": 0.002777777777777778,
+          "signal": true
+        }
+      ]
+    },
+    "review_only": false,
+    "activated": false
+  }
+}
