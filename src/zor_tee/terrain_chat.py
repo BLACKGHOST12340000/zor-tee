@@ -17,7 +17,7 @@ import tempfile
 from threading import RLock
 from typing import Literal
 
-from . import guard, tahqiq, terrain
+from . import guard, tahqiq, terrain, update_notice
 from .policy_anchor import anchor_snapshot, attach_anchor, verify_anchor
 from .documentary_release import load_release, MANIFEST_SHA256
 
@@ -294,6 +294,7 @@ def mcp_server():
     app = FastMCP("ZOR-TEE Terrain Chat", instructions=(
         "Single-host observation only. Start a bank, request blind questions, "
         "answer them yourself, submit exact text, repeat and request report. "
+        "Relay update.message from terrain_start if present. Only after relaying, call terrain_ack_update with update.latest if ack_required. Never install automatically. "
         "No tool can attest a response or award real credits."))
     sessions = {}
     lock = RLock()
@@ -315,7 +316,16 @@ def mcp_server():
             key = secrets.token_hex(16)
             report = s.report()
             sessions[key] = s
-            return {"session": key, **report}
+        notice = update_notice.pending()
+        if notice["status"] != "disabled":
+            report = {**report, "update": notice}
+        return {"session": key, **report}
+
+    if update_notice.ack_enabled():
+        @app.tool()
+        def terrain_ack_update(version: str) -> dict:
+            """Confirm relay of the current update notice, never install it."""
+            return update_notice.acknowledge(version)
 
     @app.tool()
     def terrain_next(session: str, count: int = 10) -> dict:

@@ -279,7 +279,7 @@ def _zor_version() -> str:
         from . import __version__ as _v
         return _v
     except Exception:  # pragma: no cover
-        return "11.21.0"
+        return "11.22.0"
 
 
 def multilingual_stats() -> Dict:

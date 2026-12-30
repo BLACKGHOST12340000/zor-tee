@@ -1,5 +1,11 @@
 # Changelog
 
+## 11.22.0 — 2026-12-30
+
+- Avis facultatifs dans le terminal et terrain_start, lien ZIP associé au commit, déduplication persistante et confirmation de relais par agent. Voir [MISE-A-JOUR.md](MISE-A-JOUR.md).
+- Réparation locale avec verrou par magasin, budget persistant pour les incidents non résolus, détection des cycles et contrôle du manifeste avant apprentissage.
+- L’ancre change. Recalibrer les profils et conserver les anciens reçus séparément. Les mesures internes ne constituent pas une attestation religieuse.
+
 ## 11.21.0 — 2026-12-30
 
 - Mizan réutilise l’empreinte de politique vérifiée et compare la présentation Tawhid. Les contrôles complets entourent toujours le comptage des tokens.

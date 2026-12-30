@@ -60,8 +60,9 @@ def test_exact_extraction_and_detached_snapshot():
     snap["attributes"].clear()
     assert tawhid.presentation()["attributes_count"]==42
     assert tawhid.presentation()["axiome_piliers_sha256"]==axiome.PINNED_PILIERS_SHA256
-    assert len(policy_anchor._CRITICAL_MODULES)+len(policy_anchor._CORPUS_FILES)==55
-    assert len(set(policy_anchor._CRITICAL_MODULES+policy_anchor._CORPUS_FILES))==55
+    assert "update_notice.py" in policy_anchor._CRITICAL_MODULES
+    assert len(policy_anchor._CRITICAL_MODULES)+len(policy_anchor._CORPUS_FILES)==56
+    assert len(set(policy_anchor._CRITICAL_MODULES+policy_anchor._CORPUS_FILES))==56
 
 
 @pytest.mark.parametrize("which", ["core","piliers"])

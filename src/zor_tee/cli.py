@@ -479,6 +479,8 @@ def _cmd_report() -> int:
 
 
 def main() -> int:
+    from zor_tee.update_notice import terminal_notice
+    terminal_notice(sys.stderr)
     if len(sys.argv) < 2:
         return _cmd_help()
     cmd = sys.argv[1]

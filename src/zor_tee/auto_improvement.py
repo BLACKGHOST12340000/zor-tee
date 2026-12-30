@@ -6,6 +6,9 @@ side effects. External review and independence remain host responsibilities.
 from __future__ import annotations
 import hashlib,hmac,json,os,tempfile,unicodedata
 from dataclasses import dataclass
+from contextvars import ContextVar
+from functools import wraps
+import errno
 from pathlib import Path
 from . import host_publication as pub,policy_anchor,reviewed_proof,source_quorum
 from ._local_storage import checked_path,exclusive_lock,read_regular,sync_parent
@@ -135,6 +138,40 @@ class RepairStore:
                     r["replacement"]=replacement;retained=True
             self._save(rows,keep=key)
             return retained
+    def _budget(self, key, *, resolved=False):
+        """Called under repair-run.lock. Debit before entering host code."""
+        path = checked_path(self._directory / "repair-budget.json")
+        rows = {}
+        if path.exists():
+            obj = json.loads(read_regular(path, 65536), object_pairs_hook=_unique)
+            rows = obj["attempts"]
+            if (type(rows) is not dict or len(rows) > 512
+                    or not all(_hex(k) and type(n) is int and 1 <= n <= MAX_STEPS
+                               for k, n in rows.items())
+                    or not hmac.compare_digest(obj["seal"], self._seal(["budget-v1", rows]))):
+                raise ValueError("invalid repair budget")
+        if resolved:
+            if key not in rows:
+                return True
+            del rows[key]
+        else:
+            if rows.get(key, 0) >= MAX_STEPS or (key not in rows and len(rows) >= 512):
+                return False
+            rows[key] = rows.get(key, 0) + 1
+        blob = _canonical(dict(attempts=rows, seal=self._seal(["budget-v1", rows])))
+        fd, tmp = tempfile.mkstemp(dir=str(self._directory), prefix=".budget-")
+        try:
+            with os.fdopen(fd, "wb") as f:
+                f.write(blob)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp, path)
+            sync_parent(path)
+        finally:
+            if os.path.exists(tmp):
+                os.unlink(tmp)
+        return True
+
     def summary(self):
         with exclusive_lock(self._directory/".repair.lock"):
             return {k:{n:v for n,v in r.items() if n!="replacement"} for k,r in self._load().items()}
@@ -149,6 +186,11 @@ def _binding(question,draft,review,context_sha256,policy):
     if type(proof) is not reviewed_proof.DualProofCatalogue:raise ValueError("strict graph required")
     if not _text(question) or not _text(draft) or not _hex(context_sha256):raise ValueError("invalid scope")
     return _hash([policy,context_sha256,proof.sha256,getattr(verifier,"sha256",None),review.get("manifest"),review.get("language","fr"),review.get("mode","review"),question,draft])
+def _cycle_key(text):
+    # Never use this key for acceptance, source matching or cache lookup.
+    return _hash(unicodedata.normalize("NFC", text.strip()).replace("\r\n", "\n"))
+
+
 def report_error(question,draft,*,review,context_sha256,store):
     """Explicit local user report. Quarantine exact turn context; not a truth label.
     No source, policy or code changes. Administrator must inspect the report."""
@@ -156,6 +198,34 @@ def report_error(question,draft,*,review,context_sha256,store):
     key=_binding(question,draft,review,context_sha256,policy_anchor.policy_sha256())
     store.fail(key,quarantine=True)
     return key
+_active = ContextVar("repair_active", default=False)
+
+
+def _single_repair(fn):
+    @wraps(fn)
+    def run(*args, **kwargs):
+        if _active.get():
+            return RepairOutcome(_closed("repair_reentrant"), "reentrant")
+        store = kwargs.get("store")
+        if type(store) is not RepairStore:
+            return fn(*args, **kwargs)
+        token = _active.set(True)
+        try:
+            # Separate from the data lock: reporting remains possible during review.
+            with exclusive_lock(store._directory / "repair-run.lock", timeout=0):
+                return fn(*args, **kwargs)
+        except OSError as exc:
+            if exc.errno in (errno.EAGAIN, errno.EACCES, errno.EDEADLK):
+                return RepairOutcome(_closed("repair_busy"), "busy")
+            return RepairOutcome(_closed("repair_error"), "error")
+        except Exception:
+            return RepairOutcome(_closed("repair_error"), "error")
+        finally:
+            _active.reset(token)
+    return run
+
+
+@_single_repair
 def improve_display(question,draft,*,review,context_sha256,store,proposer=None,max_steps=MAX_STEPS,candidate_accept=None,repair_reported=False):
     """Run base strict gate then bounded repair. Only a trusted host opts in.
     proposer is a candidate generator, never a validator. No arbitrary code,
@@ -196,19 +266,25 @@ def improve_display(question,draft,*,review,context_sha256,store,proposer=None,m
         else:
             cached,quarantined=store.observe(binding)
             if quarantined:return RepairOutcome(initial,"recorded_not_repairable")
-        current=draft;reason=initial.review_status;seen={_hash(draft)}
+        current=draft;reason=initial.review_status;seen={_cycle_key(draft)}
         while attempts<max_steps:
             if cached is not None:
                 candidate=cached;cached=None;from_cache=True
             elif proposer is not None:
                 from_cache=False
+                if policy_anchor.policy_sha256()!=policy or _binding(question,draft,opts,context_sha256,policy)!=binding:
+                    return RepairOutcome(_closed("policy_drift"),"recorded_not_repairable",attempts)
+                if not store._budget(binding):
+                    return RepairOutcome(_closed("repair_budget_exhausted"),"budget_exhausted",attempts)
                 candidate=proposer(RepairRequest(question,current,reason,attempts+1))
             else:break
             attempts+=1
-            if not _text(candidate) or _hash(candidate) in seen:
+            if not _text(candidate) or _cycle_key(candidate) in seen:
                 store.fail(binding,quarantine=from_cache or report is not None)
                 return RepairOutcome(initial,"invalid_or_cycle",attempts)
-            seen.add(_hash(candidate))
+            seen.add(_cycle_key(candidate))
+            if _binding(question,draft,opts,context_sha256,policy)!=binding:
+                return RepairOutcome(_closed("context_drift"),"recorded_not_repairable",attempts)
             candidate_key=_binding(question,candidate,opts,context_sha256,policy)
             if store.is_quarantined(candidate_key):
                 store.fail(binding,quarantine=from_cache or report is not None)
@@ -216,6 +292,8 @@ def improve_display(question,draft,*,review,context_sha256,store,proposer=None,m
             decision=gate(candidate)
             if _accepted(decision,candidate) and (candidate_accept is None or candidate_accept(candidate) is True):
                 if policy_anchor.policy_sha256()!=policy:return RepairOutcome(_closed("policy_drift"),"recorded_not_repairable",attempts)
+                if _binding(question,draft,opts,context_sha256,policy)!=binding:
+                    return RepairOutcome(_closed("context_drift"),"recorded_not_repairable",attempts)
                 if report is not None:
                     learned=store.record_remedy(binding,candidate_key,candidate,expected_failures=report[0])
                     status="reported_revalidated_cache" if from_cache else "reported_repaired"
@@ -223,6 +301,7 @@ def improve_display(question,draft,*,review,context_sha256,store,proposer=None,m
                     learned=store.learn(binding,candidate,candidate_key=candidate_key)
                     status="revalidated_cache" if from_cache else "repaired"
                 if learned is None:return RepairOutcome(initial,"recorded_not_repairable",attempts)
+                store._budget(binding, resolved=True)
                 return RepairOutcome(pub.DisplayDecision("corrected",candidate,decision.review_status),status,attempts,learned)
             if report is not None:
                 # A bad cached remedy must be revoked. For a fresh proposal,

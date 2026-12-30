@@ -15,7 +15,7 @@ from ._local_storage import checked_path, regular_fd, read_regular
 
 _CRITICAL_MODULES = (
     "guard.py", "context_integrity.py", "proposition_scope.py", "independent_semantic.py", "semantic_triage.py", "source_quorum.py", "independent_invariants.py", "source_entailment.py", "reviewed_proof.py", "auto_improvement.py", "evolution.py", "release_manager.py", "incident_exchange.py", "local_quran.py", "manhaj.py", "semantics.py", "_textnorm.py", "m10.py",
-    "citation_observation.py", "tahqiq.py", "terrain.py", "terrain_chat.py",
+    "citation_observation.py", "tahqiq.py", "terrain.py", "terrain_chat.py", "update_notice.py",
     "documentary_release.py", "terrain_documentary.py", "policy_anchor.py", "host_publication.py",
     "guardian_journal.py", "host_session.py", "_local_storage.py",
     "axiome.py", "tawhid.py",

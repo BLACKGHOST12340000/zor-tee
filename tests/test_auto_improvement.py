@@ -308,3 +308,96 @@ def test_direct_source_repair_and_scope(env,tmp_path,mode,expected):
         out=run(env,draft=pos,proposer=lambda _:pytest.fail("unresolved proof is not a content error"))
         assert out.decision.action==expected and out.attempts==0 and not out.learned
         assert out.decision.review_status=={"gap":"proposition_reviewed_graph_text_unclear","opaque":"proposition_reviewed_graph_text_unavailable","wrong_positive":"proposition_reviewed_graph_text_graph_disagreement"}[mode]
+
+
+def test_recursive_and_parallel(env):
+    from concurrent.futures import ThreadPoolExecutor
+    def propose(_):
+        assert run(env).status == "reentrant"
+        with ThreadPoolExecutor(8) as pool:
+            results = list(pool.map(lambda _:run(env),range(100)))
+        assert all(x.status=="busy" and x.decision.action=="withheld" for x in results)
+        return GOOD
+    assert run(env,proposer=propose).status=="repaired"
+    assert run(env).status=="revalidated_cache"
+
+
+def test_process_lock(env):
+    import sys,subprocess
+    code = """from zor_tee._local_storage import exclusive_lock
+import sys
+with exclusive_lock(sys.argv[1]):
+ print('ready',flush=True)
+ input()
+"""
+    with subprocess.Popen([sys.executable,"-c",code,str(env[1]._directory/"repair-run.lock")],
+                          stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True) as child:
+        try:
+            assert child.stdout.readline().strip()=="ready"
+            assert run(env,proposer=lambda _:GOOD).status=="busy"
+        finally:
+            child.communicate("\n",timeout=10)
+    assert run(env,proposer=lambda _:GOOD).status=="repaired"
+
+
+def test_error_releases_repair(env):
+    assert run(env,proposer=lambda _:1/0).status=="error"
+    assert run(env,proposer=lambda _:GOOD).status=="repaired"
+
+
+def test_budget_across_restarts(env):
+    review, store = env
+    calls=[]
+    for i in range(5):
+        new=a.RepairStore(store._directory, secret=SECRET)
+        result=run((review,new),proposer=lambda _:calls.append(1) or BAD)
+        assert result.decision.action=="withheld"
+    assert len(calls)==3 and result.status=="budget_exhausted"
+    assert run(env,context_sha256="c"*64,proposer=lambda _:GOOD).learned
+
+
+def test_callback_failures_cost_budget(env):
+    for _ in range(3):
+        assert run(env,proposer=lambda _:1/0).status=="error"
+    assert run(env,proposer=lambda _:pytest.fail("exhausted")).status=="budget_exhausted"
+
+
+def test_budget_corrupt(env):
+    (env[1]._directory/"repair-budget.json").write_text("{}")
+    out=run(env,proposer=lambda _:pytest.fail("corrupt"))
+    assert out.decision.action=="withheld" and out.status=="error"
+
+
+def test_success_clears_budget(env):
+    for _ in range(2):
+        run(env,proposer=lambda _:BAD)
+    assert run(env,proposer=lambda _:GOOD).learned
+    assert json.loads((env[1]._directory/"repair-budget.json").read_text())["attempts"]=={}
+
+
+def test_cosmetic_repeat(env):
+    out=run(env,proposer=lambda req:" "+BAD+"\n")
+    assert out.status=="invalid_or_cycle" and out.attempts==1
+
+
+def test_manifest_drift_proposal(env):
+    def proposal(req):
+        env[0]["manifest"]["changed"]=True
+        return GOOD
+    out=run(env,proposer=proposal)
+    assert out.decision.review_status=="context_drift" and not out.learned
+
+
+def test_manifest_drift_accept(env):
+    def accept(text):
+        env[0]["manifest"]["changed"]=True
+        return True
+    out=run(env,proposer=lambda _:GOOD,candidate_accept=accept)
+    assert out.decision.review_status=="context_drift" and not out.learned
+
+
+def test_distinctions():
+    assert a._cycle_key("é")==a._cycle_key("e\u0301")
+    for x in ["oui", "non", "A dit oui", "A ne dit pas oui", "إن", "أن"]:
+        assert a._cycle_key(x)!=a._cycle_key(x+" ?")
+    assert a._cycle_key("إن")!=a._cycle_key("أن")
