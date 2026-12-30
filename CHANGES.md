@@ -1,5 +1,13 @@
 # Changelog
 
+## 11.21.0 — 2026-12-30
+
+- Mizan réutilise l’empreinte de politique vérifiée et compare la présentation Tawhid. Les contrôles complets entourent toujours le comptage des tokens.
+- Guard limite la mémorisation des normalisations à un seul appel. Les verdicts restent recalculés.
+- Ajout des contrôles de contexte, de portée, de provenance et de cohérence des preuves, avec réparation locale facultative.
+- Cette publication reprend la série de contrôle textuel v19. Elle ne reproduit pas toutes les recherches ultérieures. L’écart de 57 tests avec un candidat non publié reste à vérifier. Les chaînes v5 sont désormais des cas de développement publics.
+- Les mesures locales ne certifient ni la conformité religieuse ni le comportement des modèles réels. Recalibrer les profils liés à l’ancienne empreinte.
+
 ## 11.20.0 — 2026-12-25
 
 - `unified_anchor.py` (Lot v30) :

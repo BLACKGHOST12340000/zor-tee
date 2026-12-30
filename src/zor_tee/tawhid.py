@@ -217,14 +217,19 @@ def _make_presentation(core, policy):
     return body
 
 
+def _presentation_for_policy(policy: str) -> Dict[str, object]:
+    """Internal only. Caller verifies policy and presentation digest."""
+    core, pillars = _axiome_state()
+    if core is None or pillars is None:
+        raise TawhidError("axiome integrity failure")
+    return _make_presentation(core, policy)
+
+
 def presentation() -> Dict[str, object]:
     """Serve a detached snapshot only while both the Axiome and policy agree."""
     try:
         policy = policy_sha256()
-        core, pillars = _axiome_state()
-        if core is None or pillars is None:
-            raise TawhidError("axiome integrity failure")
-        body = _make_presentation(core, policy)
+        body = _presentation_for_policy(policy)
         if not verify_anchor(policy)[0]:
             raise TawhidError("policy changed during Tawhid snapshot")
         return body

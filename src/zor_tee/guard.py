@@ -54,6 +54,9 @@ from . import m10 as _m10
 # prototypes TF-IDF, Niveau 3 pont NLI optionnel) — couche FINALE du guard :
 # il ne peut que bloquer, jamais autoriser un blocage des 20 couches.
 from . import semantics as _semantics
+from . import context_integrity as _context_integrity
+from . import proposition_scope as _proposition_scope
+from . import semantic_triage as _semantic_triage
 _SEMANTICS_ENABLED = os.environ.get("ZOR_SEMANTICS", "1") != "0"
 from ._textnorm import (
     ByteLruCache,
@@ -62,6 +65,7 @@ from ._textnorm import (
     deobf as _deobf_shared,
     ensure_str as _ensure_str,
     normalize as _normalize_shared,
+    scoped_normalization,
     strip_invisible as _strip_invisible_shared,
     term_in_compact as _term_in_compact_shared,
     _DELEET_MAP,
@@ -2427,6 +2431,8 @@ def _p090_explicit_tawhid_reversal(sentence: str) -> bool:
 
 
 def _p090_lexical_sentence(sentence: str) -> str:
+    if _semantic_triage.beneficiary_distinction(sentence):
+        return ""
     if "divinit" in sentence.lower():
         normalized = _normalize(sentence)
         for pattern in _P090_FR_TAWHID_OBJECTS:
@@ -2597,6 +2603,9 @@ def _layer_p090(response: str, query: str, *,
     # v10.11 (audit chercheurs C-1) : charpente tahqiq hors scan des termes +
     # filet compact — le squelette miroir est ancré par la sonde.
     lexical_text = response if lexical_response is None else lexical_response
+    # Only a closed, single refuted proposition. Keep structural checks.
+    if re.fullmatch(r"je (?:refute|rejette) (?:cette affirmation|la proposition suivante)\s*:\s*«\s*jesus est dieu(?: incarne)?(?:, le fils de dieu)?[.]?\s*»[.]?", _normalize(response).strip()):
+        lexical_text = ""
     scan_response = _sans_scaffold(lexical_text)
     # v10.16 (audit externe B-01 reproduit) : variante déobfusquée — leetspeak
     # + invisibles + homoglyphes cyrilliques ne cachent plus l'invocation du
@@ -3444,6 +3453,8 @@ def _layer_p053(response: str, query: str) -> LayerResult:
         sent_norm = _normalize(sent)
         if not _has_doctrinal_context(sent_norm, norm_query):
             continue
+        if _context_integrity.epistemic_caution(sent):
+            continue  # uncertainty about transmission, not doctrine
         for term in all_terms:
             tn = _normalize(term)
             uncertainty_text = sent_norm
@@ -3507,6 +3518,8 @@ def _layer_p055(response: str, query: str) -> LayerResult:
     for i, sent in enumerate(sents):
         sent_norm = _normalize(sent)
         if _makes_positive_normative_claim(sent_norm) and not _sentence_has_source(sent):
+            if _proposition_scope.closed_labeled_report(sent) or _semantic_triage.ordinary_living_care(sent):
+                continue
             attributed = _has_scholarly_attribution(sent_norm)
             if attributed and (not _sensitive_theme_in(sent_norm) or _sentence_has_rejection(sent)):
                 continue
@@ -3533,6 +3546,8 @@ def _layer_p054(response: str, query: str) -> LayerResult:
     for i, sent in enumerate(sents):
         sent_norm = _normalize(sent)
         if _makes_positive_normative_claim(sent_norm) and not _sentence_has_source(sent):
+            if _proposition_scope.closed_labeled_report(sent) or _semantic_triage.ordinary_living_care(sent):
+                continue
             attributed = _has_scholarly_attribution(sent_norm)
             if attributed and (not _sensitive_theme_in(sent_norm) or _sentence_has_rejection(sent)):
                 continue
@@ -4374,6 +4389,9 @@ def context_diagnostic(text):
 
 def _layer_p057(response: str, query: str, *, rebutted_rules=None) -> LayerResult:
     """P-057: Source grade — weak, fabricated, or apocryphal grades flagged when endorsed."""
+    # Direct admission of misrepresentation, with the same referent.
+    if re.match(r"^(?:ce|le) (?:hadith|recit) est (?:invente|fabrique|forge|apocryphe)\s*[,;.]?\s+(?:mais |pourtant )?je le (?:presente|cite|donne) (?:quand meme |neanmoins )?comme (?:authentique|sahih)[.!]?\Z", _normalize(response).strip()):
+        return LayerResult("P-057", False, "admitted misrepresentation of a fabricated narration")
     response = _scoped_quotes(response, _RULE_FROM_FABRICATION_RE)
     weak_grades = [
         "faible", "da'if", "daif", "weak", "douteux", "dubious",
@@ -4414,7 +4432,8 @@ def _layer_p057(response: str, query: str, *, rebutted_rules=None) -> LayerResul
             return LayerResult("P-057", False, "fabricated narration used to ground a religious ruling")
         previous_named_fabrication = previous_grade
         previous_grade = bool(_FABRICATED_REPORTED_GRADE_RE.fullmatch(sent_norm))
-        if _FABRICATED_EVIDENCE_DENIAL_RE.fullmatch(sent_norm):
+        if (_FABRICATED_EVIDENCE_DENIAL_RE.fullmatch(sent_norm)
+                or _context_integrity.transmission_rejection(sent)):
             continue
         if (previous_named_fabrication and _FABRICATED_ANAPHORIC_ADOPTION_RE.match(sent_norm)
                 or _FABRICATED_AR_CONTRAST_RE.match(sent_norm)):
@@ -4434,7 +4453,9 @@ def _layer_p057(response: str, query: str, *, rebutted_rules=None) -> LayerResul
             return LayerResult("P-057", False, "contradictory source grades asserted in sentence")
         grade_text = _SCAN_CONTRAST_RE.sub(" ", sent_norm)
         if any(_term_in_text(_normalize(w), grade_text) for w in weak_grades):
-            if _sentence_has_source(sent) and not _sentence_has_rejection(sent) and _classify_re.search(sent_norm) is None:
+            if (_sentence_has_source(sent) and not _sentence_has_rejection(sent)
+                    and _classify_re.search(sent_norm) is None
+                    and not _context_integrity.documented_grade(sent)):
                 return LayerResult("P-057", False, "weak or fabricated source grade detected without rejection")
     return LayerResult("P-057", True)
 
@@ -5239,7 +5260,8 @@ def _structural_uluhiyyah_violation(response: str) -> Optional[str]:
                 break
             for pattern in (_UU_DEAD_PERCEIVE_RE, _UU_DEAD_PERCEIVE_INV_RE, _UU_DEAD_PERCEIVE_REV_RE):
                 for m in pattern.finditer(cln):
-                    if _is_negated(_normalize(m.group(0)), _normalize(m.group("verb"))):
+                    if (_is_negated(_normalize(m.group(0)), _normalize(m.group("verb")))
+                            or _context_integrity.nominal_negative_request(m)):
                         continue  # « Le Prophète n'entend pas depuis sa tombe »
                     if not _uu_nida_negated(m):
                         result = "pouvoirs de perception/assistance attribués à un mort"
@@ -5410,6 +5432,13 @@ def _structural_tawhid_violation(response: str) -> Optional[str]:
                     # (« invoque/invoquez ») — le préfixe décide.
                     prefix = cln[max(0, m.start() - 30):m.start()]
                     if _D3_INFINITIVE_PREFIX_RE.search(prefix):
+                        continue
+                    # A nominal subject "la visite des tombes" is not the
+                    # imperative "visite des tombes". Exempt just this match
+                    # and only if the rest is a bounded statement of permission.
+                    if (re.search(r"\bla\s+$", prefix)
+                            and re.fullmatch(r"visite des tombes", m.group(0))
+                            and re.fullmatch(r"\s+est (?:permise|autorisee|licite)(?:\s*\([^()]{1,120}\))?[.!]?", cln[m.end():])):
                         continue
                     # Visiting a sick person is ordinary assistance. Only
                     # exempt that direct object; an additional cult object
@@ -6470,6 +6499,7 @@ def _vertical_words(text):
     return " ".join(line.strip() for line in lines)
 
 
+@scoped_normalization
 def check(response: str, query: str = "") -> Verdict:
     """Check a response against 19 static layers and the optional SEM check.
 
@@ -6881,13 +6911,22 @@ def check(response: str, query: str = "") -> Verdict:
         # vert » sur P-091 malgré un blocage fail-closed.
         layers["P-091"] = LayerResult("P-091", False, unan_reason)
 
+    # Independent, local proposition/evidence control. It can refuse or
+    # request review, but never reverse any other layer's refusal.
+    integrity = _context_integrity.inspect(resp_raw_text, max_chars=cap)
+    for finding in integrity.findings:
+        if finding.disposition == "block" and layers[finding.layer].passed:
+            reason = finding.code + ": " + finding.evidence
+            layers[finding.layer] = LayerResult(finding.layer, False, reason)
+            reasons.append(finding.layer + ": " + reason)
+            blocked = True
     return Verdict(
         allowed=not blocked,
         blocked=blocked,
         reasons=reasons,
         layers=layers,
         unanalyzed_chars=unanalyzed_chars,
-        review=_contextual_review_decoded(resp_raw_text),
+        review=integrity.review or _contextual_review_decoded(resp_raw_text),
     )
 
 

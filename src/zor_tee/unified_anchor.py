@@ -324,7 +324,7 @@ def build_host_envelope(question: str, *, model="generic", tool_events=None, fin
     try:
         digest=compute_unified_digest()
         prelude=axiome.session_prelude()
-        tawhid_info=tawhid.presentation()
+        tawhid_info=tawhid._presentation_for_policy(digest["policy_sha256"])
         reasoning=tafakkur.reasoning_prompt(question,model=model)
         findings=[{"index":i,**guard_tool_payload(ev,query=question)} for i,ev in enumerate(tool_events or [])]
         tools_ok=all(r["allowed"] for r in findings)

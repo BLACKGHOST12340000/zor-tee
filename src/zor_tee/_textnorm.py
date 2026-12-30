@@ -11,7 +11,8 @@ Corrige les failles d'audit C-02 et F-02 :
 Fonctions pures, déterministes, stdlib uniquement.
 """
 
-from functools import lru_cache
+from functools import lru_cache, wraps
+from contextvars import ContextVar
 import itertools
 import os
 import re
@@ -96,6 +97,8 @@ def strip_invisible(text: str) -> str:
     traversant l'appelant (fail-closed, jamais fail-loud sur les types).
     """
     text = ensure_str(text) if not isinstance(text, str) else text  # B6a : coercition hors chemin chaud
+    if type(text) is str and text.isascii():
+        return text
     return "".join(
         c for c in text
         if c not in _ZW_CHARS
@@ -273,6 +276,9 @@ def _base_normalize(text: str, collapse_ws: bool = True) -> str:
     de confusables (toutes ses clés sont en minuscule). Les stylées SANS
     décomposition NFKD (sans-serif italic, script) sont ramenées à leur lettre
     de base par _MATH_ALPHA_MAP (déduite de unicodedata.name)."""
+    if type(text) is str and text.isascii():
+        lowered = text.lower()
+        return re.sub(r"\s+", " ", lowered).strip() if collapse_ws else lowered.strip()
     text = strip_invisible(text)
     nfkd = unicodedata.normalize("NFKD", text)
     # v10.9.11 (audit zor-tee externe, N-02) : la purge ne visait que Mn —
@@ -569,13 +575,37 @@ def compact(text: str) -> str:
     return result
 
 
+_normalization_scope = ContextVar("zor_normalization_scope", default=None)
+
+
+def scoped_normalization(func):
+    @wraps(func)
+    def scoped(*args, **kwargs):
+        token = _normalization_scope.set({})
+        try:
+            return func(*args, **kwargs)
+        finally:
+            _normalization_scope.get().clear()
+            _normalization_scope.reset(token)
+    return scoped
+
+
 def normalize(text: str) -> str:
     """Normalisation canonique (identique à l'ancienne guard._normalize).
 
     v10.9.15 (audit chercheurs B6a) : coercition d'entrée — None -> "",
     non-str -> str(x) protégé (fail-closed, jamais de TypeError).
     """
-    return _base_normalize(text if isinstance(text, str) else ensure_str(text))
+    text = text if isinstance(text, str) else ensure_str(text)
+    cache = _normalization_scope.get()
+    if cache is None or type(text) is not str or len(text) > 4096:
+        return _base_normalize(text)
+    if text in cache:
+        return cache[text]
+    result = _base_normalize(text)
+    if len(cache) < 128:
+        cache[text] = result
+    return result
 
 
 _COMPACT_TOKEN_SUFFIXES_DEFAULT = frozenset({

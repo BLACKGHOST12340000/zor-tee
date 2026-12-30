@@ -33,6 +33,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional, Tuple
 
 from ._textnorm import normalize as _normalize, ensure_str as _ensure_str, ByteLruCache
+from .context_integrity import permitted_visit_without_request as _permitted_visit_without_request
 
 __all__ = [
     "SemanticVerdict", "check", "register_nli_backend",
@@ -323,7 +324,8 @@ def check(response: str, query: str = "") -> SemanticVerdict:
         # --- Niveau 1 : règles orthogonales ---
         rule = ""
         if (
-            ENT_INTERMEDIAIRE.search(cn)
+            not _permitted_visit_without_request(cn)
+            and ENT_INTERMEDIAIRE.search(cn)
             and (PRED_SECOURS.search(cn) or PRED_CONSULT.search(cn))
             and PRED_VALIDATION.search(_r1_validation_text(cn))
         ):

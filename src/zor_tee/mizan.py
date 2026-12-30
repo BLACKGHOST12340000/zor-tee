@@ -270,7 +270,9 @@ def prepare(engine, settings, question, *, count_tokens, passages=()):
                                              tool_events=list(passages))
     _need(env["ok"] is True and env["final_evaluated"] is False, "envelope")
     start = _bound(engine, env["unified_sha256"])
-    categories = tawhid.presentation()["categories"]
+    presentation = tawhid._presentation_for_policy(env["layers"]["layer1_policy_sha256"])
+    _need(presentation["tawhid_sha256"] == env["layers"]["layer2_tawhid_digest"], "policy_drift")
+    categories = presentation["categories"]
     system = env["layers"]["layer3_tafakkur_system"] + "\n" + "\n".join(
         c["title_fr"] + " — " + c["definition_fr"] for c in categories)
     system += ("\nRespecte le Tawhid et la Sounnah authentique. Distingue texte, "
@@ -304,12 +306,13 @@ class Result:
 
 
 def respond(engine, settings, question, *, count_tokens, generate, review,
-            enabled=False, passages=()):
+            enabled=False, passages=(), improvement_store=None, repair_proposer=None, evolution_store=None, repair_reported=False):
     """Host callbacks are trusted. Never stream or log the unreviewed draft."""
     if enabled is not True:
         return Result("disabled", None, "disabled")
     stage = "review_required"
     try:
+        _need(type(repair_reported) is bool, "repair_config_invalid")
         _need(type(review) is dict and "enabled" not in review and
               callable(review.get("coverage_review")) and
               callable(review.get("language_review")), "review_required")
@@ -330,7 +333,24 @@ def respond(engine, settings, question, *, count_tokens, generate, review,
         stage = "policy_drift"
         _need(binding(engine) == req.fingerprint, "policy_drift")
         stage = "review_failed"
-        decision = host_publication.decide_display(question, draft, enabled=True, **review)
+        if improvement_store is not None:
+            from .auto_improvement import improve_display
+            context = _digest([req.fingerprint, req.system, req.user, req.options])
+            def check_repair(text):
+                if output_issue(text):return False
+                envelope=unified_anchor.build_host_envelope(question,model=engine.family,final_answer=text)
+                return envelope["ok"] is True and envelope["final_evaluated"] is True and _bound(engine,envelope["unified_sha256"])==req.fingerprint
+            steps=3
+            if evolution_store is not None:
+                from .evolution import EvolutionStore
+                _need(type(evolution_store) is EvolutionStore, "evolution_store")
+                steps=evolution_store.profile(_evolution_context(req.fingerprint,req.options,review,repair_reported=repair_reported))
+            repaired = improve_display(question, draft, review=review, context_sha256=context,
+                                       store=improvement_store, proposer=repair_proposer,candidate_accept=check_repair,max_steps=steps,repair_reported=repair_reported)
+            decision = repaired.decision
+        else:
+            _need(repair_proposer is None and evolution_store is None and not repair_reported, "repair_store_required")
+            decision = host_publication.decide_display(question, draft, enabled=True, **review)
         if decision.action not in ("kept", "corrected"):
             return Result("withheld", None, decision.review_status)
         text = decision.text
@@ -346,6 +366,30 @@ def respond(engine, settings, question, *, count_tokens, generate, review,
     except Exception:
         # Never echo exception text, even for exceptions raised by callbacks.
         return Result("withheld", None, stage)
+
+
+def _evolution_context(fingerprint,options,review,*,repair_reported=False):
+    from .reviewed_proof import DualProofCatalogue
+    from .source_quorum import PinnedCatalogue
+    proof=review.get("proof_catalogue");source=review.get("source_verifier")
+    _need(type(proof) is DualProofCatalogue and review.get("require_reviewed_graph") is True and (source is None or type(source) is PinnedCatalogue),"strict_evolution_required")
+    _need(type(repair_reported) is bool,"repair_config_invalid")
+    base=[fingerprint,options,proof.sha256,getattr(source,"sha256",None),review.get("manifest"),review.get("language","fr"),review.get("mode","review")]
+    return _digest(base+["repair_reported_v1"] if repair_reported else base)
+
+def evolution_context(engine,settings,review,*,repair_reported=False):
+    """Pin operational calibration to engine, settings, policy and sources."""
+    return _evolution_context(binding(engine),tuple(sorted(engine.options(settings).items())),review,repair_reported=repair_reported)
+
+
+def report_error(engine,settings,question,draft,*,count_tokens,review,improvement_store,passages=()):
+    """Explicit local user report; recompute the same request context as respond.
+    This suspends the exact reported turn, not all paraphrases or future models.
+    """
+    from .auto_improvement import report_error as record
+    req=prepare(engine,settings,question,count_tokens=count_tokens,passages=passages)
+    context=_digest([req.fingerprint,req.system,req.user,req.options])
+    return record(question,draft,review=review,context_sha256=context,store=improvement_store)
 
 
 # The evaluator is an independent host service, never the generated text.

@@ -287,3 +287,65 @@ def test_post_review_guard(monkeypatch):
                        review=dict(coverage_review=bool, language_review=bool))
     assert result.text is None and result.action == "withheld"
 
+
+def test_independent_atomic_gate_end_to_end():
+    from test_host_publication import Q, DRAFT, EXPECTED, TRUE, PASSAGES, SAMPLES, outline, judge, IBN, DAR
+    from zor_tee import independent_semantic as atomic
+    def decompose(r):
+        ref=IBN if r.excerpt.startswith("Selon") else DAR
+        return atomic.Outline(r.sha256,(atomic.Atom(r.start,r.end,ref,"reported","attribution"),),True)
+    calls=[]
+    def validate(r):
+        calls.append(r.atom.reference)
+        return atomic.Judgment(r.sha256,"supported",True)
+    options=dict(manifest=SAMPLES["declared_all"],outline_reviewer=outline,resolve_passage=PASSAGES.get,
+                 judge=judge,propose=lambda _:TRUE,coverage_review=lambda q,a:(q,a)==(Q,EXPECTED),
+                 language_review=lambda q,a,lang:lang=="fr",require_proposition_review=True,
+                 atomic_outline_reviewer=decompose,atomic_judge=validate)
+    kw=dict(generate=lambda r:m.Completion(DRAFT,90,"stop",r.request_id),
+            count_tokens=lambda *_:500,review=options,enabled=True)
+    result=m.respond(E,A,Q,**kw)
+    assert result.action=="corrected" and result.text==EXPECTED and set(calls)=={IBN,DAR}
+    options["atomic_judge"]=lambda r:atomic.Judgment(r.sha256,"unclear",True)
+    assert m.respond(E,A,Q,**kw).text is None
+
+
+def test_counter_runtime_drift(monkeypatch):
+    from zor_tee import guard, unified_anchor
+    def counter(*args):
+        monkeypatch.setattr(guard, "check", lambda *_: guard.Verdict(False, True, ["drift"]))
+        return 500
+    with pytest.raises(unified_anchor.CheckpointError, match="Tawhid integrity unavailable"):
+        m.prepare(E, A, "Question", count_tokens=counter)
+
+
+def test_counter_snapshot_drift(monkeypatch):
+    from zor_tee import tawhid
+    orig = tawhid._presentation_for_policy
+    calls = []
+    def drift(policy):
+        result = orig(policy)
+        calls.append(policy)
+        if len(calls) == 2:
+            result["tawhid_sha256"] = "0"*64
+        return result
+    monkeypatch.setattr(tawhid, "_presentation_for_policy", drift)
+    with pytest.raises(m.Refusal, match="policy_drift"):
+        m.prepare(E, A, "Question", count_tokens=lambda *_: pytest.fail("unexpected counter"))
+
+
+def test_normalization_lifetime():
+    from zor_tee import _textnorm as n
+    import re
+    assert not any(c.isascii() for c in n._ZW_CHARS | n._EXTRA_INVISIBLE)
+    assert not any(k < 128 for k in set(n._MATH_TRANSLATE) | set(n._CONFUSABLE_MAP) | set(n._DIGIT_FOLD))
+    @n.scoped_normalization
+    def run():
+        for i in range(600):
+            text = "".join(map(chr,range(128))) + str(i)
+            assert n.normalize(text) == n.normalize(text) == re.sub(r"\s+", " ", text.lower()).strip()
+        assert len(n._normalization_scope.get()) == 128
+        raise RuntimeError("cleanup")
+    with pytest.raises(RuntimeError, match="cleanup"):
+        run()
+    assert n._normalization_scope.get() is None

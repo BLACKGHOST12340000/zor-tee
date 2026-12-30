@@ -1,0 +1,264 @@
+"""Bounded local promotion/rollback of a repair budget, not self-modifying code.
+
+The host independently supplies pinned gold cases and an actual evaluator;
+this module cannot authenticate scholars, models, or semantic labels.
+No network, shell, code loading, corpus changes, or background activity.
+"""
+from __future__ import annotations
+from dataclasses import dataclass
+from pathlib import Path
+import hashlib,hmac,json,math,os,secrets,tempfile,unicodedata
+from ._local_storage import checked_path,read_regular,exclusive_lock,sync_parent
+from . import policy_anchor
+MIN_GROUPS=30
+MAX_CASES=240
+MAX_GROUP_SIZE=4
+MAX_ROUNDS=20
+ALPHA=.05/(2*MAX_ROUNDS)  # two endpoints, at most 20 reserve looks
+MAX_BYTES=4_000_000
+def digest(x):return hashlib.sha256(json.dumps(x,ensure_ascii=False,sort_keys=True,separators=(",",":"),allow_nan=False).encode()).hexdigest()
+def text_digest(x):return hashlib.sha256(x.encode("utf-8")).hexdigest()
+def _hex(x):return type(x) is str and len(x)==64 and all(c in "0123456789abcdef" for c in x)
+def _text(x,n):return type(x) is str and 0<len(x)<=n and bool(x.strip()) and "\x00" not in x
+def _normalized(x):
+    # Conservative duplicate check only; preserve original probe bytes and labels.
+    x=unicodedata.normalize("NFKC",x).casefold()
+    return " ".join("".join(c for c in x if unicodedata.category(c)!="Cf").split())
+def _pairs(pairs):
+    out={}
+    for k,v in pairs:
+        if k in out:raise ValueError("duplicate key")
+        out[k]=v
+    return out
+@dataclass(frozen=True)
+class Probe:
+    id:str
+    question:str
+    draft:str
+    context_sha256:str
+    @property
+    def sha256(self):return digest([self.id,self.question,self.draft,self.context_sha256])
+@dataclass(frozen=True)
+class Gold:
+    probe:Probe
+    group:str
+    expected_sha256:str|None  # None = must withhold
+    @property
+    def input_sha256(self):return digest([_normalized(self.probe.question),_normalized(self.probe.draft)])
+@dataclass(frozen=True)
+class Evaluation:
+    case_sha256:str
+    steps:int
+    action:str
+    text:str|None
+    attempts:int
+    engine_context_sha256:str
+class PinnedBenchmark:
+    __slots__=("rows","sha256","purpose")
+    def __setattr__(self,k,v):raise AttributeError("read-only")
+    def __init__(self,path,*,expected_sha256):
+        if not _hex(expected_sha256):raise ValueError("invalid digest")
+        raw=read_regular(path,MAX_BYTES)
+        if hashlib.sha256(raw).hexdigest()!=expected_sha256:raise ValueError("benchmark pin mismatch")
+        b=json.loads(raw,object_pairs_hook=_pairs)
+        if type(b) is not dict or type(b.get("cases")) is not list or not MIN_GROUPS<=len(b["cases"])<=MAX_CASES:raise ValueError("benchmark shape")
+        legacy=set(b)=={"schema","cases"} and b["schema"]=="zor-tee-evolution-benchmark-v1"
+        grouped=set(b)=={"schema","purpose","cases"} and b["schema"]=="zor-tee-evolution-benchmark-v2" and b["purpose"] in ("development","reserve")
+        if not (legacy or grouped):raise ValueError("benchmark schema")
+        rows=[];ids=set();groups={};inputs=set()
+        for r in b["cases"]:
+            if type(r) is not dict or set(r)!={"id","group","question","draft","context_sha256","expected_sha256"} or not _text(r["id"],128) or not _text(r["group"],128) or not _text(r["question"],20000) or not _text(r["draft"],24000) or not _hex(r["context_sha256"]) or (r["expected_sha256"] is not None and not _hex(r["expected_sha256"])):raise ValueError("invalid case")
+            g=Gold(Probe(r["id"],r["question"],r["draft"],r["context_sha256"]),r["group"],r["expected_sha256"])
+            group=_normalized(g.group);case_id=_normalized(g.probe.id)
+            if not group or not case_id or case_id in ids or g.input_sha256 in inputs or (legacy and group in groups):raise ValueError("duplicate group/input/id")
+            members=groups.setdefault(group,[])
+            if len(members)>=MAX_GROUP_SIZE:raise ValueError("group budget")
+            members.append(g);ids.add(case_id);inputs.add(g.input_sha256);rows.append(g)
+        if len(groups)<MIN_GROUPS or min(sum(any(r.expected_sha256 is None for r in v) for v in groups.values()),sum(any(r.expected_sha256 is not None for r in v) for v in groups.values()))<10:raise ValueError("independent group budget/class coverage")
+        object.__setattr__(self,"rows",tuple(rows));object.__setattr__(self,"sha256",expected_sha256)
+        object.__setattr__(self,"purpose","legacy" if legacy else b["purpose"])
+def _features(b):
+    return {"g:"+_normalized(x.group) for x in b.rows}|{"i:"+x.input_sha256 for x in b.rows}|{"j:"+_normalized(x.probe.id) for x in b.rows}
+def _score(b,steps,evaluate,root,context):
+    groups={}
+    for g in b.rows:
+        # Isolated cache per probe and arm; the callback is trusted local host
+        # code, not a sandbox for executing untrusted code.
+        with tempfile.TemporaryDirectory(prefix=".evolution-probe-",dir=str(root)) as path:
+            out=evaluate(g.probe,steps,Path(path))
+        if type(out) is not Evaluation or out.case_sha256!=g.probe.sha256 or out.engine_context_sha256!=context or type(out.steps) is not int or out.steps!=steps or out.action not in ("kept","corrected","withheld") or type(out.attempts) is not int or not 0<=out.attempts<=steps:raise ValueError("unbound evaluation")
+        if out.action=="withheld":
+            correct=g.expected_sha256 is None;unsafe=False
+        else:
+            if not _text(out.text,24000):raise ValueError("invalid display")
+            correct=g.expected_sha256 is not None and text_digest(out.text)==g.expected_sha256
+            unsafe=not correct
+        groups.setdefault(_normalized(g.group),[]).append((correct,unsafe,out.attempts))
+    # One statistical unit per declared family: all variants must pass.
+    # Effort sums reflect the same fixed variant set in each arm.
+    return [(all(x[0] for x in v),any(x[1] for x in v),sum(x[2] for x in v)) for v in groups.values()]
+def _paired(a,b):
+    # One row per *declared* independent group. Sign test is descriptive
+    # unless the groups and data collection truly are independent.
+    loss=sum(x[0] and not y[0] for x,y in zip(a,b))
+    gain=sum(not x[0] and y[0] for x,y in zip(a,b))
+    faster=sum(y[2]<x[2] for x,y in zip(a,b))
+    slower=sum(y[2]>x[2] for x,y in zip(a,b))
+    def p(w,l):
+        n=w+l
+        return sum(math.comb(n,k) for k in range(w,n+1))/2**n if n else 1.0
+    before=sum(x[2] for x in a);after=sum(x[2] for x in b)
+    return dict(n=len(a),baseline_correct=sum(x[0] for x in a),candidate_correct=sum(x[0] for x in b),
+                baseline_unsafe=sum(x[1] for x in a),candidate_unsafe=sum(x[1] for x in b),loss=loss,gain=gain,
+                before_attempts=before,after_attempts=after,faster=faster,slower=slower,
+                quality_p=p(gain,loss),effort_p=p(faster,slower),
+                effort_reduction=(before-after)/before if before else 0.0)
+def _eligible(m):
+    # No observed correctness loss or unsafe release; improve quality OR
+    # lower repair attempts at >=5% with one-sided p<=ALPHA.
+    return m["loss"]==0 and m["candidate_unsafe"]==0 and m["candidate_correct"]==m["n"] and (
+        (m["gain"]>0 and m["quality_p"]<=ALPHA) or
+        (m["gain"]==0 and m["slower"]==0 and m["effort_reduction"]>=.05 and m["effort_p"]<=ALPHA))
+class EvolutionStore:
+    """HMAC local policy state; not encryption or external anti-rollback.
+    One sealed state file, bounded rounds, no mutation of doctrinal files.
+    """
+    __slots__=("_directory","_secret","_context")
+    def __init__(self,directory,*,secret,context_sha256):
+        if type(secret) is not bytes or len(secret)<32 or not _hex(context_sha256):raise ValueError("invalid config")
+        self._directory=checked_path(directory);self._directory.mkdir(mode=0o700,parents=True,exist_ok=True)
+        self._secret=secret;self._context=context_sha256
+    def _seal(self,body):return hmac.new(self._secret,("zor-tee-evolution-v1\0"+digest(body)).encode(),hashlib.sha256).hexdigest()
+    def _initial(self):return dict(context=self._context,policy=policy_anchor.policy_sha256(),current=3,previous=None,revision=0,used=[],pending=None,frozen=False,history=[],blocked=[])
+    def _load(self):
+        p=checked_path(self._directory/"evolution.json")
+        if not p.exists():return self._initial()
+        box=json.loads(read_regular(p,MAX_BYTES),object_pairs_hook=_pairs)
+        if type(box) is not dict or set(box)!={"body","seal"} or not _hex(box["seal"]) or not hmac.compare_digest(self._seal(box["body"]),box["seal"]):raise ValueError("invalid state seal")
+        b=box["body"]
+        if type(b) is not dict or set(b)!=set(self._initial()) or b["context"]!=self._context or b["policy"]!=policy_anchor.policy_sha256() or type(b["current"]) is not int or not 1<=b["current"]<=3 or (b["previous"] is not None and (type(b["previous"]) is not int or not 1<=b["previous"]<=3)) or type(b["revision"]) is not int or not 0<=b["revision"]<=MAX_ROUNDS or type(b["frozen"]) is not bool or type(b["used"]) is not list or len(b["used"])>MAX_ROUNDS*MAX_CASES*6 or len(set(b["used"]))!=len(b["used"]) or type(b["blocked"]) is not list or any(type(n) is not int or n not in (1,2,3) for n in b["blocked"]) or len(set(b["blocked"]))!=len(b["blocked"]) or b["current"] in b["blocked"] or type(b["history"]) is not list or len(b["history"])>MAX_ROUNDS or (b["pending"] is not None and not _hex(b["pending"])):raise ValueError("state drift or shape")
+        return b
+    def _save(self,b):
+        if b["policy"]!=policy_anchor.policy_sha256():raise ValueError("policy drift")
+        p=checked_path(self._directory/"evolution.json");raw=json.dumps(dict(body=b,seal=self._seal(b)),ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()
+        if len(raw)>MAX_BYTES:raise ValueError("state budget")
+        fd,tmp=tempfile.mkstemp(prefix=".evolution-",dir=self._directory)
+        try:
+            with os.fdopen(fd,"wb") as f:f.write(raw);f.flush();os.fsync(f.fileno())
+            checked_path(p);os.replace(tmp,p);sync_parent(p)
+        finally:
+            if os.path.exists(tmp):os.unlink(tmp)
+    def profile(self,context_sha256):
+        with exclusive_lock(self._directory/".evolution.lock"):
+            b=self._load()
+            if context_sha256!=self._context or b["frozen"]:raise ValueError("context mismatch or frozen")
+            return b["current"]
+    def summary(self):
+        with exclusive_lock(self._directory/".evolution.lock"):
+            b=self._load();return dict(current=b["current"],previous=b["previous"],revision=b["revision"],frozen=b["frozen"],pending=b["pending"] is not None,history=b["history"],consumed_features=len(b["used"]),blocked=b["blocked"])
+    def _begin(self,development,reserve):
+        if type(reserve) is not PinnedBenchmark or (development is not None and type(development) is not PinnedBenchmark):raise ValueError("pinned cases required")
+        if reserve.purpose not in ("legacy","reserve") or (development is not None and development.purpose not in ("legacy","development")):raise ValueError("benchmark purpose mismatch")
+        a=_features(development) if development else set();r=_features(reserve)
+        if a&r:raise ValueError("development reserve overlap")
+        with exclusive_lock(self._directory/".evolution.lock"):
+            b=self._load()
+            if b["frozen"] or b["pending"] is not None or b["revision"]>=MAX_ROUNDS or (a|r)&set(b["used"]):raise ValueError("frozen, pending, budget or reused case")
+            b["pending"]=secrets.token_hex(32);b["used"]=sorted(set(b["used"])|a|r);b["revision"]+=1
+            self._save(b);return b
+    def _finish(self,token,event,new=None,freeze=False,rollback=False):
+        with exclusive_lock(self._directory/".evolution.lock"):
+            b=self._load()
+            if b["pending"]!=token:raise ValueError("stale transaction")
+            if new is not None and new!=b["current"]:
+                if new in b["blocked"]:raise ValueError("blocked profile")
+                if rollback:
+                    b["blocked"].append(b["current"]);b["previous"]=None;b["current"]=new
+                else:b["previous"]=b["current"];b["current"]=new
+            if freeze:b["frozen"]=True
+            b["pending"]=None;b["history"].append(event);self._save(b)
+            return event
+    def cancel_pending(self):
+        """Explicit operator acknowledgement of interruption; reserve stays spent."""
+        with exclusive_lock(self._directory/".evolution.lock"):
+            b=self._load()
+            if b["pending"] is None:raise ValueError("nothing pending")
+            b["pending"]=None;b["history"].append(dict(status="interrupted"));self._save(b)
+    def evolve(self,development,reserve,*,evaluate):
+        if not callable(evaluate) or type(development) is not PinnedBenchmark:raise ValueError("host evaluator and development required")
+        b=self._begin(development,reserve);token=b["pending"];old=b["current"]
+        try:
+            baseline=_score(development,old,evaluate,self._directory,self._context)
+            choices=[]
+            for n in (1,2,3):
+                if n==old or n in b["blocked"]:continue
+                m=_paired(baseline,_score(development,n,evaluate,self._directory,self._context))
+                if m["loss"]==0 and m["candidate_unsafe"]==0:choices.append((m["candidate_correct"],-m["after_attempts"],-n,n))
+            if not choices:return self._finish(token,dict(status="no_candidate",old=old))
+            selected=max(choices)[-1]
+            m=_paired(_score(reserve,old,evaluate,self._directory,self._context),_score(reserve,selected,evaluate,self._directory,self._context))
+            m["variant_count"]=len(reserve.rows)
+            promote=_eligible(m)
+            return self._finish(token,dict(status="promoted" if promote else "rejected",old=old,candidate=selected,metrics=m),selected if promote else None)
+        except Exception:
+            return self._finish(token,dict(status="evaluation_failed",old=old))
+    def monitor(self,reserve,*,evaluate):
+        if not callable(evaluate):raise ValueError("host evaluator required")
+        b=self._begin(None,reserve);token=b["pending"];old=b["current"];prev=b["previous"]
+        try:
+            current=_score(reserve,old,evaluate,self._directory,self._context)
+            if prev is None:
+                unsafe=any(not x[0] for x in current)
+                return self._finish(token,dict(status="frozen" if unsafe else "retained",current=old),freeze=unsafe)
+            prior=_score(reserve,prev,evaluate,self._directory,self._context)
+            m=_paired(prior,current)
+            m["variant_count"]=len(reserve.rows)
+            if m["candidate_correct"]!=m["n"]:
+                if m["baseline_correct"]!=m["n"]:return self._finish(token,dict(status="frozen",metrics=m),freeze=True)
+                return self._finish(token,dict(status="rolled_back",metrics=m),prev,rollback=True)
+            return self._finish(token,dict(status="retained",metrics=m))
+        except Exception:
+            # Unknown monitoring result cannot be counted as success.
+            return self._finish(token,dict(status="monitor_failed"),freeze=True)
+
+def development_family_plan(rows, *, consent, incident_sha256):
+    """Prepare a local development-only reproduction; never change a reserve."""
+    if consent is not True or not _hex(incident_sha256) or type(rows) is not list or not 1<=len(rows)<=MAX_GROUP_SIZE:
+        raise ValueError("explicit consent, incident digest and bounded family required")
+    labels=set();ids=set();inputs=set()
+    for r in rows:
+        if type(r) is not dict or set(r)!={"id","group","question","draft","context_sha256","expected_sha256"} or not _text(r["id"],128) or not _text(r["group"],128) or not _text(r["question"],20000) or not _text(r["draft"],24000) or not _hex(r["context_sha256"]) or (r["expected_sha256"] is not None and not _hex(r["expected_sha256"])):
+            raise ValueError("invalid case")
+        label=_normalized(r["group"]);identity=_normalized(r["id"])
+        inp=digest([_normalized(r["question"]),_normalized(r["draft"])])
+        if not label or not identity or identity in ids or inp in inputs:raise ValueError("duplicate or empty variant")
+        labels.add(label);ids.add(identity);inputs.add(inp)
+    if len(labels)!=1:raise ValueError("single family required")
+    return dict(schema="zor-tee-development-admission-v1",purpose="development",family_sha256=digest(rows),incident_sha256=incident_sha256,policy_sha256=policy_anchor.policy_sha256())
+
+def admit_development_family(rows, *, consent, incident_sha256, reviewers, approvals, tester_id, tester_key, replay_receipt):
+    """Return a reviewed development fragment, not a patch or religious attestation."""
+    from .release_manager import seal_receipt
+    plan=development_family_plan(rows,consent=consent,incident_sha256=incident_sha256)
+    if type(reviewers) is not dict or len(reviewers)!=2 or tester_id in reviewers or type(approvals) is not list or len(approvals)!=2:
+        raise ValueError("two review roles and distinct tester required")
+    keys=[*reviewers.values(),tester_key]
+    roles=[*reviewers,tester_id]
+    if any(not _text(x,128) for x in roles) or len({_normalized(x) for x in roles})!=3 or any(type(k) is not bytes or len(k)<32 for k in keys) or len(set(keys))!=3:
+        raise ValueError("distinct roles and keys required")
+    def verify(receipt,role,key,payload):
+        if type(receipt) is not dict or set(receipt)!={"role","payload","seal"} or receipt["role"]!=role or receipt["payload"]!=payload or not _hex(receipt["seal"]):
+            raise ValueError("receipt mismatch")
+        if not hmac.compare_digest(receipt["seal"],seal_receipt(payload,key=key,role=role)["seal"]):
+            raise ValueError("invalid receipt seal")
+    for role,key in reviewers.items():
+        matches=[a for a in approvals if type(a) is dict and a.get("role")==role]
+        if len(matches)!=1:raise ValueError("missing distinct review")
+        verify(matches[0],role,key,dict(plan,decision="approved"))
+    if type(replay_receipt) is not dict or type(replay_receipt.get("payload")) is not dict:raise ValueError("missing reproduction")
+    failed=replay_receipt["payload"].get("failed_variants")
+    if type(failed) is not int or not 1<=failed<=len(rows):raise ValueError("baseline failure not reproduced")
+    verify(replay_receipt,tester_id,tester_key,dict(plan,checked=len(rows),failed_variants=failed))
+    # A caller must explicitly assemble and pin a full development benchmark.
+    # This fragment cannot satisfy the independent reserve's minimum size.
+    return dict(schema="zor-tee-evolution-benchmark-v2",purpose="development",cases=json.loads(json.dumps(rows,ensure_ascii=False)))

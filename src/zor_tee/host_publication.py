@@ -1,8 +1,8 @@
 """Explicit pre-display gate. Not a generator, transport, or storage layer."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Optional
 
-from . import guard, host_observation, manhaj, tahqiq
+from . import guard, host_observation, manhaj, tahqiq, context_integrity, independent_semantic, policy_anchor
 from .documentary_route import NOEL_QUESTION, noel_intent
 from .source_fidelity import FidelityState as State
 
@@ -54,7 +54,10 @@ def decide_display(question: str, draft: str, *, manifest: object,
                    outline_reviewer=None, resolve_passage=None,
                    judge=None, propose=None, require_coverage: bool = True,
                    coverage_review=None, normalize_hadith_labels: bool = False,
-                   review_diagnostic=None) -> DisplayDecision:
+                   review_diagnostic=None, require_proposition_review: bool = False,
+                   atomic_outline_reviewer=None, atomic_judge=None, require_evidence_witness: bool = False,
+                   require_independent_quorum: bool = False, secondary_outline_reviewer=None,
+                   secondary_judge=None, quran_snapshot=None, source_verifier=None, proof_catalogue=None, require_reviewed_graph: bool=False) -> DisplayDecision:
     """Call before sending any bytes; the host sends only this result's text.
 
     Never return the draft on refusal, unavailable evidence or policy failure.
@@ -83,7 +86,54 @@ def decide_display(question: str, draft: str, *, manifest: object,
     if not callable(coverage_review):
         return DisplayDecision("withheld", unconfirmed, "coverage_review_missing")
 
+    if any(type(flag) is not bool for flag in (require_proposition_review,require_evidence_witness,require_independent_quorum,require_reviewed_graph)):
+        return DisplayDecision("withheld", unconfirmed, "proposition_config_invalid")
+    if require_reviewed_graph:
+        require_independent_quorum=True
+    if proof_catalogue is not None and not require_independent_quorum:
+        return DisplayDecision("withheld",unconfirmed,"proposition_graph_config_invalid")
+    if require_independent_quorum:
+        require_evidence_witness=True
+        if not all(callable(x) for x in (secondary_outline_reviewer,secondary_judge)) or (source_verifier is not None and not callable(source_verifier)):
+            return DisplayDecision("withheld", unconfirmed, "quorum_hooks_missing")
+        if not independent_semantic.separate_callbacks(atomic_outline_reviewer,resolve_passage,atomic_judge,secondary_outline_reviewer,secondary_judge,source_verifier):
+            return DisplayDecision("withheld",unconfirmed,"quorum_hooks_not_separate")
+    # Quorum implies both prior gates: no flag can weaken them.
+    require_proposition_review = require_proposition_review or require_evidence_witness
+    policy_before = None
+    if require_proposition_review:
+        if not all(callable(x) for x in (atomic_outline_reviewer, atomic_judge, resolve_passage)):
+            return DisplayDecision("withheld", unconfirmed, "proposition_review_missing")
+        try:
+            policy_before = policy_anchor.policy_sha256()
+        except Exception:
+            return DisplayDecision("withheld", unconfirmed, "policy_unverified")
+        # The native and additional checks must see the same source snapshot.
+        source_cache = {}
+        resolver = resolve_passage
+        def resolve_once(ref):
+            if ref not in source_cache:
+                p=resolver(ref)
+                source_cache[ref]=(host_observation.Passage(p.text,replace(p.evidence))
+                                   if host_observation._passage(p,ref) else None)
+            p=source_cache[ref]
+            return host_observation.Passage(p.text,replace(p.evidence)) if p is not None else None
+        resolve_passage=resolve_once
+
     def approved(action, text, status, fallback):
+        # The precise blanket attribution contains no identifiable evidence.
+        # Request a cited/reformulated proposition; generic coverage claims
+        # cannot supply a missing authority. Other context review findings
+        # can be resolved by the separate trusted reviewers below.
+        findings=context_integrity.inspect(text).findings
+        if any(f.disposition=="block" for f in findings):
+            return DisplayDecision("withheld", fallback, "policy_refused")
+        if any(f.code in ("unresolved_blanket_attribution", "grade_attribution_missing", "unresolved_antecedent", "budget", "scope_incomplete")
+               for f in findings):
+            return DisplayDecision("withheld", unconfirmed, "context_evidence_unresolved")
+        if any(f.code.startswith("scope_") or f.code=="grade_or_attribution_unresolved" and f.span
+               for f in findings) and not require_proposition_review:
+            return DisplayDecision("withheld", unconfirmed, "proposition_review_required")
         # These checks only tighten the existing independent review and policies.
         if language_review is not _LANGUAGE_REVIEW_UNSET:
             try:
@@ -105,6 +155,17 @@ def decide_display(question: str, draft: str, *, manifest: object,
             return DisplayDecision("withheld", fallback, "coverage_review_error")
         if complete is not True:
             return DisplayDecision("withheld", fallback, "coverage_unconfirmed")
+        if require_proposition_review:
+            result=independent_semantic.review(question,text,policy_sha256=policy_before,
+                 outline_reviewer=atomic_outline_reviewer,resolve_passage=resolve_passage,judge=atomic_judge,
+                 require_evidence_witness=require_evidence_witness,require_independent_quorum=require_independent_quorum,
+                 secondary_outline_reviewer=secondary_outline_reviewer,secondary_judge=secondary_judge,
+                 quran_snapshot=quran_snapshot,source_verifier=source_verifier,proof_catalogue=proof_catalogue,require_reviewed_graph=require_reviewed_graph)
+            if result.status!="review_complete":
+                return DisplayDecision("withheld", contradicted if result.status=="contradicted" else unconfirmed,
+                                       "proposition_"+result.status)
+            if policy_anchor.policy_sha256()!=policy_before:
+                return DisplayDecision("withheld",unconfirmed,"policy_drift")
         return DisplayDecision(action, text, status)
 
     try:
@@ -147,7 +208,11 @@ def decide_web_display(question: str, draft: str, *, manifest: object,
                        judge=None, propose=None,
                        normalize_hadith_labels: bool = False,
                        timeout_fallback_expected_edition=None,
-                       documentary_diagnostic=None, review_diagnostic=None) -> DisplayDecision:
+                       documentary_diagnostic=None, review_diagnostic=None,
+                       require_proposition_review: bool = False,
+                       atomic_outline_reviewer=None, atomic_judge=None, require_evidence_witness: bool = False,
+                   require_independent_quorum: bool = False, secondary_outline_reviewer=None,
+                   secondary_judge=None, quran_snapshot=None, source_verifier=None, proof_catalogue=None, require_reviewed_graph: bool=False) -> DisplayDecision:
     """Review a draft for a host, with documentary Web search on local misses.
 
     The trusted host's resolve_web_passage(reference, leads) opens and
@@ -275,6 +340,11 @@ def decide_web_display(question: str, draft: str, *, manifest: object,
         resolve_passage=resolve, judge=judge, propose=propose, require_coverage=True,
         coverage_review=coverage_review, normalize_hadith_labels=normalize_hadith_labels,
         review_diagnostic=review_event if callable(review_diagnostic) else None,
+        require_proposition_review=require_proposition_review,
+        atomic_outline_reviewer=atomic_outline_reviewer, atomic_judge=atomic_judge,
+        require_evidence_witness=require_evidence_witness, require_independent_quorum=require_independent_quorum,
+        secondary_outline_reviewer=secondary_outline_reviewer, secondary_judge=secondary_judge,
+        quran_snapshot=quran_snapshot,source_verifier=source_verifier,proof_catalogue=proof_catalogue,require_reviewed_graph=require_reviewed_graph,
     )
     if incompatible and decision.action == "withheld" and decision.review_status == "source_unverified":
         return DisplayDecision(decision.action, decision.text, "configuration_documentaire_incompatible")

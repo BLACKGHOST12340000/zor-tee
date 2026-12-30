@@ -1,6 +1,6 @@
 {
   "schema": "zor-tee.resource-reading-order.v1",
-  "package_version": "11.20.0",
+  "package_version": "11.21.0",
   "paths_relative_to": "repository_root",
   "purpose": "navigation_only_non_executable",
   "trust_by_reading_order": false,
