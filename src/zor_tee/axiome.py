@@ -616,6 +616,13 @@ def _review_details(entry):
             "references": refs}
 
 
+# Explicit editorial decisions for the sealed corpus. Reassess when resealing.
+_DOCUMENTARY_HOLDS = {
+    "PI-4": "quotation_and_coverage",
+    "IB-5": "reference_mismatch_and_coverage",
+}
+
+
 def presente_doctrine(categorie: str = "", secret: Optional[str] = None) -> Dict:
     """Présentation gardée de la doctrine : chaque corps passe le guard.
 
@@ -629,7 +636,7 @@ def presente_doctrine(categorie: str = "", secret: Optional[str] = None) -> Dict
     sorties, bloques, pending = [], [], {}
     for e in entrees:
         v = G.check(e["corps"], query="doctrine axiome")
-        if v.allowed and v.review:
+        if v.allowed and (v.review or e["id"] in _DOCUMENTARY_HOLDS):
             pending[e["id"]] = _review_details(e)
             continue
         if v.allowed:
@@ -642,7 +649,9 @@ def presente_doctrine(categorie: str = "", secret: Optional[str] = None) -> Dict
                           f"(infiltration ?) : {bloques}")
     return {"categorie": categorie or "toutes", "entrees": sorties, "total": len(sorties),
             "guard_status": "review" if pending else "passed", "pending_review": list(pending),
-            "review_details": pending}
+            "review_details": pending,
+            "documentary_holds": {key: _DOCUMENTARY_HOLDS[key] for key in pending
+                                  if key in _DOCUMENTARY_HOLDS}}
 
 
 # ------------------------------------------------------- anti-éphémère

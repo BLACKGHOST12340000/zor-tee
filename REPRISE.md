@@ -55,3 +55,7 @@ Reprise depuis 24041bda804f697249fa1d7cf5933e57796e7bf4. Depuis la racine, expor
 La grammaire de discours rapporté ne reconnaît pas les deux citations enchâssées du corpus. PI-4 contient une proposition de but et la graphie « craniez » à vérifier sur la source. IB-5 rapporte une question. Les six références figurent dans M10 avec un classement du recueil. Aucun rapprochement indépendant du libellé français avec le texte source n’est établi. Les deux corps restent masqués. Le champ review_details décrit la forme de la citation, le diagnostic et la provenance du classement sans livrer le texte. Les JSON scellés restent inchangés.
 
 P-035 reconnaît trois introductions de citation suivies d’une adhésion personnelle explicite. Une simple appréciation de l’exactitude pourrait viser la transcription. Elle ne suffit pas dans ce contexte. Lot interne de 21 formulations dans les deux ordres. Les précédentes limites de validation restent ouvertes.
+
+## Guard-47 • 31 décembre 2026
+
+Parent GitHub 2e9130ed1b55014b6e6d48b684fe8e58547670a4. Voir audit47.md. Deux réserves documentaires persistent même si le contrôle automatique devient favorable. Aucun changement des données scellées. Depuis projet, exporter PYTHONPATH=src et exécuter successivement python audit43.py, python audit37.py et python check37.py. Les lanceurs fournis dans l’archive ne remplacent pas la suite pytest intégrale. Vérifier ensuite le parcours des lecteurs directs de la doctrine et les traductions avant de lever les réserves.
