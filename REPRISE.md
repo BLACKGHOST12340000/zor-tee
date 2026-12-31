@@ -83,3 +83,11 @@ P-035 reconnaît trois formules personnelles supplémentaires après une citatio
 Parent GitHub a75ed6f93b1422a098e5d641d12f4e616b8d6af6. Depuis le dossier projet extrait, exporter PYTHONPATH=src puis lancer python audit43.py, python audit37.py, python check37.py et python cli49.py. Contrôler les fichiers avec sha256sum -c manifest50.txt depuis le dossier parent de projet. Guard-36 original absent.
 
 Hifz réévalue la réponse sélectionnée avec la question actuelle avant de compter une consultation. LookupResult.guard_status vide conserve la sémantique habituelle de hit et conflict. guard_review et guard_blocked suspendent la réponse et le recours au modèle dans HifzStore.answer. La publication hôte conserve le motif et demande toujours une preuve distincte pour les candidats recevables. Les applications externes doivent consulter guard_status avant de traiter un échec comme une absence. Les notices déjà isolées au chargement restent hors index. Les tests de changement de verdict utilisent des doublures après relecture du disque. La revalidation ajoute un coût à chaque correspondance. Les neuf cas linguistiques sont des tests de non-régression.
+
+## Guard-51 • 31 décembre 2026
+
+Parent GitHub 31e48b284014dc9ed0ac0c0cb79072154f4eaffe. Suivre les quatre commandes Guard-50 puis python bench51.py. Vérifier manifest51.txt depuis la racine extraite. Le banc mesure dix lectures après échauffement sur des données synthétiques. Les résultats dépendent de la machine.
+
+Antiamnesia renvoie des copies, contrôle à nouveau les lectures et filtre les exports. Les limites de recent et find s’appliquent avant filtrage. Une liste peut donc être plus courte. Hifz filtre aussi son export. RAG suspend le lot entier si un fragment sélectionné exige une révision ou est refusé, même si le contrôle de la requête est désactivé. Les fragments restent des pistes sans attestation. La simulation de changement de verdict ne valide pas la vérité documentaire. Le test de conflit Hifz porte sur deux réponses différentes à égalité de score. Il ne détecte pas toutes les contradictions sémantiques.
+
+Priorités suivantes : mesurer le coût sur de grands lots, contrôler les métadonnées de provenance et vérifier les consommateurs externes des nouveaux motifs fragment_review et fragment_refused. Guard-36 original absent.

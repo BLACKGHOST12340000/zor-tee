@@ -1161,7 +1161,8 @@ class HifzStore:
         pack altéré en transit (MITM) ou forgé par un tiers.
         """
         with self._lock:
-            records = [r.to_dict() for r in self._records if r.hits >= min_hits]
+            records = [r.to_dict() for r in self._records
+                       if r.hits >= min_hits and not self._validate(r.question, r.answer)]
             payload = {"format": _PACK_FORMAT, "version": _PACK_VERSION,
                        "exported_at": time.time(), "records": records}
         if _get_hifz_secret():

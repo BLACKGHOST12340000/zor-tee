@@ -419,6 +419,8 @@ class MemoryStore:
         if verdict.review:
             return ("guard_review", "guard_review")
         report = _manhaj.analyze_infiltration(content, query)
+        if getattr(report, "verdict", "") == "guard_review":
+            return ("guard_review", "guard_review")
         if not report.orthodox_aligned:
             return ("manhaj: infiltration sectaire détectée", "manhaj")
         return ("", "")
@@ -501,14 +503,21 @@ class MemoryStore:
             return CaptureResult(False, f"persist failed: {type(exc).__name__}")
         return CaptureResult(True, "captured", record_id=rec.record_id)
 
+    def _readable(self, rec, query=None):
+        reason, _ = self._doctrinal_check(rec.content, rec.kind, rec.query)
+        if not reason and query is not None and query != rec.query:
+            reason, _ = self._doctrinal_check(rec.content, rec.kind, query)
+        return not reason
+
     def get(self, record_id: str) -> Optional[CaptureRecord]:
-        return self._records.get(_ensure_str(record_id)[:64])
+        rec = self._records.get(_ensure_str(record_id)[:64])
+        return CaptureRecord(**rec.to_dict()) if rec and self._readable(rec) else None
 
     def recent(self, n: int = 20) -> List[CaptureRecord]:
         """Les N records les plus récents (horodatage UTC décroissant)."""
         n = max(0, min(int(n), len(self._records)))
         recs = sorted(self._records.values(), key=lambda r: r.ts_utc, reverse=True)
-        return recs[:n]
+        return [CaptureRecord(**r.to_dict()) for r in recs[:n] if self._readable(r)]
 
     def find(self, text: str, top_k: int = 5, min_score: float = 0.55) -> List[Tuple[CaptureRecord, float]]:
         """Recherche par similarité token-set (jaccard) — même mécanique hifz."""
@@ -540,7 +549,9 @@ class MemoryStore:
             if score >= min_score:
                 scored.append((score, rec.record_id))
         scored.sort(reverse=True)
-        return [(self._records[rid], sc) for sc, rid in scored[:max(1, min(int(top_k), 20))]]
+        return [(CaptureRecord(**rec.to_dict()), sc)
+                for sc, rid in scored[:max(1, min(int(top_k), 20))]
+                if self._readable(rec := self._records[rid], text)]
 
     def verify_integrity(self) -> IntegrityReport:
         """Re-sceller chaque record + re-valider les garde-fous + vérifier le
@@ -582,7 +593,7 @@ class MemoryStore:
         payload = {
             "tool": "zor-tee-antiamnesia-pack",
             "version": _zor_version(),
-            "records": [r.to_dict() for r in self._records.values()],
+            "records": [r.to_dict() for r in self._records.values() if self._readable(r)],
             "exported_utc": _now_utc(),
         }
         return {"seal": self._seal_payload(payload), "payload": payload}

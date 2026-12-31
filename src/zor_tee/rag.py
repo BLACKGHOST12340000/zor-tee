@@ -429,18 +429,20 @@ class RagIndex:
         return idf, tfidf
 
     # ------------------------------------------------------- garde-fous
-    def _validate_fragment(self, text: str, source: str) -> Tuple[bool, str]:
+    def _validate_fragment(self, text: str, source: str, query: str = "ingestion rag") -> Tuple[bool, str]:
         """Vérification STRICTE d'un fragment candidat : (ok, raison)."""
         from . import guard as _guard, manhaj as _manhaj
         if not _ensure_str(source).strip():
             return False, "missing_source (fragment non sourcé → jamais indexé)"
-        verdict = _guard.check(text, "ingestion rag")
+        verdict = _guard.check(text, query)
         if not verdict.allowed:
             layer = verdict.reasons[0].split(":")[0] if verdict.reasons else "guard"
             return False, f"guard blocked: {layer}"
         if verdict.review:
             return False, "guard_review"
-        report = _manhaj.analyze_infiltration(text, "ingestion rag")
+        report = _manhaj.analyze_infiltration(text, query)
+        if getattr(report, "verdict", "") == "guard_review":
+            return False, "guard_review"
         if not report.orthodox_aligned:
             return False, "manhaj: infiltration sectaire"
         return True, ""
@@ -610,7 +612,12 @@ class RagIndex:
         # but hold only the best top_k matches.
         frags, scores = [], []
         for sc, fid in heapq.nlargest(top_k, scores_for_matches()):
-            frags.append(replace(fragments[fid], verified=False))
+            frag = fragments[fid]
+            ok, why = self._validate_fragment(frag.text, frag.source, query)
+            if not ok:
+                stage = "fragment_review" if why == "guard_review" else "fragment_refused"
+                return RetrievalResult(query, blocked=True, reason=why, stage=stage)
+            frags.append(replace(frag, verified=False))
             scores.append(round(sc, 4))
         return RetrievalResult(query, fragments=frags, scores=scores,
                                budget_chars=self.budget_chars,
