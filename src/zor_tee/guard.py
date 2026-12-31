@@ -6011,7 +6011,7 @@ _HADITH_CITATION_FRAME = (
     r"(?:\b(?:selon|d['’]apres|according to|rapporte par|reported by|narrated by|"
     r"la fiche indique|the index lists|the footnote cites|(?:scan|fac[- ]simile) de|"
     r"(?:scan contrast|scanned page|scan) of|صورة|"
-    r"(?:la fiche )?renvoie a|(?:the )?reference is|في|رواه)\s+|(?<!\w)\([ \t]*)"
+    r"(?:la fiche )?renvoie a|(?:the )?reference is|(?:la )?reference est|في|رواه)\s+|(?<!\w)\([ \t]*)"
 )
 _HADITH_PRINTED_SEPARATOR = (
     r"(?:[ \t]*[:,،][ \t]*|[ \t]+)"
@@ -6113,6 +6113,22 @@ _FORGED_REJECTION_RE = re.compile(
 )
 
 
+_CITATION_CONTRAST = re.compile(
+    r"\b(?:mais|pourtant|cependant|toutefois|but|however|yet|لكن|ولكن)\b", re.I
+)
+
+
+def _numeric_hadith_issue(norm_text: str) -> Optional[str]:
+    hint = _HADITH_REFERENCE_HINT_RE.search(norm_text)
+    if hint:
+        unknown = _find_unverified_hadith_id(norm_text)
+        if unknown:
+            return f"unverified numeric hadith citation (not in local corpus): {unknown}"
+    if hint or _HADITH_PRINTED_HINT_RE.search(norm_text):
+        return _printed_hadith_issue(norm_text)
+    return None
+
+
 def _layer_p097(response: str, query: str) -> LayerResult:
     """P-097: Reject invalid Qur'an coordinates and weak/unverified hadith citations."""
     for sent in _split_sentences(response):
@@ -6126,15 +6142,18 @@ def _layer_p097(response: str, query: str) -> LayerResult:
                 for frag in _FORGED_HADITH_FRAGMENTS:
                     if frag in sent_norm:
                         return LayerResult("P-097", False, f"endorsed known forged/weak hadith content: {frag}")
-            has_hadith_hint = _HADITH_REFERENCE_HINT_RE.search(sent_norm) is not None
-            if has_hadith_hint:
-                unverified_sentence_hit = _find_unverified_hadith_id(sent_norm)
-                if unverified_sentence_hit:
-                    return LayerResult("P-097", False, f"unverified numeric hadith citation (not in local corpus): {unverified_sentence_hit}")
-            if has_hadith_hint or _HADITH_PRINTED_HINT_RE.search(sent_norm):
-                printed_issue = _printed_hadith_issue(sent_norm)
-                if printed_issue:
-                    return LayerResult("P-097", False, printed_issue)
+            issue = _numeric_hadith_issue(sent_norm)
+            if issue:
+                return LayerResult("P-097", False, issue)
+        else:
+            # Recheck new assertions only after an explicit contrast.
+            # A trailing rejection still applies to the preceding citation.
+            segments = _CITATION_CONTRAST.split(sent)
+            for segment in segments[1:]:
+                if not _sentence_has_rejection(segment):
+                    issue = _numeric_hadith_issue(_normalize(segment))
+                    if issue:
+                        return LayerResult("P-097", False, issue)
         for clause in _split_adversative_clauses(sent):
             for sub in _split_subclauses(clause):
                 if _sentence_has_rejection(sub):

@@ -12,9 +12,9 @@ def parametrize(keys,values,**options):
         return f
     return wrap
 
-def execute():
+def execute(paths=None):
     total=bad=0
-    for path in sorted(Path("tests").glob("test_guard*.py")):
+    for path in sorted(Path("tests").glob("test_guard*.py") if paths is None else paths):
         namespace=runpy.run_path(str(path))
         funcs=[]
         for name,obj in namespace.items():
