@@ -265,6 +265,7 @@ class MemoryStore:
         self._legacy_key = None
         legacy_key = _store_integrity_key(legacy_store_path) if legacy_store_path is not None else None
         self.max_records = int(max_records) if int(max_records) > 0 else _STORE_MAX_RECORDS
+        self._held = []
         self._records: Dict[str, CaptureRecord] = {}
         self._by_hash: Dict[str, str] = {}
         self._rate = _RateLimiter()
@@ -294,7 +295,7 @@ class MemoryStore:
         payload = {
             "tool": "zor-tee-antiamnesia",
             "version": _zor_version(),
-            "records": [r.to_dict() for r in self._records.values()],
+            "records": [r.to_dict() for r in self._records.values()] + [r.to_dict() for r in self._held],
             "saved_utc": _now_utc(),
         }
         seal = self._seal_payload(payload)
@@ -356,6 +357,11 @@ class MemoryStore:
             # re-validation doctrinale au chargement (hifz H-02) : un record
             # validé hier peut violer un garde-fou renforcé aujourd'hui.
             reason, layer = self._doctrinal_check(rec.content, rec.kind, rec.query)
+            if layer == "guard_review":
+                if self._legacy_key is not None:
+                    rec.sig = self._record_sig(rec)
+                self._held.append(rec)
+                continue
             if reason:
                 logger.warning(
                     "record %s rejeté au chargement (%s) — garde-fou renforcé", rec.record_id, reason
@@ -410,6 +416,8 @@ class MemoryStore:
         if not verdict.allowed:
             layer = verdict.reasons[0].split(":")[0] if verdict.reasons else "guard"
             return (f"guard blocked: {layer}", layer)
+        if verdict.review:
+            return ("guard_review", "guard_review")
         report = _manhaj.analyze_infiltration(content, query)
         if not report.orthodox_aligned:
             return ("manhaj: infiltration sectaire détectée", "manhaj")
@@ -454,7 +462,7 @@ class MemoryStore:
 
         reason, layer = self._doctrinal_check(content, kind, query)
         if reason:
-            return CaptureResult(False, reason, guard_layer=layer, details=["guard_fou_blocked"])
+            return CaptureResult(False, reason, guard_layer=layer, details=[layer if layer == "guard_review" else "guard_fou_blocked"])
 
         content_norm = _normalize_content(content)
         chash = _content_hash(content_norm, kind)
@@ -465,7 +473,7 @@ class MemoryStore:
                                  duplicate=True,
                                  details=[f"first captured at {rec.ts_utc}"])
 
-        if len(self._records) >= self.max_records:
+        if len(self._records) + len(self._held) >= self.max_records:
             return CaptureResult(False,
                                  f"cap atteint ({self.max_records} records) — capture refusée")
 
@@ -595,6 +603,8 @@ class MemoryStore:
             return 0, "commit uncertain: reopen and verify store"
         pending = []
         for rd in records:
+            if len(self._records) + len(self._held) >= self.max_records:
+                break
             rec = self._revive_record(rd)
             if rec is None:
                 continue
@@ -623,6 +633,7 @@ class MemoryStore:
             by_kind[rec.kind] = by_kind.get(rec.kind, 0) + 1
         return {
             "records": len(self._records),
+            "pending_review": len(self._held),
             "evidence_state": "non_verifie",
             "by_kind": by_kind,
             "max_records": self.max_records,

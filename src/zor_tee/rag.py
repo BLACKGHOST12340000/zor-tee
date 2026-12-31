@@ -253,6 +253,7 @@ class RagIndex:
         self.max_fragments = int(max_fragments) if int(max_fragments) > 0 else _INDEX_MAX_FRAGMENTS
         self.top_k = max(1, min(int(top_k), _TOP_K_MAX))
         self.budget_chars = max(200, min(int(budget_chars), _CONTEXT_BUDGET_CHARS))
+        self._held = []
         self._frags: Dict[str, RagFragment] = {}
         self._by_hash: Dict[str, str] = {}
         self._tfidf: Dict[str, Dict[str, float]] = {}
@@ -303,7 +304,7 @@ class RagIndex:
             "tool": "zor-tee-rag",
             "version": _zor_version(),
             "fragment_schema": "unattested-v1",
-            "fragments": [f.to_dict() for f in fragments.values()],
+            "fragments": [f.to_dict() for f in fragments.values()] + [f.to_dict() for f in self._held],
             "saved_utc": _now_utc(),
         }
         seal = self._seal_payload(payload)
@@ -362,6 +363,9 @@ class RagIndex:
             if frag is None:
                 continue
             ok, why = self._validate_fragment(frag.text, frag.source)
+            if why == "guard_review":
+                self._held.append(frag)
+                continue
             if not ok:
                 logger.warning("fragment %s exclu au chargement (%s)", frag.frag_id, why)
                 continue
@@ -434,6 +438,8 @@ class RagIndex:
         if not verdict.allowed:
             layer = verdict.reasons[0].split(":")[0] if verdict.reasons else "guard"
             return False, f"guard blocked: {layer}"
+        if verdict.review:
+            return False, "guard_review"
         report = _manhaj.analyze_infiltration(text, "ingestion rag")
         if not report.orthodox_aligned:
             return False, "manhaj: infiltration sectaire"
@@ -488,7 +494,7 @@ class RagIndex:
                 ).hexdigest()
                 if chash in self._by_hash or chash in hashes:
                     continue  # dédup silencieuse (même contenu + même source)
-                if len(self._frags) + len(pending) >= self.max_fragments:
+                if len(self._frags) + len(self._held) + len(pending) >= self.max_fragments:
                     rejected += 1
                     reasons.append("cap fragments atteint")
                     continue
@@ -526,7 +532,7 @@ class RagIndex:
             ).hexdigest()
             if chash in self._by_hash or chash in hashes:
                 continue
-            if len(self._frags) + len(pending) >= self.max_fragments:
+            if len(self._frags) + len(self._held) + len(pending) >= self.max_fragments:
                 rejected += 1
                 continue
             frag = RagFragment(
@@ -563,6 +569,8 @@ class RagIndex:
                 layer = verdict.reasons[0].split(":")[0] if verdict.reasons else "guard"
                 return RetrievalResult(query, blocked=True,
                                        reason=f"requête hostile (guard {layer})", stage="query_refused")
+            if verdict.review:
+                return RetrievalResult(query, blocked=True, reason="guard_review", stage="query_review")
         with self._lock:
             fragments, idf, tfidf = self._frags, self._idf, self._tfidf
         if not fragments:
@@ -663,6 +671,10 @@ class RagIndex:
                 res.query, blocked=True, reason=f"contexte réinjecté refusé (guard {layer})",
                 budget_chars=self.budget_chars, omitted_fragments=len(res.fragments),
                 stage="context_refused")
+        if verdict.review:
+            return None, RetrievalResult(
+                res.query, blocked=True, reason="guard_review", stage="context_review",
+                budget_chars=self.budget_chars, omitted_fragments=len(res.fragments))
         return context, RetrievalResult(
             res.query, fragments=included, scores=scores, budget_chars=self.budget_chars,
             truncated=truncated, omitted_fragments=len(res.fragments) - len(included),
@@ -703,6 +715,7 @@ class RagIndex:
             by_kind[frag.source_kind] = by_kind.get(frag.source_kind, 0) + 1
         return {
             "fragments": len(self._frags),
+            "pending_review": len(self._held),
             "by_kind": by_kind,
             "max_fragments": self.max_fragments,
             "top_k": self.top_k,

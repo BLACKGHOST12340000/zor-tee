@@ -545,6 +545,7 @@ class HifzStore:
         process (audit H-02): the file is archived as .corrupt.bak and the
         store starts clean.
         """
+        self._held = []
         self._records, self._index, self._by_hash, self._inv = [], {}, {}, {}
         if not os.path.exists(self.store_path):
             return
@@ -644,11 +645,17 @@ class HifzStore:
                     # (forçage explicite du modèle de menace « signataire de
                     # confiance », la re-validation à montée de version reste
                     # alors active via guard_version).
-                    if not (signed_ok and _TRUST_SIGNED_STORES):
+                    if signed_ok and _TRUST_SIGNED_STORES:
+                        v = guard_check(rec.answer, rec.question)
+                        reasons = ["guard_blocked"] if not v.allowed else (["guard_review"] if v.review else [])
+                    else:
                         reasons = self._validate(rec.question, rec.answer)
-                        if reasons:
-                            rejected += 1
-                            continue
+                    if reasons == ["guard_review"]:
+                        self._held.append(rec)
+                        continue
+                    if reasons:
+                        rejected += 1
+                        continue
                     self._register(rec)
                 except Exception:
                     rejected += 1
@@ -684,7 +691,7 @@ class HifzStore:
         self._unsaved_hits = 0
         payload = {
             "format": "zor-tee-hifz-store", "version": _PACK_VERSION,
-            "saved_at": time.time(), "records": [r.to_dict() for r in self._records],
+            "saved_at": time.time(), "records": [r.to_dict() for r in self._records + self._held],
             "guard_version": _package_version(),
         }
         if _get_hifz_secret():
@@ -753,7 +760,9 @@ class HifzStore:
         reasons: List[str] = []
         v = guard_check(answer, question)
         if not v.allowed:
-            reasons.extend(v.reasons[:2])
+            reasons.extend(v.reasons[:2] or ["guard_blocked"])
+        elif v.review:
+            return ["guard_review"]
         from . import guard, manhaj, semantics
         if (semantics._NLI_BACKEND is None and type(answer) is str and type(question) is str
                 and guard_check is guard.check and analyze_infiltration is manhaj.analyze_infiltration):
@@ -795,6 +804,8 @@ class HifzStore:
             rec.updated_at = now
             return {"stored": False, "duplicate": True, "content_hash": chash,
                     "_prev_updated_at": prev_updated}
+        if len(self._records) + len(self._held) >= _STORE_MAX_RECORDS:
+            return {"stored": False, "reasons": ["store full"]}
         res = m10_coverage(question)
         sources = [{"textid": s.textid, "book_name": s.book_name,
                     "grade": get_source_grade(s.textid)} for s in res.sources[:_MAX_SOURCES]]
@@ -849,7 +860,7 @@ class HifzStore:
             # Garder les anciennes références évite de copier tous les records
             # et préserve aussi les consultations non persistées.
             previous = (self._records, self._index, self._by_hash, self._inv,
-                        self._unsaved_hits, self._load_rejected)
+                        self._unsaved_hits, self._load_rejected, self._held)
             try:
                 self._load()
                 results = []
@@ -864,7 +875,7 @@ class HifzStore:
                 self._save()
             except Exception:
                 (self._records, self._index, self._by_hash, self._inv,
-                 self._unsaved_hits, self._load_rejected) = previous
+                 self._unsaved_hits, self._load_rejected, self._held) = previous
                 raise
         return {
             "attempted": len(results),
@@ -1003,6 +1014,11 @@ class HifzStore:
             val_reasons = list(learn_res.get("reasons") or [])
         else:
             val_reasons = self._validate(question, raw)
+        if v.allowed and (v.review or val_reasons == ["guard_review"]):
+            return {"source": "pipeline", "answer": "", "score": res.score,
+                    "guard_allowed": False, "review": True, "guard_reasons": ["guard_review"],
+                    "learn": learn_res,
+                    "latency_ms": round((time.perf_counter() - t0) * 1000, 2)}
         if not v.allowed or val_reasons:
             # audit M-06: blocked content (guard or manhaj) must never reach the caller
             return {"source": "pipeline", "answer": "", "score": res.score,
@@ -1218,9 +1234,10 @@ class HifzStore:
         """Store health report."""
         with self._lock:
             if not self._records:
-                return {"records": 0, "total_hits": 0, "by_origin": {}}
+                return {"records": 0, "total_hits": 0, "by_origin": {}, "pending_review": len(self._held)}
             return {
                 "records": len(self._records),
+                "pending_review": len(self._held),
                 "total_hits": sum(r.hits for r in self._records),
                 "by_origin": {o: sum(1 for r in self._records if r.origin == o)
                               for o in {r.origin for r in self._records}},

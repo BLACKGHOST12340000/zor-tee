@@ -167,9 +167,17 @@ def _checked_query(value):
     query = value.strip()
     if not query or len(query) > _MAX_TEXT:
         raise SearchError("requête vide ou trop longue")
-    if not guard.check(query, "rag retrieval").allowed:
+    verdict = guard.check(query, "rag retrieval")
+    if not verdict.allowed:
         raise SearchError("requête refusée par Guard")
+    if verdict.review:
+        raise SearchError("guard_review")
     return query
+
+
+def _note_allowed(text):
+    v = guard.check(text, "ingestion rag")
+    return v.allowed and not v.review and manhaj.analyze_infiltration(text, "ingestion rag").orthodox_aligned
 
 
 def _selected_notes(path):
@@ -181,9 +189,7 @@ def _selected_notes(path):
         metadata = record["label"] + " " + record["description"]
         # Same two checks as native RagIndex admission into its temporary search
         # pool. These checks do not verify the declared reference.
-        if all(guard.check(x, "ingestion rag").allowed
-               and manhaj.analyze_infiltration(x, "ingestion rag").orthodox_aligned
-               for x in (note, metadata)):
+        if all(_note_allowed(x) for x in (note, metadata)):
             allowed.append(record)
             slots[record["reference"]] = metadata
     return allowed, slots, len(records) - len(allowed)
