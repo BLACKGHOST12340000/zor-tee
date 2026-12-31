@@ -56,9 +56,13 @@ def evaluate(query: str, response: str, config: DNAConfig = None) -> DNAResult:
 
     m10_result = coverage(query, response, authentic_only=True)
 
+    from . import guard as _guard
+    g = _guard.check(response, query)
+    if g.allowed and g.review:
+        return DNAResult(dna_active=False, covered_by_m10=m10_result.covered,
+                         textids=m10_result.textids, action="guard_review", guard_blocked=False,
+                         message="Human review required before preparing a preference.")
     if m10_result.covered:
-        from . import guard as _guard
-        g = _guard.check(response, query)
         if not g.allowed:
             return DNAResult(
                 dna_active=False,
@@ -84,8 +88,6 @@ def evaluate(query: str, response: str, config: DNAConfig = None) -> DNAResult:
     # v10.9.7 (stress expert 2) : hors couverture M10, le guard reste la
     # dernière barrière — une réponse déviante (« Jesus est Dieu » sur une
     # query hors corpus) n'active jamais le générateur DPO.
-    from . import guard as _guard
-    g = _guard.check(response, query)
     if not g.allowed:
         return DNAResult(
             dna_active=False,
@@ -161,7 +163,7 @@ def build_dpo_pair(
     # Double safety gate: the chosen response must ALSO pass all 18 guard layers
     if config.gate_p035:
         guard_verdict = guard_check(chosen, question)
-        if not guard_verdict.allowed:
+        if not guard_verdict.allowed or guard_verdict.review:
             return None
 
     covered_ids = set(m10_result.textids)

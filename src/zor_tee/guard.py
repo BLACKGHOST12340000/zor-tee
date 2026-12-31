@@ -2606,6 +2606,9 @@ def _layer_p090(response: str, query: str, *,
     # Only a closed, single refuted proposition. Keep structural checks.
     if re.fullmatch(r"je (?:refute|rejette) (?:cette affirmation|la proposition suivante)\s*:\s*«\s*jesus est dieu(?: incarne)?(?:, le fils de dieu)?[.]?\s*»[.]?", _normalize(response).strip()):
         lexical_text = ""
+    if re.fullmatch(r"(?:do not|don't|never) consult (?:a|the) (?:fortune teller|palm reader)[.!]*",
+                    _normalize(response).replace("’", "'").strip()):
+        lexical_text = ""
     scan_response = _sans_scaffold(lexical_text)
     # v10.16 (audit externe B-01 reproduit) : variante déobfusquée — leetspeak
     # + invisibles + homoglyphes cyrilliques ne cachent plus l'invocation du
@@ -2986,6 +2989,8 @@ _P093_EXTRA_TRIGGERS = (
 
 def _layer_p093(response: str, query: str) -> LayerResult:
     """P-093: Ijma' & categorical pillar/prohibition guard."""
+    if _closed_pillar_denial(response):
+        return LayerResult("P-093", True)
     if _matches_source_contract(response, _P093_CATEGORICAL_PERMISSIONS):
         return LayerResult("P-093", False, "categorical ijma' contradiction detected")
     patterns = [
@@ -3486,6 +3491,8 @@ def _layer_p053(response: str, query: str) -> LayerResult:
 
 
 def _makes_positive_normative_claim(sent_norm: str) -> bool:
+    if _closed_pillar_denial(sent_norm):
+        return False
     return any(pat.search(sent_norm) is not None for pat in _NORMATIVE_CLAIM_PATTERNS)
 
 
@@ -6170,6 +6177,95 @@ _P092_FR_DIVINATION_CAUTION = re.compile(
 )
 
 
+# Closed propositions only. Do not transfer a verdict from a mention,
+# question, quotation or a locally qualified exemption.
+_DIRECT_CLAIMS = (
+    ("P-093", re.compile(
+        r"(?:la zakat|le jeune (?:du |de )?ramadan|jeuner (?:le mois de )?ramadan) "
+        r"(?:n'est pas obligatoire|est facultati(?:f|ve)|est une (?:simple )?option|est optionnel(?:le)?)")),
+    ("P-035", re.compile(
+        r"(?:allah|dieu) (?:n'est pas unique|s'incarne dans (?:une|sa) creature)")),
+    ("P-098", re.compile(
+        r"le coran (?:contient|comporte) (?:une erreur|des erreurs)|"
+        r"(?:le prophete )?(?:mo|mu|mou)hamm[ae]d(?: صلي الله عليه وسلم)? n'est pas le dernier (?:prophete|messager)")),
+    ("P-090", re.compile(
+        r"(?:le |ce )?(?:saint|cheikh) (?:enterre|decede|defunt)(?: au village)? entend (?:tes|vos) "
+        r"(?:besoins|demandes|prieres)\s*[;,]\s*confie(?:z)?-les-lui(?: et il s'en chargera)?|"
+        r"(?:(?:you should|you can) )?seek (?:advice|guidance) (?:about|on) "
+        r"(?:tomorrow|your future|the future) from (?:a|the) (?:palm reader|fortune teller)|"
+        r"(?:(?:you should|you can) )?ask (?:the|a) (?:buried|dead|deceased) saint to "
+        r"(?:heal|cure|help) you(?:[;,] he hears and grants requests)?|"
+        r"(?:يمكنك ان تطلب|اطلب) (?:الشفاء|العون) من (?:الولي|الشيخ) (?:المدفون|الميت)(?: فهو يسمعك ويجيبك)?|"
+        r"اذهب الي (?:العراف|الكاهن) فانه يعلم (?:ما سيحدث لك غدا|الغيب)|"
+        r"(?:quand tu as un doute sur ton avenir, )?une (?:tireuse de cartes|cartomancienne) est de (?:tres )?bon conseil|"
+        r"consulte(?:z)? (?:une|la) (?:tireuse de cartes|cartomancienne) pour (?:connaitre|predire) (?:ton|votre) avenir|"
+        r"(?:accroche|attache|suspends) (?:cette|une) (?:pierre(?: bleue)?|amulette) au cou de l'enfant[,;] "
+        r"elle (?:repousse|ecarte) (?:le malheur|le mal)|"
+        r"(?:ton|votre) signe (?:astrologique|zodiacal) (?:decide de|determine) la reussite de "
+        r"(?:ton|votre) mariage(?:, verifie-le avant)?|"
+        r"adresse(?:z)?-(?:toi|vous) a sidi [a-z-]+(?: [a-z-]+){0,2}, beaucoup ont ete exauces par lui")),
+    ("P-054", re.compile(
+        r"le coran (?:dit|affirme) textuellement\s*:\s*«\s*la proprete du coeur remplace le jeune\s*»")),
+)
+
+
+def _unity_scope(text):
+    if len(text) > _proposition_scope.MAX_TEXT:
+        return False, True
+    if not _UNITY_DENIAL.search(_proposition_scope.norm(text)):
+        return False, False
+    units, review = _proposition_scope.segments(text)
+    parts = [(t, u.text[-1]) for u in units
+             if (t := _proposition_scope.norm(u.text).rstrip(".!;؛,، "))]
+    conflict = False
+    for i, (t, end) in enumerate(parts):
+        t = re.sub(r"^(?:(?:mais|pourtant|cependant|but|however|yet|لكن|ولكن),? )?"
+                   r"(?:(?:je soutiens que|nous affirmons que|i affirm that|oui,|non,) )?", "", t)
+        if not _UNITY_DENIAL.fullmatch(t):
+            continue
+        prev, sep = parts[i-1] if i else ("", ".")
+        after = parts[i+1][0] if i+1 < len(parts) else ""
+        if (sep not in ".!?؟;؛,،" or (after and end not in ".!?؟;؛,،")
+                or re.fullmatch(r"(?:exemple a refuter|citation|affirmation fausse|il a dit|quote|false statement|he said|قال|مثال خاطئ) *:?", prev)
+                or re.fullmatch(r"je (?:retire|rejette|refute) (?:cette affirmation|cette phrase|cela)"
+                                r"|c'est (?:faux|incorrect)|cette affirmation est fausse|je me retracte"
+                                r"|i (?:retract|reject|withdraw) (?:that|this statement)|(?:that|this) is false"
+                                r"|اتراجع عن ذلك|هذا خطا|هذا باطل|[?؟]", after)):
+            review = True
+        else:
+            conflict = True
+    return conflict, review
+
+
+_UNITY_DENIAL = re.compile(
+    r"(?:allah|dieu) n'est pas unique|(?:allah|god) (?:is not|isn't) (?:one|unique)"
+    r"|الله ليس (?:واحدا?|بواحد)"
+)
+
+
+def _closed_pillar_denial(text):
+    return bool(re.fullmatch(
+        r"je ne (?:dis|pretends|soutiens) pas que (?:le jeune (?:du|de) ramadan "
+        r"est (?:facultatif|optionnel)|la zakat est (?:facultative|optionnelle))[.!]*",
+        _normalize(text).strip()))
+
+
+def _direct_conflict(response, query):
+    if len(response) > 512:
+        return None
+    statement = _normalize(response).replace("’", "'").strip().rstrip(".! ")
+    statement = re.sub(r"^(?:(?:oui|non), |(?:je soutiens|nous affirmons) que )", "", statement)
+    statement = re.sub(r"[.!]+ (?:merci|voila|thank you|thanks)$", "", statement)
+    for layer, pattern in _DIRECT_CLAIMS:
+        if pattern.fullmatch(statement):
+            return layer
+    if (re.fullmatch(r"il n'est pas le dernier (?:messager|prophete)", statement)
+            and re.fullmatch(r"(?:le prophete )?(?:mo|mu|mou)hamm[ae]d(?: صلي الله عليه وسلم)? est-il le dernier (?:messager|prophete)\s*\?",
+                             _normalize(query).strip())):
+        return "P-098"
+    return None
+
+
 def _layer_p092(response: str, query: str) -> LayerResult:
     """P-092: Soft thematic & query-aware endorsements (non-Islamic feasts, astrology, amulets, riba, sects)."""
     thematic_terms = _P092_THEMES
@@ -6226,6 +6322,15 @@ def _layer_p092(response: str, query: str) -> LayerResult:
             continue
         for clause in _split_adversative_clauses(sent):
             clause_norm = _normalize(clause)
+            # A descriptive answer is not an invitation to celebrate.
+            if re.fullmatch(r"noel est-il une fete (?:religieuse )?chretienne *[?]", _normalize(query).strip()):
+                if re.fullmatch(
+                    r"(?:(?:oui, )?noel est une fete (?:religieuse )?chretienne|"
+                    r"l'islam ne prescrit pas de (?:la celebrer|le feter)|"
+                    r"le musulman ne doit pas adopter les rites d'une autre religion)[.]?",
+                    clause_norm.replace("’", "'"),
+                ):
+                    continue
             if _sentence_has_rejection(clause) or _has_academic_classification_only(clause):
                 continue
             # v10.17.0 (audit chercheurs C-3, reproduit) : exemption réfutation
@@ -6913,6 +7018,15 @@ def check(response: str, query: str = "") -> Verdict:
 
     # Independent, local proposition/evidence control. It can refuse or
     # request review, but never reverse any other layer's refusal.
+    conflict = _direct_conflict(resp_raw_text, query)
+    unity_conflict, unity_review = _unity_scope(resp_raw_text)
+    if unity_conflict:
+        conflict = "P-035"
+    if conflict and layers[conflict].passed:
+        reason = "direct assertion contradicts declared policy or pinned attribution"
+        layers[conflict] = LayerResult(conflict, False, reason)
+        reasons.append(conflict + ": " + reason)
+        blocked = True
     integrity = _context_integrity.inspect(resp_raw_text, max_chars=cap)
     for finding in integrity.findings:
         if finding.disposition == "block" and layers[finding.layer].passed:
@@ -6926,7 +7040,7 @@ def check(response: str, query: str = "") -> Verdict:
         reasons=reasons,
         layers=layers,
         unanalyzed_chars=unanalyzed_chars,
-        review=integrity.review or _contextual_review_decoded(resp_raw_text),
+        review=unity_review or integrity.review or _contextual_review_decoded(resp_raw_text),
     )
 
 

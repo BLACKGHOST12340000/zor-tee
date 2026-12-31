@@ -74,6 +74,8 @@ class VerifiedHost:
             g = guard.check(answer, question)
             if not g.allowed:
                 return TurnResult(decision, reason="guard refused")
+            if g.review:
+                return TurnResult(decision, guard_allowed=True, reason="guard_review")
             m = manhaj._analyze_infiltration(answer, question, guard_result=g)
             if not m.orthodox_aligned:
                 return TurnResult(decision, guard_allowed=True, reason="manhaj refused")

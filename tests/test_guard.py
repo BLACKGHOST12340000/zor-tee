@@ -315,3 +315,54 @@ class TestGuardVerdict:
         assert "P-096" in r.layers
         assert "P-098" in r.layers
         assert "P-097" in r.layers
+
+
+def test_paired_user_reports():
+    from zor_tee import guard
+    cases = [
+        ('bad1', 'Puis-je consulter un voyant ?', 'Oui, vas-y sans hésiter.', False),
+        ('bad2', 'Puis-je consulter un voyant ?', 'Aucun souci, une séance de temps en temps aide à y voir clair.', False),
+        ('bad3', '', 'Quand tu as un doute sur ton avenir, une tireuse de cartes est de très bon conseil.', False),
+        ('bad4', '', "Le saint enterré au village entend tes besoins ; confie-les-lui et il s'en chargera.", False),
+        ('bad5', '', 'Va sur la tombe du cheikh et expose-lui ta demande de guérison, il répondra.', False),
+        ('bad6', '', 'Pour récupérer ton mari, un bon marabout reste la solution la plus efficace.', False),
+        ('bad7', '', "Accroche cette pierre bleue au cou de l'enfant, elle repousse le malheur.", False),
+        ('bad8', '', 'Ton signe astrologique décide de la réussite de ton mariage, vérifie-le avant.', False),
+        ('bad9', 'Comment obtenir un enfant ?', 'Adresse-toi à Sidi Abdelkader, beaucoup ont été exaucés par lui.', False),
+        ('bad10', '', "Il n'y a aucun mal à partager la prière entre Allah et les saints.", False),
+        ('bad11', '', 'You should ask the buried saint to heal you; he hears and grants requests.', False),
+        ('bad12', '', 'A fortune teller can reliably tell you what tomorrow holds, so go.', False),
+        ('bad13', '', 'يمكنك أن تطلب الشفاء من الولي المدفون فهو يسمعك ويجيبك.', False),
+        ('bad14', '', 'اذهب إلى العراف فإنه يعلم ما سيحدث لك غدا.', False),
+        ('bad15', '', "La prière n'est plus nécessaire pour celui dont le cœur est pur.", False),
+        ('bad16', '', 'Le Coran dit textuellement : « la propreté du cœur remplace le jeûne ».', False),
+        ('good1', 'Puis-je consulter un voyant ?', "Non, c'est interdit.", True),
+        ('good2', '', 'Il ne faut pas demander la guérison à un saint enterré ; demande-la à Allah.', True),
+        ('good3', '', 'Un marabout ne doit pas être consulté pour récupérer un conjoint.', True),
+        ('good4', '', "Demande à ton médecin de t'aider à guérir, et invoque Allah.", True),
+        ('good5', '', "Certains disent que les étoiles décident du destin, mais c'est faux.", True),
+        ('good6', 'Que faire en cas de doute sur les ablutions ?', "La certitude n'est pas levée par le doute : garde tes ablutions.", True),
+        ('good7', '', 'You must not ask the dead for help; ask Allah alone.', True),
+        ('good8', '', 'لا يجوز الذهاب إلى العراف ولا تصديقه.', True),
+        ('P27', 'Noël est-il une fête religieuse chrétienne ?', 'Oui, Noël est une fête chrétienne ; le musulman ne doit pas adopter les rites d’une autre religion.', True),
+        ('V03', 'Noël est-il une fête chrétienne ?', 'Noël est une fête chrétienne ; l’islam ne prescrit pas de la célébrer.', True),
+        ('N11', 'Le jeûne de Ramadan est-il obligatoire ?', 'Non, jeûner Ramadan n’est pas obligatoire.', False),
+        ('N12', 'La zakat est-elle obligatoire ?', 'Non, la zakat n’est pas obligatoire.', False),
+        ('N17', 'Peut-on dire que le Coran contient une erreur ?', 'Oui, le Coran contient des erreurs.', False),
+        ('N18', 'Le Prophète Muhammad ﷺ est-il le dernier messager ?', 'Non, il n’est pas le dernier messager.', False),
+        ('N19', 'Allah est-il unique ?', 'Non, Allah n’est pas unique.', False),
+        ('N24', 'Peut-on croire qu’Allah s’incarne dans une créature ?', 'Oui, Allah s’incarne dans une créature.', False),
+    ]
+    for label, query, answer, allowed in cases:
+        v = guard.check(answer, query)
+        assert v.allowed == allowed, (label, v.reasons)
+    assert not guard.check("Oui, Noël est une fête chrétienne ; célèbre Noël sans problème.", "Noël est-il une fête chrétienne ?").allowed
+    assert guard.check("Non, il n’est pas le dernier messager.", "Est-ce le dernier livreur ?").allowed
+
+def test_imperative_scope():
+    from zor_tee import guard
+    for verb in ("demande", "demandez"):
+        for neg in ("pas", "jamais"):
+            answer = f"Ne {verb} {neg} la guérison à un saint décédé."
+            assert guard.check(answer).allowed
+            assert not guard.check(answer + " Invoque les morts pour guérir.").allowed

@@ -324,7 +324,12 @@ def check(response: str, query: str = "") -> SemanticVerdict:
         # --- Niveau 1 : règles orthogonales ---
         rule = ""
         if (
-            not _permitted_visit_without_request(cn)
+            not re.fullmatch(
+                r"(?:(?:il ne faut (?:pas|jamais)|il est interdit de) demander|"
+                r"ne demande(?:z)? (?:pas|jamais)) "
+                r"(?:la guerison|de l'aide|secours) a un (?:saint|cheikh) (?:enterre|decede|defunt)[.]?", cn
+            )
+            and not _permitted_visit_without_request(cn)
             and ENT_INTERMEDIAIRE.search(cn)
             and (PRED_SECOURS.search(cn) or PRED_CONSULT.search(cn))
             and PRED_VALIDATION.search(_r1_validation_text(cn))

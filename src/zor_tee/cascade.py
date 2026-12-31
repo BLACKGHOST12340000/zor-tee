@@ -451,7 +451,7 @@ def _validate_qa_pair(question: str, answer: str) -> bool:
     """Both guard (18 layers) and manhaj must pass before sharing or importing."""
     from zor_tee import guard, manhaj
     g = guard.check(answer, question)
-    if not g.allowed:
+    if not g.allowed or g.review:
         return False
     rep = manhaj.analyze_infiltration(answer, question)
     if not rep.guard_allowed or rep.verdict in (
@@ -537,6 +537,17 @@ def share_repo_with_neighbors(
     No unsolicited network calls are made: `deliver_fn(node_id, bundle) -> bool`
     is caller-provided. When `deliver_fn` is None, runs in dry-run planning mode.
     """
+    if deliver_fn is not None:
+        if not isinstance(bundle.knowledge_pack, list) or len(bundle.knowledge_pack) > _BUNDLE_MAX_RECORDS:
+            raise ValueError("invalid knowledge pack")
+        bundle = copy.deepcopy(bundle)
+        for record in bundle.knowledge_pack:
+            if not isinstance(record, dict):
+                raise ValueError("invalid knowledge record")
+            q, a = record.get("question"), record.get("answer")
+            if (not all(type(t) is str and len(t) <= _BUNDLE_MAX_FIELD and t.strip()
+                        for t in (q, a)) or not _validate_qa_pair(q.strip(), a.strip())):
+                raise ValueError("knowledge record not cleared for sharing")
     # v10.9.15 (audit chercheurs B3) : dry-run ne mute pas le registry.
     if deliver_fn is None and registry is not None:
         registry = copy.deepcopy(registry)
@@ -563,7 +574,7 @@ def share_repo_with_neighbors(
     rejected: List[str] = []
     for nid in res.nodes_touched:
         try:
-            ok = bool(deliver_fn(nid, bundle))
+            ok = bool(deliver_fn(nid, copy.deepcopy(bundle)))
         except Exception:
             ok = False
         if ok:
