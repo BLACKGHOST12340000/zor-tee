@@ -254,11 +254,15 @@ def arbitrer(question: str, resultats: List[Dict], registre: Optional[Dict] = No
     arb = Arbitrage(q, voie.domain, voie.recommended_answer,
                     list(voie.verified_sources),
                     voie.domain in registre.get("domaines_khilaf_reconnu", []))
+    def pending(reason):
+        arb.statut = "revue_humaine_requise"
+        arb.position_retenue = ""
+        arb.raisons.append(reason)
+        return arb
+
     if not voie.guard_passed or not voie.recommended_answer:
         # I2 : aucune position manhaj validée → rien n'est produit.
-        arb.statut = "revue_humaine_requise"
-        arb.raisons.append("aucune position manhaj validée pour ce domaine")
-        return arb
+        return pending("aucune position manhaj validée pour ce domaine")
     par_url: Dict[str, List[Avis]] = {}
     for item in (resultats or []):
         avis = classer_extrait(item, registre)
@@ -273,9 +277,12 @@ def arbitrer(question: str, resultats: List[Dict], registre: Optional[Dict] = No
         # Ligne ÉTIQUETTE attribuée — jamais le texte brut de l'extrait.
         ligne = f"- Selon {a.source_nom} ({a.url}) : avis « {a.position} »."
         v = guard.check(ligne, q)
+        if v.review:
+            a.statut, a.raison = "non_qualifie", "guard_review"
+            return pending("guard_review")
         if v.allowed:
             rapportes.append(ligne)
-        elif arb.khilaf_reconnu and _layers_bloquants(v) <= COUCHES_KHILAF:
+        elif arb.khilaf_reconnu and set() < _layers_bloquants(v) <= COUCHES_KHILAF:
             rapportes.append(ligne)
         else:
             a.statut, a.raison = "rejete", "guard:" + ",".join(sorted(_layers_bloquants(v)))
@@ -283,12 +290,15 @@ def arbitrer(question: str, resultats: List[Dict], registre: Optional[Dict] = No
         lignes.append("Avis rapportés (extraits non vérifiés, à titre d’information) :")
         lignes += rapportes
     noyau = guard.check(lignes[0], q)
-    if not noyau.allowed:
-        # La position manhaj elle-même est refusée par le guard → fail-closed.
-        arb.statut = "revue_humaine_requise"
-        arb.raisons += list(noyau.reasons)
-        return arb
-    arb.reponse = "\n".join(lignes)
+    if not noyau.allowed or noyau.review:
+        arb.raisons.extend(noyau.reasons)
+        return pending("guard_review" if noyau.allowed else "guard_blocked")
+    response = "\n".join(lignes)
+    if rapportes:
+        final = guard.check(response, q)
+        if not final.allowed or final.review:
+            return pending("guard_review" if final.allowed else "guard_blocked")
+    arb.reponse = response
     arb.statut = "couvert_m10" if voie.m10_covered else "manhaj_sans_m10"
     return arb
 

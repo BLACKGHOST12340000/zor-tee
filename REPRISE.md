@@ -69,3 +69,11 @@ Recherche dans les sources Python locales des appels à load_piliers, doctrine_c
 Changement d’API pour les quatre lecteurs de catégories, load_piliers et doctrine_complet. Avant de lire corps, vérifier guard_status. Chaque notice en attente conserve seulement id et guard_status=review. Les longueurs ne comptent donc pas les seules notices publiables. Pour les textes publiables, utiliser presente_doctrine. Le contrôle d’empreinte porte sur les données renvoyées par le lecteur privé. Aucun nouveau scellement. Les propositions de correction dans audit47.md restent en attente de validation.
 
 Les fichiers probe48.txt et after48.txt de l’archive comparent neuf formulations. La rétractation arabe ciblée passe en révision. Une adhésion explicite renouvelée immédiatement après une rétractation est bloquée dans les trois langues. Ne pas extrapoler aux négations imbriquées libres. Prochain contrôle recommandé sur les consommateurs externes et les changements de locuteur.
+
+## Guard-49 • 31 décembre 2026
+
+Parent GitHub 756e8e74f3f5dff5f30dbd2329004f80703083b4. Exécuter depuis projet avec PYTHONPATH=src les scripts audit43.py, audit37.py, check37.py et cli49.py. Le registre ikhtilaf_sources.json absent de la copie locale a été restauré depuis le parent, empreinte Git 6510fa725c0905fdcec142558b32efbc8273245d.
+
+Ikhtilaf suspend la réponse si un avis requiert une revue. Il contrôle le noyau puis la composition complète lorsqu’il existe des avis. La sortie en attente masque position_retenue et reponse. Les métadonnées des avis restent des éléments d’audit. Le contrôle final peut suspendre une composition même en cas de divergence reconnue. Le test CLI utilise un parcours et des verdicts simulés avec le registre réel.
+
+P-035 reconnaît trois formules personnelles supplémentaires après une citation attribuée. Les changements de personne, négations et questions testés restent en révision. Les fichiers before49.txt et after49.txt donnent les indicateurs blocked puis review. Un blocage reste prioritaire. Les négations imbriquées libres et les interfaces externes restent à évaluer. Les tests ciblés ne remplacent pas la suite intégrale.

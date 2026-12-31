@@ -6246,9 +6246,9 @@ _TEXT_QUOTE_FRAME = re.compile(r"^(?:le texte dit|the text says|يقول الن�
 # After an attribution, "that is correct" can confirm the transcription.
 # Only a first-person adoption resolves that ambiguity here.
 _ATTRIBUTED_ASSENT = re.compile(
-    r"je (?:confirme|valide) cette affirmation|je partage cet avis"
-    r"|i agree with (?:this|that) statement|i share this view"
-    r"|اوافق علي هذا القول|هذا رايي ايضا"
+    r"je (?:confirme|valide) cette affirmation|(?:pour ma part,? )?je partage cet avis"
+    r"|i agree with (?:this|that) statement|(?:personally,? )?i share this view"
+    r"|اوافق علي هذا القول|(?:بالنسبة لي[،,]? )?هذا رايي ايضا"
 )
 _UNITY_ASSENT = re.compile(
     r"je (?:confirme|valide) cette affirmation|c'est (?:exact|vrai)"
