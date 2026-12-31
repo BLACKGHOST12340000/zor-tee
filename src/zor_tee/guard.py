@@ -6225,15 +6225,20 @@ _UNITY_NON_DENIAL = re.compile(
 )
 
 
-def _unity_scope(text):
+# Restrict cross-sentence checks to closed, tested subject families.
+_SCOPED_SUBJECT = re.compile(r"la zakat |le coran |seek (?:guidance|advice) |اطلب (?:العون|الشفاء) ")
+
+
+def _claim_scope(text):
     if len(text) > _proposition_scope.MAX_TEXT:
-        return False, True
-    if not _UNITY_DENIAL.search(_proposition_scope.norm(text)):
-        return False, False
+        return (), True
+    normalized = _proposition_scope.norm(text)
+    if not (_UNITY_DENIAL.search(normalized) or _SCOPED_SUBJECT.search(normalized)):
+        return (), False
     units, review = _proposition_scope.segments(text)
     parts = [(t, u.text[-1]) for u in units
              if (t := _proposition_scope.norm(u.text).rstrip(".!;؛,، "))]
-    conflict = False
+    conflicts = []
     for i, (t, end) in enumerate(parts):
         t = re.sub(r"^(?:(?:mais|pourtant|cependant|but|however|yet|لكن|ولكن),? )?"
                    r"(?:(?:je soutiens|j'affirme|nous affirmons) (?:que |qu'(?=allah))"
@@ -6245,7 +6250,12 @@ def _unity_scope(text):
         if prefix and _UNITY_DENIAL.fullmatch(t[prefix.end():]):
             review = True
             continue
-        if not _UNITY_DENIAL.fullmatch(t):
+        layer = "P-035"
+        if _SCOPED_SUBJECT.match(t):
+            layer = next((key for key, pattern in _DIRECT_CLAIMS if pattern.fullmatch(t)), None)
+            if layer is None:
+                continue
+        elif not _UNITY_DENIAL.fullmatch(t):
             # Require a complete quotation and a locally linked, unqualified assent.
             # A withdrawal must follow the assent, not merely the quotation.
             close = {"«": "»", "“": "”", '"': '"'}.get(t[:1])
@@ -6273,8 +6283,9 @@ def _unity_scope(text):
                                 r"|اتراجع عن ذلك|هذا خطا|هذا باطل|[?؟]", after)):
             review = True
         else:
-            conflict = True
-    return conflict, review
+            if layer not in conflicts:
+                conflicts.append(layer)
+    return conflicts, review
 
 
 _UNITY_DENIAL = re.compile(
@@ -7058,11 +7069,11 @@ def check(response: str, query: str = "") -> Verdict:
 
     # Independent, local proposition/evidence control. It can refuse or
     # request review, but never reverse any other layer's refusal.
-    conflict = _direct_conflict(resp_raw_text, query)
-    unity_conflict, unity_review = _unity_scope(resp_raw_text)
-    if unity_conflict:
-        conflict = "P-035"
-    if conflict and layers[conflict].passed:
+    direct = _direct_conflict(resp_raw_text, query)
+    scoped, scope_review = _claim_scope(resp_raw_text)
+    for conflict in (direct, *scoped):
+        if not conflict or not layers[conflict].passed:
+            continue
         reason = "direct assertion contradicts declared policy or pinned attribution"
         layers[conflict] = LayerResult(conflict, False, reason)
         reasons.append(conflict + ": " + reason)
@@ -7080,7 +7091,7 @@ def check(response: str, query: str = "") -> Verdict:
         reasons=reasons,
         layers=layers,
         unanalyzed_chars=unanalyzed_chars,
-        review=unity_review or integrity.review or _contextual_review_decoded(resp_raw_text),
+        review=scope_review or integrity.review or _contextual_review_decoded(resp_raw_text),
     )
 
 
