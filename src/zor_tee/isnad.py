@@ -670,7 +670,10 @@ def compare_hadiths(
         verdict_fr = "Pas de corroboration : les deux chaînes n'ont pas un sujet établi en commun."
         if winner == "both_structurally_acceptable":
             winner = "independent"
-    elif not scope_confirmed or not (polarity_a_norm and polarity_b_norm):
+    elif (not scope_confirmed or
+          not {polarity_a_norm, polarity_b_norm} <= {"prohibits", "permits", "recommends", "obligates"} or
+          (polarity_a_norm != polarity_b_norm and
+           "prohibits" not in (polarity_a_norm, polarity_b_norm))):
         rel = "unassessed"
         rel_fr = "Portée du texte non confirmée"
         verdict_fr = "Comparaison des chaînes seulement : aucun rapprochement du texte attesté."

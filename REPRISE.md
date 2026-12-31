@@ -97,3 +97,11 @@ Priorités suivantes : mesurer le coût sur de grands lots, contrôler les méta
 Parent GitHub 40171e159946ce1d81ab3e6b1b17f407076bc2e8. Même procédure que Guard-51 avec manifest52.txt. La grammaire fermée de compare_sources calcule les faits dérivables puis cherche un chemin sans prémisse contestée. Une conclusion dépendante d’un conflit est suspendue avec les deux justifications. Une preuve autonome reste utilisable si la conclusion elle-même est sans contradiction. Les résultats sont conservateurs pour les conflits dérivés. reviewed_proof traite déjà conflict comme un veto documentaire. Ces tests synthétiques ne valident aucune citation religieuse.
 
 La réception locale Cascade rejette guard_review après le contrôle de refus. Aucun envoi réseau testé. Une décision de révision consomme toujours l’identifiant du paquet. Les tests de publication utilisent des évaluateurs simulés. Poursuivre par la vérification des variantes de références, des traductions et des éditions de PI-4 et IB-5. Aucun changement du corpus scellé.
+
+## Guard-53 • 31 décembre 2026
+
+Parent GitHub 16996cead5bc599969ea8c1be3d3f89c3316d15d. Depuis projet extrait, exporter PYTHONPATH=src puis exécuter python audit43.py, python audit37.py, python check37.py, python cli49.py et python graph52.py. Depuis la racine extraite, vérifier sha256sum -c manifest53.txt.
+
+M10 et Tahqiq partagent la lecture des libellés de Muslim et Bukhari. La variante https://sunnah.com/muslim:2033d est imprimée avec une lettre séparée. Elle reste absente de l’index local et ne doit pas hériter de 2033. https://sunnah.com/muslim:2179 concerne le retour à sa place. Maintenir IB-5 et PI-4 en attente. Aucun scellement ni traduction modifiés.
+
+Les lettres isolées en fin de référence ou entre parenthèses sont conservées. Les formes ambiguës dans une phrase restent à approfondir. La publication refuse une divergence de numéro ou de recueil dans le segment évalué pour les clés reconnues. Les clés opaques et les références qui chevauchent plusieurs segments restent de la responsabilité du réviseur. Le test emploie des preuves synthétiques. Isnad laisse les étiquettes inconnues et les différences non explicitement opposées sans conclusion comparative. Aucun classement structurel ne valide une traduction.

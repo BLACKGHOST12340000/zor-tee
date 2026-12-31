@@ -11,8 +11,11 @@ from ._textnorm import normalize
 # Capture the entire numeric label. Never turn an edition house number,
 # book/number coordinate, range or shorthand list into the first item.
 _NAMED_HADITH = re.compile(
-    r"\b(?P<book>bukhari|boukhari|muslim)(?:\s*[:\-]\s*|\s+)"
+    r"\b(?P<book>bukhari|boukhari|muslim|البخاري|مسلم)(?:\s*[:\-]\s*|\s+)"
+    r"(?:رقم\s+(?:الحديث\s+)?)?"
     r"(?P<number>[0-9]+[a-z]*)\b"
+    r"(?:(?:\s*\(\s*(?P<bracket>[a-z])\s*\))"
+    r"|(?:\s+(?P<suffix>[a-z])(?=\s*(?:$|[.,;:?!،؛؟)–—/]|-))))?"
     r"(?P<compound>(?:[.:/][0-9]+[a-z]*\b"
     r"|\s*[-–—]\s*[0-9]+[a-z]*\b"
     r"|\s*[:,/]\s*[0-9]+[a-z]*\b(?=\s*(?:$|[,;.?!)]|\b(?:sur|about|regarding|on)\b))"
@@ -33,8 +36,11 @@ def observe_hadith_labels(text: str) -> Tuple[Tuple[str, ...], Tuple[str, ...]]:
     compound = set()
     for match in _NAMED_HADITH.finditer(normalize(text)):
         book, number = match.group("book", "number")
-        if book == "boukhari":
+        if book in ("boukhari", "البخاري"):
             book = "bukhari"
+        elif book == "مسلم":
+            book = "muslim"
+        number += match.group("suffix") or match.group("bracket") or ""
         tail = match.group("compound")
         if tail:
             tail = tail.translate(_RANGE_SEPARATORS)

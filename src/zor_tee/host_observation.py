@@ -9,6 +9,7 @@ from dataclasses import dataclass, replace
 from typing import Callable, Optional
 
 from . import host_onboarding, targeted_revision as revision
+from .citation_observation import observe_hadith_labels
 from .claim_review import ClaimFinding, ClaimRequest, ClaimSpan
 from .source_fidelity import FidelityState, SourceEvidence, _valid_evidence
 
@@ -135,6 +136,14 @@ def observe_turn(
     def review(req):
         unknown = ClaimFinding(req, FidelityState.NON_VERIFIE)
         ref = req.span.reference
+        # A positive reviewer cannot substitute another indexed number for
+        # a printed hadith in this span. Leave opaque source keys to the host.
+        expected = _canonical_review_reference(ref)
+        if re.fullmatch(r"(?:muslim|bukhari):[0-9]+[a-z]*", expected):
+            labels, compound = observe_hadith_labels(req.excerpt)
+            if compound or any(label != expected for label in labels):
+                record("citation_mismatch")
+                return unknown
         if ref not in sources:
             # Cache an unavailable passage too: all claims in one turn
             # must see the same lookup outcome for a given reference.
