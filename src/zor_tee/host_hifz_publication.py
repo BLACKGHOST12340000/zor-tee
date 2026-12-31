@@ -58,6 +58,10 @@ def decide_hifz_display(
         if (type(found) is not LookupResult
                 or type(found.hit) is not bool or type(found.conflict) is not bool):
             return withhold("hifz_candidate_invalid")
+        if found.guard_status not in ("", "guard_review", "guard_blocked"):
+            return withhold("hifz_candidate_invalid")
+        if found.guard_status:
+            return withhold(found.guard_status)
         if found.conflict:
             return withhold("hifz_conflict")
         if not found.hit:

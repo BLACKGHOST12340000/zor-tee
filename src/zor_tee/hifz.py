@@ -443,6 +443,7 @@ class LookupResult:
     record_hash: str = ""
     served_at: float = 0.0
     conflict: bool = False
+    guard_status: str = ""
 
 
 def _content_hash(question: str, answer: str) -> str:
@@ -769,6 +770,8 @@ class HifzStore:
             rep = manhaj._analyze_infiltration(answer, question, guard_result=v)
         else:
             rep = analyze_infiltration(answer, question)
+        if not reasons and getattr(rep, "verdict", "") == "guard_review":
+            return ["guard_review"]
         if getattr(rep, "verdict", "conforme_tawhid_sunnah") in _DRIFT_VERDICTS:
             reasons.append(f"manhaj: {getattr(rep, 'verdict', 'alerte')}")
         return reasons
@@ -955,6 +958,12 @@ class HifzStore:
                 if conflict:
                     return LookupResult(hit=False, score=round(best_score, 4),
                                         served_at=time.time(), conflict=True)
+                # A stored decision may concern a different query or older policy.
+                reasons = self._validate(question, best.answer)
+                if reasons:
+                    status = "guard_review" if reasons == ["guard_review"] else "guard_blocked"
+                    return LookupResult(hit=False, score=round(best_score, 4),
+                                        served_at=time.time(), guard_status=status)
                 if count_hit:
                     best.hits += 1
                     best.updated_at = time.time()
@@ -964,7 +973,7 @@ class HifzStore:
                         self._save()
                         self._unsaved_hits = 0
                 # Do not expose aliases into a store through the read-only API.
-                sources = best.sources if count_hit else [dict(source) for source in best.sources]
+                sources = [dict(source) for source in best.sources]
                 return LookupResult(hit=True, score=round(best_score, 4), answer=best.answer,
                                     sources=sources, record_hash=best.content_hash,
                                     served_at=time.time())
@@ -987,6 +996,11 @@ class HifzStore:
         """
         t0 = time.perf_counter()
         res = self.lookup(question)
+        if res.guard_status:
+            return {"source": "none", "answer": "", "score": res.score,
+                    "guard_allowed": False, "review": res.guard_status == "guard_review",
+                    "guard_reasons": [res.guard_status],
+                    "latency_ms": round((time.perf_counter() - t0) * 1000, 2)}
         if res.hit:
             # hit counters are flushed in batches by lookup() — no disk write here
             return {"source": "hifz", "answer": res.answer, "score": res.score,
