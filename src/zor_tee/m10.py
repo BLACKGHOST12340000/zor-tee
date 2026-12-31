@@ -88,6 +88,24 @@ def documentary_evidence_many(textids: List[str]) -> List[Optional[Dict]]:
     return [deepcopy(references.get(key)) for key in keys]
 
 
+# Sunnah.com in-book coordinates, checked individually. Bibliographic
+# leads only, never part of the grade table or the active index.
+_EDITION_LOCATORS = {
+    "abudawud:3883": (29, 29),
+    "muslim:1305a": (15, 356),
+    "muslim:1718a": (30, 23),
+    "muslim:181a": (1, 354),
+    "muslim:183a": (1, 359),
+    "muslim:2201a": (39, 87),
+    "muslim:2870a": (53, 85),
+    "muslim:390a": (4, 24),
+    "muslim:537a": (5, 39),
+    "muslim:867a": (7, 55),
+    "muslim:916a": (11, 1),
+    "muslim:969a": (11, 120),
+}
+
+
 def reference_status(textid: str) -> Dict:
     """Read-only exact membership and provenance, never an attestation.
 
@@ -100,7 +118,14 @@ def reference_status(textid: str) -> Dict:
     ref = textid.strip().lower()
     if not re.fullmatch(r"[a-z_]+:[a-z0-9_:-]+", ref, flags=re.ASCII):
         raise ValueError("expected exact canonical reference")
-    return _index_status(ref, documentary_evidence(ref))
+    status = _index_status(ref, documentary_evidence(ref))
+    if ref in _EDITION_LOCATORS:
+        book, number = _EDITION_LOCATORS[ref]
+        status["edition_lead"] = {
+            "url": "https://sunnah.com/" + ref, "book": book, "hadith": number,
+            "local_equivalence_verified": False,
+        }
+    return status
 
 
 def _index_status(ref, evidence=None):

@@ -189,6 +189,31 @@ def _scene_from_block(block: Dict) -> Scene:
     )
 
 
+def _scene_coverage(scene):
+    """Check coordinates and verse markers only, never certify a translation."""
+    from . import m10
+    match = re.fullmatch(r"([1-9][0-9]{0,2}):([1-9][0-9]{0,2})(?:-([1-9][0-9]{0,2}))?", scene.reference)
+    if not match:
+        raise AxiomeError("référence de scène invalide")
+    chapter, first = int(match[1]), int(match[2])
+    last = int(match[3] or first)
+    if (first > last or not m10.is_valid_quran_ref(chapter, last)
+            or scene.textid != f"quran:{chapter}:{first}"):
+        raise AxiomeError("plage de scène incohérente")
+    numbers = list(range(first, last + 1))
+    marks = [int(n) for n in re.findall(r"﴿([٠-٩0-9]{1,3})﴾", scene.arabe)]
+    if (scene.arabe.count("﴿") != len(marks) or scene.arabe.count("﴾") != len(marks)
+            or ((len(numbers) > 1 or marks) and marks != numbers)):
+        raise AxiomeError("numérotation arabe incohérente")
+    refs = [f"quran:{chapter}:{n}" for n in numbers]
+    states = [m10._index_status(ref) for ref in refs]
+    missing = [r["reference"] for r in states if r["index_state"] != "indexed"]
+    return {"covered": not missing, "filtered_out": missing, "references": refs,
+            "grade": None if missing else states[0]["grade"],
+            "grade_origin": "none" if missing else states[0]["grade_origin"],
+            "translation_verified": False}
+
+
 class Axiome:
     """Moteur de présentation d'Allah, adossé au noyau fixe et aux filtres du dépôt."""
 
@@ -282,8 +307,6 @@ class Axiome:
         cache_hit = _PRESENTATION_CACHE.get(cle)
         if cache_hit is not None:
             return copy.deepcopy(cache_hit)
-        from zor_tee import m10 as _m10
-
         scenes_out = []
         guard_refused = guard_reviews = 0
         for scene in self.scenes(sujet):
@@ -307,8 +330,11 @@ class Axiome:
                 entry.update(sujet=scene.sujet, imagerie=scene.imagerie,
                              attributs=scene.attributs, arabe=scene.arabe,
                              traduction=scene.traduction)
-            if scene.textid:
-                entry["m10_grade"] = _m10.get_source_grade(scene.textid)
+            coverage = _scene_coverage(scene)
+            if not coverage["covered"]:
+                raise AxiomeError("plage absente de M10")
+            entry.update(m10_grade=coverage["grade"], grade_origin=coverage["grade_origin"],
+                         references=coverage["references"], translation_verified=False)
             scenes_out.append(entry)
 
         guard_checked = len(scenes_out) if with_guard else 0
@@ -347,13 +373,15 @@ class Axiome:
         la grandeur d'Allah. Déterministe : deux appels identiques produisent
         exactement le même storyboard."""
         frames = []
-        for scene in self.scenes(sujet):
+        for scene in self.presentation(sujet)["scenes"]:
+            if not scene["guard_allowed"]:
+                continue
             frames.append({
-                "scene": scene.id,
-                "titre": f"{scene.nom} ({scene.reference})",
-                "plan": scene.imagerie,
-                "attribut_cle": scene.attributs[0] if scene.attributs else "",
-                "textid": scene.textid,
+                "scene": scene['id'],
+                "titre": f"{scene['nom']} ({scene['reference']})",
+                "plan": scene['imagerie'],
+                "attribut_cle": scene['attributs'][0] if scene['attributs'] else "",
+                "textid": scene['textid'],
             })
         return frames
 
@@ -364,22 +392,9 @@ class Axiome:
         return _guard.check(_ensure_str(text), query="axiome")
 
     def coverage_report(self) -> List[Dict]:
-        """Vérification m10 de chaque scène : grade canonique de la référence.
-        Les quran:* ne peuvent pas être rétrogradés (ZOR-2026-002 corrigé)."""
-        from zor_tee import m10 as _m10
-        out = []
-        for scene in self.scenes():
-            grade = _m10.get_source_grade(scene.textid) if scene.textid else ""
-            cov = _m10.coverage(scene.sujet, scene.textid) if scene.textid else None
-            out.append({
-                "id": scene.id,
-                "nom": scene.nom,
-                "textid": scene.textid,
-                "grade": grade,
-                "covered": bool(cov.covered) if cov is not None else False,
-                "filtered_out": list(cov.filtered_out) if cov is not None else [],
-            })
-        return out
+        """Contrôle des coordonnées, distinct de la validation du sens."""
+        return [{"id": scene.id, "nom": scene.nom, "textid": scene.textid,
+                 **_scene_coverage(scene)} for scene in self.scenes()]
 
     def hifz_export(self, store_path: str) -> Dict:
         """Synchronisation hifz : chaque scène devient une paire question/réponse
