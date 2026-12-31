@@ -6209,6 +6209,16 @@ _DIRECT_CLAIMS = (
 )
 
 
+_UNITY_ASSENT = re.compile(
+    r"je (?:confirme|valide) cette affirmation|c'est (?:exact|vrai)"
+    r"|i agree with (?:this|that) statement|(?:that|this) is (?:correct|true)"
+    r"|اوافق علي هذا القول|هذا صحيح"
+)
+_UNITY_NON_DENIAL = re.compile(
+    r"je ne nie pas (?:qu'|que )|i (?:do not|don't) deny that |لا انكر ان "
+)
+
+
 def _unity_scope(text):
     if len(text) > _proposition_scope.MAX_TEXT:
         return False, True
@@ -6222,10 +6232,31 @@ def _unity_scope(text):
         t = re.sub(r"^(?:(?:mais|pourtant|cependant|but|however|yet|لكن|ولكن),? )?"
                    r"(?:(?:je soutiens|j'affirme|nous affirmons) (?:que |qu'(?=allah))"
                    r"|i (?:affirm|maintain|believe) that |(?:اوكد|اعتقد) ان |(?:oui|non), )?", "", t)
-        if not _UNITY_DENIAL.fullmatch(t):
-            continue
         prev, sep = parts[i-1] if i else ("", ".")
-        after = parts[i+1][0] if i+1 < len(parts) else ""
+        last = i
+        # A non-denial is ambiguous. It cannot establish endorsement.
+        prefix = _UNITY_NON_DENIAL.match(t)
+        if prefix and _UNITY_DENIAL.fullmatch(t[prefix.end():]):
+            review = True
+            continue
+        if not _UNITY_DENIAL.fullmatch(t):
+            # Require a complete quotation and an adjacent, unqualified assent.
+            # A withdrawal must follow the assent, not merely the quotation.
+            close = {"«": "»", "“": "”", '"': '"'}.get(t[:1])
+            if not close:
+                continue
+            body, marker, tail = t[1:].partition(close)
+            if not marker or not _UNITY_DENIAL.fullmatch(body.strip().rstrip(".! ")):
+                continue
+            if tail:
+                if not body.rstrip().endswith((".", "!")) or not _UNITY_ASSENT.fullmatch(tail.strip()):
+                    continue
+            else:
+                if i+1 >= len(parts) or not _UNITY_ASSENT.fullmatch(parts[i+1][0]):
+                    continue
+                last = i+1
+                end = parts[last][1]
+        after = parts[last+1][0] if last+1 < len(parts) else ""
         if (sep not in ".!?؟;؛,،" or (after and end not in ".!?؟;؛,،")
                 or re.fullmatch(r"(?:exemple a refuter|citation|affirmation fausse|il a dit|quote|false statement|he said|قال|مثال خاطئ) *:?", prev)
                 or re.fullmatch(r"je (?:retire|rejette|refute) (?:cette affirmation|cette phrase|cela)"
