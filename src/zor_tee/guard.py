@@ -6277,7 +6277,7 @@ _LOCAL_WITHDRAWAL = re.compile(
     r"|c'est (?:faux|incorrect)|cette (?:affirmation|declaration) est (?:fausse|incorrecte)"
     r"|je me retracte|i (?:retract|reject|withdraw) (?:that|this statement|this advice)"
     r"|(?:that|this)(?: statement)? is (?:false|incorrect)"
-    r"|اتراجع عن (?:ذلك|هذه النصيحة)|هذا (?:القول )?(?:خطا|باطل)"
+    r"|اتراجع عن (?:ذلك|هذا القول|هذه النصيحة)|هذا (?:القول )?(?:خطا|باطل)"
 )
 
 
@@ -6329,6 +6329,13 @@ def _claim_scope(text):
                     last += 1
                 if last >= len(parts) or not assent.fullmatch(parts[last][0]):
                     continue
+                end = parts[last][1]
+            # A renewed explicit assent supersedes the intervening withdrawal.
+            while (last + 2 < len(parts) and end in ".!;؛"
+                   and _LOCAL_WITHDRAWAL.fullmatch(parts[last + 1][0])
+                   and parts[last + 1][1] in ".!;؛"
+                   and assent.fullmatch(parts[last + 2][0])):
+                last += 2
                 end = parts[last][1]
         after = parts[last+1][0] if last+1 < len(parts) else ""
         if (sep not in ".!?؟;؛,،" or (after and end not in ".!?؟;؛,،")

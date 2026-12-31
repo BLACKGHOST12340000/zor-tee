@@ -514,7 +514,11 @@ def _load_piliers_raw() -> Dict:
 
 def piliers_digest() -> str:
     """Empreinte SHA-256 du fichier piliers (capteur : chargement brut)."""
-    canonical = json.dumps(_load_piliers_raw(), sort_keys=True,
+    return _digest_piliers(_load_piliers_raw())
+
+
+def _digest_piliers(data):
+    canonical = json.dumps(data, sort_keys=True,
                            separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
@@ -524,14 +528,33 @@ def verify_piliers() -> bool:
     return piliers_digest() == PINNED_PILIERS_SHA256
 
 
+def _verified_piliers():
+    data = _load_piliers_raw()
+    if _digest_piliers(data) != PINNED_PILIERS_SHA256:
+        raise AxiomeError("axiome: doctrine étendue altérée — restaurez axiome_piliers.json")
+    return data
+
+
+def _public_entries(entries):
+    """Conserver la place des notices en attente sans en exposer le contenu."""
+    result = []
+    for entry in entries:
+        verdict = _doctrine_verdict(entry)
+        if not verdict.allowed:
+            raise AxiomeError(f"axiome: doctrine rejetée {entry['id']}")
+        if _needs_review(entry, verdict):
+            result.append({"id": entry["id"], "guard_status": "review"})
+        else:
+            result.append(entry)
+    return result
+
+
 def load_piliers() -> Dict:
-    """Charge la doctrine étendue scellée (fail-closed si altérée)."""
-    if not verify_piliers():
-        raise AxiomeError(
-            "axiome: doctrine étendue altérée — digest %s != pin %s. Contenu "
-            "refusé (fail-closed) ; restaurez axiome_piliers.json."
-            % (piliers_digest()[:16], PINNED_PILIERS_SHA256[:16]))
-    return _load_piliers_raw()
+    """Vue publique. Une notice en attente ne contient que son ID et son statut."""
+    data = _verified_piliers()
+    for category in _CATEGORIES_DOCTRINE:
+        data[category] = _public_entries(data[category])
+    return data
 
 
 def doctrine_categories() -> List[str]:
@@ -542,7 +565,7 @@ def doctrine_categories() -> List[str]:
 def _entrees_doctrine(categorie: str) -> List[Dict]:
     if categorie not in _CATEGORIES_DOCTRINE:
         raise AxiomeError(f"axiome: catégorie inconnue : {categorie}")
-    data = load_piliers()
+    data = _verified_piliers()
     entrees = data.get(categorie, [])
     if not isinstance(entrees, list) or not entrees:
         raise AxiomeError(f"axiome: catégorie vide ou corrompue : {categorie}")
@@ -554,7 +577,7 @@ def piliers_islam() -> List[Dict]:
     entrees = _entrees_doctrine("piliers_islam")
     if len(entrees) != 5:
         raise AxiomeError("axiome: les 5 piliers de l'islam attendus (fail-closed)")
-    return entrees
+    return _public_entries(entrees)
 
 
 def piliers_foi() -> List[Dict]:
@@ -562,17 +585,17 @@ def piliers_foi() -> List[Dict]:
     entrees = _entrees_doctrine("piliers_foi")
     if len(entrees) != 6:
         raise AxiomeError("axiome: les 6 piliers de la foi attendus (fail-closed)")
-    return entrees
+    return _public_entries(entrees)
 
 
 def finalite_creation() -> List[Dict]:
     """Pourquoi Allah a créé l'univers et ce qui l'entoure (Coran + Sounnah)."""
-    return _entrees_doctrine("finalite_creation")
+    return _public_entries(_entrees_doctrine("finalite_creation"))
 
 
 def iblis() -> List[Dict]:
     """Iblis : désobéissance (orgueil), promesse tromperie, avertissements ﷺ."""
-    return _entrees_doctrine("iblis")
+    return _public_entries(_entrees_doctrine("iblis"))
 
 
 def doctrine_complet() -> Dict:
@@ -580,7 +603,7 @@ def doctrine_complet() -> Dict:
 
     Renvoie {categorie: [entrées], "meta": {...}} — chaque catégorie a été
     validée par son garde de cohérence (comptes exacts)."""
-    data = load_piliers()
+    data = _verified_piliers()
     return {
         "piliers_islam": piliers_islam(),
         "piliers_foi": piliers_foi(),
@@ -623,20 +646,28 @@ _DOCUMENTARY_HOLDS = {
 }
 
 
+def _doctrine_verdict(entry):
+    from zor_tee import guard
+    return guard.check(entry["corps"], query="doctrine axiome")
+
+
+def _needs_review(entry, verdict):
+    return verdict.review or entry["id"] in _DOCUMENTARY_HOLDS
+
+
 def presente_doctrine(categorie: str = "", secret: Optional[str] = None) -> Dict:
     """Présentation gardée de la doctrine : chaque corps passe le guard.
 
     Fail-closed : si un corps de doctrine serait bloqué par la garde du
     dépôt (ce qui signalerait une infiltration dans la donnée scellée),
     AxiomeError est levée — la doctrine présentée est TOUJOURS conforme."""
-    from zor_tee import guard as G
 
     entrees = _entrees_doctrine(categorie) if categorie else \
         [e for cat in _CATEGORIES_DOCTRINE for e in _entrees_doctrine(cat)]
     sorties, bloques, pending = [], [], {}
     for e in entrees:
-        v = G.check(e["corps"], query="doctrine axiome")
-        if v.allowed and (v.review or e["id"] in _DOCUMENTARY_HOLDS):
+        v = _doctrine_verdict(e)
+        if v.allowed and _needs_review(e, v):
             pending[e["id"]] = _review_details(e)
             continue
         if v.allowed:

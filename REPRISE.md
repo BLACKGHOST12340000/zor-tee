@@ -59,3 +59,13 @@ P-035 reconnaît trois introductions de citation suivies d’une adhésion perso
 ## Guard-47 • 31 décembre 2026
 
 Parent GitHub 2e9130ed1b55014b6e6d48b684fe8e58547670a4. Voir audit47.md. Deux réserves documentaires persistent même si le contrôle automatique devient favorable. Aucun changement des données scellées. Depuis projet, exporter PYTHONPATH=src et exécuter successivement python audit43.py, python audit37.py et python check37.py. Les lanceurs fournis dans l’archive ne remplacent pas la suite pytest intégrale. Vérifier ensuite le parcours des lecteurs directs de la doctrine et les traductions avant de lever les réserves.
+
+## Guard-48 • 31 décembre 2026
+
+Parent GitHub 9ff59cc5815494cb9a4407d45d272a18157248be. Même procédure de test que Guard-47. Guard-36 original absent. Ne pas confondre une reconstruction avec cet original.
+
+Recherche dans les sources Python locales des appels à load_piliers, doctrine_complet, des lecteurs par catégorie et du nom axiome_piliers.json. Le module policy_anchor contrôle le fichier. Aucun autre consommateur Python direct identifié hors axiome. Une lecture indépendante du JSON reste possible.
+
+Changement d’API pour les quatre lecteurs de catégories, load_piliers et doctrine_complet. Avant de lire corps, vérifier guard_status. Chaque notice en attente conserve seulement id et guard_status=review. Les longueurs ne comptent donc pas les seules notices publiables. Pour les textes publiables, utiliser presente_doctrine. Le contrôle d’empreinte porte sur les données renvoyées par le lecteur privé. Aucun nouveau scellement. Les propositions de correction dans audit47.md restent en attente de validation.
+
+Les fichiers probe48.txt et after48.txt de l’archive comparent neuf formulations. La rétractation arabe ciblée passe en révision. Une adhésion explicite renouvelée immédiatement après une rétractation est bloquée dans les trois langues. Ne pas extrapoler aux négations imbriquées libres. Prochain contrôle recommandé sur les consommateurs externes et les changements de locuteur.
