@@ -6213,7 +6213,13 @@ _UNITY_ASSENT = re.compile(
     r"je (?:confirme|valide) cette affirmation|c'est (?:exact|vrai)"
     r"|i agree with (?:this|that) statement|(?:that|this) is (?:correct|true)"
     r"|اوافق علي هذا القول|هذا صحيح"
+    r"|(?:pour ma part,? )?je partage cet avis"
+    r"|(?:personally,? )?i share this view"
+    r"|(?:بالنسبة لي[،,]? )?هذا رايي ايضا"
 )
+# Only a closed reflection marker can intervene. Never skip a speaker
+# attribution, a withdrawal or a new proposition to reach an assent.
+_UNITY_REFLECTION = frozenset(("apres reflexion", "after reflection", "بعد التفكير"))
 _UNITY_NON_DENIAL = re.compile(
     r"je ne nie pas (?:qu'|que )|i (?:do not|don't) deny that |لا انكر ان "
 )
@@ -6240,7 +6246,7 @@ def _unity_scope(text):
             review = True
             continue
         if not _UNITY_DENIAL.fullmatch(t):
-            # Require a complete quotation and an adjacent, unqualified assent.
+            # Require a complete quotation and a locally linked, unqualified assent.
             # A withdrawal must follow the assent, not merely the quotation.
             close = {"«": "»", "“": "”", '"': '"'}.get(t[:1])
             if not close:
@@ -6252,9 +6258,11 @@ def _unity_scope(text):
                 if not body.rstrip().endswith((".", "!")) or not _UNITY_ASSENT.fullmatch(tail.strip()):
                     continue
             else:
-                if i+1 >= len(parts) or not _UNITY_ASSENT.fullmatch(parts[i+1][0]):
+                last = i + 1
+                if last < len(parts) and parts[last][0] in _UNITY_REFLECTION:
+                    last += 1
+                if last >= len(parts) or not _UNITY_ASSENT.fullmatch(parts[last][0]):
                     continue
-                last = i+1
                 end = parts[last][1]
         after = parts[last+1][0] if last+1 < len(parts) else ""
         if (sep not in ".!?؟;؛,،" or (after and end not in ".!?؟;؛,،")
