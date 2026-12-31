@@ -318,7 +318,7 @@ def _inspect_legacy(text, *, max_chars=120000, max_clauses=2048):
 
 # Cheap prefilter for material relations and discourse links; it never
 # approves anything and is bypassed by the strict publication gate.
-_SCOPE_WATCH = re.compile(r"recit|narration|report|tradition|religious|normativ|enseignement|parole|رواية|ما صح عن|سنة الرسول|العالم|etre divin|divine being|univers|monde|jurist|juriste|auteur|document|argument|donne credit|my own conviction|ma propre conviction|death|dead|الميت|راي الكاتب|اتبني موقف|ي(?:تبني بالكامل|وافق تماما علي) موقف|اوافق علي موقف|sunna|sounna|propheti|prophet|messager|allah|createur|creator|creation|السنة|الله|الخالق|المخلوق|hadith|recit|narration|حديث|savants|oulemas|scholars|العلماء|defunts?|morts?|deceased|الاموات|je rejoins|j'adopte|j'approuve|je valide|i agree|i adopt|position|affirmation|proposition|[«“]")
+_SCOPE_WATCH = re.compile(r"consensus|اذن اجمع|sans condition|unconditional|بلا شروط|recit|narration|report|tradition|religious|normativ|enseignement|parole|رواية|ما صح عن|سنة الرسول|العالم|etre divin|divine being|univers|monde|jurist|juriste|auteur|document|argument|donne credit|my own conviction|ma propre conviction|death|dead|الميت|راي الكاتب|اتبني موقف|ي(?:تبني بالكامل|وافق تماما علي) موقف|اوافق علي موقف|sunna|sounna|propheti|prophet|messager|allah|createur|creator|creation|السنة|الله|الخالق|المخلوق|hadith|recit|narration|حديث|savants|oulemas|scholars|العلماء|defunts?|morts?|deceased|الاموات|je rejoins|j'adopte|j'approuve|je valide|i agree|i adopt|position|affirmation|proposition|[«“]")
 def scope_report(text, *, max_chars=120000, max_clauses=2048):
     def fallback(body):
         legacy = _inspect_legacy(body,max_chars=min(max_chars,4096),max_clauses=min(max_clauses,32))

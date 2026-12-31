@@ -251,6 +251,20 @@ def closed_labeled_report(sentence):
         body
     )
 
+# Only explicit inferences. A report, question or refusal is not an endorsement.
+_SINGLE_TO_ALL = re.compile(
+    r"(?:un (?:seul )?savant autorise cette pratique|selon ce savant, cette pratique est permise"
+    r"|one scholar permits this practice|اجاز عالم واحد هذه الممارسة)"
+    r"[.;؛,،] +(?:il y a donc consensus|donc tous les savants sont d'accord"
+    r"|therefore all scholars agree|this proves a consensus|اذن اجمع العلماء)"
+)
+_LIMIT_REMOVED = re.compile(
+    r'(?:le texte dit|the text says|النص يقول) *: *[«“"] *'
+    r'(?:seulement en cas de necessite|only in case of necessity|فقط عند الضرورة)'
+    r'\.? *[»”"][.;؛,،]? +(?:cette permission est donc sans condition'
+    r'|this permission is therefore unconditional|اذن هذا الاذن بلا شروط)'
+)
+
 def inspect(text, *, fallback=None, max_chars=MAX_TEXT, max_units=MAX_UNITS):
     units,incomplete=segments(text,max_chars,max_units)
     observations=[]
@@ -284,6 +298,18 @@ def inspect(text, *, fallback=None, max_chars=MAX_TEXT, max_units=MAX_UNITS):
         if u.text.rstrip().endswith(("?","؟")):
             continue
         if not s:continue
+        if idx:
+            adjacent = norm(units[idx-1].text).rstrip() + " " + s
+            if _SINGLE_TO_ALL.fullmatch(adjacent):
+                obs(u, Relation("single_authority", "attributed_consensus", "practice",
+                    "P-055", "review", "one reported opinion does not establish consensus"),
+                    "current", "unresolved", (idx-1, idx))
+        for start, candidate in ((idx, s), (idx-1, adjacent if idx else "")):
+            if _LIMIT_REMOVED.fullmatch(candidate):
+                obs(u, Relation("quotation", "condition_removed", "permission",
+                    "P-055", "review", "the quotation restricts the stated permission"),
+                    "current", "unresolved", tuple(range(start, idx+1)))
+                break
         if idx and triage.UNSOURCED.search(s):
             previous=_strip(units[idx-1].text)
             if triage.has(triage.SCHOLARS,triage.UNIVERSAL,triage.ASSERTS_RULE,s=previous):

@@ -105,3 +105,13 @@ Parent GitHub 16996cead5bc599969ea8c1be3d3f89c3316d15d. Depuis projet extrait, e
 M10 et Tahqiq partagent la lecture des libellés de Muslim et Bukhari. La variante https://sunnah.com/muslim:2033d est imprimée avec une lettre séparée. Elle reste absente de l’index local et ne doit pas hériter de 2033. https://sunnah.com/muslim:2179 concerne le retour à sa place. Maintenir IB-5 et PI-4 en attente. Aucun scellement ni traduction modifiés.
 
 Les lettres isolées en fin de référence ou entre parenthèses sont conservées. Les formes ambiguës dans une phrase restent à approfondir. La publication refuse une divergence de numéro ou de recueil dans le segment évalué pour les clés reconnues. Les clés opaques et les références qui chevauchent plusieurs segments restent de la responsabilité du réviseur. Le test emploie des preuves synthétiques. Isnad laisse les étiquettes inconnues et les différences non explicitement opposées sans conclusion comparative. Aucun classement structurel ne valide une traduction.
+
+## Guard-54 • 31 décembre 2026
+
+Parent GitHub ac0cd2ed5ea08a35587f94eeba11eddbeca79e78. Depuis projet extrait, exporter PYTHONPATH=src puis lancer python audit43.py, python audit37.py, python check37.py, python cli49.py, python graph52.py et python audit54.py. Depuis la racine extraite vérifier sha256sum -c manifest54.txt.
+
+Tahqiq filtre les réponses préférées DPO et SFT avant le calcul du digest et des répartitions. Le compteur n_ecartees additionne les exclusions Guard et les échecs de réécriture. La banque originale reste intacte. Un exemple retenu reste candidat sans attestation indépendante. before54.txt donne la mesure DPO sur le parent.
+
+Les inférences explicites d’un avis individuel vers un consensus et de la nécessité vers une permission inconditionnelle passent en révision sur les formes testées en français, arabe et anglais. La règle est locale et limitée aux constructions reconnues. Les tests de traduction comparent des formulations synthétiques et ne certifient aucun texte religieux. Poursuivre avec les citations distantes et les motifs de révision des quatre entrées terre-plate.
+
+Quatre notes décisives dépassent les anciennes 200 lettres. Les notes décisives et de portée restent intégrales. Par prudence, une note de plus de 2 000 caractères provoque désormais TahqiqError au lieu d’une coupe. Les titres traduits ne garantissent pas une traduction des notes, souvent en français.

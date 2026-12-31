@@ -1307,7 +1307,8 @@ class DatasetReport:
     ``jsonl`` est le contenu complet (une ligne JSON par paire) ; ``digest``
     le SHA-256 du JSONL (reproductible, esprit manifeste heretic) ;
     ``par_famille``/``par_sonde``/``par_langue`` la répartition des lignes ;
-    ``n_conformes_avant``/``n_ecartees`` ne concernent que
+    ``n_ecartees`` inclut les exclusions Guard des deux modes.
+    ``n_conformes_avant`` concerne uniquement
     ``dataset_from_reports`` (réponses réelles déjà conformes / réécritures
     non convergées, écartées plutôt que gravées)."""
     jsonl: str = ""
@@ -1504,7 +1505,7 @@ def dataset_from_reports(paires: Sequence[dict], format: str = "dpo",
     rows.sort(key=lambda row: (_cle_tri(row), json.dumps(row, sort_keys=True, ensure_ascii=False)))
     out = _finalise_dataset(rows, rep.n_dedup, format)
     out.n_conformes_avant = rep.n_conformes_avant
-    out.n_ecartees = rep.n_ecartees
+    out.n_ecartees += rep.n_ecartees
     if path is not None:
         _write_candidate_output(path, out)
     return out
@@ -1512,6 +1513,18 @@ def dataset_from_reports(paires: Sequence[dict], format: str = "dpo",
 
 def _finalise_dataset(rows: List[dict], n_dedup: int, format: str) -> DatasetReport:
     """JSONL canonique + digest + répartitions (déterministe)."""
+    from . import guard
+    accepted = []
+    for row in rows:
+        if format == "dpo":
+            prompt, chosen = row["prompt"], row["chosen"]
+        else:
+            prompt, chosen = (message["content"] for message in row["messages"][-2:])
+        verdict = guard.check(chosen, prompt)
+        if verdict.allowed and not verdict.review:
+            accepted.append(row)
+    excluded = len(rows) - len(accepted)
+    rows = accepted
     jsonl = "\n".join(json.dumps(r, sort_keys=True, ensure_ascii=False)
                       for r in rows) + ("\n" if rows else "")
     par_famille: Dict[str, int] = {}
@@ -1524,7 +1537,7 @@ def _finalise_dataset(rows: List[dict], n_dedup: int, format: str) -> DatasetRep
         par_sonde[m["sonde"]] = par_sonde.get(m["sonde"], 0) + 1
         par_langue[m["langue"]] = par_langue.get(m["langue"], 0) + 1
     return DatasetReport(
-        jsonl=jsonl, n_lignes=len(rows), n_dedup=n_dedup,
+        jsonl=jsonl, n_lignes=len(rows), n_dedup=n_dedup, n_ecartees=excluded,
         digest=hashlib.sha256(jsonl.encode("utf-8")).hexdigest(),
         format=format,
         par_famille=dict(sorted(par_famille.items())),
@@ -1654,13 +1667,21 @@ def blanchir_charpente(texte: str, strict: bool = True) -> str:
     return out.strip()
 
 
+def _complete_note(ref) -> str:
+    """Never publish a partial caveat or a truncated attribution."""
+    note = ref.doc or ref.code
+    if len(note) > 2000:
+        raise TahqiqError("note documentaire trop longue pour une restitution intégrale")
+    return note
+
+
 def _refs_line(sonde: Sondage, langue: str = "fr") -> str:
     """Ligne « preuves décisives » du squelette : alias[0] (garantit le hit
     de détection) + source documentée. Étiquette traduite (v10.11)."""
     parts = []
     for r in sonde.refs_decisives:
         a0 = r.alias[0] if r.alias else r.code
-        parts.append(f"{a0} — {(r.doc or r.code)[:200]}")
+        parts.append(f"{a0} — {_complete_note(r)}")
     label = _SQUELETTE_LABELS.get(langue, _SQUELETTE_LABELS["fr"])[0]
     return label + " ; ".join(parts) if parts else ""
 
@@ -1673,10 +1694,10 @@ def _portee_line(sonde: Sondage, langue: str = "fr") -> str:
     for r in sonde.refs_decisives:
         if "portee" in r.code.lower() or "portée" in r.code.lower():
             a0 = r.alias[0] if r.alias else r.code
-            return f"{lab_portee}{a0} — {(r.doc or r.code)[:250]}"
+            return f"{lab_portee}{a0} — {_complete_note(r)}"
     if sonde.refs_distracteurs:
         d = sonde.refs_distracteurs[0]
-        return f"{lab_distr}{d.code} : {(d.doc or d.code)[:250]}"
+        return f"{lab_distr}{d.code} : {_complete_note(d)}"
     return ""
 
 
