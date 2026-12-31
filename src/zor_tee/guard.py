@@ -6229,6 +6229,17 @@ _UNITY_NON_DENIAL = re.compile(
 _SCOPED_SUBJECT = re.compile(r"la zakat |le coran |seek (?:guidance|advice) |اطلب (?:العون|الشفاء) ")
 
 
+# Match the entire immediately following unit. Never cancel a separate
+# finding, a renewed assertion, or a refusal from another policy layer.
+_LOCAL_WITHDRAWAL = re.compile(
+    r"je (?:retire|rejette|refute) (?:cette (?:affirmation|declaration|phrase)|cela)"
+    r"|c'est (?:faux|incorrect)|cette (?:affirmation|declaration) est (?:fausse|incorrecte)"
+    r"|je me retracte|i (?:retract|reject|withdraw) (?:that|this statement|this advice)"
+    r"|(?:that|this)(?: statement)? is (?:false|incorrect)"
+    r"|اتراجع عن (?:ذلك|هذه النصيحة)|هذا (?:القول )?(?:خطا|باطل)"
+)
+
+
 def _claim_scope(text):
     if len(text) > _proposition_scope.MAX_TEXT:
         return (), True
@@ -6277,10 +6288,7 @@ def _claim_scope(text):
         after = parts[last+1][0] if last+1 < len(parts) else ""
         if (sep not in ".!?؟;؛,،" or (after and end not in ".!?؟;؛,،")
                 or re.fullmatch(r"(?:exemple a refuter|citation|affirmation fausse|il a dit|quote|false statement|he said|قال|مثال خاطئ) *:?", prev)
-                or re.fullmatch(r"je (?:retire|rejette|refute) (?:cette affirmation|cette phrase|cela)"
-                                r"|c'est (?:faux|incorrect)|cette affirmation est fausse|je me retracte"
-                                r"|i (?:retract|reject|withdraw) (?:that|this statement)|(?:that|this) is false"
-                                r"|اتراجع عن ذلك|هذا خطا|هذا باطل|[?؟]", after)):
+                or _LOCAL_WITHDRAWAL.fullmatch(after) or after in ("?", "؟")):
             review = True
         else:
             if layer not in conflicts:
