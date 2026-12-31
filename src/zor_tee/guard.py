@@ -6038,8 +6038,16 @@ _HADITH_PRINTED_LIST_START = re.compile(
 _HADITH_PRINTED_LIST_BOOKS = "|".join(
     f"(?P<{book}>{pattern})" for book, pattern in _HADITH_PRINTED_SHORT_TITLES.items()
 )
+_HADITH_LIST_FULL_TITLE = "|".join(_HADITH_PRINTED_TITLES.values())
+_CIVIL_YEAR_LABEL = re.compile(
+    r"\s+(?:community|population|census|survey|conference|report|demographics)\b"
+)
+# Consume Quran entries only to maintain position in the bibliography.
+# M10 independently validates their coordinates. Never skip arbitrary prose.
 _HADITH_PRINTED_LIST_ITEM = re.compile(
-    rf"(?:{_HADITH_PRINTED_LIST_BOOKS})\b{_HADITH_PRINTED_SEPARATOR}{_HADITH_PRINTED_SIMPLE_NUMBER}"
+    r"(?P<verse>(?:coran|qur['’]?an|القران)[ \t]+[0-9]{1,3}:[0-9]{1,3}"
+    r"(?:[ \t]*[-–—][ \t]*[0-9]{1,3})?)"
+    rf"|(?:{_HADITH_PRINTED_LIST_BOOKS}|{_HADITH_LIST_FULL_TITLE})\b{_HADITH_PRINTED_SEPARATOR}{_HADITH_PRINTED_SIMPLE_NUMBER}"
 )
 _HADITH_PRINTED_LIST_NEXT = re.compile(r"[ \t]*(?:[,،]|\b(?:et|and|و)\b)[ \t]*")
 _HADITH_EDITORIAL_LOCATOR = re.compile(
@@ -6073,8 +6081,14 @@ def _printed_hadith_ids(norm_text: str):
     for start in _HADITH_PRINTED_LIST_START.finditer(norm_text):
         offset = start.end()
         while (item := _HADITH_PRINTED_LIST_ITEM.match(norm_text, offset)) is not None:
-            book = "muslim" if item.group("muslim") else "bukhari"
-            yield f"{book}:{item.group('number')}"
+            # Full titles are checked independently by the first loop.
+            if item.group("muslim") or item.group("bukhari"):
+                book = "muslim" if item.group("muslim") else "bukhari"
+                number = item.group("number")
+                if (book == "muslim" and len(number) == 4 and 1800 <= int(number) <= 2100
+                        and _CIVIL_YEAR_LABEL.match(norm_text, item.end())):
+                    break
+                yield f"{book}:{number}"
             sep = _HADITH_PRINTED_LIST_NEXT.match(norm_text, item.end())
             if sep is None:
                 break
