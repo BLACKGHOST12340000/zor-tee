@@ -91,3 +91,9 @@ Parent GitHub 31e48b284014dc9ed0ac0c0cb79072154f4eaffe. Suivre les quatre comman
 Antiamnesia renvoie des copies, contrôle à nouveau les lectures et filtre les exports. Les limites de recent et find s’appliquent avant filtrage. Une liste peut donc être plus courte. Hifz filtre aussi son export. RAG suspend le lot entier si un fragment sélectionné exige une révision ou est refusé, même si le contrôle de la requête est désactivé. Les fragments restent des pistes sans attestation. La simulation de changement de verdict ne valide pas la vérité documentaire. Le test de conflit Hifz porte sur deux réponses différentes à égalité de score. Il ne détecte pas toutes les contradictions sémantiques.
 
 Priorités suivantes : mesurer le coût sur de grands lots, contrôler les métadonnées de provenance et vérifier les consommateurs externes des nouveaux motifs fragment_review et fragment_refused. Guard-36 original absent.
+
+## Guard-52 • 31 décembre 2026
+
+Parent GitHub 40171e159946ce1d81ab3e6b1b17f407076bc2e8. Même procédure que Guard-51 avec manifest52.txt. La grammaire fermée de compare_sources calcule les faits dérivables puis cherche un chemin sans prémisse contestée. Une conclusion dépendante d’un conflit est suspendue avec les deux justifications. Une preuve autonome reste utilisable si la conclusion elle-même est sans contradiction. Les résultats sont conservateurs pour les conflits dérivés. reviewed_proof traite déjà conflict comme un veto documentaire. Ces tests synthétiques ne valident aucune citation religieuse.
+
+La réception locale Cascade rejette guard_review après le contrôle de refus. Aucun envoi réseau testé. Une décision de révision consomme toujours l’identifiant du paquet. Les tests de publication utilisent des évaluateurs simulés. Poursuivre par la vérification des variantes de références, des traductions et des éditions de PI-4 et IB-5. Aucun changement du corpus scellé.

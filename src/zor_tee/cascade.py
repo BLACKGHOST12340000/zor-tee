@@ -1223,6 +1223,9 @@ class MeshDaemon:
             logger.warning(f"[MESH] Content rejected by Guard: {reason}")
             return {"status": "rejected", "message": reason}
 
+        if verdict.review:
+            return {"status": "rejected", "message": "guard_review"}
+
         # 4. Accept — ready for store-and-forward relay
         logger.info(f"[MESH] Packet {pulse_id} accepted. Ready for relay.")
         return {"status": "success"}

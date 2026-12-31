@@ -249,12 +249,37 @@ def compare_sources(sources,answer):
         a=pending.popleft()
         for b,w in edges[a]:
             if b not in proof:proof[b]=(w,a);pending.append(b)
-    def witnesses(a):
+    def witnesses(a, paths=proof):
         result=set();visited=set()
         while a is not None and a not in visited:
-            visited.add(a);w,a=proof[a];result.add(w)
+            visited.add(a);w,a=paths[a];result.add(w)
         return tuple(sorted(result))
-    if target in proof and op in proof:return EvidenceCheck("conflict","scoped_chain",tuple(sorted(set(witnesses(target))|set(witnesses(op)))))
-    if target in proof:return EvidenceCheck("supported","scoped_chain",witnesses(target))
-    if op in proof:return EvidenceCheck("contradicted","scoped_chain",witnesses(op))
+    def opposite(atom):
+        context, name, sign = atom
+        return context, name, not sign
+
+    # Recompute reachability without contested premises. The first path
+    # discovered may be disputed even when another path is independent.
+    contested = {a for a in proof if opposite(a) in proof}
+    clean = proof
+    if contested:
+        clean = {a: step for a, step in proof.items()
+                 if step[1] is None and a not in contested}
+        pending = deque(clean)
+        while pending:
+            a = pending.popleft()
+            for b, w in edges[a]:
+                if b not in clean and b not in contested:
+                    clean[b] = (w, a)
+                    pending.append(b)
+    for conclusion, state in ((target, "supported"), (op, "contradicted")):
+        if conclusion in clean:
+            return EvidenceCheck(state, "scoped_chain", witnesses(conclusion, clean))
+        if conclusion in proof:
+            # The original path necessarily contains a contested literal.
+            node = conclusion
+            while node not in contested:
+                node = proof[node][1]
+            refs = set(witnesses(conclusion)) | set(witnesses(opposite(node)))
+            return EvidenceCheck("conflict", "scoped_chain", tuple(sorted(refs)))
     return EvidenceCheck("unclear","scoped_chain")
