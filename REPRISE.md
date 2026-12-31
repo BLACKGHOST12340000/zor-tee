@@ -115,3 +115,21 @@ Tahqiq filtre les réponses préférées DPO et SFT avant le calcul du digest et
 Les inférences explicites d’un avis individuel vers un consensus et de la nécessité vers une permission inconditionnelle passent en révision sur les formes testées en français, arabe et anglais. La règle est locale et limitée aux constructions reconnues. Les tests de traduction comparent des formulations synthétiques et ne certifient aucun texte religieux. Poursuivre avec les citations distantes et les motifs de révision des quatre entrées terre-plate.
 
 Quatre notes décisives dépassent les anciennes 200 lettres. Les notes décisives et de portée restent intégrales. Par prudence, une note de plus de 2 000 caractères provoque désormais TahqiqError au lieu d’une coupe. Les titres traduits ne garantissent pas une traduction des notes, souvent en français.
+
+## Guard-55 • 31 décembre 2026
+
+Parent GitHub bb343b92fbb4d2ecba75c7c1c166c47a3c779e9f. Depuis projet extrait, exporter PYTHONPATH=src puis lancer python audit43.py, python audit37.py, python check37.py, python cli49.py, python graph52.py et python audit55.py. Depuis la racine extraite vérifier sha256sum -c manifest55.txt.
+
+L’ancienne API dataset lève TahqiqError sur toute paire bloquée ou en révision avant écriture. Les deux autres API conservent leur compteur. Les métadonnées de dataset_from_bank distinguent la langue du cadre et la nécessité de revoir les notes. Le digest des lignes change. Le plafond de 4 000 caractères du squelette entraîne un refus explicite au lieu de perdre la fin du texte.
+
+audit55.csv compare les couples question/réponse DPO et SFT. Dans les 88 candidats, les codes principaux distincts comprennent 19 coordonnées ou groupes coraniques valides, 16 identifiants de hadith indexés, 11 absents sous cette forme et 5 codes à examiner manuellement. Le contrôle ne couvre pas toutes les références insérées dans le corps des notes. Sur 42 candidats anglais ou arabes, les notes restent à revoir dans la langue cible. Les quatre questions terre-plate restent en attente. Dans un test isolé, retirer les guillemets du gabarit a fait disparaître la révision dans les quatre cas. Aucun verdict forcé et aucune modification de la banque.
+
+Contrôle documentaire ciblé, sans nouvelle certification des chaînes ni des traductions
+
+- [Tirmidhi 3578](https://sunnah.com/tirmidhi:3578) rapporte la demande de guérison et une invocation. Une conclusion sur la portée temporelle demande un raisonnement distinct.
+- [Abu Dawud 3883](https://sunnah.com/abudawud:3883) et [Muslim 2200](https://sunnah.com/muslim:2200) doivent être distingués. La condition d’absence de shirk dans le second ne tranche pas à elle seule la question des amulettes.
+- [Muslim 181a](https://sunnah.com/muslim:181a) décrit le dévoilement au Paradis. [Muslim 183a](https://sunnah.com/muslim:183a) traite notamment de la vision au Jour de la Résurrection. Conserver les deux identifiants distincts.
+
+Priorité suivante, rapprocher les 11 identifiants de l’édition utilisée, vérifier les notes et les attributions secondaires, puis relire les traductions. Aucun entraînement autorisé par cet audit.
+
+Les 11 identifiants absents de M10 ont tous une page dans l’édition consultée. Outre Abu Dawud 3883, Muslim 181a et 183a ci-dessus, les huit autres pages sont [Muslim 1305a](https://sunnah.com/muslim:1305a), [1718a](https://sunnah.com/muslim:1718a), [2201a](https://sunnah.com/muslim:2201a), [390a](https://sunnah.com/muslim:390a), [537a](https://sunnah.com/muslim:537a), [867a](https://sunnah.com/muslim:867a), [916a](https://sunnah.com/muslim:916a) et [969a](https://sunnah.com/muslim:969a). La résolution des pages ne suffit pas à établir la correspondance avec l’édition locale. Aucun ajout automatique à M10.

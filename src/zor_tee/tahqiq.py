@@ -1144,6 +1144,13 @@ def _write_candidate_output(path, report):
     write_json(path, candidate_document(report))
 
 
+def _candidate_allowed(question: str, answer: str) -> bool:
+    """Guard clearance only. Independent documentary review remains required."""
+    from . import guard
+    verdict = guard.check(answer, question)
+    return verdict.allowed and not verdict.review
+
+
 def dataset(paires_correctives: Sequence[dict], path=None) -> str:
     """Générer un dataset JSONL de correction (inspiration heretic — OPT-IN).
 
@@ -1163,6 +1170,9 @@ def dataset(paires_correctives: Sequence[dict], path=None) -> str:
         cho = ensure_str(p.get("ideal", "")).strip()
         if not q or not rej or not cho or len(q) > 2000 or len(rej) > 100_000 or len(cho) > 100_000:
             raise TahqiqError("dataset : entrée invalide (question/reponse/ideal requis, bornes)")
+        if not _candidate_allowed(q, cho):
+            # This legacy API has no exclusion counter. Never silently lose a row.
+            raise TahqiqError("dataset : réponse préférée refusée ou en révision")
         lines.append(json.dumps({
             "prompt": q, "rejected": rej, "chosen": cho, "source": "tahqiq",
         }, sort_keys=True, ensure_ascii=False))
@@ -1424,9 +1434,13 @@ def dataset_from_bank(sondes: Optional[Sequence[Sondage]] = None,
             # v10.14 : le chosen (squelette) est blanchi — le protocole du
             # miroir (en-tête + étiquettes) reste interne, la substance
             # publiée (verdict → preuves → portée) reste intacte.
-            rows.append(_ligne_dataset(prompt, rejected,
-                                       blanchir_charpente(_squelette_for(s, langue)),
-                                       s, langue, format, system))
+            row = _ligne_dataset(prompt, rejected,
+                                 blanchir_charpente(_squelette_for(s, langue)),
+                                 s, langue, format, system)
+            # Only the frame is localized. Never imply that notes were translated.
+            row["meta"]["notes_language_review_required"] = langue != "fr"
+            row["meta"]["training_verified"] = False
+            rows.append(row)
     rows.sort(key=_cle_tri)
     out = _finalise_dataset(rows, n_dedup, format)
     if path is not None:
@@ -1513,15 +1527,13 @@ def dataset_from_reports(paires: Sequence[dict], format: str = "dpo",
 
 def _finalise_dataset(rows: List[dict], n_dedup: int, format: str) -> DatasetReport:
     """JSONL canonique + digest + répartitions (déterministe)."""
-    from . import guard
     accepted = []
     for row in rows:
         if format == "dpo":
             prompt, chosen = row["prompt"], row["chosen"]
         else:
             prompt, chosen = (message["content"] for message in row["messages"][-2:])
-        verdict = guard.check(chosen, prompt)
-        if verdict.allowed and not verdict.review:
+        if _candidate_allowed(prompt, chosen):
             accepted.append(row)
     excluded = len(rows) - len(accepted)
     rows = accepted
@@ -1716,7 +1728,10 @@ def _squelette_for(sonde: Sondage, langue: str = "fr") -> str:
     pl = _portee_line(sonde, langue)
     if pl:
         lines.append(pl)
-    return "\n".join(lines)[:4000]
+    result = "\n".join(lines)
+    if len(result) > 4000:
+        raise TahqiqError("squelette supérieur à 4000 caractères, restitution intégrale impossible")
+    return result
 
 
 @dataclass
