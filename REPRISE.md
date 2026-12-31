@@ -133,3 +133,13 @@ Contrôle documentaire ciblé, sans nouvelle certification des chaînes ni des t
 Priorité suivante, rapprocher les 11 identifiants de l’édition utilisée, vérifier les notes et les attributions secondaires, puis relire les traductions. Aucun entraînement autorisé par cet audit.
 
 Les 11 identifiants absents de M10 ont tous une page dans l’édition consultée. Outre Abu Dawud 3883, Muslim 181a et 183a ci-dessus, les huit autres pages sont [Muslim 1305a](https://sunnah.com/muslim:1305a), [1718a](https://sunnah.com/muslim:1718a), [2201a](https://sunnah.com/muslim:2201a), [390a](https://sunnah.com/muslim:390a), [537a](https://sunnah.com/muslim:537a), [867a](https://sunnah.com/muslim:867a), [916a](https://sunnah.com/muslim:916a) et [969a](https://sunnah.com/muslim:969a). La résolution des pages ne suffit pas à établir la correspondance avec l’édition locale. Aucun ajout automatique à M10.
+
+## Guard-56 • 31 décembre 2026
+
+Parent GitHub 0fbcd06ae255938785f0431a01b2c323c4e27567. Depuis projet extrait, exporter PYTHONPATH=src puis lancer python audit43.py, python audit37.py, python check37.py, python cli49.py, python graph52.py, python audit55.py et python audit56.py. Depuis la racine extraite vérifier sha256sum -c manifest56.txt.
+
+Le relevé audit56.csv couvre les codes et les notes principales et secondaires de quatre recueils nommés. Les URL sont des pistes de recherche. Douze identifiants sur 29 ne figurent pas dans M10 sous leur forme exacte. Le douzième est [Muslim 2870a](https://sunnah.com/muslim:2870a). Le récit mentionne les pas des personnes qui repartent après l’inhumation. Cela ne démontre pas une audition générale. Les trois notes qui le citent conservent cette réserve.
+
+[Tirmidhi 2969](https://sunnah.com/tirmidhi:2969) et [Abu Dawud 1479](https://sunnah.com/abudawud:1479) rapportent la relation entre invocation et adoration. Les pages indiquent respectivement Sahih selon Darussalam et selon al-Albani. M10 affiche hasan par défaut pour ces recueils. [Abu Dawud 3883](https://sunnah.com/abudawud:3883) indique Sahih selon al-Albani. Aucune de ces observations ne vaut admission dans le corpus scellé ni vérification indépendante des chaînes.
+
+Utiliser M10Result.source_leads pour sélectionner des pistes. Les champs historiques sources et textids incluent encore les rapprochements thématiques. Tafakkur signale une référence manquante ou filtrée. Hifz recalcule les pistes à la lecture et à l’export sans modifier les données stockées. Le tri des pistes ne valide pas la réponse. Les variantes ne reprennent pas le classement du numéro sans suffixe. Les anciens consommateurs de get_source_grade restent à contrôler. Aucun changement des grades, aucune admission automatique.

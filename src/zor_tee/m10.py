@@ -100,7 +100,11 @@ def reference_status(textid: str) -> Dict:
     ref = textid.strip().lower()
     if not re.fullmatch(r"[a-z_]+:[a-z0-9_:-]+", ref, flags=re.ASCII):
         raise ValueError("expected exact canonical reference")
-    evidence = documentary_evidence(ref)
+    return _index_status(ref, documentary_evidence(ref))
+
+
+def _index_status(ref, evidence=None):
+    """Internal exact lookup, without rereading the bibliography for each lead."""
     with _M10_IMPORT_LOCK:
         coord = re.fullmatch(r"quran:([1-9][0-9]{0,2}):([1-9][0-9]{0,2})", ref)
         indexed = (is_valid_quran_ref(int(coord[1]), int(coord[2]))
@@ -683,6 +687,25 @@ class M10Result:
     invalid_ref_lock: bool = False
     explicit_accepted_refs: List[str] = field(default_factory=list)
     unresolved_refs: List[str] = field(default_factory=list)
+    filtered_explicit_refs: List[str] = field(default_factory=list)
+
+    def source_leads(self, limit: int) -> List[Dict[str, str]]:
+        """Keep exact labels separate from topic discovery. No proof is implied."""
+        if not self.covered or self.invalid_ref_lock or limit <= 0:
+            return []
+        exact = set(self.explicit_accepted_refs)
+        if not exact and (self.unresolved_refs or self.filtered_explicit_refs):
+            return []
+        selected = [s for s in self.sources if not exact or s.textid in exact]
+        leads = []
+        for source in selected[:limit]:
+            status = _index_status(source.textid)
+            if status["index_state"] != "indexed":
+                continue
+            leads.append({"textid": source.textid, "book_name": source.book_name,
+                          "grade": status["grade"], "grade_origin": status["grade_origin"],
+                          "match": "explicit" if exact else "topic"})
+        return leads
 
 
 def is_valid_quran_ref(surah: int, ayah: int) -> bool:
@@ -833,7 +856,7 @@ _SLASH_QURAN_REF_RE = re.compile(
 )
 _DOT_QURAN_REF_RE = re.compile(r"\b(?:coran|quran)\s+(\d+)\." + _QURAN_VERSES)
 _HADITH_NUMERIC_REF_RE = re.compile(r"\b([a-z_]+):(\d+[a-z]*)\b")
-_OBSERVED_COLLECTIONS = frozenset({"bukhari", "muslim"})
+_OBSERVED_COLLECTIONS = frozenset({"bukhari", "muslim", "abudawud", "tirmidhi"})
 
 
 def _extract_canonical_quran_ids(norm_text: str, *, require_marker: bool = False) -> Tuple[List[str], List[str]]:
@@ -1034,6 +1057,7 @@ def coverage(
         invalid_ref_lock=invalid_ref_lock,
         explicit_accepted_refs=explicit_accepted_refs,
         unresolved_refs=unresolved_refs,
+        filtered_explicit_refs=sorted(explicit_valid_hits.difference(accepted)),
         applied_filter={
             "min_grade": min_grade,
             "authentic_only": authentic_only,

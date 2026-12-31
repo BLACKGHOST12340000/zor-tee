@@ -27,7 +27,7 @@ from ._textnorm import ensure_str
 from .guard import check as guard_check
 from .guard import _normalize, _sensitive_theme_in
 from .manhaj import analyze_infiltration
-from .m10 import coverage as m10_coverage, get_source_grade
+from .m10 import coverage as m10_coverage
 
 # ---------------------------------------------------------------------------
 # Model profiles — where/how the anchor is injected per reasoning model family
@@ -130,6 +130,7 @@ class ReflectionAnchor:
     protocol: List[str] = field(default_factory=lambda: list(_PROTOCOL))
     guardrails: List[str] = field(default_factory=lambda: list(_GUARDRAILS))
     self_check: str = _SELF_CHECK
+    reference_review: bool = False
 
     def render(self, model: Optional[str] = None) -> str:
         """Render the anchor block ready to inject (system slot)."""
@@ -149,10 +150,13 @@ class ReflectionAnchor:
         for g in self.guardrails:
             lines.append(f"  ! {g}")
         lines.append("")
+        if self.reference_review:
+            lines.append("Référence absente ou écartée. Vérifier le passage exact avant toute attribution.")
         if self.sources:
-            lines.append("Sources graduées du corpus pertinentes pour cette question :")
+            lines.append("Pistes M10 à vérifier. Un classement de recueil ne valide pas le passage cité.")
             for s in self.sources:
-                lines.append(f"  * {s['textid']} ({s['book_name']}, grade {s['grade']})")
+                origin = "recueil" if s.get("grade_origin") == "collection_default" else "registre local"
+                lines.append(f"  * {s['textid']} ({s['book_name']}, {origin} — {s['grade']})")
             lines.append("")
         lines.append("Auto-contrôle final : " + self.self_check)
         if self.sensitive:
@@ -372,15 +376,11 @@ def anchor(question: str, model: str = "generic", lang: str = "fr") -> Reflectio
     from ._textnorm import ensure_str
     question = ensure_str(question)
     res = m10_coverage(question)
-    sources = []
-    for s in res.sources[:6]:
-        sources.append({"textid": s.textid, "book_name": s.book_name, "grade": get_source_grade(s.textid)})
-    if not sources and res.textids:
-        for tid in res.textids[:6]:
-            sources.append({"textid": tid, "book_name": tid.split(":")[0], "grade": get_source_grade(tid)})
+    sources = res.source_leads(6)
     sensitive = _sensitive_theme_in(_normalize(question))
     prof = MODEL_PROFILES.get(model, MODEL_PROFILES["generic"])
-    return ReflectionAnchor(question=question, model=prof.name, sensitive=sensitive, sources=sources)
+    return ReflectionAnchor(question=question, model=prof.name, sensitive=sensitive, sources=sources,
+                            reference_review=bool(res.unresolved_refs or res.filtered_explicit_refs))
 
 
 def _sanitize_anchor_tags(text: str) -> str:

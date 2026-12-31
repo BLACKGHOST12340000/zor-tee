@@ -11,7 +11,7 @@ from ._textnorm import normalize
 # Capture the entire numeric label. Never turn an edition house number,
 # book/number coordinate, range or shorthand list into the first item.
 _NAMED_HADITH = re.compile(
-    r"\b(?P<book>bukhari|boukhari|muslim|البخاري|مسلم)(?:\s*[:\-]\s*|\s+)"
+    r"\b(?P<book>bukhari|boukhari|muslim|البخاري|مسلم|abu[ -]?dawud|اب[وي] داود|tirmidhi|الترمذي)(?:\s*[:\-]\s*|\s+)"
     r"(?:رقم\s+(?:الحديث\s+)?)?"
     r"(?P<number>[0-9]+[a-z]*)\b"
     r"(?:(?:\s*\(\s*(?P<bracket>[a-z])\s*\))"
@@ -40,6 +40,10 @@ def observe_hadith_labels(text: str) -> Tuple[Tuple[str, ...], Tuple[str, ...]]:
             book = "bukhari"
         elif book == "مسلم":
             book = "muslim"
+        elif book in ("tirmidhi", "الترمذي"):
+            book = "tirmidhi"
+        elif book not in ("muslim", "bukhari"):
+            book = "abudawud"
         number += match.group("suffix") or match.group("bracket") or ""
         tail = match.group("compound")
         if tail:

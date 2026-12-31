@@ -139,7 +139,7 @@ def observe_turn(
         # A positive reviewer cannot substitute another indexed number for
         # a printed hadith in this span. Leave opaque source keys to the host.
         expected = _canonical_review_reference(ref)
-        if re.fullmatch(r"(?:muslim|bukhari):[0-9]+[a-z]*", expected):
+        if re.fullmatch(r"(?:muslim|bukhari|abudawud|tirmidhi):[0-9]+[a-z]*", expected):
             labels, compound = observe_hadith_labels(req.excerpt)
             if compound or any(label != expected for label in labels):
                 record("citation_mismatch")

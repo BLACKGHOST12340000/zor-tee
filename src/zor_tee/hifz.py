@@ -81,7 +81,7 @@ from ._textnorm import ensure_str
 from .guard import check as guard_check
 from .guard import _normalize
 from .manhaj import analyze_infiltration
-from .m10 import coverage as m10_coverage, get_source_grade
+from .m10 import coverage as m10_coverage
 
 _PACK_FORMAT = "zor-tee-hifz-pack"
 _PACK_VERSION = 1
@@ -810,8 +810,7 @@ class HifzStore:
         if len(self._records) + len(self._held) >= _STORE_MAX_RECORDS:
             return {"stored": False, "reasons": ["store full"]}
         res = m10_coverage(question)
-        sources = [{"textid": s.textid, "book_name": s.book_name,
-                    "grade": get_source_grade(s.textid)} for s in res.sources[:_MAX_SOURCES]]
+        sources = res.source_leads(_MAX_SOURCES)
         rec = KnowledgeRecord(question=question, answer=answer, sources=sources,
                               tags=clamped_tags, created_at=now, updated_at=now,
                               hits=0, origin=origin, content_hash=chash)
@@ -973,7 +972,7 @@ class HifzStore:
                         self._save()
                         self._unsaved_hits = 0
                 # Do not expose aliases into a store through the read-only API.
-                sources = [dict(source) for source in best.sources]
+                sources = m10_coverage(question).source_leads(_MAX_SOURCES)
                 return LookupResult(hit=True, score=round(best_score, 4), answer=best.answer,
                                     sources=sources, record_hash=best.content_hash,
                                     served_at=time.time())
@@ -1161,8 +1160,13 @@ class HifzStore:
         pack altéré en transit (MITM) ou forgé par un tiers.
         """
         with self._lock:
-            records = [r.to_dict() for r in self._records
-                       if r.hits >= min_hits and not self._validate(r.question, r.answer)]
+            records = []
+            for record in self._records:
+                if record.hits < min_hits or self._validate(record.question, record.answer):
+                    continue
+                row = record.to_dict()
+                row["sources"] = m10_coverage(record.question).source_leads(_MAX_SOURCES)
+                records.append(row)
             payload = {"format": _PACK_FORMAT, "version": _PACK_VERSION,
                        "exported_at": time.time(), "records": records}
         if _get_hifz_secret():
