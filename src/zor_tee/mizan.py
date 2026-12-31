@@ -362,6 +362,10 @@ def respond(engine, settings, question, *, count_tokens, generate, review,
                                                   final_answer=text)
         _need(final["ok"] is True and final["final_evaluated"] is True and
               _bound(engine, final["unified_sha256"]) == req.fingerprint, "final_check")
+        # A final context flag may only be resolved by the explicit
+        # proposition review route, never by generic coverage alone.
+        if final["review"] and review.get("require_proposition_review") is not True:
+            return Result("withheld", None, "guard_review")
         return Result(decision.action, text, decision.review_status, review=final["review"])
     except Exception:
         # Never echo exception text, even for exceptions raised by callbacks.

@@ -2,7 +2,7 @@
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
-import sys,os,runpy,inspect,traceback
+import sys,os,runpy,inspect,tempfile
 
 def parametrize(keys,values,**options):
     if isinstance(keys,str):keys=keys.replace(" ","").split(",")
@@ -29,6 +29,9 @@ def execute(paths=None):
                     if "monkeypatch" in inspect.signature(f).parameters:
                         with patch.dict(os.environ):
                             f(**row,monkeypatch=SimpleNamespace(setenv=os.environ.__setitem__))
+                    elif "tmp_path" in inspect.signature(f).parameters:
+                        with tempfile.TemporaryDirectory(dir=".") as folder:
+                            f(**row,tmp_path=Path(folder).resolve())
                     else:f(**row)
                 except Exception as e:
                     bad+=1

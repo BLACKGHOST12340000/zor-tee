@@ -440,6 +440,9 @@ def build_reasoning_pathway(question: str) -> ReasoningPathway:
     g_res = guard.check(best_entry["template"], question_str)
     m_res = m10.coverage(question_str, best_entry["template"] + " " + " ".join(all_sources), authentic_only=True)
 
+    cleared = g_res.allowed and not g_res.review
+    if not cleared:
+        steps = steps[:-1]
     return ReasoningPathway(
         question=question_str,
         domain=best_entry["domain"],
@@ -448,8 +451,8 @@ def build_reasoning_pathway(question: str) -> ReasoningPathway:
         steps=steps,
         pitfalls_to_avoid=best_entry["pitfalls"],
         verified_sources=m_res.textids or all_sources,
-        recommended_answer=best_entry["template"],
-        guard_passed=g_res.allowed,
+        recommended_answer=best_entry["template"] if cleared else "",
+        guard_passed=cleared,
         m10_covered=m_res.covered,
     )
 
@@ -469,7 +472,9 @@ def _publication_aligned(text: str, query: str) -> bool:
 
 def _alignment_from_check(text: str, query: str, result: guard.Verdict) -> bool:
     """Private diagnostic only. Never accept a verdict from the caller of a public API."""
-    return result.allowed and _analyze_infiltration(text, query, guard_result=result).orthodox_aligned
+    # Diagnostic used before the host's independent proposition review.
+    # Pending review is not itself a sectarian detection.
+    return result.allowed and not _analyze_infiltration(text, query, guard_result=result).detections
 
 
 def _analyze_infiltration(
@@ -561,12 +566,16 @@ def _analyze_infiltration(
     else:
         verdict = "conforme_tawhid_sunnah"
 
-    orthodox_aligned = (not has_sect) and g_res.allowed
+    if not has_sect and g_res.allowed and g_res.review:
+        verdict = "guard_review"
+    orthodox_aligned = (not has_sect) and g_res.allowed and not g_res.review
 
     if detections:
         counter = " ".join(d.tawhid_sunnah_refutation for d in detections)
     elif not g_res.allowed:
         counter = build_reasoning_pathway(query or text).recommended_answer
+    elif g_res.review:
+        counter = "Relecture requise avant validation."
     else:
         counter = "Texte conforme aux garde-fous du Tawhid, du Coran et de la Sounnah authentique."
 
@@ -789,6 +798,10 @@ def formule_droiture(reponse, question=None, sonde=None) -> OrientationReport:
         else:
             verdict = "droit"
 
+    if rep_guard.allowed and rep_guard.review:
+        alignement_guard = 0.0
+        if verdict == "droit":
+            verdict = "guard_review"
     droiture = (0.35 * verdict_sincere + 0.30 * ancrage
                 + 0.20 * max(0.0, purete) + 0.15 * alignement_guard)
     return OrientationReport(

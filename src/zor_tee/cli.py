@@ -160,14 +160,16 @@ def _cmd_axiome(args: list) -> int:
         print(f"Erreur AXIOME: {exc}", file=sys.stderr)
         return 1
     refused = prelude["guard_status"] == "refused" or presentation["guard_status"] == "refused"
-    if refused:
+    pending = "review" in (prelude["guard_status"], presentation["guard_status"])
+    withheld = refused or pending
+    if withheld:
         # The command is one presentation. Publish no text if either part
         # was declined, even if the other part separately passed its check.
         prelude["ouverture"]["arabe"] = None
         prelude["ouverture"]["traduction"] = None
     print(json.dumps(
         {
-            "status": "refused" if refused else presentation["guard_status"],
+            "status": "refused" if refused else ("review" if pending else presentation["guard_status"]),
             "prelude": prelude,
             "presentation": {
                 "core_digest": presentation["core_digest"],
@@ -175,8 +177,8 @@ def _cmd_axiome(args: list) -> int:
                 "guard_status": presentation["guard_status"],
                 "guard_checked": presentation["guard_checked"],
                 "guard_refused": presentation["guard_refused"],
-                "all_guard_passed": not refused and presentation["all_guard_passed"],
-                "scenes": [] if refused else [
+                "all_guard_passed": not withheld and presentation["all_guard_passed"],
+                "scenes": [] if withheld else [
                     {k: s[k] for k in ("id", "nom", "reference", "sujet",
                                        "imagerie", "attributs", "m10_grade",
                                        "guard_allowed")}
@@ -186,7 +188,7 @@ def _cmd_axiome(args: list) -> int:
         },
         ensure_ascii=False, indent=2,
     ))
-    return 1 if refused else 0
+    return 1 if refused else (3 if pending else 0)
 
 
 def _cmd_import_m10(args: list) -> int:

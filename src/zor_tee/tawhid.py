@@ -262,7 +262,7 @@ def tawhid_digest() -> str:
 def verify_integrity() -> Dict[str, object]:
     """Verify one coherent snapshot, not theological or provider attestation."""
     report = {"ok": False, "axiome_core_verified": False, "axiome_piliers_verified": False,
-              "refs_checked": 0, "missing_refs": [], "guard_failures": [],
+              "refs_checked": 0, "missing_refs": [], "guard_failures": [], "guard_reviews": [],
               "axiome_scene_refs_checked": 0, "guard_texts_checked": 0,
               "policy_sha256": None, "tawhid_sha256": None}
     try:
@@ -295,10 +295,12 @@ def verify_integrity() -> Dict[str, object]:
             report["guard_texts_checked"] += 1
             if verdict.allowed is not True:
                 report["guard_failures"].append(label)
+            elif verdict.review:
+                report["guard_reviews"].append(label)
         if not verify_anchor(policy)[0]:
             report["error"] = "policy drift"
             return report
-        if report["missing_refs"] or report["guard_failures"]:
+        if report["missing_refs"] or report["guard_failures"] or report["guard_reviews"]:
             return report
         report.update(ok=True, policy_sha256=policy, tawhid_sha256=body["tawhid_sha256"], snapshot=body)
         return report

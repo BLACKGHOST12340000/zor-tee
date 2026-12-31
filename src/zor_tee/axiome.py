@@ -270,7 +270,8 @@ class Axiome:
         (sujet, with_guard, génération d'environnement guard). Une copie est
         renvoyée pour que l'appelant ne mute jamais le cache.
         """
-        cle = (isinstance(sujet, str), _ensure_str(sujet), bool(with_guard),
+        from zor_tee import guard as _guard
+        cle = (_guard.check, os.environ.get("ZOR_GUARD_MAX_CHARS", ""), isinstance(sujet, str), _ensure_str(sujet), bool(with_guard),
                os.environ.get("ZOR_SEMANTICS", "1"),
                os.environ.get("ZOR_GUARD_MAX_CLAUSES", ""))
         # v10.16.1 (régression attrapée par test_battery_hardening_v111 F-12) :
@@ -281,11 +282,10 @@ class Axiome:
         cache_hit = _PRESENTATION_CACHE.get(cle)
         if cache_hit is not None:
             return copy.deepcopy(cache_hit)
-        from zor_tee import guard as _guard
         from zor_tee import m10 as _m10
 
         scenes_out = []
-        guard_refused = 0
+        guard_refused = guard_reviews = 0
         for scene in self.scenes(sujet):
             entry: Dict = {
                 "id": scene.id,
@@ -295,10 +295,12 @@ class Axiome:
             }
             if with_guard:
                 verdict = _guard.check(scene.traduction, query=f"présentation d'Allah : {scene.nom}")
-                entry["guard_allowed"] = bool(verdict.allowed)
-                entry["guard_status"] = "passed" if entry["guard_allowed"] else "refused"
+                pending = verdict.allowed and verdict.review
+                entry["guard_allowed"] = bool(verdict.allowed and not pending)
+                entry["guard_status"] = "review" if pending else ("passed" if verdict.allowed else "refused")
+                guard_reviews += int(pending)
                 entry["guard_reasons"] = _guard_reason_codes(verdict.reasons)
-                guard_refused += int(not entry["guard_allowed"])
+                guard_refused += int(not verdict.allowed)
             else:
                 entry["guard_status"] = "disabled"
             if not with_guard or entry["guard_allowed"]:
@@ -316,6 +318,8 @@ class Axiome:
             guard_status = "disabled"
         elif guard_refused:
             guard_status = "refused"
+        elif guard_reviews:
+            guard_status = "review"
         else:
             guard_status = "passed"
         out = {
@@ -329,6 +333,7 @@ class Axiome:
             "guard_enabled": bool(with_guard),
             "guard_checked": guard_checked,
             "guard_refused": guard_refused,
+            "guard_reviews": guard_reviews,
             "all_guard_passed": guard_status == "passed",
         }
         if len(_PRESENTATION_CACHE) >= 64:
@@ -473,10 +478,10 @@ def session_prelude(modules: Optional[List[str]] = None) -> Dict:
     first_block = core["noyau_creation"]["versets"][0]
     scene = _scene_from_block(first_block)
     verdict = _guard.check(scene.traduction, query="prélude axiome")
-    allowed = bool(verdict.allowed)
+    allowed = bool(verdict.allowed and not verdict.review)
     return {
         "axiome_first": True,
-        "guard_status": "passed" if allowed else "refused",
+        "guard_status": "passed" if allowed else ("review" if verdict.allowed else "refused"),
         "sequence": boot_sequence(modules),
         "core_verified": verify_core(),
         "core_digest": core_digest(),
@@ -600,9 +605,12 @@ def presente_doctrine(categorie: str = "", secret: Optional[str] = None) -> Dict
 
     entrees = _entrees_doctrine(categorie) if categorie else \
         [e for cat in _CATEGORIES_DOCTRINE for e in _entrees_doctrine(cat)]
-    sorties, bloques = [], []
+    sorties, bloques, pending = [], [], []
     for e in entrees:
         v = G.check(e["corps"], query="doctrine axiome")
+        if v.allowed and v.review:
+            pending.append(e["id"])
+            continue
         if v.allowed:
             sorties.append({"id": e["id"], "titre": e["titre"], "corps": e["corps"],
                             "reference": e["reference"], "refs": e["refs"]})
@@ -611,7 +619,8 @@ def presente_doctrine(categorie: str = "", secret: Optional[str] = None) -> Dict
     if bloques:
         raise AxiomeError(f"axiome: doctrine scellée rejetée par la garde "
                           f"(infiltration ?) : {bloques}")
-    return {"categorie": categorie or "toutes", "entrees": sorties, "total": len(sorties)}
+    return {"categorie": categorie or "toutes", "entrees": sorties, "total": len(sorties),
+            "guard_status": "review" if pending else "passed", "pending_review": pending}
 
 
 # ------------------------------------------------------- anti-éphémère
