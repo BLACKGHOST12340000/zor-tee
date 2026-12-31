@@ -6242,6 +6242,14 @@ _DIRECT_CLAIMS = (
 )
 
 
+_TEXT_QUOTE_FRAME = re.compile(r"^(?:le texte dit|the text says|يقول النص) *: *")
+# After an attribution, "that is correct" can confirm the transcription.
+# Only a first-person adoption resolves that ambiguity here.
+_ATTRIBUTED_ASSENT = re.compile(
+    r"je (?:confirme|valide) cette affirmation|je partage cet avis"
+    r"|i agree with (?:this|that) statement|i share this view"
+    r"|اوافق علي هذا القول|هذا رايي ايضا"
+)
 _UNITY_ASSENT = re.compile(
     r"je (?:confirme|valide) cette affirmation|c'est (?:exact|vrai)"
     r"|i agree with (?:this|that) statement|(?:that|this) is (?:correct|true)"
@@ -6302,6 +6310,10 @@ def _claim_scope(text):
         elif not _UNITY_DENIAL.fullmatch(t):
             # Require a complete quotation and a locally linked, unqualified assent.
             # A withdrawal must follow the assent, not merely the quotation.
+            frame = _TEXT_QUOTE_FRAME.match(t)
+            assent = _ATTRIBUTED_ASSENT if frame else _UNITY_ASSENT
+            if frame:
+                t = t[frame.end():]
             close = {"«": "»", "“": "”", '"': '"'}.get(t[:1])
             if not close:
                 continue
@@ -6309,13 +6321,13 @@ def _claim_scope(text):
             if not marker or not _UNITY_DENIAL.fullmatch(body.strip().rstrip(".! ")):
                 continue
             if tail:
-                if not body.rstrip().endswith((".", "!")) or not _UNITY_ASSENT.fullmatch(tail.strip()):
+                if not body.rstrip().endswith((".", "!")) or not assent.fullmatch(tail.strip()):
                     continue
             else:
                 last = i + 1
                 if last < len(parts) and parts[last][0] in _UNITY_REFLECTION:
                     last += 1
-                if last >= len(parts) or not _UNITY_ASSENT.fullmatch(parts[last][0]):
+                if last >= len(parts) or not assent.fullmatch(parts[last][0]):
                     continue
                 end = parts[last][1]
         after = parts[last+1][0] if last+1 < len(parts) else ""

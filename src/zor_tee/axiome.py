@@ -595,6 +595,27 @@ def doctrine_complet() -> Dict:
     }
 
 
+def _review_details(entry):
+    """Describe form and index provenance only. Never return the held text."""
+    from . import guard, m10
+
+    text = entry["corps"]
+    quotes = re.findall(r"«([^«»]+)»", text)
+    form = "unclassified"
+    if len(quotes) == 1 and text.count("«") == text.count("»") == 1:
+        fragment = quotes[0].strip().casefold()
+        if fragment.endswith(("?", "؟")):
+            form = "reported_question"
+        elif fragment.startswith("pour que "):
+            form = "purpose_clause"
+    refs = []
+    for ref in entry["refs"]:
+        status = m10.reference_status(ref)
+        refs.append({key: status[key] for key in ("reference", "index_state", "grade_origin")})
+    return {"quotation_form": form, "context": guard.context_diagnostic(text),
+            "references": refs}
+
+
 def presente_doctrine(categorie: str = "", secret: Optional[str] = None) -> Dict:
     """Présentation gardée de la doctrine : chaque corps passe le guard.
 
@@ -605,11 +626,11 @@ def presente_doctrine(categorie: str = "", secret: Optional[str] = None) -> Dict
 
     entrees = _entrees_doctrine(categorie) if categorie else \
         [e for cat in _CATEGORIES_DOCTRINE for e in _entrees_doctrine(cat)]
-    sorties, bloques, pending = [], [], []
+    sorties, bloques, pending = [], [], {}
     for e in entrees:
         v = G.check(e["corps"], query="doctrine axiome")
         if v.allowed and v.review:
-            pending.append(e["id"])
+            pending[e["id"]] = _review_details(e)
             continue
         if v.allowed:
             sorties.append({"id": e["id"], "titre": e["titre"], "corps": e["corps"],
@@ -620,7 +641,8 @@ def presente_doctrine(categorie: str = "", secret: Optional[str] = None) -> Dict
         raise AxiomeError(f"axiome: doctrine scellée rejetée par la garde "
                           f"(infiltration ?) : {bloques}")
     return {"categorie": categorie or "toutes", "entrees": sorties, "total": len(sorties),
-            "guard_status": "review" if pending else "passed", "pending_review": pending}
+            "guard_status": "review" if pending else "passed", "pending_review": list(pending),
+            "review_details": pending}
 
 
 # ------------------------------------------------------- anti-éphémère
