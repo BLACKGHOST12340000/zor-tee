@@ -6220,7 +6220,8 @@ def _unity_scope(text):
     conflict = False
     for i, (t, end) in enumerate(parts):
         t = re.sub(r"^(?:(?:mais|pourtant|cependant|but|however|yet|لكن|ولكن),? )?"
-                   r"(?:(?:je soutiens que|nous affirmons que|i affirm that|oui,|non,) )?", "", t)
+                   r"(?:(?:je soutiens|j'affirme|nous affirmons) (?:que |qu'(?=allah))"
+                   r"|i (?:affirm|maintain|believe) that |(?:اوكد|اعتقد) ان |(?:oui|non), )?", "", t)
         if not _UNITY_DENIAL.fullmatch(t):
             continue
         prev, sep = parts[i-1] if i else ("", ".")

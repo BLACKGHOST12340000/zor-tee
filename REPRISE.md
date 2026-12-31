@@ -12,3 +12,8 @@ Les contrôles supplémentaires de 48 verdicts et 20 décisions nécessitent les
 CLI guard et batch guard renvoient 3 pour relecture, 1 pour refus prioritaire et 0 pour accord. Hifz applique Guard même en mode de confiance des signatures. Les données en attente sont recontrôlées au chargement, sans décision humaine persistante. Redémarrer après modification des règles. Ne pas partager les magasins entre versions.
 
 Candidat uniquement. Les manifestes et ancrages de publication restent à actualiser et vérifier selon la procédure du projet. Rejouer la suite complète, les 2 499 verdicts historiques et la combinaison Guard-31 avant publication. Les anciens 161 tests et 72 formulations ne sont pas intégralement récupérés. Ne pas fusionner dans master avant validation.
+
+## Guard-38 • 31 décembre 2026
+Reprise depuis development 6bdba8daa310f76443369af609b86759d0d1f255. Les 72 formulations Guard-35 reconstituées sont maintenant dans tests/test_guard38.py. Les 12 supplémentaires couvrent les déclarations personnelles, les négations et les retraits en trois langues. Avant correction 75/84, après 84/84 dans les deux sens. Le contrôle N vérifie uniquement l’absence de refus. Lot interne de réglage, sans estimation de fiabilité générale.
+
+Ajouter PYTHONPATH=src python tests/test_guard38.py aux deux contrôles précédents. Les 161 anciens tests ne sont toujours pas tous restaurés. Le ZIP contient un banc de test partiel et le delta Guard-38. Les manifestes de publication restent à valider avant fusion.
