@@ -134,6 +134,11 @@ def decide_display(question: str, draft: str, *, manifest: object,
         if any(f.code.startswith("scope_") or f.code=="grade_or_attribution_unresolved" and f.span
                for f in findings) and not require_proposition_review:
             return DisplayDecision("withheld", unconfirmed, "proposition_review_required")
+        verdict = guard.check(text, question)
+        if not verdict.allowed:
+            return DisplayDecision("withheld", fallback, "policy_refused")
+        if verdict.review and not require_proposition_review:
+            return DisplayDecision("withheld", unconfirmed, "guard_review")
         # These checks only tighten the existing independent review and policies.
         if language_review is not _LANGUAGE_REVIEW_UNSET:
             try:

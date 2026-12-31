@@ -83,7 +83,7 @@ def _cmd_guard(response: str, query: str = "") -> int:
     result = guard.check(response, query)
     from dataclasses import asdict
     print(json.dumps(asdict(result), ensure_ascii=False, indent=2))
-    return 0 if result.allowed else 1
+    return 1 if not result.allowed else (3 if result.review else 0)
 
 
 def _cmd_batch(args) -> int:
@@ -110,7 +110,8 @@ def _cmd_batch(args) -> int:
                            parse_constant=invalid_constant)
         if args[0] == "guard":
             result = [asdict(v) for v in guard.check_many(items)]
-            code = int(any(row["blocked"] for row in result))
+            code = 1 if any(row["blocked"] for row in result) else (
+                3 if any(row["review"] for row in result) else 0)
         elif args[0] == "m10":
             result = m10.documentary_evidence_many(items)
             code = 0

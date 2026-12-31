@@ -52,6 +52,7 @@ class WebFallbackResult:
     m10_candidate_sampled: bool = False
     answer_origin: Optional[str] = None
     hadith_chains_structurally_acceptable: int = 0
+    review_count: int = 0
 
 
 _WEB_SEARCH_BACKENDS = []
@@ -285,6 +286,14 @@ def fallback(
                 "Position du cadre Manhaj ; avis Web éventuels attribués, "
                 "non attestés indépendamment.\n" + arb.reponse
             )
+            for text in (arb.reponse, res.final_answer):
+                verdict = guard.check(text, query)
+                if not verdict.allowed or verdict.review:
+                    res.final_answer = res.answer_origin = None
+                    res.review_count = int(verdict.allowed)
+                    res.blocked_count = int(not verdict.allowed)
+                    res.statut = "revue_humaine_requise"
+                    break
         return res
 
     result = WebFallbackResult(query=query, covered_by_m10=False)
@@ -350,6 +359,10 @@ def fallback(
                     layer.layer for layer in g.layers.values() if not layer.passed
                 )
                 return result
+            if g.review:
+                result.review_count += 1
+                result.statut = "revue_humaine_requise"
+                return result
             result.answer_origin = "caller_candidate_guarded"
             result.final_answer = candidate
         return result
@@ -399,6 +412,7 @@ def fallback(
         # « title » (ou toute autre chaîne) ressortait intact côté consommateur.
         sanitized: Dict[str, Any] = {}
         title_injected = False
+        pending_review = False
         # v10.9.8 (stress expert E) : le guard filtre la doctrine et les
         # injections de prompt, PAS le XSS. Toute balise ACTIVE (script, img,
         # iframe, handler, pseudo-protocole javascript:) exclut le résultat ;
@@ -437,6 +451,9 @@ def fallback(
                         break
                     try:
                         gv = guard.check(v, query)
+                        if gv.allowed and gv.review:
+                            pending_review = True
+                            break
                         if not gv.allowed:
                             # Structured short metadata may only fail the
                             # minimum response length check, never another rule.
@@ -458,6 +475,9 @@ def fallback(
                     break
                 sanitized[k] = v
             # les autres types (listes/dicts non vérifiés) sont abandonnés
+        if pending_review:
+            result.review_count += 1
+            continue
         if title_injected:
             injection_suspects += 1
             continue
@@ -469,7 +489,7 @@ def fallback(
             continue
 
         g = guard.check(content, query)
-        if g.allowed and discovery:
+        if g.allowed and not g.review and discovery:
             # Un seul extrait, celui qui a été contrôlé. Ne pas remettre au
             # résolveur les autres champs du fournisseur comme preuves.
             clean = wr.get(content_key)
@@ -484,7 +504,9 @@ def fallback(
             g = guard.check(clean, query)
             if g.allowed:
                 wr = {"url": url, "content": clean}
-        if g.allowed:
+        if g.allowed and g.review:
+            result.review_count += 1
+        elif g.allowed:
             filtered.append(wr)
         else:
             blocked += 1
@@ -518,6 +540,7 @@ def fallback(
 
     result.statut = (
         "web_non_verifie" if filtered else
+        "revue_humaine_requise" if result.review_count else
         "erreur_fournisseur" if result.provider_error_count else
         "aucun_resultat"
     )
@@ -535,7 +558,8 @@ def fallback(
         if not content:
             continue
         # Recheck the exact sanitized candidate that would actually be served.
-        if not guard.check(content, query).allowed:
+        verdict = guard.check(content, query)
+        if not verdict.allowed or verdict.review:
             continue
         proof = source_fidelity.evaluate(
             source_fidelity.FidelityRequest(query, content, url),
@@ -573,6 +597,7 @@ def cli_main():
         "web_results_count": len(res.web_results),
         "filtered_count": len(res.filtered_results),
         "blocked_count": res.blocked_count,
+        "review_count": res.review_count,
         "hadith_verified": res.hadith_chains_verified,
         "hadith_rejected": res.hadith_chains_rejected,
         "hadith_structurally_acceptable": res.hadith_chains_structurally_acceptable,

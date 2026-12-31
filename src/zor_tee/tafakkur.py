@@ -265,6 +265,10 @@ def check_step(step_text: str, question: str = "", step_index: int = 0) -> StepV
             "dans la même phrase (ex. 'X est interdit, c'est du shirk') ou supprimer l'endossement."
         )
 
+    elif v.review:
+        reasons.append("guard_review")
+        corrections.append("Relecture humaine requise pour cette étape.")
+
     # 2. sectarian infiltration (fail-closed: only explicit safe verdicts pass)
     rep = analyze_infiltration(step_text, question or "")
     _SAFE_VERDICTS = ("conforme_tawhid_sunnah", "droit")
@@ -342,7 +346,10 @@ def check_trace(trace_text: str, question: str = "", max_steps: int = 12) -> Tra
             "Trace complète rejetée par le garde-fou (dérive inter-étapes) : "
             + "; ".join(whole_verdict.reasons[:2])
         )
-    passed = all(sv.allowed for sv in verdicts) and whole_verdict.allowed and not truncated
+    elif whole_verdict.review:
+        corrections.append("Relecture humaine requise pour la trace complète.")
+    passed = (all(sv.allowed for sv in verdicts) and whole_verdict.allowed
+              and not whole_verdict.review and not truncated)
     if truncated:
         corrections.append(
             f"Trace tronquée : {len(all_steps)} étapes fournies > {max_steps} inspectées — "
