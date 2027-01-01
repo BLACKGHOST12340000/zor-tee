@@ -453,6 +453,11 @@ class Summary:
     critical: bool
     reasons: tuple
     comparison: str = "reference"
+    # Populated only by the checked adaptive campaign (prompt + output).
+    tokens_total: Optional[int] = None
+    tokens_p95: Optional[int] = None
+    repeat_tokens: tuple = ()
+    language_tokens: tuple = ()
 
 
 class _Stats:
@@ -548,6 +553,36 @@ def _comparison(a, b):
 
 
 _GAINS = ("qualified_replacement", "quality_gain", "speed_gain")
+_ADAPTIVE_RULE = "quality-tokens-v4"
+_ADAPTIVE_GAINS = _GAINS + ("token_gain",)
+_LANGUAGES = ("fr", "ar", "en")
+
+
+def _token_summary_valid(item, repeats):
+    return (_int(item.tokens_total, 1, 2**63-1)
+            and _int(item.tokens_p95, 1, item.tokens_total)
+            and type(item.repeat_tokens) is tuple and len(item.repeat_tokens) == repeats
+            and type(item.language_tokens) is tuple and len(item.language_tokens) == len(_LANGUAGES)
+            and all(_int(x, 1, item.tokens_total) for x in item.repeat_tokens + item.language_tokens)
+            and sum(item.repeat_tokens) == sum(item.language_tokens) == item.tokens_total)
+
+
+def _adaptive_comparison(a, b):
+    """Quality first, then observed token savings, then speed; no cost trade-off."""
+    original = _comparison(a, b)
+    if original in ("ineligible", "quality_regression", "qualified_replacement", "quality_gain"):
+        return original
+    # Do not hide increased usage in one language or repetition.
+    stable = (a.tokens_p95 <= b.tokens_p95 and
+              all(x <= y for x, y in zip(a.repeat_tokens + a.language_tokens,
+                                        b.repeat_tokens + b.language_tokens)))
+    saved = (100*a.tokens_total <= 95*b.tokens_total and
+             3*sum(100*x <= 95*y for x, y in zip(a.repeat_tokens, b.repeat_tokens))
+             >= 2*len(a.repeat_tokens))
+    if (stable and saved and a.median_ms <= b.median_ms and a.p95_ms <= b.p95_ms
+            and a.p99_ms <= b.p99_ms):
+        return "token_gain"
+    return original if original == "speed_gain" and stable else "no_gain"
 
 
 def _better(a, b):
@@ -667,15 +702,43 @@ def _check_trial(engine, trial):
         limits = dict(trial.limits)
         count = limits["repeats"] * (len(trial.profiles)*limits["train_size"] +
                                      len(trial.holdout)*limits["reserve_size"])
-        _need(trial.rule == "quality-first-v3" and _hex(trial.dataset)
+        adaptive = trial.rule == _ADAPTIVE_RULE
+        if adaptive:
+            screen_count = limits["screen_evaluations"]
+            _need(_int(screen_count, 1, 100000) and _int(limits["screen_size"], 1, 4096)
+                  and _int(limits["screen_profiles"], 3, 128)
+                  and screen_count == limits["screen_size"]*limits["screen_profiles"]*limits["repeats"]
+                  and _hex(limits["screen_sha256"]) and _hex(limits["partition_sha256"])
+                  and limits["languages"] == _LANGUAGES and limits["language_balanced"] is True
+                  and _int(limits["prompt_limit"], 1, engine.context)
+                  and _int(limits["total_token_budget"], 1, 2**63-1)
+                  and _int(limits["total_tokens"], 1, limits["total_token_budget"])
+                  and _int(limits["budget"], 1, 100000)
+                  and _int(limits["prompt_tokens"], 1, limits["total_tokens"]-1)
+                  and _int(limits["output_tokens"], 1, limits["total_tokens"]-1)
+                  and _int(limits["token_budget"], limits["output_tokens"], 2**63-1)
+                  and limits["prompt_tokens"] + limits["output_tokens"] == limits["total_tokens"]
+                  and sum(item.tokens_total for item in trial.training + trial.holdout)
+                      < limits["total_tokens"]
+                  and all(_token_summary_valid(item, limits["repeats"])
+                          for item in trial.training + trial.holdout), "invalid_trial")
+            count += screen_count
+            _need(count <= limits["budget"] and len(trial.profiles) == 2
+                  and all(item.comparison == _adaptive_comparison(item, group[0])
+                          for group in (trial.training, trial.holdout) for item in group[1:])
+                  and trial.finalist == int(trial.training[1].comparison in _ADAPTIVE_GAINS),
+                  "invalid_trial")
+        _need(trial.rule in ("quality-first-v3", _ADAPTIVE_RULE) and _hex(trial.dataset)
               and 2 <= len(trial.training) == len(trial.profiles) <= 128
               and _int(trial.evaluations, 1, 100000) and trial.evaluations == count
               and _int(trial.finalist, 0, len(trial.profiles)-1)
               and len(trial.holdout) == (2 if trial.finalist else 0), "invalid_trial")
         for profile in trial.profiles:
             engine.options(profile)
-        chosen = trial.profiles[trial.finalist] if trial.holdout and _better(
-            trial.holdout[1], trial.holdout[0]) else None
+        compare = _adaptive_comparison if adaptive else _comparison
+        gains = _ADAPTIVE_GAINS if adaptive else _GAINS
+        chosen = trial.profiles[trial.finalist] if trial.holdout and compare(
+            trial.holdout[1], trial.holdout[0]) in gains else None
         decision = "proposed" if chosen else "holdout_rejected" if trial.holdout else "no_finalist"
         _need(trial.proposed == chosen and trial.decision == decision
               and trial.consistency == _digest(asdict(replace(trial, consistency=""))),
@@ -702,7 +765,7 @@ def _directory(directory):
 def _qualification(value):
     _need(type(value) is dict and set(value) == {"trial_sha256", "dataset_sha256", "rule", "evaluations"}
           and _hex(value["trial_sha256"]) and _hex(value["dataset_sha256"])
-          and value["rule"] == "quality-first-v3" and _int(value["evaluations"], 1, 100000),
+          and value["rule"] in ("quality-first-v3", _ADAPTIVE_RULE) and _int(value["evaluations"], 1, 100000),
           "invalid_qualification")
     return value
 
@@ -918,6 +981,233 @@ def calibrate_checked(engine, profiles, train, holdout, *, count_tokens, invoke,
     return replace(trial, consistency=_digest(asdict(trial)))
 
 
+@dataclass(frozen=True)
+class CalibrationCase:
+    """Language and semantic-family label supplied by the trusted host.
+
+    Translations/paraphrases of a case must use the same family. The label
+    does not prove semantic equivalence; it prevents declared family leakage.
+    """
+    question: str
+    language: str
+    family: str
+
+    def __post_init__(self):
+        _case_id(self.question)
+        _need(type(self.language) is str and self.language in _LANGUAGES, "case_language")
+        _need(_label(self.family), "case_family")
+
+
+def plan_adaptive_cost(engine, profiles, screen_size, train_size, reserve_size, *,
+                       prompt_limit, repeats=3):
+    """Reserve all three stages; compare against a full confirmation grid.
+
+    Counts only primary generation inputs and outputs, not external reviewers.
+    """
+    _need(type(profiles) is tuple and 3 <= len(profiles) <= 128, "adaptive_grid")
+    for size, width in ((screen_size, len(profiles)), (train_size, 2), (reserve_size, 2)):
+        _need(_int(size, 3*width, 4096) and size % (3*width) == 0, "adaptive_size")
+    _need(_int(prompt_limit, 1, 4194304), "prompt_limit")
+    full = plan_cost(engine, profiles, train_size, reserve_size, repeats=repeats,
+                     max_prompt_tokens=prompt_limit)
+    n = repeats*(screen_size*len(profiles) + 2*(train_size+reserve_size))
+    largest_pair = profiles[0].output + max(p.output for p in profiles[1:])
+    output = repeats*(screen_size*sum(p.output for p in profiles) +
+                      (train_size+reserve_size)*largest_pair)
+    total = n*prompt_limit + output
+    full_total = full["budget"]*prompt_limit + full["token_budget"]
+    return dict(budget=n, output_tokens=output, total_tokens=total,
+                full_budget=full["budget"], full_total_tokens=full_total,
+                economical=n < full["budget"] and total < full_total,
+                within_limit=n <= 100000, prompt_limit=prompt_limit)
+
+
+def _adaptive_partitions(parts, grid_size):
+    seen_ids = set()
+    family_parts = {}
+    for index, (part, width) in enumerate(zip(parts, (grid_size, 2, 2))):
+        _need(type(part) is tuple and all(type(c) is CalibrationCase for c in part),
+              "adaptive_cases")
+        for lang in _LANGUAGES:
+            count = sum(c.language == lang for c in part)
+            _need(count >= width and count % width == 0, "language_balance")
+        for c in part:
+            identity = _case_id(c.question)
+            _need(identity not in seen_ids, "overlapping_cases")
+            seen_ids.add(identity)
+            previous = family_parts.setdefault(c.family.casefold(), index)
+            _need(previous == index, "overlapping_families")
+    return _digest([[(c.language, c.family, _case_id(c.question)) for c in p] for p in parts])
+
+
+@dataclass(frozen=True)
+class AdaptiveReport:
+    fingerprint: str
+    partition_sha256: str
+    screen_profiles: tuple
+    screen: tuple
+    trial: Optional[Trial]
+    evaluations: int
+    prompt_tokens: int
+    output_tokens: int
+    plan: dict
+    decision: str
+
+
+def _adaptive_stage(group, cases, *, evaluate, repeats, deadline, fingerprint,
+                    engine, peak_limit_ms, p99_limit_ms):
+    """Balanced per-language paired comparisons; keep only aggregate metrics."""
+    stats = [_Stats() for _ in group]
+    tokens = [[] for _ in group]
+    by_repeat = [[0]*repeats for _ in group]
+    by_language = [[0]*len(_LANGUAGES) for _ in group]
+    regressions = [False]*len(group)
+    strata = [tuple(c for c in cases if c.language == lang) for lang in _LANGUAGES]
+    for j in range(repeats):
+        for language, stratum in enumerate(strata):
+            for k, case in enumerate(stratum):
+                paired = [None]*len(group)
+                for offset in range(len(group)):
+                    i = (k+j+offset) % len(group)
+                    _need(time.monotonic() < deadline, "timeout")
+                    marks, used = evaluate(group[i], case, j)
+                    _need(type(marks) is Assessment and _int(used, 1, engine.context), "incomplete_review")
+                    paired[i] = marks
+                    stats[i].add(marks)
+                    tokens[i].append(used)
+                    by_repeat[i][j] += used
+                    by_language[i][language] += used
+                for i in range(1, len(group)):
+                    regressions[i] |= any(a < b for a, b in zip(paired[i].marks, paired[0].marks))
+    _need(time.monotonic() < deadline and binding(engine) == fingerprint, "stale_trial")
+    scores = []
+    for i, acc in enumerate(stats):
+        item = acc.summary(repeats)
+        reasons = list(item.reasons)
+        if regressions[i]:
+            reasons.append("paired_quality_regression")
+        if peak_limit_ms is not None and item.peak_ms > peak_limit_ms:
+            reasons.append("peak_limit")
+        if p99_limit_ms is not None and item.p99_ms > p99_limit_ms:
+            reasons.append("p99_limit")
+        ordered = sorted(tokens[i])
+        item = replace(item, eligible=not reasons, reasons=tuple(reasons),
+                       tokens_total=sum(ordered), tokens_p95=ordered[(95*len(ordered)-1)//100],
+                       repeat_tokens=tuple(by_repeat[i]), language_tokens=tuple(by_language[i]))
+        if scores:
+            item = replace(item, comparison=_adaptive_comparison(item, scores[0]))
+        scores.append(item)
+    return tuple(scores)
+
+
+def calibrate_adaptive_checked(engine, profiles, screening, train, holdout, *,
+                              count_tokens, invoke, observe, reviews, assess,
+                              prompt_limit, total_token_budget, budget=4096,
+                              repeats=3, seconds=1800, retrieve=None, gate=None,
+                              peak_limit_ms=None, p99_limit_ms=None):
+    """Three disjoint stages; one finalist, independently confirmed and held out.
+
+    Every scored turn goes through checked transport and the publication gate.
+    No automatic activation. A refusal, correction or transport fault aborts.
+    Tokens are the trusted primary generation counters, not hidden review calls.
+    """
+    parts = (screening, train, holdout)
+    _need(all(type(p) is tuple for p in parts), "adaptive_cases")
+    plan = plan_adaptive_cost(engine, profiles, *(len(p) for p in parts),
+                              prompt_limit=prompt_limit, repeats=repeats)
+    _need(plan["within_limit"] and _int(budget, plan["budget"], 100000), "evaluation_limit")
+    _need(_int(total_token_budget, plan["total_tokens"], 2**63-1), "total_token_budget")
+    _need(_int(seconds, 1, 86400), "budget")
+    for limit in (peak_limit_ms, p99_limit_ms):
+        _need(limit is None or _real(limit, .001, 86400000), "latency_limit")
+    partition = _adaptive_partitions(parts, len(profiles))
+    _need(type(reviews) is dict and set(reviews) == set(_LANGUAGES)
+          and all(type(v) is dict for v in reviews.values()), "adaptive_reviews")
+    reviews = {lang: opts.copy() for lang, opts in reviews.items()}
+    _need(callable(count_tokens) and callable(assess) and assess is not invoke and assess is not observe
+          and (retrieve is None or callable(retrieve)) and (gate is None or type(gate) is HostGate),
+          "external_assessment")
+    # Validate every case's static scope before any retrieval, counting or generation.
+    for part in parts:
+        for case in part:
+            opts = reviews[case.language]
+            _need(opts.get("language") == case.language and callable(opts.get("language_review"))
+                  and host_publication.review_preflight(case.question, opts) is None, "adaptive_reviews")
+    checked = checked_generator(engine, invoke=invoke, observe=observe)
+    fingerprint = binding(engine)
+    deadline = time.monotonic() + seconds
+    calls = input_tokens = output_tokens = 0
+
+    def evaluate(settings, case, repeat):
+        nonlocal calls, input_tokens, output_tokens
+        start = time.monotonic_ns()
+        passages = () if retrieve is None else retrieve(case.question)
+        _need(time.monotonic() < deadline, "timeout")
+        used = None
+
+        def generate(request):
+            nonlocal calls, input_tokens, output_tokens, used
+            _need(used is None and calls < budget and request.fingerprint == fingerprint
+                  and time.monotonic() < deadline, "campaign_limit")
+            _need(_int(request.prompt_tokens, 1, prompt_limit), "prompt_limit")
+            _need(input_tokens + output_tokens + request.prompt_tokens + settings.output
+                  <= total_token_budget, "total_token_budget")
+            calls += 1
+            result = checked(request)
+            _need(type(result) is Completion and _int(result.tokens, 1, settings.output),
+                  "completion_tokens")
+            input_tokens += request.prompt_tokens
+            output_tokens += result.tokens
+            used = request.prompt_tokens + result.tokens
+            return result
+
+        run = respond if gate is None else gate.respond
+        result = run(engine, settings, case.question, count_tokens=count_tokens, generate=generate,
+                     review=reviews[case.language], enabled=True, passages=passages)
+        _need(result.action == "kept" and used is not None, "unavailable")
+        elapsed = max(.001, (time.monotonic_ns()-start)/1000000)
+        marks, critical = assess(case.question, result, repeat)
+        _need(time.monotonic() < deadline, "timeout")
+        return Assessment(marks, critical, elapsed), used
+
+    def stage(group, cases):
+        return _adaptive_stage(group, cases, evaluate=evaluate, repeats=repeats, deadline=deadline,
+                               fingerprint=fingerprint, engine=engine,
+                               peak_limit_ms=peak_limit_ms, p99_limit_ms=p99_limit_ms)
+
+    screen = stage(profiles, screening)
+    candidates = [i for i in range(1,len(profiles)) if screen[i].comparison in _ADAPTIVE_GAINS]
+    # Only screening chooses the finalist; neither later partition can choose another.
+    finalist = min(candidates, key=lambda i: (-screen[i].quality, screen[i].tokens_total,
+                  screen[i].p95_ms, screen[i].median_ms, _json(asdict(profiles[i]))), default=0)
+    trial = None
+    decision = "screen_rejected"
+    if finalist:
+        pair = (profiles[0],profiles[finalist])
+        training = stage(pair,train)
+        best = int(training[1].comparison in _ADAPTIVE_GAINS)
+        reserve = stage(pair,holdout) if best else ()
+        proposed = pair[1] if reserve and reserve[1].comparison in _ADAPTIVE_GAINS else None
+        decision = "proposed" if proposed else "holdout_rejected" if reserve else "no_finalist"
+        limits = (("train_size",len(train)),("reserve_size",len(holdout)),("repeats",repeats),
+                  ("budget",budget),("seconds",seconds),("peak_limit_ms",peak_limit_ms),
+                  ("p99_limit_ms",p99_limit_ms),("balanced_positions",True),("engine_declared",True),
+                  ("require_engine",True),("host_readback",True),("screen_size",len(screening)),
+                  ("screen_profiles",len(profiles)),("screen_evaluations",repeats*len(screening)*len(profiles)),
+                  ("screen_sha256",_digest([[asdict(p) for p in profiles],
+                                             [asdict(a) for a in screen],finalist])),
+                  ("partition_sha256",partition),("languages",_LANGUAGES),("language_balanced",True),
+                  ("prompt_limit",prompt_limit),("total_token_budget",total_token_budget),
+                  ("total_tokens",input_tokens+output_tokens),("prompt_tokens",input_tokens),
+                  ("output_tokens",output_tokens),("token_budget",plan["output_tokens"]))
+        trial = Trial(fingerprint,partition,pair,training,best,reserve,proposed,calls,limits,
+                      decision,rule=_ADAPTIVE_RULE)
+        trial = replace(trial,consistency=_digest(asdict(trial)))
+        _check_trial(engine,trial)
+    return AdaptiveReport(fingerprint,partition,profiles,screen,trial,calls,input_tokens,
+                          output_tokens,plan,decision)
+
+
 def save_checked(directory, engine, trial, *, key):
     """Persist only the finalist of a successful checked campaign. Never activate."""
     _need(type(trial) is Trial, "trial")
@@ -1029,11 +1319,16 @@ def main(argv=None):
     parser.add_argument("--reserve", type=int, default=30)
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--prompt-tokens", type=int)
+    parser.add_argument("--screen", type=int, help="Adaptive screening size; requires --prompt-tokens")
     args = parser.parse_args(argv)
     try:
         engine, grid = decode_plan(disk.read_regular(args.config, 65536))
-        cost = plan_cost(engine, grid, args.train, args.reserve, repeats=args.repeats,
-                         max_prompt_tokens=args.prompt_tokens) if len(grid) > 1 else None
+        if args.screen is not None:
+            cost = plan_adaptive_cost(engine, grid, args.screen, args.train, args.reserve,
+                                      repeats=args.repeats, prompt_limit=args.prompt_tokens)
+        else:
+            cost = plan_cost(engine, grid, args.train, args.reserve, repeats=args.repeats,
+                             max_prompt_tokens=args.prompt_tokens) if len(grid) > 1 else None
         report = dict(model=engine.model, runtime=engine.runtime,
                       family=engine.family, role=tafakkur.MODEL_PROFILES[engine.family].system_slot,
                       cost=cost, train=args.train, reserve=args.reserve, repeats=args.repeats,

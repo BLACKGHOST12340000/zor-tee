@@ -128,3 +128,85 @@ l'indépendance réelle des évaluateurs ni le modèle distant. Les anciens
 reçus liés au code d'une autre version doivent être recalibrés ; ne pas
 les requalifier par conversion. Le banc synthétique ne mesure ni la
 qualité du raisonnement d'un moteur réel ni son débit.
+
+## MIZAN-02 — campagne universelle adaptative (candidat)
+
+La nouvelle voie `calibrate_adaptive_checked` est un protocole opt-in de
+calibration par moteur. Elle ne modifie pas automatiquement les réglages
+d'un tour ordinaire, le garde, le contexte ou les consignes de vérification.
+
+- Trois corpus distincts : présélection de toute la grille, confirmation du
+  témoin et d'un seul finaliste, puis réserve de ces deux profils. Un échec
+  ne permet jamais de piocher un autre finaliste dans la réserve.
+- Chaque question est un `CalibrationCase(question, language, family)`.
+  L'hôte indique explicitement `fr`, `ar` ou `en` et un identifiant ASCII
+  de famille commun aux traductions et paraphrases. Aucune famille déclarée
+  ne peut traverser les partitions. La normalisation existante refuse
+  aussi les doublons des questions. Ce n'est pas une détection automatique
+  des paraphrases ni une preuve d'indépendance des corpus.
+- Chaque langue doit avoir un nombre de questions multiple de la taille
+  du groupe évalué : grille entière en présélection, deux en confirmation
+  et réserve. Les trois canaux de révision sont déclarés séparément dans
+  `reviews`, et tous sont prévalidés avant tout appel au moteur.
+- Le critère `quality-tokens-v4` maintient les sept seuils, la non-régression
+  des minima et moyennes et refuse aussi la baisse d'une note dans une
+  comparaison appariée question/répétition. À qualité égale, le gain de
+  tokens est admissible si le total baisse d'au moins 5 %, sans hausse
+  par langue, répétition, p95 de tokens, médiane, p95 ou p99 de latence,
+  et avec au moins deux répétitions sur trois en baisse d'au moins 5 %.
+  Le gain de vitesse exige également l'absence de hausse des tokens par
+  langue, répétition et p95. Les gains de qualité restent prioritaires.
+- Le budget `total_token_budget` inclut le plafond d'entrées et de sorties
+  du **moteur principal** pour les trois étapes. Le compteur du gabarit
+  réel est vérifié avant transport ; le plafond de sortie demeure
+  obligatoire. Le registre de campagne compte les entrées et la sortie
+  déclarée des appels réussis. Un dépassement, une troncature, une
+  correction ou une erreur de transport interrompt la campagne sans
+  profil. Les tokens des évaluateurs, chercheurs, outils externes et
+  révisions ne sont pas inclus ; le délai est coopératif et l'hôte
+  gère les délais réseau et les appels interrompus.
+- `AdaptiveReport.trial` contient un Trial v4 seulement après présélection
+  d'un finaliste. Les limites incluent le coût effectif déclaré, le
+  condensat des scores de présélection, le condensat des trois partitions
+  et les compteurs de campagne. `save_checked` et `respond_checked`
+  prennent en charge le candidat v4 ; aucune activation automatique.
+  Redémarrer après mise à jour, recalibrer dans un répertoire neuf.
+
+### Exemple passif de réservation
+
+```sh
+PYTHONPATH=src python -m zor_tee.mizan mizan/universel.json \
+    --screen 45 --train 120 --reserve 30 --prompt-tokens 2048
+```
+
+Pour la grille **fictive** de 15 profils et trois répétitions : 2 925
+appels réservés contre 5 580 si toute la grille est évaluée sur les 120
+questions de confirmation, puis les deux finalistes sur les 30 réservées.
+La réservation totale du moteur principal est 13 248 000 tokens contre
+20 551 680, avec un plafond de 2 048 tokens d'entrée par appel. Ce sont
+des bornes calculées, pas des volumes ou performances mesurés. Une petite
+grille peut ne pas être économique (`economical=false`) ; dans ce cas
+comparer les plans avant d'engager le moteur. Ne pas réduire les corpus
+pour fabriquer artificiellement un gain.
+
+### Intégration de confiance
+
+```python
+plan = m.plan_adaptive_cost(engine, profiles, len(screening), len(train),
+                            len(holdout), prompt_limit=2048, repeats=3)
+report = m.calibrate_adaptive_checked(
+    engine, profiles, screening, train, holdout,
+    count_tokens=compter, invoke=appeler, observe=lire_execution,
+    reviews={"fr": revue_fr, "ar": revue_ar, "en": revue_en},
+    assess=noter, retrieve=chercher, gate=porte_partagee,
+    prompt_limit=2048, repeats=3, budget=plan["budget"],
+    total_token_budget=plan["total_tokens"])
+if report.decision == "proposed":
+    receipt = m.save_checked(dossier_neuf, engine, report.trial, key=cle)
+    assert m.restore_checked(dossier_neuf, engine, receipt, key=cle) == report.trial.proposed
+```
+
+Les sept adaptateurs sont exercés via des doubles de transport et de
+relecture. Les notes et les compteurs synthétiques ne valident pas un
+moteur réel ni la qualité religieuse sur trois langues. Le budget est une
+borne pour une campagne, pas une limite universelle de facturation.

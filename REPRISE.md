@@ -198,3 +198,19 @@ stabilité FR/AR/EN, compatibilité et essais réels par moteur.
 Commande ciblée : `PYTHONPATH=src python -m pytest tests/test_mizan01.py`.
 Rejouer toute la suite, les manifestes et le contrôle d'intégrité avant
 publication.
+
+## MIZAN-02 — 1er janvier 2027
+
+Base MIZAN-01 c7c2a79808b98eba2f82954096b6cfb49e494732 (arbre
+1f19e6e47a065db96be7d567bc4460f0c15f3543). Campagne adaptative
+FR/AR/EN à trois partitions, budget entrée + sortie du moteur principal,
+non-régression appariée, sélection qualité/tokens/vitesse, relecture
+contrôlée, persistance checked v4. Les profils restent candidats.
+La version officielle reste 11.23.1. Aucun moteur réel n'est activé.
+Voir MIZAN.md et tests/test_mizan02.py.
+
+Commande ciblée : `PYTHONPATH=src python -m pytest tests/test_mizan02.py`.
+Commande passive :
+`PYTHONPATH=src python -m zor_tee.mizan mizan/universel.json --screen 45 --train 120 --reserve 30 --prompt-tokens 2048`.
+Prochaine priorité : mesures indépendantes du coût des révisions, analyse
+des abstentions attendues et tests FR/AR/EN avec une vraie matrice de moteurs.
