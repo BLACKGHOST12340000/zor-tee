@@ -67,7 +67,7 @@ def _zor_version() -> str:
         from . import __version__ as _v
         return _v
     except Exception:  # pragma: no cover
-        return "11.22.0"
+        return "11.23.1"
 
 
 def _canonical(obj) -> str:

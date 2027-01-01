@@ -454,3 +454,18 @@ def test_timeout_rechecking_correction_does_not_publish_it_even_if_logger_fails(
     assert (failed_log.action, failed_log.review_status) == ("withheld", "revision_unverified")
     assert notices == ["judge_timeout"]
     assert EXPECTED not in failed_log.text and DRAFT not in failed_log.text
+
+
+@pytest.mark.parametrize("draft", [EXPECTED, DRAFT])
+def test_pending_native_guard_requires_further_review(monkeypatch, draft):
+    original = pub.guard.check
+    calls = []
+    def pending(text, query):
+        calls.append((text, query))
+        return replace(original(text, query), review=True)
+    monkeypatch.setattr(pub.guard, "check", pending)
+    result = run(draft=draft)
+    assert (result.action, result.review_status) == ("withheld", "guard_review")
+    assert EXPECTED not in result.text
+    assert calls == [(EXPECTED, Q)]
+    assert not pub.manhaj._publication_aligned(EXPECTED, Q)

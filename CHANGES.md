@@ -1,5 +1,12 @@
 # Changelog
 
+## 11.23.1 — 2027-01-01
+
+- Consolidation des travaux Guard-32 à Guard-60 disponibles sur les branches de développement. Contrôles des citations, de la portée des négations, des changements de position et des formulations en français, arabe et anglais.
+- Propagation explicite du statut de relecture aux parcours CLI, mémoire Hifz, modules consommateurs et publication hôte. Les preuves documentaires restent distinctes des pistes de recherche.
+- Vérification des scènes Axiome, repères de versets et libellés Tawhid. Les exports Hifz, DPO et Tafakkur réévaluent les champs et écartent les scènes refusées ou en attente de révision.
+- Nouvelle empreinte de politique et d’ancrage. Conserver les anciens magasins et reçus séparément, puis recalibrer les profils. Les jeux internes ne constituent pas une certification religieuse. Guard-31 et les archives originales de certains lots intermédiaires restent indisponibles. Voir [REPRISE.md](REPRISE.md).
+
 ## 11.22.0 — 2026-12-30
 
 - Avis facultatifs dans le terminal et terrain_start, lien ZIP associé au commit, déduplication persistante et confirmation de relais par agent. Voir [MISE-A-JOUR.md](MISE-A-JOUR.md).

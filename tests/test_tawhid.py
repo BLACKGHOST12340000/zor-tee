@@ -14,7 +14,7 @@ def test_categories_conditions_and_attributes():
     assert [c["order"] for c in conds] == [1, 2, 3, 4, 5, 6, 7]
 
     attrs = tawhid.attributes_from_axiome()
-    assert len(attrs) >= 40
+    assert len(attrs) == 39
     assert all(a["occurrences"] >= 1 and a["scenes"] for a in attrs)
 
 
@@ -49,16 +49,19 @@ def test_persist_snapshot_with_hmac_checkpoint(tmp_path):
 
 def test_exact_extraction_and_detached_snapshot():
     core=axiome.load_core()["noyau_creation"]["versets"]
-    expected={name for row in core for name in row["attributs"]}
+    held = {"2:285-286": {"Al-Ghafur", "Ar-Rahim"},
+            "7:54-56": {"Al-Khaliq", "Al-Mudabbir"},
+            "6:59": {"Al-'Alim", "Dhu maqalih al-ghayb (détenteur des clés de l'invisible)"}}
+    expected = {name for row in core for name in row["attributs"] if name not in held.get(row["reference"], set())}
     attrs=tawhid.attributes_from_axiome()
-    assert len(expected)==42 and {x["attribute"] for x in attrs}==expected
+    assert len(expected)==39 and {x["attribute"] for x in attrs}==expected
     for row in attrs:
-        ids=[v["id"] for v in core if row["attribute"] in v["attributs"]]
+        ids=[v["id"] for v in core if row["attribute"] in v["attributs"] and row["attribute"] not in held.get(v["reference"], set())]
         assert row["occurrences"]==len(ids)
         assert [scene["scene_id"] for scene in row["scenes"]]==ids
     snap=tawhid.presentation()
     snap["attributes"].clear()
-    assert tawhid.presentation()["attributes_count"]==42
+    assert tawhid.presentation()["attributes_count"]==39
     assert tawhid.presentation()["axiome_piliers_sha256"]==axiome.PINNED_PILIERS_SHA256
     assert "update_notice.py" in policy_anchor._CRITICAL_MODULES
     assert len(policy_anchor._CRITICAL_MODULES)+len(policy_anchor._CORPUS_FILES)==56
@@ -110,7 +113,7 @@ def test_anchor_rejects_corrupt_bundled_axiome_without_path_override(tmp_path,mo
 def test_full_scene_and_authored_checks():
     report=tawhid.verify_integrity()
     assert report["ok"] and report["refs_checked"]==9
-    assert report["axiome_scene_refs_checked"]==15 and report["guard_texts_checked"]==26
+    assert report["axiome_scene_refs_checked"]==55 and report["guard_texts_checked"]==71
 
 
 def test_missing_refs_guard_refusal_and_mid_check_drift(tmp_path,monkeypatch):
@@ -127,7 +130,7 @@ def test_missing_refs_guard_refusal_and_mid_check_drift(tmp_path,monkeypatch):
     with monkeypatch.context() as m:
         m.setattr(guard,"check",lambda *a,**kw:SimpleNamespace(allowed=False))
         r=tawhid.verify_integrity()
-        assert not r["ok"] and len(r["guard_failures"])==26
+        assert not r["ok"] and len(r["guard_failures"])==71
         with pytest.raises(tawhid.TawhidError):tawhid.persist_snapshot(target,secret=secret)
     with monkeypatch.context() as m:
         m.setattr(tawhid,"verify_anchor",lambda _: (False,"policy drift"))
@@ -155,7 +158,7 @@ def test_strict_persistence_external_tip_and_rollback(tmp_path):
     import hashlib
     body=dict(tail["decision"]["snapshot"]);digest=body.pop("tawhid_sha256")
     assert hashlib.sha256(tawhid._canonical_bytes(body)).hexdigest()==digest==second["tawhid_sha256"]
-    assert body["attributes_count"]==42
+    assert body["attributes_count"]==39
     assert j.verify(second["checkpoint"])[0]
     with pytest.raises(tawhid.TawhidError):tawhid.persist_snapshot(p,secret=secret,expected_checkpoint=first["checkpoint"])
     p.write_bytes(old)

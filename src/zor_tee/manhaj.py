@@ -470,11 +470,16 @@ def _publication_aligned(text: str, query: str) -> bool:
     return _alignment_from_check(text, query, guard.check(text, query))
 
 
-def _alignment_from_check(text: str, query: str, result: guard.Verdict) -> bool:
+def _alignment_from_check(text: str, query: str, result: guard.Verdict, *, allow_review: bool = False) -> bool:
     """Private diagnostic only. Never accept a verdict from the caller of a public API."""
     # Diagnostic used before the host's independent proposition review.
     # Pending review is not itself a sectarian detection.
-    return result.allowed and not _analyze_infiltration(text, query, guard_result=result).detections
+    if not result.allowed:
+        return False
+    report = _analyze_infiltration(text, query, guard_result=result)
+    return report.orthodox_aligned or (
+        allow_review and result.review and report.verdict == "guard_review"
+        and not report.detections)
 
 
 def _analyze_infiltration(

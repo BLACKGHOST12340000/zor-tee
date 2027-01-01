@@ -252,9 +252,11 @@ def test_documentary_conflict_preserved_and_privately_distinguished(monkeypatch)
     ("Muslim 2699b","muslim:2699b","withheld","local_timeout_web_invalid_passage"),
     ("Muslim 2699","muslim:2699","withheld","local_timeout_web_invalid_passage"),
 ])
-def test_timeout_uses_canonical_exact_label_without_guessing_suffix(label,asked,action,code):
+@pytest.mark.parametrize("printed_matches_plan", [False, True])
+def test_timeout_uses_canonical_exact_label_without_guessing_suffix(label,asked,action,code,printed_matches_plan):
     q = "Que dit le passage sur la recherche du savoir ?"
-    text = "Muslim 2699a indique qu’Allah facilite un chemin vers le Paradis à qui cherche le savoir."
+    printed = label if printed_matches_plan else "Muslim 2699a"
+    text = printed + " indique qu’Allah facilite un chemin vers le Paradis à qui cherche le savoir."
     p = evidence("muslim:2699a", "يَلْتَمِسُ فِيهِ عِلْمًا سَهَّلَ اللَّهُ لَهُ بِهِ طَرِيقًا إِلَى الْجَنَّةِ")
     calls = []
 
@@ -284,8 +286,13 @@ def test_timeout_uses_canonical_exact_label_without_guessing_suffix(label,asked,
         timeout_fallback_expected_edition=policy,
         documentary_diagnostic=lambda x: calls.append(("diag",x)))
     assert (d.action,d.review_status) == (action,"unchanged" if action == "kept" else "source_unverified")
-    assert calls == [("local",asked),("policy",asked),("web",asked),("diag",code)] + (
-        [("judge",asked)] if action == "kept" else [])
+    if action == "kept":
+        assert calls == [("local",asked),("policy",asked),("web",asked),("diag",code),("judge",asked)]
+    elif printed_matches_plan:
+        assert calls == [("local",asked),("policy",asked),("web",asked),("diag",code)]
+    else:
+        # The printed 2699a disagrees with the reviewer plan; refuse before I/O.
+        assert not calls
     assert (d.text == text) == (action == "kept")
 
 

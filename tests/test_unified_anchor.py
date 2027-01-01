@@ -18,7 +18,7 @@ def _secret() -> bytes:
 def test_policy_anchor_pins_unified_anchor() -> None:
     snap = policy_anchor.anchor_snapshot()
     assert "unified_anchor.py" in snap["components"]
-    assert snap["version"] == "11.22.0"
+    assert snap["version"] == "11.23.1"
     assert "update_notice.py" in snap["components"]
     assert len(snap["components"]) == 49 + 7 + 1  # 49 modules + 7 corpora + active_m10
 

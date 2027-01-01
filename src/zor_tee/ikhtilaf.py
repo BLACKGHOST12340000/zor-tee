@@ -277,15 +277,13 @@ def arbitrer(question: str, resultats: List[Dict], registre: Optional[Dict] = No
         # Ligne ÉTIQUETTE attribuée — jamais le texte brut de l'extrait.
         ligne = f"- Selon {a.source_nom} ({a.url}) : avis « {a.position} »."
         v = guard.check(ligne, q)
-        if v.review:
+        if not v.allowed and not (arb.khilaf_reconnu and set() < _layers_bloquants(v) <= COUCHES_KHILAF):
+            a.statut, a.raison = "rejete", "guard:" + ",".join(sorted(_layers_bloquants(v)))
+        elif getattr(v, "review", False):
             a.statut, a.raison = "non_qualifie", "guard_review"
             return pending("guard_review")
-        if v.allowed:
-            rapportes.append(ligne)
-        elif arb.khilaf_reconnu and set() < _layers_bloquants(v) <= COUCHES_KHILAF:
-            rapportes.append(ligne)
         else:
-            a.statut, a.raison = "rejete", "guard:" + ",".join(sorted(_layers_bloquants(v)))
+            rapportes.append(ligne)
     if rapportes:
         lignes.append("Avis rapportés (extraits non vérifiés, à titre d’information) :")
         lignes += rapportes

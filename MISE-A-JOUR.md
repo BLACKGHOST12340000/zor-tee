@@ -1,4 +1,4 @@
-# Avis de version · ZOR-TEE 11.22.0
+# Avis de version · ZOR-TEE 11.23.1
 
 Les versions antérieures à 11.22.0 doivent d’abord être mises à jour manuellement. Les utilisateurs peuvent également suivre les Releases dans les préférences de notification GitHub du dépôt.
 

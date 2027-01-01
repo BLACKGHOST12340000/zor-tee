@@ -64,10 +64,11 @@ def search_fn():
 
 def test_noel_position_manhaj_et_avis_rapportes(search_fn):
     arb = ikhtilaf.recherche_equilibree(Q, search_fn)
-    assert arb.statut in ("couvert_m10", "manhaj_sans_m10")
-    assert arb.reponse.startswith("Position retenue :")
-    assert "IslamQA" in arb.reponse and "Dar al-Ifta" in arb.reponse
-    positions = {a.source_id: a.position for a in arb.avis if a.statut == "retenu"}
+    assert arb.statut == "revue_humaine_requise"
+    assert not arb.reponse and not arb.position_retenue
+    assert "guard_review" in arb.raisons
+    positions = {a.source_id: a.position for a in arb.avis if a.source_id}
+    assert any(a.raison == "guard_review" for a in arb.avis)
     assert positions["islamqa"] == "interdit"
     assert positions["dar_alifta_eg"] == "permis_sous_conditions"
 
@@ -163,7 +164,8 @@ def test_fallback_mode_ikhtilaf(monkeypatch):
     def fake_search(q):
         return RESULTATS
     res = W.fallback(Q, None, fake_search)
-    assert res.statut in ("couvert_m10", "manhaj_sans_m10")
+    assert res.statut == "revue_humaine_requise"
+    assert not res.final_answer
     assert res.ikhtilaf and res.ikhtilaf["statut"] == res.statut
     for r in RESULTATS:
         assert r["snippet"] not in (res.final_answer or "")

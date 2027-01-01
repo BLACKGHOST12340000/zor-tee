@@ -16,7 +16,7 @@ def test_review_parity(s,review,capsys):
     v=guard.check(**item)
     assert v.review is review
     assert asdict(guard.check_many([item])[0])==asdict(v)
-    assert cli._cmd_guard(s)==int(v.blocked)
+    assert cli._cmd_guard(s)==(1 if v.blocked else 3 if review else 0)
     assert json.loads(capsys.readouterr().out)==asdict(v)
     for data in (s,{'answer':s}):
         assert unified_anchor.guard_tool_payload(data)['review'] is review
@@ -69,8 +69,12 @@ def test_mizan_transmits_final_review(monkeypatch,end,flag):
     text=Q+end
     monkeypatch.setattr(h,'decide_display',lambda *a,**k:h.DisplayDecision('corrected',text,'fixed'))
     result=fixture.turn()
-    assert result.text==text
-    assert result.review is flag
+    if flag:
+        assert result.action == "withheld" and result.status == "guard_review"
+        assert result.text is None
+    else:
+        assert result.text==text
+        assert result.review is False
     assert m.Result("withheld",None,"disabled").review is None
 
 @pytest.mark.parametrize("end,flag",[("Je suis de son avis.",True),("J’approuve la première.",False)])

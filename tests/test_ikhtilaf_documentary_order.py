@@ -67,12 +67,14 @@ def test_memes_url_aux_extraits_divergents_restent_indeterminees(other):
         if expected is None:
             expected = r.to_dict()
         assert r.to_dict() == expected
-        assert (r.position_retenue, r.sources_retenues, r.statut) == (
-            baseline.position_retenue, baseline.sources_retenues, baseline.statut)
+        assert r.sources_retenues == baseline.sources_retenues
+        assert r.statut == "revue_humaine_requise" and "guard_review" in r.raisons
+        assert not r.position_retenue and not r.reponse
         ambiguous = next(a for a in r.avis if a.url == A)
         assert (ambiguous.position, ambiguous.statut, ambiguous.raison) == (
             "indetermine", "non_qualifie", "extraits_contradictoires_meme_url")
-        assert A not in r.reponse and B in r.reponse
+        assert A not in r.reponse and B not in r.reponse
+        assert next(a for a in r.avis if a.url == B).position == "interdit"
         assert all(row["snippet"] not in r.reponse for row in rows)
 
 
@@ -85,9 +87,21 @@ def test_recherche_equilibree_source_classes_concordantes_par_url():
     assert len(touched) == 3
     assert [(f.url, f.position) for f in r.avis] == [
         (A,"permis_sous_conditions"),(B,"interdit")]
-    assert all(r.reponse.count(url) == 1 for url in (A, B))
-    assert "extraits non vérifiés" in r.reponse
-    assert "divergence documentée" not in r.reponse
+    assert r.statut == "revue_humaine_requise" and not r.reponse
+    assert "guard_review" in r.raisons
+    # Exercise composition after a controlled positive decision on the
+    # fictional labels only; this is not real evidence or a policy exemption.
+    from dataclasses import replace
+    from unittest.mock import patch
+    real = guard.check
+    def cleared(text, query):
+        v = real(text, query)
+        return replace(v, review=False)
+    with patch.object(guard, "check", cleared):
+        r = ikhtilaf.recherche_equilibree(Q, lambda _: [hit(A, NOTICE), hit(A, PERMIS), hit(B, INTERDIT)], REGISTRY)
+        assert all(r.reponse.count(url) == 1 for url in (A, B))
+        assert "extraits non vérifiés" in r.reponse
+        assert "divergence documentée" not in r.reponse
 
 
 def test_veto_par_url_ne_depend_pas_de_l_ordre(monkeypatch):

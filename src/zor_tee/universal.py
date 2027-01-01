@@ -45,7 +45,7 @@ def _zor_version() -> str:
         from . import __version__ as _v
         return _v
     except Exception:  # pragma: no cover
-        return "11.22.0"
+        return "11.23.1"
 
 _STATE_NAME = "universal_state.json"
 _DETAIL_MAX = 120

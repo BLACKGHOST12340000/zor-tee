@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import Callable, Optional
 import unicodedata
 
-from . import manhaj
+from . import guard, manhaj
 from .claim_review import ClaimFinding, ClaimSpan, ClaimValidator, review_claims
 from .source_fidelity import FidelityState as State
 
@@ -40,6 +40,7 @@ class RevisionResult:
     suggestion: Optional[str] = None
     before: tuple[State, ...] = ()
     after: tuple[State, ...] = ()
+    guard_review: Optional[bool] = None
 
 
 def _text(value: object) -> bool:
@@ -128,8 +129,9 @@ def review_once(question: str, answer: str, *,
             return stop("revision_unverified")
         if any(old.evidence != new.evidence for old, new in zip(first, second)):
             return stop("source_changed")
-        if not manhaj._publication_aligned(candidate, question):
+        verdict = guard.check(candidate, question)
+        if not manhaj._alignment_from_check(candidate, question, verdict, allow_review=True):
             return stop("policy_refused")
-        return RevisionResult("suggestion_reviewed", candidate, before, after)
+        return RevisionResult("suggestion_reviewed", candidate, before, after, verdict.review)
     except Exception:
         return stop("review_error")

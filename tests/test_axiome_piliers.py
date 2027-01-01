@@ -42,11 +42,13 @@ def test_finalite_creation_coran():
 def test_iblis_sources():
     e = iblis()
     assert len(e) == 5
-    refs = {r for x in e for r in x["refs"]}
+    held = [x for x in e if x.get("guard_status") == "review"]
+    assert held == [{"id": "IB-5", "guard_status": "review"}]
+    refs = {r for x in e if x not in held for r in x["refs"]}
     assert "quran:2:34" in refs      # orgueil / refus de prosternation
     assert "quran:7:12" in refs      # « je suis meilleur que lui »
     assert "quran:15:40" in refs     # serviteurs élus épargnés
-    assert "muslim:2813" in refs     # trône sur la mer (avertissement ﷺ)
+    assert "muslim:2813" not in refs  # la notice IB-5 est suspendue
 
 
 def test_scellement_piliers():
@@ -83,11 +85,12 @@ def test_fail_closed_piliers_alteres(tmp_path, monkeypatch):
 
 def test_presente_doctrine_toutes_gardees():
     pr = presente_doctrine()
-    assert pr["total"] == 21
+    assert pr["total"] == 19
+    assert set(pr["pending_review"]) == {"PI-4", "IB-5"}
     for cat in doctrine_categories():
         r = presente_doctrine(cat)
-        assert r["total"] == {"piliers_islam": 5, "piliers_foi": 6,
-                              "finalite_creation": 5, "iblis": 5}[cat]
+        assert r["total"] == {"piliers_islam": 4, "piliers_foi": 6,
+                              "finalite_creation": 5, "iblis": 4}[cat]
         for e in r["entrees"]:
             assert e["corps"] and e["reference"] and e["refs"]
 

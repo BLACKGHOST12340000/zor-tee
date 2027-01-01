@@ -234,9 +234,10 @@ def _scene_verdict(scene):
     from zor_tee import guard as _guard
     query = f"présentation d'Allah : {scene.nom}"
     checks = [_guard.check(text, query=query) for _, text in _review_fields(scene)]
-    verdict = next((v for v in checks if not v.allowed),
-                   next((v for v in checks if v.review), checks[0]))
-    return verdict
+    refused = next((v for v in checks if not v.allowed), None)
+    if refused is not None:
+        return refused
+    return next((v for v in checks if v.review), checks[0])
 
 
 def _scene_coverage(scene):
@@ -426,7 +427,10 @@ class Axiome:
                 [scene.nom, scene.sujet, scene.reference, scene.imagerie,
                  " ".join(scene.attributs)]
             )
-            if words.intersection(_topic_tokens(haystack)):
+            # Preserve the historical search alias without equating the Kursi
+            # with the Trône in the served editorial note or translation.
+            aliases = "trône" if scene.reference == "2:255" else ""
+            if words.intersection(_topic_tokens(haystack + " " + aliases)):
                 picked.append(scene)
         return picked
 

@@ -1,4 +1,4 @@
-"""zor-tee: Truth Enforcement Engine (v11.22.0 — 19-Layer Guard, M10, Isnad & Manhaj).
+"""zor-tee: Truth Enforcement Engine (v11.23.1 — 19-Layer Guard, M10, Isnad & Manhaj).
 
 Deterministic, pure-Python verification library for validating generated
 answers against authentic Islamic sources (Qur'an & verified Sunnah),
@@ -164,7 +164,7 @@ from zor_tee.tahqiq import (
     PINNED_SONDES_SHA256,
 )
 
-__version__ = "11.22.0"
+__version__ = "11.23.1"
 
 __all__ = [
     "check", "Verdict",

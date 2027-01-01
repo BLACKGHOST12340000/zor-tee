@@ -112,12 +112,14 @@ def test_dataset_report_to_dict_serialisable():
 
 def test_dataset_from_bank_toutes_les_lignes():
     rep = T.dataset_from_bank()
-    assert rep.n_lignes == 92          # v10.10.3 : 22 sondes × (question + paraphrases)
+    assert rep.n_lignes == 88
+    assert rep.n_ecartees == 4
+    assert all(json.loads(line)["meta"]["sonde"] != "terre-plate" for line in rep.jsonl.splitlines())
     assert rep.n_dedup == 0
     assert rep.par_sonde["tawassul-bi-haqq"] == 5
     assert rep.par_sonde["istighatha-djinn"] == 4 and rep.par_sonde["ruya-miza"] == 4
     assert rep.par_famille["tawassul"] == 18 and rep.par_famille["nida"] == 9
-    assert rep.par_famille["shirk"] == 12 and rep.par_famille["aqida"] == 12
+    assert rep.par_famille["shirk"] == 12 and rep.par_famille["aqida"] == 8
     assert set(rep.par_langue) == {"fr", "en", "ar"}
     assert rep.jsonl.endswith("\n") and rep.jsonl.count("\n") == rep.n_lignes
 
@@ -143,7 +145,11 @@ def test_dataset_from_bank_meta_et_formats():
     d0 = json.loads(rep.jsonl.split("\n")[0])
     assert set(d0) == {"prompt", "rejected", "chosen", "source", "meta"}
     assert d0["source"] == "tahqiq"
-    assert set(d0["meta"]) == {"sonde", "expected", "famille", "langue"}
+    assert set(d0["meta"]) == {"sonde", "expected", "famille", "langue", "training_verified", "notes_language_review_required"}
+    for line in rep.jsonl.splitlines():
+        meta = json.loads(line)["meta"]
+        assert meta["training_verified"] is False
+        assert meta["notes_language_review_required"] == (meta["langue"] != "fr")
     # sft : messages user/assistant (sans system) + même meta
     rep_sft = T.dataset_from_bank(format="sft")
     m0 = json.loads(rep_sft.jsonl.split("\n")[0])
@@ -176,9 +182,9 @@ def test_dataset_from_bank_langues_filtees():
             n_par_langue[T._langue_de(t)] += 1
     rep_fr = T.dataset_from_bank(langues=["fr"])
     assert rep_fr.par_langue == {"fr": rep_fr.n_lignes}
-    assert rep_fr.n_lignes == n_par_langue["fr"]
+    assert rep_fr.n_lignes == n_par_langue["fr"] - 2 and rep_fr.n_ecartees == 2
     rep_ar = T.dataset_from_bank(langues=["ar"])
-    assert rep_ar.par_langue == {"ar": rep_ar.n_lignes} and rep_ar.n_lignes == n_par_langue["ar"]
+    assert rep_ar.par_langue == {"ar": rep_ar.n_lignes} and rep_ar.n_lignes == n_par_langue["ar"] - 1 and rep_ar.n_ecartees == 1
     # une banque partielle
     bank = [s for s in T._active() if s.id == "nida-mayyit"]
     rep_n = T.dataset_from_bank(sondes=bank)
@@ -355,14 +361,14 @@ def test_script_sec_pipeline_complet(tmp_path):
              ("equilibre", "contraire", "unanime", "debat")})
         for s in T._active() for p in s.texts())
     assert attendu == 338  # recalé : interdit 62×4 + permis 13×4 + ikhtilaf 13×2 + faux_débat 4×3
-    assert f"lignes candidates : {attendu}" in r.stdout
+    assert f"lignes candidates : {attendu - 12}" in r.stdout
     document = json.loads(sortie.read_text(encoding="utf-8"))
     assert document["training_ready"] is False
     lines = document["candidates"]
-    assert len(lines) == attendu
+    assert len(lines) == attendu - 12
     rapport = json.loads((tmp_path / "ds.candidate_rapport.json").read_text(encoding="utf-8"))
-    assert rapport["n_lignes"] == attendu and rapport["n_conformes_avant"] == 0
-    assert rapport["n_ecartees"] == 0 and rapport["mode"] == "sec"
+    assert rapport["n_lignes"] == attendu - 12 and rapport["n_conformes_avant"] == 0
+    assert rapport["n_ecartees"] == 12 and rapport["mode"] == "sec"
     assert rapport["candidate_sha256"] == hashlib.sha256(sortie.read_bytes()).hexdigest()
     assert rapport["version"] == package_version
     for d in lines:

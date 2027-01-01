@@ -120,7 +120,7 @@ def decide_display(question: str, draft: str, *, manifest: object,
             return host_observation.Passage(p.text,replace(p.evidence)) if p is not None else None
         resolve_passage=resolve_once
 
-    def approved(action, text, status, fallback):
+    def approved(action, text, status, fallback, native_review=None):
         # The precise blanket attribution contains no identifiable evidence.
         # Request a cited/reformulated proposition; generic coverage claims
         # cannot supply a missing authority. Other context review findings
@@ -134,10 +134,12 @@ def decide_display(question: str, draft: str, *, manifest: object,
         if any(f.code.startswith("scope_") or f.code=="grade_or_attribution_unresolved" and f.span
                for f in findings) and not require_proposition_review:
             return DisplayDecision("withheld", unconfirmed, "proposition_review_required")
-        verdict = guard.check(text, question)
-        if not verdict.allowed:
-            return DisplayDecision("withheld", fallback, "policy_refused")
-        if verdict.review and not require_proposition_review:
+        if type(native_review) is not bool:
+            verdict = guard.check(text, question)
+            if not manhaj._alignment_from_check(text, question, verdict, allow_review=True):
+                return DisplayDecision("withheld", fallback, "policy_refused")
+            native_review = verdict.review
+        if native_review and not require_proposition_review:
             return DisplayDecision("withheld", unconfirmed, "guard_review")
         # These checks only tighten the existing independent review and policies.
         if language_review is not _LANGUAGE_REVIEW_UNSET:
@@ -187,12 +189,12 @@ def decide_display(question: str, draft: str, *, manifest: object,
         if (review.status == "suggestion_reviewed" and review.suggestion is not None
                 and review.after and all(s is State.CONFORME for s in review.after)):
             # Native review_once already ran Guard and Minhāj on these exact bytes.
-            return approved("corrected", review.suggestion, review.status, fallback)
+            from .targeted_revision import RevisionResult
+            return approved("corrected", review.suggestion, review.status, fallback,
+                            review.guard_review if type(review) is RevisionResult else None)
         if review.status == "unchanged" and review.before and all(s is State.CONFORME for s in review.before):
             # Native observation does not apply these policy checks to unchanged text.
-            if manhaj._publication_aligned(draft, question):
-                return approved("kept", draft, review.status, fallback)
-            return DisplayDecision("withheld", fallback, "policy_refused")
+            return approved("kept", draft, review.status, fallback)
         return DisplayDecision("withheld", fallback, review.status)
     except Exception:
         return DisplayDecision("withheld", unconfirmed, "review_error")
