@@ -281,3 +281,16 @@ La liste des fichiers ancrés au démarrage passe de 12 à 30 : recalibration
 obligatoire après cette évolution. Le reçu n'atteste pas les fournisseurs
 ni la vérité d'un modèle ; les réviseurs restent une frontière de confiance.
 Voir `CHANTIER_NON_OFFICIEL/PREUVES/MIZAN-04`.
+
+### MIZAN-05 (chantier)
+`ReviewBudget.wrap("repair_proposer", ...)` enregistre le générateur de
+candidats quand `respond(..., improvement_store=..., repair_proposer=...,
+review_budget=...)` est explicitement utilisé. Tous les autres hooks
+externes restent enrôlés dans le même registre. `propose` natif est
+désactivé en réparation stricte. Aucun apprentissage sur erreur de
+comptage ; le cache n'est pas mis en quarantaine pour une panne de
+revalidation. La vérification locale avant révision d'un candidat ne
+dispense jamais de la vérification stricte après examen. Le compteur
+reste opt-in, séquentiel et ne peut pas observer les retries internes
+d'un transport non coopératif. L'usage de vrais moteurs demeure à qualifier.
+Voir `CHANTIER_NON_OFFICIEL/PREUVES/MIZAN-05`.

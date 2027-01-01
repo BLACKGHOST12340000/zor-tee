@@ -1,0 +1,362 @@
+{
+  "synthetic": true,
+  "unit_input_tokens": 100,
+  "unit_output_tokens": 10,
+  "cases": {
+    "no_local_veto": {
+      "action": "withheld",
+      "status": "proposition_reviewed_graph_contradicted",
+      "total_declared_tokens": 1760,
+      "calls": 16,
+      "roles": [
+        "outline_reviewer",
+        "resolve_passage",
+        "judge",
+        "language_review",
+        "coverage_review",
+        "atomic_outline_reviewer",
+        "secondary_outline_reviewer",
+        "atomic_judge",
+        "secondary_judge",
+        "resolve_passage",
+        "resolve_passage",
+        "resolve_passage",
+        "repair_proposer",
+        "outline_reviewer",
+        "resolve_passage",
+        "judge"
+      ],
+      "measured_by_role": [
+        {
+          "role": "outline_reviewer",
+          "calls": 2,
+          "input": 200,
+          "output": 20,
+          "uncertain": 0
+        },
+        {
+          "role": "resolve_passage",
+          "calls": 5,
+          "input": 500,
+          "output": 50,
+          "uncertain": 0
+        },
+        {
+          "role": "judge",
+          "calls": 2,
+          "input": 200,
+          "output": 20,
+          "uncertain": 0
+        },
+        {
+          "role": "coverage_review",
+          "calls": 1,
+          "input": 100,
+          "output": 10,
+          "uncertain": 0
+        },
+        {
+          "role": "language_review",
+          "calls": 1,
+          "input": 100,
+          "output": 10,
+          "uncertain": 0
+        },
+        {
+          "role": "atomic_outline_reviewer",
+          "calls": 1,
+          "input": 100,
+          "output": 10,
+          "uncertain": 0
+        },
+        {
+          "role": "atomic_judge",
+          "calls": 1,
+          "input": 100,
+          "output": 10,
+          "uncertain": 0
+        },
+        {
+          "role": "secondary_outline_reviewer",
+          "calls": 1,
+          "input": 100,
+          "output": 10,
+          "uncertain": 0
+        },
+        {
+          "role": "secondary_judge",
+          "calls": 1,
+          "input": 100,
+          "output": 10,
+          "uncertain": 0
+        },
+        {
+          "role": "repair_proposer",
+          "calls": 1,
+          "input": 100,
+          "output": 10,
+          "uncertain": 0
+        }
+      ]
+    },
+    "local_veto": {
+      "action": "withheld",
+      "status": "candidate_precheck_refused",
+      "total_declared_tokens": 1430,
+      "calls": 13,
+      "roles": [
+        "outline_reviewer",
+        "resolve_passage",
+        "judge",
+        "language_review",
+        "coverage_review",
+        "atomic_outline_reviewer",
+        "secondary_outline_reviewer",
+        "atomic_judge",
+        "secondary_judge",
+        "resolve_passage",
+        "resolve_passage",
+        "resolve_passage",
+        "repair_proposer"
+      ],
+      "measured_by_role": [
+        {
+          "role": "outline_reviewer",
+          "calls": 1,
+          "input": 100,
+          "output": 10,
+          "uncertain": 0
+        },
+        {
+          "role": "resolve_passage",
+          "calls": 4,
+          "input": 400,
+          "output": 40,
+          "uncertain": 0
+        },
+        {
+          "role": "judge",
+          "calls": 1,
+          "input": 100,
+          "output": 10,
+          "uncertain": 0
+        },
+        {
+          "role": "coverage_review",
+          "calls": 1,
+          "input": 100,
+          "output": 10,
+          "uncertain": 0
+        },
+        {
+          "role": "language_review",
+          "calls": 1,
+          "input": 100,
+          "output": 10,
+          "uncertain": 0
+        },
+        {
+          "role": "atomic_outline_reviewer",
+          "calls": 1,
+          "input": 100,
+          "output": 10,
+          "uncertain": 0
+        },
+        {
+          "role": "atomic_judge",
+          "calls": 1,
+          "input": 100,
+          "output": 10,
+          "uncertain": 0
+        },
+        {
+          "role": "secondary_outline_reviewer",
+          "calls": 1,
+          "input": 100,
+          "output": 10,
+          "uncertain": 0
+        },
+        {
+          "role": "secondary_judge",
+          "calls": 1,
+          "input": 100,
+          "output": 10,
+          "uncertain": 0
+        },
+        {
+          "role": "repair_proposer",
+          "calls": 1,
+          "input": 100,
+          "output": 10,
+          "uncertain": 0
+        }
+      ]
+    },
+    "first_repair": {
+      "action": "corrected",
+      "status": "unchanged",
+      "total_declared_tokens": 2310,
+      "calls": 21,
+      "roles": [
+        "language_review",
+        "coverage_review",
+        "atomic_outline_reviewer",
+        "secondary_outline_reviewer",
+        "resolve_passage",
+        "atomic_judge",
+        "secondary_judge",
+        "resolve_passage",
+        "resolve_passage",
+        "resolve_passage",
+        "repair_proposer",
+        "language_review",
+        "coverage_review",
+        "atomic_outline_reviewer",
+        "secondary_outline_reviewer",
+        "resolve_passage",
+        "atomic_judge",
+        "secondary_judge",
+        "resolve_passage",
+        "resolve_passage",
+        "resolve_passage"
+      ],
+      "measured_by_role": [
+        {
+          "role": "resolve_passage",
+          "calls": 8,
+          "input": 800,
+          "output": 80,
+          "uncertain": 0
+        },
+        {
+          "role": "coverage_review",
+          "calls": 2,
+          "input": 200,
+          "output": 20,
+          "uncertain": 0
+        },
+        {
+          "role": "language_review",
+          "calls": 2,
+          "input": 200,
+          "output": 20,
+          "uncertain": 0
+        },
+        {
+          "role": "atomic_outline_reviewer",
+          "calls": 2,
+          "input": 200,
+          "output": 20,
+          "uncertain": 0
+        },
+        {
+          "role": "atomic_judge",
+          "calls": 2,
+          "input": 200,
+          "output": 20,
+          "uncertain": 0
+        },
+        {
+          "role": "secondary_outline_reviewer",
+          "calls": 2,
+          "input": 200,
+          "output": 20,
+          "uncertain": 0
+        },
+        {
+          "role": "secondary_judge",
+          "calls": 2,
+          "input": 200,
+          "output": 20,
+          "uncertain": 0
+        },
+        {
+          "role": "repair_proposer",
+          "calls": 1,
+          "input": 100,
+          "output": 10,
+          "uncertain": 0
+        }
+      ]
+    },
+    "cache_revalidation": {
+      "action": "corrected",
+      "status": "unchanged",
+      "total_declared_tokens": 2200,
+      "calls": 20,
+      "roles": [
+        "language_review",
+        "coverage_review",
+        "atomic_outline_reviewer",
+        "secondary_outline_reviewer",
+        "resolve_passage",
+        "atomic_judge",
+        "secondary_judge",
+        "resolve_passage",
+        "resolve_passage",
+        "resolve_passage",
+        "language_review",
+        "coverage_review",
+        "atomic_outline_reviewer",
+        "secondary_outline_reviewer",
+        "resolve_passage",
+        "atomic_judge",
+        "secondary_judge",
+        "resolve_passage",
+        "resolve_passage",
+        "resolve_passage"
+      ],
+      "measured_by_role": [
+        {
+          "role": "resolve_passage",
+          "calls": 8,
+          "input": 800,
+          "output": 80,
+          "uncertain": 0
+        },
+        {
+          "role": "coverage_review",
+          "calls": 2,
+          "input": 200,
+          "output": 20,
+          "uncertain": 0
+        },
+        {
+          "role": "language_review",
+          "calls": 2,
+          "input": 200,
+          "output": 20,
+          "uncertain": 0
+        },
+        {
+          "role": "atomic_outline_reviewer",
+          "calls": 2,
+          "input": 200,
+          "output": 20,
+          "uncertain": 0
+        },
+        {
+          "role": "atomic_judge",
+          "calls": 2,
+          "input": 200,
+          "output": 20,
+          "uncertain": 0
+        },
+        {
+          "role": "secondary_outline_reviewer",
+          "calls": 2,
+          "input": 200,
+          "output": 20,
+          "uncertain": 0
+        },
+        {
+          "role": "secondary_judge",
+          "calls": 2,
+          "input": 200,
+          "output": 20,
+          "uncertain": 0
+        }
+      ]
+    }
+  }
+}

@@ -226,15 +226,35 @@ def _single_repair(fn):
 
 
 @_single_repair
-def improve_display(question,draft,*,review,context_sha256,store,proposer=None,max_steps=MAX_STEPS,candidate_accept=None,repair_reported=False):
+def improve_display(question,draft,*,review,context_sha256,store,proposer=None,max_steps=MAX_STEPS,
+                    candidate_accept=None,repair_reported=False,candidate_precheck=None,review_budget=None):
     """Run base strict gate then bounded repair. Only a trusted host opts in.
     proposer is a candidate generator, never a validator. No arbitrary code,
-    patch, new religious premise or source promotion is installed.
+    patch, new religious premise or source promotion is installed. The optional
+    meter covers enrolled external hooks; candidate_precheck/candidate_accept
+    are trusted local vetoes (Mizan supplies its own), never token services.
     """
     attempts=0
+    from .mizan import ReviewBudget, Refusal
     try:
         if not _text(question) or not _text(draft) or type(review) is not dict or "enabled" in review or not _hex(context_sha256) or type(store) is not RepairStore or type(repair_reported) is not bool or type(max_steps) is not int or not 1<=max_steps<=MAX_STEPS or (proposer is not None and not callable(proposer)) or (candidate_accept is not None and not callable(candidate_accept)):
             return RepairOutcome(_closed("repair_config_invalid"),"invalid")
+        if candidate_precheck is not None and not callable(candidate_precheck):
+            return RepairOutcome(_closed("repair_config_invalid"),"invalid")
+        if review_budget is not None:
+            if type(review_budget) is not ReviewBudget:
+                return RepairOutcome(_closed("review_meter_config"),"invalid")
+            try:
+                review_budget._validate(review, repair=True, proposer=proposer)
+            except Refusal as exc:
+                return RepairOutcome(_closed(str(exc)),"meter_refused")
+        def meter_fault():
+            if review_budget is None:
+                return None
+            status=review_budget.status
+            return None if status=="ok" else status
+        def meter_refusal():
+            return RepairOutcome(_closed(meter_fault() or "review_usage_unverified"),"meter_refused",attempts)
         opts=review.copy()
         proof=opts.get("proof_catalogue")
         if type(proof) is not reviewed_proof.DualProofCatalogue or opts.get("require_reviewed_graph") is not True:
@@ -255,6 +275,7 @@ def improve_display(question,draft,*,review,context_sha256,store,proposer=None,m
             if policy_anchor.policy_sha256()!=policy:return _closed("policy_drift")
             return value
         initial=gate(draft)
+        if meter_fault():return meter_refusal()
         if initial.action in ("kept","corrected"):
             if store.is_quarantined(binding) or (initial.text is not None and store.is_quarantined(_binding(question,initial.text,opts,context_sha256,policy))):return RepairOutcome(_closed("repair_report_pending"),"recorded_not_repairable")
             return RepairOutcome(initial,"unchanged")
@@ -274,11 +295,14 @@ def improve_display(question,draft,*,review,context_sha256,store,proposer=None,m
                 from_cache=False
                 if policy_anchor.policy_sha256()!=policy or _binding(question,draft,opts,context_sha256,policy)!=binding:
                     return RepairOutcome(_closed("policy_drift"),"recorded_not_repairable",attempts)
+                if review_budget is not None and not review_budget._can_invoke(proposer):
+                    return meter_refusal()
                 if not store._budget(binding):
                     return RepairOutcome(_closed("repair_budget_exhausted"),"budget_exhausted",attempts)
                 candidate=proposer(RepairRequest(question,current,reason,attempts+1))
             else:break
             attempts+=1
+            if meter_fault():return meter_refusal()
             if not _text(candidate) or _cycle_key(candidate) in seen:
                 store.fail(binding,quarantine=from_cache or report is not None)
                 return RepairOutcome(initial,"invalid_or_cycle",attempts)
@@ -289,8 +313,16 @@ def improve_display(question,draft,*,review,context_sha256,store,proposer=None,m
             if store.is_quarantined(candidate_key):
                 store.fail(binding,quarantine=from_cache or report is not None)
                 return RepairOutcome(initial,"candidate_report_pending",attempts)
+            # A host-owned, local veto cannot confer approval. A candidate
+            # that fails it cannot be published, hence no external review
+            # is needed. The full gate and final check still run on passing text.
+            if candidate_precheck is not None and candidate_precheck(candidate) is not True:
+                return RepairOutcome(_closed("candidate_precheck_refused"),"candidate_withheld",attempts)
+            if meter_fault():return meter_refusal()
             decision=gate(candidate)
+            if meter_fault():return meter_refusal()
             if _accepted(decision,candidate) and (candidate_accept is None or candidate_accept(candidate) is True):
+                if meter_fault():return meter_refusal()
                 if policy_anchor.policy_sha256()!=policy:return RepairOutcome(_closed("policy_drift"),"recorded_not_repairable",attempts)
                 if _binding(question,draft,opts,context_sha256,policy)!=binding:
                     return RepairOutcome(_closed("context_drift"),"recorded_not_repairable",attempts)
@@ -303,6 +335,7 @@ def improve_display(question,draft,*,review,context_sha256,store,proposer=None,m
                 if learned is None:return RepairOutcome(initial,"recorded_not_repairable",attempts)
                 store._budget(binding, resolved=True)
                 return RepairOutcome(replace(decision, action="corrected"),status,attempts,learned)
+            if meter_fault():return meter_refusal()
             if report is not None:
                 # A bad cached remedy must be revoked. For a fresh proposal,
                 # leave the original report revision unchanged for a later try.
@@ -313,4 +346,6 @@ def improve_display(question,draft,*,review,context_sha256,store,proposer=None,m
             current=candidate;reason=decision.review_status
         return RepairOutcome(initial,"no_verified_repair",attempts)
     except Exception:
+        if review_budget is not None and type(review_budget) is ReviewBudget and review_budget.status!="ok":
+            return RepairOutcome(_closed(review_budget.status),"meter_refused",attempts)
         return RepairOutcome(_closed("repair_error"),"error",attempts)

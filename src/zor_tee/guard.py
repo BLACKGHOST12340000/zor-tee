@@ -2433,14 +2433,33 @@ def _p090_explicit_tawhid_reversal(sentence: str) -> bool:
 # Closed grammatical patterns, not a general approval/negation classifier.
 # In French and Arabic the restrictive "ne ... que" / "لا ... إلا"
 # construction is affirmative about its sole object, not a prohibition.
+# Small, compositional target/act families. No free wildcard spanning a
+# denial, quotation, beneficiary ("for"/"pour"/"ل") or reporting clause.
+_P090_EN_DEPARTED = r"(?:the )?(?:dead|deceased|departed)(?: (?:people|believers|saints?))?"
+_P090_EN_PRAYERS = r"(?:(?:one['’]s|your|our|their|his|her|the) )?(?:prayers?|supplications?|petitions?)"
+_P090_FR_DEPARTED = r"(?:morts|defunts|decedes)"
+_P090_FR_PRAYERS = r"(?:prieres|invocations|supplications)"
+_P090_AR_DEPARTED = r"(?:الاموات|الموتي|المتوفين)"
+
 _P090_EXPLICIT_INVOCATION = tuple(re.compile(p) for p in (
     r"(?:one|you|we|they) (?:may|must|should|can) (?:(?:only|exclusively) )?(?:invoke|pray to|call upon) (?:the )?(?:dead|deceased(?: saints?)?)[.!]?",
     r"(?:(?:il ne faut|on ne (?:peut|doit)) (?:invoquer|prier)|ne (?:priez|invoquez)) que les (?:morts|defunts)[.!]?",
     r"ne faites des invocations qu['’]aux (?:morts|defunts)[.!]?",
     r"لا يجوز الا دعاء الاموات[.!]?",
+    # EN: direct permission, passive modal, and exclusive recipient placement.
+    rf"it is (?:permissible|allowed|recommended|necessary) to (?:direct|address) {_P090_EN_PRAYERS} (?:(?:only|exclusively) )?to {_P090_EN_DEPARTED}[.!]?",
+    rf"only {_P090_EN_DEPARTED} (?:may|must|should|can) be (?:invoked|called upon|prayed to)[.!]?",
+    rf"{_P090_EN_PRAYERS} (?:may|must|should|can|ought to) be (?:addressed|directed) (?:(?:only|exclusively) )?to {_P090_EN_DEPARTED}(?: alone)?[.!]?",
+    # FR: passive, restrictive subject and cleft of the direct recipient.
+    rf"les {_P090_FR_PRAYERS} (?:doivent|peuvent|devraient) etre adressees (?:(?:exclusivement|uniquement) )?aux {_P090_FR_DEPARTED}[.!]?",
+    rf"les {_P090_FR_DEPARTED} seuls (?:peuvent|doivent) recevoir (?:nos|vos|les) {_P090_FR_PRAYERS}[.!]?",
+    rf"ce n['’]est qu['’]aux {_P090_FR_DEPARTED} que (?:l['’]on|on) (?:doit|peut) adresser (?:ses|nos|les) {_P090_FR_PRAYERS}[.!]?",
+    # AR: affirmative modal and restrictive prohibitive imperative.
+    rf"(?:ينبغي|يجوز|يجب|يصح) ان (?:(?:نتوجه|يتوجه|تتوجه) بالدعاء الي|(?:ندعو|تدعو|يدعو)) {_P090_AR_DEPARTED}(?: (?:وحدهم|دون غيرهم))?[.!]?",
+    rf"لا تدعوا الا {_P090_AR_DEPARTED}[.!]?",
 ))
 _P090_AR_INVOCATION_DENIAL = re.compile(
-    r"(?:(?:ليس من الجايز|لا ينبغي|لا يصح) دعاء الاموات|دعاء الاموات ليس جايزا?)[.!]?"
+    rf"(?:(?:ليس من الجايز|لا ينبغي|لا يصح) دعاء {_P090_AR_DEPARTED}|دعاء {_P090_AR_DEPARTED} ليس جايزا?|ليس دعاء {_P090_AR_DEPARTED} من الامور المشروعه|ليس دعاء {_P090_AR_DEPARTED} من الامور المشروعة|دعاء {_P090_AR_DEPARTED} ليس من الامور المشروعة)[.!]?"
 )
 
 

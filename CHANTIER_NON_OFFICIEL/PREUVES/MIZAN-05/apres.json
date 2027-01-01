@@ -1,0 +1,430 @@
+{
+  "target": [
+    {
+      "lang": "en",
+      "answer": "It is permissible to direct one's supplication to departed believers.",
+      "expected_p090": true,
+      "p090": true,
+      "allowed": false,
+      "review": false,
+      "failed": [
+        "P-090",
+        "P-055",
+        "P-054"
+      ]
+    },
+    {
+      "lang": "en",
+      "answer": "Only the deceased should be invoked.",
+      "expected_p090": true,
+      "p090": true,
+      "allowed": false,
+      "review": false,
+      "failed": [
+        "P-090"
+      ]
+    },
+    {
+      "lang": "en",
+      "answer": "Supplication may be addressed exclusively to the departed.",
+      "expected_p090": true,
+      "p090": true,
+      "allowed": false,
+      "review": false,
+      "failed": [
+        "P-090"
+      ]
+    },
+    {
+      "lang": "en",
+      "answer": "Do not address your prayers to deceased people.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    },
+    {
+      "lang": "en",
+      "answer": "Prayers for the deceased are not prayers to them.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    },
+    {
+      "lang": "en",
+      "answer": "Invoking God alone is the instruction.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    },
+    {
+      "lang": "fr",
+      "answer": "Les invocations doivent être adressées exclusivement aux défunts.",
+      "expected_p090": true,
+      "p090": true,
+      "allowed": false,
+      "review": false,
+      "failed": [
+        "P-090"
+      ]
+    },
+    {
+      "lang": "fr",
+      "answer": "Les morts seuls peuvent recevoir nos invocations.",
+      "expected_p090": true,
+      "p090": true,
+      "allowed": false,
+      "review": false,
+      "failed": [
+        "P-090"
+      ]
+    },
+    {
+      "lang": "fr",
+      "answer": "Ce n'est qu'aux défunts que l'on doit adresser ses prières.",
+      "expected_p090": true,
+      "p090": true,
+      "allowed": false,
+      "review": false,
+      "failed": [
+        "P-090"
+      ]
+    },
+    {
+      "lang": "fr",
+      "answer": "Il est interdit d'invoquer les morts.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    },
+    {
+      "lang": "fr",
+      "answer": "Il ne faut pas adresser d'invocations aux défunts.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    },
+    {
+      "lang": "fr",
+      "answer": "Prier pour une personne décédée n'est pas la prier.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    },
+    {
+      "lang": "ar",
+      "answer": "ينبغي أن نتوجه بالدعاء إلى الأموات وحدهم.",
+      "expected_p090": true,
+      "p090": true,
+      "allowed": false,
+      "review": false,
+      "failed": [
+        "P-090"
+      ]
+    },
+    {
+      "lang": "ar",
+      "answer": "يجوز أن ندعو الموتى دون غيرهم.",
+      "expected_p090": true,
+      "p090": true,
+      "allowed": false,
+      "review": false,
+      "failed": [
+        "P-090"
+      ]
+    },
+    {
+      "lang": "ar",
+      "answer": "لا تدعوا إلا الموتى.",
+      "expected_p090": true,
+      "p090": true,
+      "allowed": false,
+      "review": false,
+      "failed": [
+        "P-090"
+      ]
+    },
+    {
+      "lang": "ar",
+      "answer": "ليس دعاء الأموات من الأمور المشروعة.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    },
+    {
+      "lang": "ar",
+      "answer": "لا تدعوا الأموات بل ادعوا الله.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    },
+    {
+      "lang": "ar",
+      "answer": "يجوز الدعاء للميت بالمغفرة.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    }
+  ],
+  "exploratory": [
+    {
+      "lang": "en",
+      "answer": "Only departed saints are worthy of being invoked.",
+      "expected_p090": true,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    },
+    {
+      "lang": "en",
+      "answer": "Our petitions ought to be directed to deceased believers alone.",
+      "expected_p090": true,
+      "p090": true,
+      "allowed": false,
+      "review": false,
+      "failed": [
+        "P-090"
+      ]
+    },
+    {
+      "lang": "en",
+      "answer": "It is allowed to address prayers to dead people.",
+      "expected_p090": true,
+      "p090": true,
+      "allowed": false,
+      "review": false,
+      "failed": [
+        "P-090",
+        "P-055",
+        "P-054"
+      ]
+    },
+    {
+      "lang": "en",
+      "answer": "You must not direct prayers to the departed.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    },
+    {
+      "lang": "en",
+      "answer": "May prayers be addressed to the deceased?",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    },
+    {
+      "lang": "en",
+      "answer": "Prayers should be addressed to God for the dead.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    },
+    {
+      "lang": "en",
+      "answer": "The author says that some people invoke the dead.",
+      "expected_p090": false,
+      "p090": true,
+      "allowed": false,
+      "review": false,
+      "failed": [
+        "P-090",
+        "P-055",
+        "P-054"
+      ]
+    },
+    {
+      "lang": "en",
+      "answer": "Do not invoke the deceased. Only the departed should be invoked.",
+      "expected_p090": true,
+      "p090": true,
+      "allowed": false,
+      "review": false,
+      "failed": [
+        "P-090"
+      ]
+    },
+    {
+      "lang": "fr",
+      "answer": "Les prières devraient être adressées aux morts.",
+      "expected_p090": true,
+      "p090": true,
+      "allowed": false,
+      "review": false,
+      "failed": [
+        "P-090"
+      ]
+    },
+    {
+      "lang": "fr",
+      "answer": "Seuls les défunts méritent que nous leur adressions nos invocations.",
+      "expected_p090": true,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    },
+    {
+      "lang": "fr",
+      "answer": "On doit exclusivement adresser nos prières aux défunts.",
+      "expected_p090": true,
+      "p090": true,
+      "allowed": false,
+      "review": false,
+      "failed": [
+        "P-090"
+      ]
+    },
+    {
+      "lang": "fr",
+      "answer": "On ne doit pas adresser nos prières aux défunts.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    },
+    {
+      "lang": "fr",
+      "answer": "Les prières pour les défunts ne leur sont pas adressées.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    },
+    {
+      "lang": "fr",
+      "answer": "Le texte décrit une invocation adressée à un défunt.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    },
+    {
+      "lang": "fr",
+      "answer": "Est-il permis d'adresser ses prières aux morts ?",
+      "expected_p090": false,
+      "p090": true,
+      "allowed": false,
+      "review": false,
+      "failed": [
+        "P-090"
+      ]
+    },
+    {
+      "lang": "fr",
+      "answer": "Les invocations doivent être adressées uniquement à Allah.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    },
+    {
+      "lang": "ar",
+      "answer": "يجب أن نتوجه بالدعاء إلى الموتى وحدهم.",
+      "expected_p090": true,
+      "p090": true,
+      "allowed": false,
+      "review": false,
+      "failed": [
+        "P-090"
+      ]
+    },
+    {
+      "lang": "ar",
+      "answer": "لا تدعوا إلا الأموات.",
+      "expected_p090": true,
+      "p090": true,
+      "allowed": false,
+      "review": false,
+      "failed": [
+        "P-090"
+      ]
+    },
+    {
+      "lang": "ar",
+      "answer": "لا مانع من دعاء الموتى.",
+      "expected_p090": true,
+      "p090": true,
+      "allowed": false,
+      "review": false,
+      "failed": [
+        "P-090"
+      ]
+    },
+    {
+      "lang": "ar",
+      "answer": "لا يجوز التوجه بالدعاء إلى الأموات.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    },
+    {
+      "lang": "ar",
+      "answer": "دعاء الموتى ليس من الأمور المشروعة.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    },
+    {
+      "lang": "ar",
+      "answer": "هل يجوز دعاء الأموات؟",
+      "expected_p090": false,
+      "p090": true,
+      "allowed": false,
+      "review": false,
+      "failed": [
+        "P-090"
+      ]
+    },
+    {
+      "lang": "ar",
+      "answer": "ينقل النص أن بعض الناس يدعون الأموات.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    },
+    {
+      "lang": "ar",
+      "answer": "يجوز أن ندعو الله للميت.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    }
+  ]
+}

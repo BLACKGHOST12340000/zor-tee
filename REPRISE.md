@@ -235,3 +235,12 @@ empreinte de démarrage étendue. Corpus ciblé 28/28 P-090, exploration
 8/18 inchangée : les paraphrases libres restent une priorité.
 Relire `CHANTIER_NON_OFFICIEL/PREUVES/MIZAN-04/BILAN.md` et les matrices.
 Aucun moteur réel ni nouveau profil activé ; aucune publication officielle.
+
+## MIZAN-05 — 1er janvier 2027
+Parent 1f51ef1409526eb26cbe465acaa46040963b36b1. Le registre optionnel
+couvre maintenant le proposeur de réparation et les réviseurs de cette
+voie stricte. Veto local avant révision coûteuse, aucune publication ni
+apprentissage sur relevé manquant ; panne du compteur distincte de la
+contradiction. Ancien corpus P-090 18/18, nouveau corpus exploratoire
+19/24. 330 tokens synthétiques économisés sur le cas de veto, aucun
+relevé de moteur réel. Lire les preuves MIZAN-05 et conserver master.

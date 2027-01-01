@@ -311,6 +311,7 @@ _REVIEW_ROLES = ("outline_reviewer", "resolve_passage", "judge", "propose",
                  "coverage_review", "language_review", "atomic_outline_reviewer",
                  "atomic_judge", "secondary_outline_reviewer", "secondary_judge",
                  "source_verifier", "review_diagnostic")
+_METER_ROLES = _REVIEW_ROLES + ("repair_proposer",)
 
 
 @dataclass(frozen=True)
@@ -355,10 +356,10 @@ class ReviewBudget:
         self._inflight = 0
         self._used = 0
         self._fault = None
-        self._rows = {k: [0, 0, 0, 0, 0] for k in _REVIEW_ROLES}
+        self._rows = {k: [0, 0, 0, 0, 0] for k in _METER_ROLES}
 
     def wrap(self, role, *, max_input, max_output, invoke, observe):
-        _need(type(role) is str and role in _REVIEW_ROLES and
+        _need(type(role) is str and role in _METER_ROLES and
               _int(max_input, 0, 2**31-1) and _int(max_output, 0, 2**31-1)
               and callable(invoke) and callable(observe)
               and invoke is not observe, "review_meter_config")
@@ -375,6 +376,18 @@ class ReviewBudget:
         """Aggregate completed/uncertain calls, without any content."""
         with self._lock:
             return tuple(ReviewCost(k, *v) for k,v in self._rows.items())
+
+    def _can_invoke(self, hook):
+        """Sequential repair preflight before debiting its persistent quota.
+        The actual call still reserves atomically and rechecks the limit.
+        """
+        with self._lock:
+            if self._fault is not None or self._inflight:
+                return False
+            if self._used + self._pending + hook.max_input + hook.max_output > self._limit:
+                self._fault = "review_budget_exhausted"
+                return False
+            return True
 
     def _call(self, hook, args):
         cap = hook.max_input + hook.max_output
@@ -414,14 +427,19 @@ class ReviewBudget:
             row[2] += usage.output_tokens
         return result
 
-    def _validate(self, review):
+    def _validate(self, review, *, repair=False, proposer=None):
         """Check before generation, and don't mask reused independent hooks."""
         from .independent_semantic import separate_callbacks
         from .source_quorum import PinnedCatalogue
         _need(self.status == "ok", self.status)
         adapters = []
-        for role in _REVIEW_ROLES:
-            value = review.get(role)
+        roles = _REVIEW_ROLES + (("repair_proposer",) if repair else ())
+        for role in roles:
+            # Native proposals are deliberately disabled in the repair loop.
+            # Its distinct candidate generator must instead be metered.
+            if repair and role == "propose":
+                continue
+            value = proposer if role == "repair_proposer" else review.get(role)
             if value is None:
                 continue
             if role == "source_verifier" and type(value) is PinnedCatalogue:
@@ -468,11 +486,14 @@ def respond(engine, settings, question, *, count_tokens, generate, review,
         review = review.copy()
         if review_budget is not None:
             stage = "review_meter_config"
-            _need(type(review_budget) is ReviewBudget and improvement_store is None
+            from .auto_improvement import RepairStore
+            _need(type(review_budget) is ReviewBudget
+                  and (improvement_store is None or type(improvement_store) is RepairStore)
                   and type(review.get("economize_review", False)) is bool,
                   "review_meter_config")
             try:
-                review_budget._validate(review)
+                review_budget._validate(review, repair=improvement_store is not None,
+                                        proposer=repair_proposer)
             except Refusal as exc:
                 return Result("withheld", None, str(exc))
             # Opt-in only; keep complete diagnostics for legacy callers.
@@ -530,7 +551,10 @@ def respond(engine, settings, question, *, count_tokens, generate, review,
                 _need(type(evolution_store) is EvolutionStore, "evolution_store")
                 steps=evolution_store.profile(_evolution_context(req.fingerprint,req.options,review,repair_reported=repair_reported))
             repaired = improve_display(question, draft, review=review, context_sha256=context,
-                                       store=improvement_store, proposer=repair_proposer,candidate_accept=check_repair,max_steps=steps,repair_reported=repair_reported)
+                                       store=improvement_store, proposer=repair_proposer,
+                                       candidate_accept=check_repair, candidate_precheck=check_repair,
+                                       max_steps=steps, repair_reported=repair_reported,
+                                       review_budget=review_budget)
             decision = repaired.decision
         else:
             _need(repair_proposer is None and evolution_store is None and not repair_reported, "repair_store_required")

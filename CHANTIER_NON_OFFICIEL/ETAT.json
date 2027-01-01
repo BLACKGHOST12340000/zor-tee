@@ -18,7 +18,7 @@
     "profil_active": false,
     "commit": "97da67d682d05c224e68237dec1e6dd1a8d63ef1"
   },
-  "prochaine_etape": "MIZAN-05 : paraphrases inédites, abstentions et diagnostics, budget externe intégral et qualification réelle",
+  "prochaine_etape": "MIZAN-06 : transport et usage par tentative, stabilité questions/descriptions, qualification moteur et consommateurs Guard review",
   "publication": "autorisation explicite requise",
   "mizan04": {
     "status": "candidat_non_officiel",
@@ -29,6 +29,22 @@
     "echecs": 0,
     "cible_p090": "28/28",
     "exploration_p090": "8/18",
+    "suite_complete_reexecutee": false,
+    "moteur_reel": false,
+    "profil_active": false,
+    "commit": "1f51ef1409526eb26cbe465acaa46040963b36b1"
+  },
+  "mizan05": {
+    "status": "candidat_non_officiel",
+    "parent": "1f51ef1409526eb26cbe465acaa46040963b36b1",
+    "preuves": "CHANTIER_NON_OFFICIEL/PREUVES/MIZAN-05/BILAN.md",
+    "tests_selection_finale": 1322,
+    "tests_nouveaux": 30,
+    "echecs": 0,
+    "cible_p090": "18/18",
+    "exploration_p090": "19/24",
+    "budget_reparation": "opt-in, hooks inscrits; transports réels non qualifiés",
+    "tokens_synthetiques_veto": "1760 -> 1430",
     "suite_complete_reexecutee": false,
     "moteur_reel": false,
     "profil_active": false
