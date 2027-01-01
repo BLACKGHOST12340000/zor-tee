@@ -98,6 +98,7 @@ def observe_turn(
     judge: Optional[Callable[[ClaimRequest, Passage], ClaimFinding]] = None,
     propose: Optional[Callable[[ProposalInput], Optional[str]]] = None,
     review_diagnostic: Optional[Callable[[str], None]] = None,
+    short_circuit: bool = False,
 ) -> Observation:
     """Return diagnostic-only evidence for a completed draft, never a public answer.
 
@@ -112,6 +113,8 @@ def observe_turn(
     """
     if enabled is not True:
         return Observation("disabled")
+    if type(short_circuit) is not bool:
+        return Observation("reference_config_invalid")
     setup = _setup_diagnostic(manifest, normalize_hadith_labels, outline_reviewer,
                               resolve_passage, judge, propose)
     if setup is not None:
@@ -187,7 +190,8 @@ def observe_turn(
                                      Passage(p.text, replace(p.evidence))))
 
     result = revision.review_once(question, draft, outline_reviewer=outline,
-                                  claim_reviewer=review, replacement_provider=replacement)
+                                  claim_reviewer=review, replacement_provider=replacement,
+                                  **({"short_circuit": True} if short_circuit else {}))
     for code in diagnostics:
         try:
             review_diagnostic(code)

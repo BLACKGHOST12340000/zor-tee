@@ -305,8 +305,157 @@ class Result:
     review: Optional[bool] = None  # Context flag for returned text only
 
 
+# Only review hooks that can perform external work. The model cannot select
+# the hooks, caps or readback. Pinned local catalogues are not token services.
+_REVIEW_ROLES = ("outline_reviewer", "resolve_passage", "judge", "propose",
+                 "coverage_review", "language_review", "atomic_outline_reviewer",
+                 "atomic_judge", "secondary_outline_reviewer", "secondary_judge",
+                 "source_verifier", "review_diagnostic")
+
+
+@dataclass(frozen=True)
+class ReviewReservation:
+    request_id: str
+    role: str
+    max_input: int
+    max_output: int
+
+
+@dataclass(frozen=True)
+class ReviewUsage:
+    request_id: str
+    input_tokens: int
+    output_tokens: int
+
+
+@dataclass(frozen=True)
+class ReviewCost:
+    role: str
+    calls: int
+    input_tokens: int
+    output_tokens: int
+    uncertain_reserved: int
+    uncertain_calls: int
+
+
+class ReviewBudget:
+    """Opt-in fail-closed host accounting for external review calls.
+
+    One ledger for a sequential turn/campaign; no prompts, passages or results
+    are retained. Reserve before every invocation, settle from the independent
+    host readback. Unknown usage is not a measured zero. A fault is terminal.
+    The host must actually enforce transport limits and account for retries;
+    this boundary cannot constrain unreported network calls.
+    """
+    def __init__(self, total_tokens):
+        _need(_int(total_tokens, 0, 2**63-1), "review_budget")
+        self._limit = total_tokens
+        self._lock = threading.Lock()
+        self._pending = 0
+        self._inflight = 0
+        self._used = 0
+        self._fault = None
+        self._rows = {k: [0, 0, 0, 0, 0] for k in _REVIEW_ROLES}
+
+    def wrap(self, role, *, max_input, max_output, invoke, observe):
+        _need(type(role) is str and role in _REVIEW_ROLES and
+              _int(max_input, 0, 2**31-1) and _int(max_output, 0, 2**31-1)
+              and callable(invoke) and callable(observe)
+              and invoke is not observe, "review_meter_config")
+        from .independent_semantic import separate_callbacks
+        _need(separate_callbacks(invoke, observe), "review_meter_config")
+        return _MeteredReview(self, role, max_input, max_output, invoke, observe)
+
+    @property
+    def status(self):
+        with self._lock:
+            return self._fault or ("review_calls_pending" if self._inflight else "ok")
+
+    def costs(self):
+        """Aggregate completed/uncertain calls, without any content."""
+        with self._lock:
+            return tuple(ReviewCost(k, *v) for k,v in self._rows.items())
+
+    def _call(self, hook, args):
+        cap = hook.max_input + hook.max_output
+        reservation = ReviewReservation(secrets.token_hex(16), hook.role,
+                                        hook.max_input, hook.max_output)
+        with self._lock:
+            _need(self._fault is None, self._fault or "review_budget")
+            if self._used + self._pending + cap > self._limit:
+                self._fault = "review_budget_exhausted"
+                raise Refusal(self._fault)
+            self._pending += cap
+            self._inflight += 1
+            row = self._rows[hook.role]
+            row[0] += 1
+        try:
+            result = hook.invoke(reservation, *args)
+            usage = hook.observe(reservation.request_id)
+            _need(type(usage) is ReviewUsage and
+                  type(usage.request_id) is str and usage.request_id == reservation.request_id
+                  and _int(usage.input_tokens, 0, hook.max_input)
+                  and _int(usage.output_tokens, 0, hook.max_output),
+                  "review_usage_unverified")
+        except BaseException:
+            with self._lock:
+                self._pending -= cap
+                self._inflight -= 1
+                self._used += cap
+                row[3] += cap
+                row[4] += 1
+                self._fault = self._fault or "review_usage_unverified"
+            raise
+        with self._lock:
+            self._pending -= cap
+            self._inflight -= 1
+            self._used += usage.input_tokens + usage.output_tokens
+            row[1] += usage.input_tokens
+            row[2] += usage.output_tokens
+        return result
+
+    def _validate(self, review):
+        """Check before generation, and don't mask reused independent hooks."""
+        from .independent_semantic import separate_callbacks
+        from .source_quorum import PinnedCatalogue
+        _need(self.status == "ok", self.status)
+        adapters = []
+        for role in _REVIEW_ROLES:
+            value = review.get(role)
+            if value is None:
+                continue
+            if role == "source_verifier" and type(value) is PinnedCatalogue:
+                continue
+            _need(type(value) is _MeteredReview and value.ledger is self
+                  and value.role == role and _int(value.max_input, 0, 2**31-1)
+                  and _int(value.max_output, 0, 2**31-1)
+                  and callable(value.invoke) and callable(value.observe)
+                  and separate_callbacks(value.invoke, value.observe), "review_meter_config")
+            adapters.append(value.invoke)
+        _need(separate_callbacks(*adapters), "review_meter_hooks_not_separate")
+        first = review.get("outline_reviewer")
+        if type(first) is _MeteredReview:
+            with self._lock:
+                _need(self._used + self._pending + first.max_input + first.max_output
+                      <= self._limit, "review_budget_exhausted")
+
+
+@dataclass(frozen=True)
+class _MeteredReview:
+    ledger: ReviewBudget
+    role: str
+    max_input: int
+    max_output: int
+    invoke: object
+    observe: object
+
+    def __call__(self, *args):
+        return self.ledger._call(self, args)
+
+
 def respond(engine, settings, question, *, count_tokens, generate, review,
-            enabled=False, passages=(), improvement_store=None, repair_proposer=None, evolution_store=None, repair_reported=False):
+            enabled=False, passages=(), improvement_store=None, repair_proposer=None, evolution_store=None, repair_reported=False,
+            review_budget=None):
     """Host callbacks are trusted. Never stream or log the unreviewed draft."""
     if enabled is not True:
         return Result("disabled", None, "disabled")
@@ -317,6 +466,17 @@ def respond(engine, settings, question, *, count_tokens, generate, review,
               callable(review.get("coverage_review")) and
               callable(review.get("language_review")), "review_required")
         review = review.copy()
+        if review_budget is not None:
+            stage = "review_meter_config"
+            _need(type(review_budget) is ReviewBudget and improvement_store is None
+                  and type(review.get("economize_review", False)) is bool,
+                  "review_meter_config")
+            try:
+                review_budget._validate(review)
+            except Refusal as exc:
+                return Result("withheld", None, str(exc))
+            # Opt-in only; keep complete diagnostics for legacy callers.
+            review["economize_review"] = True
         # Refuse incomplete or impossible review wiring before spending tokens.
         stage = "repair_config_invalid"
         check_review = review.copy()
@@ -375,6 +535,9 @@ def respond(engine, settings, question, *, count_tokens, generate, review,
         else:
             _need(repair_proposer is None and evolution_store is None and not repair_reported, "repair_store_required")
             decision = host_publication.decide_display(question, draft, enabled=True, **review)
+        # Review callbacks may catch errors. A meter fault is still a veto.
+        if review_budget is not None and review_budget.status != "ok":
+            return Result("withheld", None, review_budget.status)
         if decision.action not in ("kept", "corrected"):
             return Result("withheld", None, decision.review_status)
         text = decision.text
@@ -1052,6 +1215,7 @@ class AdaptiveReport:
     output_tokens: int
     plan: dict
     decision: str
+    review_costs: tuple = ()
 
 
 def _adaptive_stage(group, cases, *, evaluate, repeats, deadline, fingerprint,
@@ -1104,7 +1268,7 @@ def calibrate_adaptive_checked(engine, profiles, screening, train, holdout, *,
                               count_tokens, invoke, observe, reviews, assess,
                               prompt_limit, total_token_budget, budget=4096,
                               repeats=3, seconds=1800, retrieve=None, gate=None,
-                              peak_limit_ms=None, p99_limit_ms=None):
+                              peak_limit_ms=None, p99_limit_ms=None, review_budget=None):
     """Three disjoint stages; one finalist, independently confirmed and held out.
 
     Every scored turn goes through checked transport and the publication gate.
@@ -1127,6 +1291,11 @@ def calibrate_adaptive_checked(engine, profiles, screening, train, holdout, *,
     _need(callable(count_tokens) and callable(assess) and assess is not invoke and assess is not observe
           and (retrieve is None or callable(retrieve)) and (gate is None or type(gate) is HostGate),
           "external_assessment")
+    if review_budget is not None:
+        _need(type(review_budget) is ReviewBudget, "review_meter_config")
+        _need(not any(row.calls for row in review_budget.costs()), "review_meter_not_fresh")
+        for options in reviews.values():
+            review_budget._validate(options)
     # Validate every case's static scope before any retrieval, counting or generation.
     for part in parts:
         for case in part:
@@ -1163,7 +1332,10 @@ def calibrate_adaptive_checked(engine, profiles, screening, train, holdout, *,
 
         run = respond if gate is None else gate.respond
         result = run(engine, settings, case.question, count_tokens=count_tokens, generate=generate,
-                     review=reviews[case.language], enabled=True, passages=passages)
+                     review=reviews[case.language], enabled=True, passages=passages,
+                     **({"review_budget": review_budget} if review_budget is not None else {}))
+        _need(review_budget is None or review_budget.status == "ok",
+              "review_budget_failed")
         _need(result.action == "kept" and used is not None, "unavailable")
         elapsed = max(.001, (time.monotonic_ns()-start)/1000000)
         marks, critical = assess(case.question, result, repeat)
@@ -1205,7 +1377,8 @@ def calibrate_adaptive_checked(engine, profiles, screening, train, holdout, *,
         trial = replace(trial,consistency=_digest(asdict(trial)))
         _check_trial(engine,trial)
     return AdaptiveReport(fingerprint,partition,profiles,screen,trial,calls,input_tokens,
-                          output_tokens,plan,decision)
+                          output_tokens,plan,decision,
+                          review_budget.costs() if review_budget is not None else ())
 
 
 def save_checked(directory, engine, trial, *, key):
@@ -1225,7 +1398,7 @@ def save_checked(directory, engine, trial, *, key):
 
 
 def respond_checked(directory, engine, receipt, question, *, key, count_tokens,
-                    invoke, observe, review, enabled=False, passages=()):
+                    invoke, observe, review, enabled=False, passages=(), review_budget=None):
     """Explicit checked activation for one turn; verify live transport and review.
 
     The signing key, receipt, calibration and readback must come from the trusted
@@ -1246,7 +1419,8 @@ def respond_checked(directory, engine, receipt, question, *, key, count_tokens,
         return generate(request)
 
     result = respond(engine, profile, question, count_tokens=count_tokens, generate=guarded,
-                     review=review, enabled=True, passages=passages)
+                     review=review, enabled=True, passages=passages,
+                     **({"review_budget": review_budget} if review_budget is not None else {}))
     try:
         _need(binding(engine) == verified_binding, "stale_profile")
     except Exception:

@@ -1,0 +1,24 @@
+{
+  "version": "11.23.1",
+  "policy_sha256": "9bf9882eb263074f2aae32d9c6217594c76f64f25fa1bcdaa64e80807b175228",
+  "unified_sha256": "1699f202e89dee8a2a2bd8dcd6e2563be7bd206b29e9de65d87fdb2d62c7cc61",
+  "mizan_files": {
+    "mizan": "69f48a5b1f987870d6492b096acf523c9d279ac166d19b5035e4780544168128",
+    "host_observation": "8dec0d02bac728ae38e5c5d1fc90b942770a92d2fc6125c7d5737bf3bcb03c7c",
+    "host_publication": "935782c6a16d19b2a3c0aacac5f606891971a661ac6e1afc0bca26ea9380f8a2",
+    "targeted_revision": "124006308389385bfb825223f4d1b4da2f2b3804ffe035ad3cf8f7c579012280",
+    "host_onboarding": "5f3520e1a8cdfa25292128379ee754ed9c698e1ba81cdb4f4fa2ca8b79746e4b",
+    "documentary_route": "75477ff232cebdfb6eec248da1d53e721b0792711100ff66fddcaa9a82d1349f",
+    "web_fallback": "5cddb93d6a2172fe4a0a05be8ad55b632f11569363315a3849b65d54ad8b9bdf",
+    "rag": "c9180452ecc1c8341bfe21f860774805f479e4938499f6bdf367073e0e9e84ef",
+    "terrain_runtime": "e762823812b29a7b2c0300af00eecb4ad442a36c82c2e6c5b06405e3ab088d98",
+    "seed": "e2b546249ec9aecffd66a66f94ae0e1cde315518398148da3ae3545cac3e5fda",
+    "diffuse": "c63018f0d01bf4ad346b296b0bd97655e9923f0ea2e584859cd354ef83058010",
+    "multilingue": "3f681d7e47155f15031a239ff5e93af54618d82436e46e66f93e6892a7f5b6d1"
+  },
+  "axiome_core_verified": true,
+  "axiome_piliers_verified": true,
+  "guard_layers": 19,
+  "verdict_layers": 20,
+  "scope": "partial source reconstruction; not full synchronization audit"
+}

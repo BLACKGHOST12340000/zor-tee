@@ -214,3 +214,16 @@ Commande passive :
 `PYTHONPATH=src python -m zor_tee.mizan mizan/universel.json --screen 45 --train 120 --reserve 30 --prompt-tokens 2048`.
 Prochaine priorité : mesures indépendantes du coût des révisions, analyse
 des abstentions attendues et tests FR/AR/EN avec une vraie matrice de moteurs.
+
+## MIZAN-03 — 1er janvier 2027
+
+Base MIZAN-02 cfbe6f6c544b08f6aae7cd1f70eb1f939908317a. Branche
+`mizan-hardening` exclusivement. Nouvelle voie opt-in de réservation,
+comptage et refus en cas de relevé externe invalide ; arrêt anticipé
+uniquement lorsqu'une publication est déjà impossible. Critère v4 inchangé.
+634 tests historiques récupérés réussis avant et après ; 42 ciblés finaux
+réussis. Mesure synthétique 81 → 63 appels et 8910 → 6930 tokens déclarés.
+Pas de mesure réelle ni suite intégrale rejouée sur la copie partielle.
+Relire `MIZAN.md` et `CHANTIER_NON_OFFICIEL/LIRE-DABORD.md`.
+Le dossier de chantier conserve la méthode, le point de reprise, le plan
+et les preuves cumulatives. Ne pas pousser sur master avant accord.

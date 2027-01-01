@@ -1,0 +1,22 @@
+{
+  "version_officielle": "11.23.1",
+  "branche_officielle": "master",
+  "base_officielle": "26d2c9b5774c87e9dd42fce0d2a62630080ed5d2",
+  "guard60": "6f6e3e3b20113e7839e6f04ff368bf6eee685405",
+  "branche_chantier": "mizan-hardening",
+  "mizan01": "c7c2a79808b98eba2f82954096b6cfb49e494732",
+  "mizan02": "cfbe6f6c544b08f6aae7cd1f70eb1f939908317a",
+  "mizan03": {
+    "status": "candidat_non_officiel",
+    "parent": "cfbe6f6c544b08f6aae7cd1f70eb1f939908317a",
+    "preuves": "CHANTIER_NON_OFFICIEL/PREUVES/MIZAN-03/BILAN.md",
+    "regression_historique": 634,
+    "tests_cibles_finaux": 42,
+    "echecs": 0,
+    "suite_complete_reexecutee": false,
+    "moteur_reel": false,
+    "profil_active": false
+  },
+  "prochaine_etape": "MIZAN-04 : corpus multilingue inédit, abstentions et refus injustifiés, budget externe intégral et qualification réelle",
+  "publication": "autorisation explicite requise"
+}

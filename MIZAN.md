@@ -210,3 +210,62 @@ Les sept adaptateurs sont exercés via des doubles de transport et de
 relecture. Les notes et les compteurs synthétiques ne valident pas un
 moteur réel ni la qualité religieuse sur trois langues. Le budget est une
 borne pour une campagne, pas une limite universelle de facturation.
+
+## MIZAN-03 — budget des révisions et abstention anticipée (candidat)
+
+Le nouveau `ReviewBudget(total_tokens)` est opt-in. Le code existant sans
+budget conserve ses diagnostics complets et ses règles de publication.
+L'hôte fournit un adaptateur pour chaque callback externe configuré, en
+conservant les signatures de résultat habituelles. Exemple d'interface :
+
+```python
+ledger = m.ReviewBudget(12000)
+review["judge"] = ledger.wrap(
+    "judge", max_input=2048, max_output=256,
+    invoke=adapter_judge, observe=read_usage_judge,
+)
+# adapter_judge(ticket, request, passage) -> ClaimFinding
+# read_usage_judge(ticket.request_id) -> ReviewUsage
+# Enrôler de la même façon tous les autres callbacks de review.
+result = m.respond_checked(directory, engine, receipt, question, key=key,
+                           count_tokens=compter, invoke=appeler,
+                           observe=lire_execution, review=review,
+                           review_budget=ledger, enabled=True)
+costs = ledger.costs()
+```
+
+Chaque réservation contient un identifiant aléatoire, un rôle et des plafonds
+d'entrée/sortie. L'hôte doit appliquer ces plafonds au transport, interdire la
+troncature silencieuse et inclure tous les appels/retries du callback dans le
+relevé. Le relevé exact est `ReviewUsage(request_id, input_tokens, output_tokens)`,
+avec compteurs entiers non négatifs distincts et dans les plafonds. Un relevé
+manquant, invalide ou excessif est un veto même si le réviseur intercepte
+l'erreur. Les appels incertains sont présentés séparément :
+`uncertain_reserved` est une réservation prudente, pas une consommation
+mesurée ni une garantie de borne réelle si le transport a violé le contrat.
+Une erreur de comptage après invocation rend le registre inutilisable pour
+la suite. Un refus statique avant le premier appel n'engage pas de tokens.
+Les adaptateurs distincts évitent de masquer accidentellement un même callback
+derrière des wrappers ; ils ne prouvent pas l'indépendance de leurs modèles.
+
+Le registre est propre à un tour ou une campagne séquentielle. Pour
+`calibrate_adaptive_checked(..., review_budget=ledger)`, utiliser un registre
+neuf ; `AdaptiveReport.review_costs` fournit les compteurs agrégés séparés.
+La règle qualité/tokens v4 et le reçu restent ceux du moteur principal.
+Il ne s'agit pas d'un nouveau critère de sélection ou de qualification
+multimoteur. Le coût des appels cachés, du retrieval, du scorer indépendant
+et de la réparation autonome n'est pas couvert. Le chemin de réparation
+avec ce budget est refusé avant génération ; le catalogue épinglé local
+reste déterministe. Les adaptations des moteurs de révision restent à tester.
+
+Le mode `economize_review=True` (activé automatiquement par la voie
+avec registre) interrompt uniquement la première passe à un verdict
+NON_VERIFIE ou la seconde à un verdict non CONFORME. Une correction
+possible n'est pas court-circuitée. Les réponses autorisées passent
+toujours tous les contrôles requis, y compris Guard et Minhaj.
+Les listes de diagnostic des réponses suspendues peuvent être partielles ;
+une contradiction non examinée ne peut plus être annoncée dans le repli.
+Aucun profil n'est activé automatiquement et tout changement d'empreinte
+exige une nouvelle calibration.
+
+Voir `tests/test_mizan03.py` et `CHANTIER_NON_OFFICIEL/PREUVES/MIZAN-03`.

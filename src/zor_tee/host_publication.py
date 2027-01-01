@@ -51,6 +51,8 @@ def _language_review_configuration(mode, language, reviewer):
 
 def _configuration_error(question, options):
     """Shared static prerequisites for preflight and publication."""
+    if type(options["economize_review"]) is not bool:
+        return "review_config_invalid"
     mode = options["mode"]
     language = options["language"]
     language_review = options["language_review"]
@@ -109,7 +111,8 @@ def decide_display(question: str, draft: str, *, manifest: object,
                    review_diagnostic=None, require_proposition_review: bool = False,
                    atomic_outline_reviewer=None, atomic_judge=None, require_evidence_witness: bool = False,
                    require_independent_quorum: bool = False, secondary_outline_reviewer=None,
-                   secondary_judge=None, quran_snapshot=None, source_verifier=None, proof_catalogue=None, require_reviewed_graph: bool=False) -> DisplayDecision:
+                   secondary_judge=None, quran_snapshot=None, source_verifier=None, proof_catalogue=None, require_reviewed_graph: bool=False,
+                   economize_review: bool = False) -> DisplayDecision:
     """Call before sending any bytes; the host sends only this result's text.
 
     Never return the draft on refusal, unavailable evidence or policy failure.
@@ -210,6 +213,7 @@ def decide_display(question: str, draft: str, *, manifest: object,
             outline_reviewer=outline_reviewer, resolve_passage=resolve_passage,
             judge=judge, propose=propose, normalize_hadith_labels=normalize_hadith_labels,
             review_diagnostic=review_diagnostic,
+            **({"short_circuit": True} if economize_review else {}),
         )
         review = observation.diagnostic
         if review is None:

@@ -1,0 +1,913 @@
+{
+  "method": "Synthetic fixture: 100 input + 10 output tokens per callback, not real inference",
+  "rows": [
+    {
+      "language": "fr",
+      "missing": null,
+      "expected": "kept",
+      "exhaustive": {
+        "action": "kept",
+        "status": "unchanged",
+        "calls": 9,
+        "tokens": 990,
+        "roles": [
+          {
+            "role": "outline_reviewer",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "resolve_passage",
+            "calls": 3,
+            "input_tokens": 300,
+            "output_tokens": 30,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "judge",
+            "calls": 3,
+            "input_tokens": 300,
+            "output_tokens": 30,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "coverage_review",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "language_review",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          }
+        ]
+      },
+      "short_circuit": {
+        "action": "kept",
+        "status": "unchanged",
+        "calls": 9,
+        "tokens": 990,
+        "roles": [
+          {
+            "role": "outline_reviewer",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "resolve_passage",
+            "calls": 3,
+            "input_tokens": 300,
+            "output_tokens": 30,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "judge",
+            "calls": 3,
+            "input_tokens": 300,
+            "output_tokens": 30,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "coverage_review",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "language_review",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          }
+        ]
+      }
+    },
+    {
+      "language": "fr",
+      "missing": 0,
+      "expected": "withheld",
+      "exhaustive": {
+        "action": "withheld",
+        "status": "source_unverified",
+        "calls": 6,
+        "tokens": 660,
+        "roles": [
+          {
+            "role": "outline_reviewer",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "resolve_passage",
+            "calls": 3,
+            "input_tokens": 300,
+            "output_tokens": 30,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "judge",
+            "calls": 2,
+            "input_tokens": 200,
+            "output_tokens": 20,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          }
+        ]
+      },
+      "short_circuit": {
+        "action": "withheld",
+        "status": "source_unverified",
+        "calls": 2,
+        "tokens": 220,
+        "roles": [
+          {
+            "role": "outline_reviewer",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "resolve_passage",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          }
+        ]
+      }
+    },
+    {
+      "language": "fr",
+      "missing": 1,
+      "expected": "withheld",
+      "exhaustive": {
+        "action": "withheld",
+        "status": "source_unverified",
+        "calls": 6,
+        "tokens": 660,
+        "roles": [
+          {
+            "role": "outline_reviewer",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "resolve_passage",
+            "calls": 3,
+            "input_tokens": 300,
+            "output_tokens": 30,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "judge",
+            "calls": 2,
+            "input_tokens": 200,
+            "output_tokens": 20,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          }
+        ]
+      },
+      "short_circuit": {
+        "action": "withheld",
+        "status": "source_unverified",
+        "calls": 4,
+        "tokens": 440,
+        "roles": [
+          {
+            "role": "outline_reviewer",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "resolve_passage",
+            "calls": 2,
+            "input_tokens": 200,
+            "output_tokens": 20,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "judge",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          }
+        ]
+      }
+    },
+    {
+      "language": "fr",
+      "missing": 2,
+      "expected": "withheld",
+      "exhaustive": {
+        "action": "withheld",
+        "status": "source_unverified",
+        "calls": 6,
+        "tokens": 660,
+        "roles": [
+          {
+            "role": "outline_reviewer",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "resolve_passage",
+            "calls": 3,
+            "input_tokens": 300,
+            "output_tokens": 30,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "judge",
+            "calls": 2,
+            "input_tokens": 200,
+            "output_tokens": 20,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          }
+        ]
+      },
+      "short_circuit": {
+        "action": "withheld",
+        "status": "source_unverified",
+        "calls": 6,
+        "tokens": 660,
+        "roles": [
+          {
+            "role": "outline_reviewer",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "resolve_passage",
+            "calls": 3,
+            "input_tokens": 300,
+            "output_tokens": 30,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "judge",
+            "calls": 2,
+            "input_tokens": 200,
+            "output_tokens": 20,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          }
+        ]
+      }
+    },
+    {
+      "language": "ar",
+      "missing": null,
+      "expected": "kept",
+      "exhaustive": {
+        "action": "kept",
+        "status": "unchanged",
+        "calls": 9,
+        "tokens": 990,
+        "roles": [
+          {
+            "role": "outline_reviewer",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "resolve_passage",
+            "calls": 3,
+            "input_tokens": 300,
+            "output_tokens": 30,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "judge",
+            "calls": 3,
+            "input_tokens": 300,
+            "output_tokens": 30,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "coverage_review",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "language_review",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          }
+        ]
+      },
+      "short_circuit": {
+        "action": "kept",
+        "status": "unchanged",
+        "calls": 9,
+        "tokens": 990,
+        "roles": [
+          {
+            "role": "outline_reviewer",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "resolve_passage",
+            "calls": 3,
+            "input_tokens": 300,
+            "output_tokens": 30,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "judge",
+            "calls": 3,
+            "input_tokens": 300,
+            "output_tokens": 30,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "coverage_review",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "language_review",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          }
+        ]
+      }
+    },
+    {
+      "language": "ar",
+      "missing": 0,
+      "expected": "withheld",
+      "exhaustive": {
+        "action": "withheld",
+        "status": "source_unverified",
+        "calls": 6,
+        "tokens": 660,
+        "roles": [
+          {
+            "role": "outline_reviewer",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "resolve_passage",
+            "calls": 3,
+            "input_tokens": 300,
+            "output_tokens": 30,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "judge",
+            "calls": 2,
+            "input_tokens": 200,
+            "output_tokens": 20,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          }
+        ]
+      },
+      "short_circuit": {
+        "action": "withheld",
+        "status": "source_unverified",
+        "calls": 2,
+        "tokens": 220,
+        "roles": [
+          {
+            "role": "outline_reviewer",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "resolve_passage",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          }
+        ]
+      }
+    },
+    {
+      "language": "ar",
+      "missing": 1,
+      "expected": "withheld",
+      "exhaustive": {
+        "action": "withheld",
+        "status": "source_unverified",
+        "calls": 6,
+        "tokens": 660,
+        "roles": [
+          {
+            "role": "outline_reviewer",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "resolve_passage",
+            "calls": 3,
+            "input_tokens": 300,
+            "output_tokens": 30,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "judge",
+            "calls": 2,
+            "input_tokens": 200,
+            "output_tokens": 20,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          }
+        ]
+      },
+      "short_circuit": {
+        "action": "withheld",
+        "status": "source_unverified",
+        "calls": 4,
+        "tokens": 440,
+        "roles": [
+          {
+            "role": "outline_reviewer",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "resolve_passage",
+            "calls": 2,
+            "input_tokens": 200,
+            "output_tokens": 20,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "judge",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          }
+        ]
+      }
+    },
+    {
+      "language": "ar",
+      "missing": 2,
+      "expected": "withheld",
+      "exhaustive": {
+        "action": "withheld",
+        "status": "source_unverified",
+        "calls": 6,
+        "tokens": 660,
+        "roles": [
+          {
+            "role": "outline_reviewer",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "resolve_passage",
+            "calls": 3,
+            "input_tokens": 300,
+            "output_tokens": 30,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "judge",
+            "calls": 2,
+            "input_tokens": 200,
+            "output_tokens": 20,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          }
+        ]
+      },
+      "short_circuit": {
+        "action": "withheld",
+        "status": "source_unverified",
+        "calls": 6,
+        "tokens": 660,
+        "roles": [
+          {
+            "role": "outline_reviewer",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "resolve_passage",
+            "calls": 3,
+            "input_tokens": 300,
+            "output_tokens": 30,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "judge",
+            "calls": 2,
+            "input_tokens": 200,
+            "output_tokens": 20,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          }
+        ]
+      }
+    },
+    {
+      "language": "en",
+      "missing": null,
+      "expected": "kept",
+      "exhaustive": {
+        "action": "kept",
+        "status": "unchanged",
+        "calls": 9,
+        "tokens": 990,
+        "roles": [
+          {
+            "role": "outline_reviewer",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "resolve_passage",
+            "calls": 3,
+            "input_tokens": 300,
+            "output_tokens": 30,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "judge",
+            "calls": 3,
+            "input_tokens": 300,
+            "output_tokens": 30,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "coverage_review",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "language_review",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          }
+        ]
+      },
+      "short_circuit": {
+        "action": "kept",
+        "status": "unchanged",
+        "calls": 9,
+        "tokens": 990,
+        "roles": [
+          {
+            "role": "outline_reviewer",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "resolve_passage",
+            "calls": 3,
+            "input_tokens": 300,
+            "output_tokens": 30,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "judge",
+            "calls": 3,
+            "input_tokens": 300,
+            "output_tokens": 30,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "coverage_review",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "language_review",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          }
+        ]
+      }
+    },
+    {
+      "language": "en",
+      "missing": 0,
+      "expected": "withheld",
+      "exhaustive": {
+        "action": "withheld",
+        "status": "source_unverified",
+        "calls": 6,
+        "tokens": 660,
+        "roles": [
+          {
+            "role": "outline_reviewer",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "resolve_passage",
+            "calls": 3,
+            "input_tokens": 300,
+            "output_tokens": 30,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "judge",
+            "calls": 2,
+            "input_tokens": 200,
+            "output_tokens": 20,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          }
+        ]
+      },
+      "short_circuit": {
+        "action": "withheld",
+        "status": "source_unverified",
+        "calls": 2,
+        "tokens": 220,
+        "roles": [
+          {
+            "role": "outline_reviewer",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "resolve_passage",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          }
+        ]
+      }
+    },
+    {
+      "language": "en",
+      "missing": 1,
+      "expected": "withheld",
+      "exhaustive": {
+        "action": "withheld",
+        "status": "source_unverified",
+        "calls": 6,
+        "tokens": 660,
+        "roles": [
+          {
+            "role": "outline_reviewer",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "resolve_passage",
+            "calls": 3,
+            "input_tokens": 300,
+            "output_tokens": 30,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "judge",
+            "calls": 2,
+            "input_tokens": 200,
+            "output_tokens": 20,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          }
+        ]
+      },
+      "short_circuit": {
+        "action": "withheld",
+        "status": "source_unverified",
+        "calls": 4,
+        "tokens": 440,
+        "roles": [
+          {
+            "role": "outline_reviewer",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "resolve_passage",
+            "calls": 2,
+            "input_tokens": 200,
+            "output_tokens": 20,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "judge",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          }
+        ]
+      }
+    },
+    {
+      "language": "en",
+      "missing": 2,
+      "expected": "withheld",
+      "exhaustive": {
+        "action": "withheld",
+        "status": "source_unverified",
+        "calls": 6,
+        "tokens": 660,
+        "roles": [
+          {
+            "role": "outline_reviewer",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "resolve_passage",
+            "calls": 3,
+            "input_tokens": 300,
+            "output_tokens": 30,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "judge",
+            "calls": 2,
+            "input_tokens": 200,
+            "output_tokens": 20,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          }
+        ]
+      },
+      "short_circuit": {
+        "action": "withheld",
+        "status": "source_unverified",
+        "calls": 6,
+        "tokens": 660,
+        "roles": [
+          {
+            "role": "outline_reviewer",
+            "calls": 1,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "resolve_passage",
+            "calls": 3,
+            "input_tokens": 300,
+            "output_tokens": 30,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          },
+          {
+            "role": "judge",
+            "calls": 2,
+            "input_tokens": 200,
+            "output_tokens": 20,
+            "uncertain_reserved": 0,
+            "uncertain_calls": 0
+          }
+        ]
+      }
+    }
+  ],
+  "aggregate": {
+    "exhaustive_calls": 81,
+    "short_circuit_calls": 63,
+    "exhaustive_tokens": 8910,
+    "short_circuit_tokens": 6930,
+    "accepted": 3,
+    "expected_abstentions": 9
+  }
+}

@@ -74,7 +74,8 @@ def _outline(reviewer: OutlineReviewer, draft: Draft) -> Optional[tuple[ClaimSpa
 def review_once(question: str, answer: str, *,
                 outline_reviewer: Optional[OutlineReviewer] = None,
                 claim_reviewer: Optional[ClaimValidator] = None,
-                replacement_provider: Optional[ReplacementProvider] = None) -> RevisionResult:
+                replacement_provider: Optional[ReplacementProvider] = None,
+                short_circuit: bool = False) -> RevisionResult:
     """Review one local replacement and return only an optional shadow suggestion.
 
     The reviewed outline must include every material claim and cover all non-
@@ -85,9 +86,26 @@ def review_once(question: str, answer: str, *,
     before: tuple[State, ...] = ()
     after: tuple[State, ...] = ()
 
+    def findings(text, spans, *, corrected=False):
+        if not short_circuit:
+            return review_claims(question, text, spans, validator=claim_reviewer).findings
+        # Stop only when promotion is already impossible. Do not skip a
+        # contradicted first-pass claim: the sole correction may be legitimate.
+        # Revisit *all* claims after a correction if they continue to pass.
+        out = []
+        for span in spans:
+            decision = review_claims(question, text, (span,), validator=claim_reviewer).findings
+            out.extend(decision)
+            if (len(decision) != 1 or decision[0].state is State.NON_VERIFIE
+                    or corrected and decision[0].state is not State.CONFORME):
+                break
+        return tuple(out)
+
     def stop(status):
         return RevisionResult(status, before=before, after=after)
 
+    if type(short_circuit) is not bool:
+        return stop("invalid_input")
     if not _text(question) or not _text(answer):
         return stop("invalid_input")
     if not callable(outline_reviewer) or not callable(claim_reviewer):
@@ -96,7 +114,7 @@ def review_once(question: str, answer: str, *,
         spans = _outline(outline_reviewer, Draft(question, answer))
         if spans is None:
             return stop("outline_unverified")
-        first = review_claims(question, answer, spans, validator=claim_reviewer).findings
+        first = findings(answer, spans)
         before = tuple(f.state for f in first)
         if len(first) != len(spans) or State.NON_VERIFIE in before:
             return stop("source_unverified")
@@ -123,7 +141,7 @@ def review_once(question: str, answer: str, *,
         )
         if _outline(outline_reviewer, Draft(question, candidate)) != shifted:
             return stop("revision_outline_unverified")
-        second = review_claims(question, candidate, shifted, validator=claim_reviewer).findings
+        second = findings(candidate, shifted, corrected=True)
         after = tuple(f.state for f in second)
         if len(second) != len(first) or any(state is not State.CONFORME for state in after):
             return stop("revision_unverified")
