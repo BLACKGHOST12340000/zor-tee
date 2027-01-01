@@ -2,7 +2,7 @@
 import math
 from dataclasses import replace,asdict
 import pytest
-from test_mizan import E,A,B,TRAIN,TEST
+from test_mizan import E,A,B,TRAIN,TEST, fixture_review
 from zor_tee import mizan as m
 
 
@@ -70,7 +70,7 @@ def test_timing_failure(monkeypatch):
     def broken(r):
         raise TimeoutError("PRIVATE")
     r,t=m.measure_turn(E,A,"PRIVATE",count_tokens=bool,generate=broken,enabled=True,
-                       review=dict(language_review=bool,coverage_review=bool))
+                       review=fixture_review())
     assert r.text is None and t.output_tokens is None and t.input_tokens==50
     assert abs(t.before_ms+t.callback_ms+t.after_ms-t.total_ms)<1e-6
     assert "PRIVATE" not in repr(asdict(t))

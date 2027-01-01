@@ -73,6 +73,19 @@ def _passage(p: object, ref: str) -> bool:
                 p.evidence.evidence_id)))
 
 
+def _setup_diagnostic(manifest, normalize_hadith_labels, outline_reviewer,
+                      resolve_passage, judge, propose):
+    """Validate static host wiring without executing callbacks."""
+    if type(normalize_hadith_labels) is not bool:
+        return Observation("reference_config_invalid")
+    setup_status = host_onboarding.plan(manifest)["status"]
+    if setup_status != "observation_candidate":
+        return Observation("integration_gaps", integration_reason=setup_status)
+    if not all(callable(x) for x in (outline_reviewer, resolve_passage, judge, propose)):
+        return Observation("hooks_missing")
+    return None
+
+
 def observe_turn(
     question: str,
     draft: str,
@@ -99,13 +112,10 @@ def observe_turn(
     """
     if enabled is not True:
         return Observation("disabled")
-    if type(normalize_hadith_labels) is not bool:
-        return Observation("reference_config_invalid")
-    setup_status = host_onboarding.plan(manifest)["status"]
-    if setup_status != "observation_candidate":
-        return Observation("integration_gaps", integration_reason=setup_status)
-    if not all(callable(x) for x in (outline_reviewer, resolve_passage, judge, propose)):
-        return Observation("hooks_missing")
+    setup = _setup_diagnostic(manifest, normalize_hadith_labels, outline_reviewer,
+                              resolve_passage, judge, propose)
+    if setup is not None:
+        return setup
     if not _text(question, MAX_TURN) or not _text(draft, MAX_TURN):
         return Observation("invalid_input")
 

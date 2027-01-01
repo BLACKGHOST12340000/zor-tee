@@ -1,5 +1,6 @@
 """Explicit pre-display gate. Not a generator, transport, or storage layer."""
 from dataclasses import dataclass, replace
+from inspect import signature
 from typing import Optional
 
 from . import guard, host_observation, manhaj, tahqiq, context_integrity, independent_semantic, policy_anchor
@@ -48,6 +49,57 @@ def _language_review_configuration(mode, language, reviewer):
     return None
 
 
+def _configuration_error(question, options):
+    """Shared static prerequisites for preflight and publication."""
+    mode = options["mode"]
+    language = options["language"]
+    language_review = options["language_review"]
+    require_coverage = options["require_coverage"]
+    coverage_review = options["coverage_review"]
+    require_proposition_review = options["require_proposition_review"]
+    require_evidence_witness = options["require_evidence_witness"]
+    require_independent_quorum = options["require_independent_quorum"]
+    require_reviewed_graph = options["require_reviewed_graph"]
+    proof_catalogue = options["proof_catalogue"]
+    secondary_outline_reviewer = options["secondary_outline_reviewer"]
+    secondary_judge = options["secondary_judge"]
+    source_verifier = options["source_verifier"]
+    atomic_outline_reviewer = options["atomic_outline_reviewer"]
+    resolve_passage = options["resolve_passage"]
+    atomic_judge = options["atomic_judge"]
+    if type(mode) is not str or mode not in ("review", "doctrinal", "comparative"):
+        return "mode_invalid"
+    if mode == "doctrinal" and noel_intent(question) != "ruling":
+        return "doctrinal_scope_unconfirmed"
+    language_error = _language_review_configuration(mode, language, language_review)
+    if language_error is not None:
+        return language_error
+
+    if require_coverage is not True:
+        return "coverage_required"
+    if not callable(coverage_review):
+        return "coverage_review_missing"
+
+    if any(type(flag) is not bool for flag in (require_proposition_review,require_evidence_witness,require_independent_quorum,require_reviewed_graph)):
+        return "proposition_config_invalid"
+    if require_reviewed_graph:
+        require_independent_quorum=True
+    if proof_catalogue is not None and not require_independent_quorum:
+        return "proposition_graph_config_invalid"
+    if require_independent_quorum:
+        require_evidence_witness=True
+        if not all(callable(x) for x in (secondary_outline_reviewer,secondary_judge)) or (source_verifier is not None and not callable(source_verifier)):
+            return "quorum_hooks_missing"
+        if not independent_semantic.separate_callbacks(atomic_outline_reviewer,resolve_passage,atomic_judge,secondary_outline_reviewer,secondary_judge,source_verifier):
+            return "quorum_hooks_not_separate"
+    # Quorum implies both prior gates: no flag can weaken them.
+    require_proposition_review = require_proposition_review or require_evidence_witness
+    if require_proposition_review:
+        if not all(callable(x) for x in (atomic_outline_reviewer, atomic_judge, resolve_passage)):
+            return "proposition_review_missing"
+    return None
+
+
 def decide_display(question: str, draft: str, *, manifest: object,
                    enabled: bool = False, language: str = "fr",
                    mode: str = "review", language_review=_LANGUAGE_REVIEW_UNSET,
@@ -73,37 +125,14 @@ def decide_display(question: str, draft: str, *, manifest: object,
         return DisplayDecision("disabled", None, "disabled")
     loc = language if type(language) is str and language in _FALLBACKS else "fr"
     contradicted, unconfirmed = _FALLBACKS[loc]
-    if type(mode) is not str or mode not in ("review", "doctrinal", "comparative"):
-        return DisplayDecision("withheld", unconfirmed, "mode_invalid")
-    if mode == "doctrinal" and noel_intent(question) != "ruling":
-        return DisplayDecision("withheld", unconfirmed, "doctrinal_scope_unconfirmed")
-    language_error = _language_review_configuration(mode, language, language_review)
-    if language_error is not None:
-        return DisplayDecision("withheld", unconfirmed, language_error)
-
-    if require_coverage is not True:
-        return DisplayDecision("withheld", unconfirmed, "coverage_required")
-    if not callable(coverage_review):
-        return DisplayDecision("withheld", unconfirmed, "coverage_review_missing")
-
-    if any(type(flag) is not bool for flag in (require_proposition_review,require_evidence_witness,require_independent_quorum,require_reviewed_graph)):
-        return DisplayDecision("withheld", unconfirmed, "proposition_config_invalid")
-    if require_reviewed_graph:
-        require_independent_quorum=True
-    if proof_catalogue is not None and not require_independent_quorum:
-        return DisplayDecision("withheld",unconfirmed,"proposition_graph_config_invalid")
-    if require_independent_quorum:
-        require_evidence_witness=True
-        if not all(callable(x) for x in (secondary_outline_reviewer,secondary_judge)) or (source_verifier is not None and not callable(source_verifier)):
-            return DisplayDecision("withheld", unconfirmed, "quorum_hooks_missing")
-        if not independent_semantic.separate_callbacks(atomic_outline_reviewer,resolve_passage,atomic_judge,secondary_outline_reviewer,secondary_judge,source_verifier):
-            return DisplayDecision("withheld",unconfirmed,"quorum_hooks_not_separate")
-    # Quorum implies both prior gates: no flag can weaken them.
+    configuration_error = _configuration_error(question, locals())
+    if configuration_error is not None:
+        return DisplayDecision("withheld", unconfirmed, configuration_error)
+    require_independent_quorum = require_independent_quorum or require_reviewed_graph
+    require_evidence_witness = require_evidence_witness or require_independent_quorum
     require_proposition_review = require_proposition_review or require_evidence_witness
     policy_before = None
     if require_proposition_review:
-        if not all(callable(x) for x in (atomic_outline_reviewer, atomic_judge, resolve_passage)):
-            return DisplayDecision("withheld", unconfirmed, "proposition_review_missing")
         try:
             policy_before = policy_anchor.policy_sha256()
         except Exception:
@@ -198,6 +227,43 @@ def decide_display(question: str, draft: str, *, manifest: object,
         return DisplayDecision("withheld", fallback, review.status)
     except Exception:
         return DisplayDecision("withheld", unconfirmed, "review_error")
+
+
+_DISPLAY_SIGNATURE = signature(decide_display)
+
+
+def review_preflight(question, review):
+    """Fixed refusal reason or None; no reviewer or generator is executed."""
+    if type(review) is not dict or "enabled" in review:
+        return "review_config_invalid"
+    try:
+        bound = _DISPLAY_SIGNATURE.bind(question, None, enabled=True, **review)
+    except TypeError:
+        return "review_config_invalid"
+    bound.apply_defaults()
+    options = bound.arguments
+    error = _configuration_error(question, options)
+    if error is not None:
+        return error
+    from . import reviewed_proof
+    graph = options["require_reviewed_graph"]
+    quorum = options["require_independent_quorum"] or graph
+    proposition = options["require_proposition_review"] or options["require_evidence_witness"] or quorum
+    proof = options["proof_catalogue"]
+    if (proof is not None and (not quorum or type(proof) not in
+            (reviewed_proof.PinnedProofCatalogue, reviewed_proof.DualProofCatalogue))
+            or type(proof) is reviewed_proof.DualProofCatalogue and not graph):
+        return "proposition_graph_config_invalid"
+    if graph and proof is None:
+        return "proposition_graph_catalogue_missing"
+    if proposition and not independent_semantic.separate_callbacks(
+            options["atomic_outline_reviewer"], options["resolve_passage"], options["atomic_judge"]):
+        return "proposition_hooks_not_separate"
+    setup = host_observation._setup_diagnostic(
+        options["manifest"], options["normalize_hadith_labels"],
+        options["outline_reviewer"], options["resolve_passage"],
+        options["judge"], options["propose"])
+    return setup.status if setup is not None else None
 
 
 @dataclass(frozen=True)

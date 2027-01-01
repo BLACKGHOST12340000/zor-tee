@@ -100,3 +100,31 @@ Les erreurs de reprise receipt_missing et receipt_unreadable distinguent absence
 
 Voir [STABILITE.md](STABILITE.md) pour local.3 et `mizan/tests.txt` pour local.2. Le test direct utilise pytest et les imports du projet depuis la racine extraite. Dans une copie jetable, exécuter `python3 -B -m pytest -q tests/test_mizan.py tests/test_mizan_stress.py` après avoir configuré PYTHONPATH comme ci-dessus. Le compte rendu inclut aussi les essais historiques, les restrictions et la comparaison des empreintes.
 
+
+## MIZAN-01 — activation contrôlée et prévalidation (candidat)
+
+Deux chemins explicites, compatibles mais non équivalents :
+
+- `save` conserve un profil candidat au format 1. `restore` charge un candidat
+  des formats 1 et 2 ; ce n'est pas une autorisation de publication.
+- `save_checked` lie au format 2 le profil au moteur, à la politique, à
+  l'empreinte de l'essai contrôlé, au corpus, à la règle et au nombre
+  d'évaluations. Le reçu et la clé HMAC restent sous contrôle de l'hôte.
+  `restore_checked` refuse le format 1, sans migration automatique.
+- `respond_checked(directory, engine, receipt, question, key=key,
+  count_tokens=count_tokens, invoke=invoke, observe=observe, review=review,
+  enabled=True)` vérifie le reçu qualifié, la liaison courante et la
+  relecture du transport, puis applique le chemin de révision existant.
+  L'activation est explicite, limitée au tour ; le chemin ordinaire
+  `respond` reste disponible pour les essais et anciennes intégrations.
+- Avant préparation et génération, `respond` contrôle la déclaration de
+  l'hôte, la configuration et les hooks exigés par la révision, y compris
+  la configuration de réparation le cas échéant. Un refus statique
+  n'appelle ni le compteur de tokens ni le moteur. Les contrôles effectifs
+  et les vérifications de politique après génération restent obligatoires.
+
+Le format 2 authentifie un résultat de campagne déclaré par l'hôte, pas
+l'indépendance réelle des évaluateurs ni le modèle distant. Les anciens
+reçus liés au code d'une autre version doivent être recalibrés ; ne pas
+les requalifier par conversion. Le banc synthétique ne mesure ni la
+qualité du raisonnement d'un moteur réel ni son débit.

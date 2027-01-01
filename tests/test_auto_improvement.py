@@ -1,4 +1,5 @@
 import json
+from copy import deepcopy
 from types import SimpleNamespace
 import pytest
 from zor_tee import auto_improvement as a,reviewed_proof as g,independent_semantic as s,host_publication as pub
@@ -18,7 +19,11 @@ def env(tmp_path,monkeypatch):
     def o2(r):return o(r)
     def judge(r):return s.Judgment(r.sha256,"supported",True,witnesses=(s.Witness(0,len(r.passage.text),r.passage.text),),inference="direct")
     def j2(r):return judge(r)
-    review=dict(manifest={},coverage_review=lambda *args:True,resolve_passage=ps.get,atomic_outline_reviewer=o,atomic_judge=judge,
+    from zor_tee.host_onboarding import SAMPLES
+    review=dict(manifest=deepcopy(SAMPLES["declared_all"]),coverage_review=lambda *args:True,
+                outline_reviewer=lambda _:pytest.fail("native observation isolated"),
+                judge=lambda *_:pytest.fail("native observation isolated"),
+                resolve_passage=ps.get,atomic_outline_reviewer=o,atomic_judge=judge,
                 secondary_outline_reviewer=o2,secondary_judge=j2,source_verifier=v,proof_catalogue=d,require_reviewed_graph=True)
     store=a.RepairStore(tmp_path/"local",secret=SECRET,persist_text=True)
     return review,store

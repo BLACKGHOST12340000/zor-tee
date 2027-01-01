@@ -317,6 +317,30 @@ def respond(engine, settings, question, *, count_tokens, generate, review,
               callable(review.get("coverage_review")) and
               callable(review.get("language_review")), "review_required")
         review = review.copy()
+        # Refuse incomplete or impossible review wiring before spending tokens.
+        stage = "repair_config_invalid"
+        check_review = review.copy()
+        if improvement_store is not None:
+            from .auto_improvement import RepairStore
+            from .reviewed_proof import DualProofCatalogue
+            from .source_quorum import PinnedCatalogue
+            from .evolution import EvolutionStore
+            _need(type(improvement_store) is RepairStore and
+                  (repair_proposer is None or callable(repair_proposer)) and
+                  (evolution_store is None or type(evolution_store) is EvolutionStore),
+                  "repair_config_invalid")
+            if type(review.get("proof_catalogue")) is not DualProofCatalogue or review.get("require_reviewed_graph") is not True:
+                return Result("withheld", None, "repair_strict_graph_required")
+            verifier = review.get("source_verifier")
+            if verifier is not None and type(verifier) is not PinnedCatalogue:
+                return Result("withheld", None, "repair_pinned_provenance_required")
+            check_review["propose"] = lambda _: None
+        elif repair_proposer is not None or evolution_store is not None or repair_reported:
+            return Result("withheld", None, "repair_store_required")
+        stage = "review_required"
+        error = host_publication.review_preflight(question, check_review)
+        if error is not None:
+            return Result("withheld", None, error)
         stage = "prepare_failed"
         req = prepare(engine, settings, question, count_tokens=count_tokens, passages=passages)
         stage = "generation_failed"
@@ -675,21 +699,36 @@ def _directory(directory):
         raise Refusal("directory") from None
 
 
-def _record(engine, profile, key, *, expected_binding=None):
+def _qualification(value):
+    _need(type(value) is dict and set(value) == {"trial_sha256", "dataset_sha256", "rule", "evaluations"}
+          and _hex(value["trial_sha256"]) and _hex(value["dataset_sha256"])
+          and value["rule"] == "quality-first-v3" and _int(value["evaluations"], 1, 100000),
+          "invalid_qualification")
+    return value
+
+
+def _record(engine, profile, key, *, expected_binding=None, qualification=None):
     _check_key(key)
     engine.options(profile)
     current = binding(engine)
     if expected_binding is not None:
         _need(current == expected_binding, "stale_trial")
     body = {"format": 1, "binding": current, "settings": asdict(profile)}
-    mac = hmac.new(key, b"zor-tee/mizan/v1\0" + _json(body), hashlib.sha256).hexdigest()
+    if qualification is not None:
+        body.update(format=2, qualification=_qualification(qualification))
+    domain = b"zor-tee/mizan/v2\0" if qualification is not None else b"zor-tee/mizan/v1\0"
+    mac = hmac.new(key, domain + _json(body), hashlib.sha256).hexdigest()
     return _json([body, mac])
 
 
 def save(directory, engine, profile, *, key, expected_binding=None):
     """Save an immutable candidate. Store returned receipt separately at host."""
-    directory = _directory(directory)
     data = _record(engine, profile, key, expected_binding=expected_binding)
+    return _persist_record(directory, data)
+
+
+def _persist_record(directory, data):
+    directory = _directory(directory)
     receipt = hashlib.sha256(data).hexdigest()
     path = directory / (receipt + ".json")
     with disk.exclusive_lock(directory / ".mizan.lock"):
@@ -709,8 +748,7 @@ def save(directory, engine, profile, *, key, expected_binding=None):
     return receipt
 
 
-def restore(directory, engine, receipt, *, key):
-    """Load only the record named by an independently retained exact receipt."""
+def _restore(directory, engine, receipt, *, key, require_checked=False):
     _need(_hex(receipt), "receipt")
     _check_key(key)
     directory = _directory(directory)
@@ -724,10 +762,24 @@ def restore(directory, engine, receipt, *, key):
     try:
         body, _ = json.loads(raw)
         profile = Settings(**body["settings"])
+        version = body["format"]
+        _need(type(version) is int and version in (1, 2), "invalid_record")
+        qualification = _qualification(body["qualification"]) if version == 2 else None
     except (KeyError, TypeError, ValueError, RecursionError):
         raise Refusal("invalid_record") from None
-    _need(hmac.compare_digest(raw, _record(engine, profile, key)), "identity_or_key")
-    return profile
+    _need(hmac.compare_digest(raw, _record(engine, profile, key, qualification=qualification)), "identity_or_key")
+    _need(not require_checked or version == 2, "checked_profile_required")
+    return profile, body["binding"]
+
+
+def restore(directory, engine, receipt, *, key):
+    """Restore a candidate (legacy or checked), not permission to activate."""
+    return _restore(directory, engine, receipt, key=key)[0]
+
+
+def restore_checked(directory, engine, receipt, *, key):
+    """Restore only an authenticated checked-campaign candidate."""
+    return _restore(directory, engine, receipt, key=key, require_checked=True)[0]
 
 
 class HostGate:
@@ -875,7 +927,41 @@ def save_checked(directory, engine, trial, *, key):
           and limits.get("host_readback") is True and limits.get("balanced_positions") is True
           and limits.get("require_engine") is True and _hex(trial.fingerprint),
           "checked_proposal_required")
-    return save(directory, engine, trial.proposed, key=key, expected_binding=trial.fingerprint)
+    qualification = dict(trial_sha256=trial.consistency, dataset_sha256=trial.dataset,
+                         rule=trial.rule, evaluations=trial.evaluations)
+    data = _record(engine, trial.proposed, key, expected_binding=trial.fingerprint,
+                   qualification=qualification)
+    return _persist_record(directory, data)
+
+
+def respond_checked(directory, engine, receipt, question, *, key, count_tokens,
+                    invoke, observe, review, enabled=False, passages=()):
+    """Explicit checked activation for one turn; verify live transport and review.
+
+    The signing key, receipt, calibration and readback must come from the trusted
+    host. Legacy candidates cannot authorize this path. No automatic activation.
+    """
+    if enabled is not True:
+        return Result("disabled", None, "disabled")
+    try:
+        profile, verified_binding = _restore(directory, engine, receipt, key=key,
+                                             require_checked=True)
+        generate = checked_generator(engine, invoke=invoke, observe=observe)
+    except Exception:
+        return Result("withheld", None, "checked_profile_unverified")
+
+    def guarded(request):
+        _need(request.fingerprint == verified_binding and binding(engine) == verified_binding,
+              "stale_profile")
+        return generate(request)
+
+    result = respond(engine, profile, question, count_tokens=count_tokens, generate=guarded,
+                     review=review, enabled=True, passages=passages)
+    try:
+        _need(binding(engine) == verified_binding, "stale_profile")
+    except Exception:
+        return Result("withheld", None, "checked_profile_unverified")
+    return result
 
 
 def record_trial(engine, trial, journal_path, *, key, expected_checkpoint):

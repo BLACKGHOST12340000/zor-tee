@@ -84,10 +84,11 @@ def test_wrong_engine_context(tmp_path):
     assert s.evolve(bank(tmp_path,"d"),bank(tmp_path,"r"),evaluate=wrong)["status"]=="evaluation_failed"
 def test_mizan_profile_applied(tmp_path,monkeypatch):
     from zor_tee import mizan as m,reviewed_proof as g,auto_improvement as a
-    from test_mizan import E,A
+    from test_mizan import E,A,fixture_review
     from test_dual_proof import build
     ps,c1,c2,v=build(tmp_path,10)
-    review=dict(manifest={},coverage_review=lambda *args:True,language_review=lambda *args:True,
+    review=fixture_review(resolve_passage=lambda _:None, atomic_outline_reviewer=lambda _:None,
+                atomic_judge=lambda _:None, secondary_outline_reviewer=lambda _:None, secondary_judge=lambda _:None,
                 proof_catalogue=g.DualProofCatalogue(c1,c2),require_reviewed_graph=True,source_verifier=v)
     ctx=m.evolution_context(E,A,review)
     s=e.EvolutionStore(tmp_path/"ev",secret=SECRET,context_sha256=ctx)

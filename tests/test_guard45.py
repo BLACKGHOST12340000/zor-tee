@@ -59,8 +59,9 @@ def test_tawhid_review():
 
 
 def test_mizan_final_review():
+    from test_mizan import fixture_review
     req = NS(fingerprint="a",request_id="id")
-    opts = dict(coverage_review=lambda *_: True, language_review=lambda *_: True)
+    opts = fixture_review()
     envelope = dict(ok=True,final_evaluated=True,unified_sha256="x",review=True)
     with patch.object(mizan,"prepare",return_value=req), patch.object(mizan,"binding",return_value="a"), \
          patch.object(mizan,"_bound",return_value="a"), \

@@ -1,4 +1,5 @@
 """Offline deterministic fixtures. These are not inference measurements."""
+from copy import deepcopy
 from dataclasses import replace
 from concurrent.futures import ThreadPoolExecutor
 import secrets
@@ -14,6 +15,17 @@ A = m.Settings(512, .25, .95, 40, .05, 1.05, 7)
 B = replace(A, temperature=.15)
 TRAIN = ("T un", "T deux")
 TEST = ("Réservé un", "Réservé deux")
+
+
+def fixture_review(**overrides):
+    from zor_tee.host_onboarding import SAMPLES
+    def unused(*args):
+        pytest.fail("unexpected review callback")
+    options = dict(manifest=deepcopy(SAMPLES["declared_all"]), outline_reviewer=unused,
+                   resolve_passage=unused, judge=unused, propose=unused,
+                   coverage_review=unused, language_review=unused)
+    options.update(overrides)
+    return options
 
 
 @pytest.mark.parametrize("field,bad", [
@@ -204,7 +216,7 @@ def test_no_draft(monkeypatch, fault):
         return m.Completion("private", 513 if fault == "overrun" else 10,
                             "length" if fault == "incomplete" else "stop",
                             "old" if fault == "replay" else r.request_id)
-    review = {} if fault == "no_review" else dict(coverage_review=bool, language_review=bool)
+    review = {} if fault == "no_review" else fixture_review()
     result = m.respond(E, A, "Q", count_tokens=None, generate=generate,
                        review=review, enabled=True)
     assert result.action == "withheld" and result.text is None and "private" not in str(result)
@@ -284,7 +296,7 @@ def test_post_review_guard(monkeypatch):
                             "kept", "On peut associer des partenaires avec Allah.", "unchanged"))
     result = m.respond(E, A, "shirk", enabled=True, count_tokens=lambda *_: 1000,
                        generate=lambda r: m.Completion("draft", 1, "stop", r.request_id),
-                       review=dict(coverage_review=bool, language_review=bool))
+                       review=fixture_review())
     assert result.text is None and result.action == "withheld"
 
 

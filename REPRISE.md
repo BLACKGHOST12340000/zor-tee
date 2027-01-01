@@ -181,3 +181,20 @@ Parent GitHub ab29f73c8f3cd7b6f0e7a772f79de126b9f0fc9b. Reprendre les commandes 
 ## Préparation de la publication 11.23.1 — 1er janvier 2027
 
 Le dépôt complet a été récupéré au commit Guard-60 6f6e3e3b20113e7839e6f04ff368bf6eee685405. Le premier passage pytest sur le référentiel officiel 11.22.0 a donné 4 214 réussites et deux cas ignorés. Le premier passage sur Guard-60 a donné 4 238 réussites, 37 échecs et deux cas ignorés. Les suites comparatives comprennent tests et research/terrain_campaign/test_replay.py. Les contrats de retour à trois états, les exclusions documentaires et les repères Tawhid sont désormais vérifiés également dans les tests historiques. Les contrôles de publication Minhaj et Guard partagent un verdict exact sur le même texte dans le chemin hôte natif. Le signal de relecture de la correction est transmis au décideur hôte. Sans révision propositionnelle exigée et réussie, la correction reste suspendue. Ikhtilaf préserve le refus prioritaire sur une demande de relecture, et Axiome préserve le filtre historique de recherche sans assimiler le Kursi au Trône. Les tests historiques vérifient aussi la suspension en cas de désaccord entre le numéro imprimé et le plan de recherche. Les 1 627 verdicts complets des brouillons documentaires ont été rejoués à l'identique par rapport à Guard-32 (1 473 autorisations, 115 relectures, 39 refus). Les entrées des 872 autres cas archivés n'ont pas été retrouvées sous forme reproductible. Le rapport ne couvre aucune validation indépendante des traductions, aucun modèle local réel, ni le correctif Guard-31 manquant.
+
+## MIZAN-01 — 1er janvier 2027
+
+Candidat préparé sur la base officielle 11.23.1
+(26d2c9b5774c87e9dd42fce0d2a62630080ed5d2). Branche de travail
+`mizan-hardening`. Pas de changement du numéro de version ou d'activation
+automatique. Prévalidation des prérequis de révision avant génération ;
+nouveau format 2 authentifié, réservé aux candidats issus de
+`calibrate_checked` et enregistré par `save_checked` ; chemin explicite
+`respond_checked` vérifiant le reçu et la relecture d'exécution. Voir MIZAN.md.
+Les tests hors ligne utilisent des fixtures, pas un moteur réel.
+Prochaines étapes : calibration universelle adaptative, coût en tokens,
+stabilité FR/AR/EN, compatibilité et essais réels par moteur.
+
+Commande ciblée : `PYTHONPATH=src python -m pytest tests/test_mizan01.py`.
+Rejouer toute la suite, les manifestes et le contrôle d'intégrité avant
+publication.

@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 from zor_tee import mizan as m
 from zor_tee.guardian_journal import GuardianJournal
-from test_mizan import E,A,B,TRAIN,TEST,good
+from test_mizan import E,A,B,TRAIN,TEST,good, fixture_review
 import comparer_modeles as cm
 import mesure_sorties as ms
 
@@ -135,7 +135,7 @@ def test_trace_before_publication(monkeypatch,mode):
         if mode=="corrected":return SimpleNamespace(action="corrected",text="文"*24000)
         raise RuntimeError("PRIVATE")
     monkeypatch.setattr(m.host_publication,"decide_display",review_fn)
-    review=dict(coverage_review=bool,language_review=bool)
+    review=fixture_review()
     if mode=="language":del review["language_review"]
     result=m.respond(E,A,"Question",count_tokens=lambda *_:500,review=review,generate=generate,enabled=True)
     expected=[] if mode=="language" else ["generate"]
