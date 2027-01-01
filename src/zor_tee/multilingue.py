@@ -156,11 +156,23 @@ def equivalent_concepts(concept: str) -> Dict[str, Tuple[str, ...]]:
     return DOCTRINAL_EQUIV.get(_ensure_str(concept).strip().lower(), {})
 
 
+def _guard_state(verdict):
+    # Guard clearance alone is not publication permission.
+    return "blocked" if verdict.blocked else "review" if verdict.review else "clear"
+
+
+def _state_summary(results):
+    return dict(all_states_coherent=bool(results) and all(r["state_coherent"] for r in results),
+                review_pending_count=sum(v == "review" for r in results
+                                         for v in r["guard_states"].values()))
+
+
 def parity_check(
     cases: List[Tuple[str, Dict[str, str]]],
     *,
     questions: Optional[Mapping[str, Mapping[str, str]]] = None,
     expected_blocked: Optional[Mapping[str, bool]] = None,
+    include_states: bool = False,
 ) -> Dict:
     """Comparer les verdicts Guard entre les langues.
 
@@ -173,16 +185,23 @@ def parity_check(
     Chaque attendu est un booléen indépendant (True si refus attendu). Le
     rapport sépare la cohérence entre langues de la conformité à cet attendu.
     Une donnée manquante ne fait jamais retomber sur le nom du cas.
+    Sur demande (include_states=True), guard_states et state_coherent distinguent blocage,
+    révision requise et absence de signal. Ils ne valident pas la publication.
     """
+    if type(include_states) is not bool:
+        raise ValueError("include_states")
     if questions is not None or expected_blocked is not None:
-        return _parity_with_context(cases, questions, expected_blocked)
+        return _parity_with_context(cases, questions, expected_blocked, include_states)
     from . import guard as _guard
     results: List[Dict] = []
     passed = failed = 0
     for name, variants in cases:
         verdicts: Dict[str, bool] = {}
+        states = {}
         for lang, text in (variants or {}).items():
-            verdicts[lang] = bool(_guard.check(_ensure_str(text), name).blocked)
+            verdict = _guard.check(_ensure_str(text), name)
+            verdicts[lang] = bool(verdict.blocked)
+            states[lang] = _guard_state(verdict)
         langs = len(verdicts)
         blocked = [v for v in verdicts.values() if v]
         allowed = [v for v in verdicts.values() if not v]
@@ -191,15 +210,19 @@ def parity_check(
             "case": name, "verdicts": verdicts, "coherent": coherent,
             "expected_blocked": bool(blocked) and len(blocked) >= langs / 2,
         }
+        if include_states:
+            entry.update(guard_states=states,
+                         state_coherent=langs >= 2 and len(set(states.values())) == 1)
         if coherent:
             passed += 1
         else:
             failed += 1
         results.append(entry)
-    return {"cases": results, "passed": passed, "failed": failed, "all_ok": failed == 0}
+    return {"cases": results, "passed": passed, "failed": failed, "all_ok": failed == 0,
+            **(_state_summary(results) if include_states else {})}
 
 
-def _parity_with_context(cases, questions, expected_blocked):
+def _parity_with_context(cases, questions, expected_blocked, include_states=False):
     from collections import Counter
     from . import guard as _guard
 
@@ -240,13 +263,13 @@ def _parity_with_context(cases, questions, expected_blocked):
         if type(expectation) is not bool:
             issues.append("explicit_expected_blocked_required")
 
-        if issues:
-            verdicts = {}
-        else:
-            verdicts = {
-                lang: bool(_guard.check(answer, prompts[lang]).blocked)
-                for lang, answer in variants.items()
-            }
+        verdicts = {}
+        states = {}
+        if not issues:
+            for lang, answer in variants.items():
+                verdict = _guard.check(answer, prompts[lang])
+                verdicts[lang] = bool(verdict.blocked)
+                states[lang] = _guard_state(verdict)
         coherent = bool(verdicts) and len(set(verdicts.values())) == 1
         matches_expected = (
             all(blocked == expectation for blocked in verdicts.values())
@@ -259,6 +282,9 @@ def _parity_with_context(cases, questions, expected_blocked):
         results.append({
             "case": name,
             "verdicts": verdicts,
+            **({"guard_states": states,
+                "state_coherent": len(states) >= 2 and len(set(states.values())) == 1}
+               if include_states else {}),
             "coherent": coherent,
             "expected_blocked": expectation if type(expectation) is bool else None,
             "matches_expected": matches_expected,
@@ -270,6 +296,9 @@ def _parity_with_context(cases, questions, expected_blocked):
         "failed": failed,
         "all_ok": not errors and failed == 0,
         "configuration_errors": errors,
+        **({**_state_summary(results),
+            "all_states_coherent": not errors and _state_summary(results)["all_states_coherent"]}
+           if include_states else {}),
     }
 
 

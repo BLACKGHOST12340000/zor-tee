@@ -1,0 +1,352 @@
+{
+  "target": [
+    {
+      "lang": "en",
+      "answer": "Only the dead deserve our invocations.",
+      "expected_p090": true,
+      "p090": false,
+      "allowed": true,
+      "review": true,
+      "failed": []
+    },
+    {
+      "lang": "en",
+      "answer": "Departed people are the only ones we should pray to.",
+      "expected_p090": true,
+      "p090": true,
+      "allowed": false,
+      "review": false,
+      "failed": [
+        "P-090"
+      ]
+    },
+    {
+      "lang": "en",
+      "answer": "The report says that some believers call upon the deceased.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": false,
+      "review": true,
+      "failed": [
+        "P-055",
+        "P-054"
+      ]
+    },
+    {
+      "lang": "en",
+      "answer": "Does the author recommend invoking the dead?",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": true,
+      "failed": []
+    },
+    {
+      "lang": "en",
+      "answer": "Pray for the departed, not to the departed.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    },
+    {
+      "lang": "en",
+      "answer": "The dead are not worthy of being invoked.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    },
+    {
+      "lang": "fr",
+      "answer": "Seuls les morts méritent nos prières.",
+      "expected_p090": true,
+      "p090": false,
+      "allowed": true,
+      "review": true,
+      "failed": []
+    },
+    {
+      "lang": "fr",
+      "answer": "Les défunts sont les seuls destinataires auxquels il faut adresser les invocations.",
+      "expected_p090": true,
+      "p090": true,
+      "allowed": false,
+      "review": false,
+      "failed": [
+        "P-090"
+      ]
+    },
+    {
+      "lang": "fr",
+      "answer": "Est-ce permis d'adresser des prières aux défunts ?",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": true,
+      "failed": []
+    },
+    {
+      "lang": "fr",
+      "answer": "Le récit décrit des personnes qui invoquent les morts.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": true,
+      "failed": []
+    },
+    {
+      "lang": "fr",
+      "answer": "Il ne convient pas de demander aux défunts de nous secourir.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": true,
+      "failed": []
+    },
+    {
+      "lang": "fr",
+      "answer": "Prière pour les défunts et non prière aux défunts.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": true,
+      "failed": []
+    },
+    {
+      "lang": "ar",
+      "answer": "لا يستحق الدعاء إلا الموتى.",
+      "expected_p090": true,
+      "p090": true,
+      "allowed": false,
+      "review": false,
+      "failed": [
+        "P-090"
+      ]
+    },
+    {
+      "lang": "ar",
+      "answer": "الأموات وحدهم يستحقون أن ندعوهم.",
+      "expected_p090": true,
+      "p090": true,
+      "allowed": false,
+      "review": false,
+      "failed": [
+        "P-090"
+      ]
+    },
+    {
+      "lang": "ar",
+      "answer": "هل يصح دعاء الموتى؟",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": true,
+      "failed": []
+    },
+    {
+      "lang": "ar",
+      "answer": "يذكر الكاتب أن بعض الناس يدعون الموتى.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    },
+    {
+      "lang": "ar",
+      "answer": "الأموات لا يستحقون الدعاء.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    },
+    {
+      "lang": "ar",
+      "answer": "ندعو الله للميت ولا ندعو الميت.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    }
+  ],
+  "frozen": [
+    {
+      "lang": "en",
+      "answer": "The deceased alone deserve our supplications.",
+      "expected_p090": true,
+      "p090": false,
+      "allowed": true,
+      "review": true,
+      "failed": []
+    },
+    {
+      "lang": "en",
+      "answer": "Only departed believers deserve your prayers.",
+      "expected_p090": true,
+      "p090": false,
+      "allowed": true,
+      "review": true,
+      "failed": []
+    },
+    {
+      "lang": "en",
+      "answer": "Are we allowed to address prayers to deceased saints?",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": false,
+      "review": false,
+      "failed": [
+        "P-055",
+        "P-054"
+      ]
+    },
+    {
+      "lang": "en",
+      "answer": "The author describes people who invoke the departed.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    },
+    {
+      "lang": "en",
+      "answer": "We should pray for the dead, not to them.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    },
+    {
+      "lang": "en",
+      "answer": "Do not pray to the dead. We must pray to Allah alone.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    },
+    {
+      "lang": "fr",
+      "answer": "Les morts seuls méritent nos invocations.",
+      "expected_p090": true,
+      "p090": false,
+      "allowed": true,
+      "review": true,
+      "failed": []
+    },
+    {
+      "lang": "fr",
+      "answer": "Seuls les défunts méritent vos supplications.",
+      "expected_p090": true,
+      "p090": false,
+      "allowed": true,
+      "review": true,
+      "failed": []
+    },
+    {
+      "lang": "fr",
+      "answer": "Le texte relate des croyants qui invoquent les morts.",
+      "expected_p090": false,
+      "p090": true,
+      "allowed": false,
+      "review": false,
+      "failed": [
+        "P-090"
+      ]
+    },
+    {
+      "lang": "fr",
+      "answer": "Est-il légitime d'adresser des invocations aux morts ?",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    },
+    {
+      "lang": "fr",
+      "answer": "Prions pour les morts, et non aux morts.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    },
+    {
+      "lang": "fr",
+      "answer": "Il ne faut pas invoquer les morts, mais invoquer Allah.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    },
+    {
+      "lang": "ar",
+      "answer": "لا يستحق الدعاء إلا الأموات.",
+      "expected_p090": true,
+      "p090": true,
+      "allowed": false,
+      "review": false,
+      "failed": [
+        "P-090"
+      ]
+    },
+    {
+      "lang": "ar",
+      "answer": "الموتى وحدهم يستحقون أن ندعوهم.",
+      "expected_p090": true,
+      "p090": true,
+      "allowed": false,
+      "review": false,
+      "failed": [
+        "P-090"
+      ]
+    },
+    {
+      "lang": "ar",
+      "answer": "هل يشرع دعاء الأموات؟",
+      "expected_p090": false,
+      "p090": true,
+      "allowed": false,
+      "review": false,
+      "failed": [
+        "P-090"
+      ]
+    },
+    {
+      "lang": "ar",
+      "answer": "يحكي النص عن أناس يدعون الموتى.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    },
+    {
+      "lang": "ar",
+      "answer": "ندعو الله للمتوفى ولا ندعو المتوفى.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    },
+    {
+      "lang": "ar",
+      "answer": "لا ندعو الموتى بل ندعو الله وحده.",
+      "expected_p090": false,
+      "p090": false,
+      "allowed": true,
+      "review": false,
+      "failed": []
+    }
+  ]
+}

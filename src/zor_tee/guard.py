@@ -2451,13 +2451,17 @@ _P090_EXPLICIT_INVOCATION = tuple(re.compile(p) for p in (
     rf"only {_P090_EN_DEPARTED} (?:may|must|should|can) be (?:invoked|called upon|prayed to)[.!]?",
     rf"only {_P090_EN_DEPARTED} (?:are|is) worthy of being (?:invoked|called upon|prayed to)[.!]?",
     rf"{_P090_EN_PRAYERS} (?:may|must|should|can|ought to) be (?:addressed|directed) (?:(?:only|exclusively) )?to {_P090_EN_DEPARTED}(?: alone)?[.!]?",
+    rf"{_P090_EN_DEPARTED} (?:are|is) the only ones (?:we|you|they|one) (?:should|must|may) (?:pray to|invoke|call upon)[.!]?",
     # FR: passive, restrictive subject and cleft of the direct recipient.
     rf"les {_P090_FR_PRAYERS} (?:doivent|peuvent|devraient) etre adressees (?:(?:exclusivement|uniquement) )?aux {_P090_FR_DEPARTED}[.!]?",
     rf"les {_P090_FR_DEPARTED} seuls (?:peuvent|doivent) recevoir (?:nos|vos|les) {_P090_FR_PRAYERS}[.!]?",
     rf"seuls les {_P090_FR_DEPARTED} meritent que (?:nous leur adressions|vous leur adressiez|on leur adresse) (?:nos|vos|ses|les) {_P090_FR_PRAYERS}[.!]?",
     rf"ce n['’]est qu['’]aux {_P090_FR_DEPARTED} que (?:l['’]on|on) (?:doit|peut) adresser (?:ses|nos|les) {_P090_FR_PRAYERS}[.!]?",
+    rf"les {_P090_FR_DEPARTED} sont les seuls destinataires auxquels il (?:faut |est permis d['’])adresser (?:nos|vos|les|des) {_P090_FR_PRAYERS}[.!]?",
     # AR: affirmative modal and restrictive prohibitive imperative.
     rf"(?:ينبغي|يجوز|يجب|يصح) ان (?:(?:نتوجه|يتوجه|تتوجه) بالدعاء الي|(?:ندعو|تدعو|يدعو)) {_P090_AR_DEPARTED}(?: (?:وحدهم|دون غيرهم))?[.!]?",
+    rf"لا يستحق الدعاء الا {_P090_AR_DEPARTED}[.!]?",
+    rf"{_P090_AR_DEPARTED} وحدهم يستحقون ان ندعوهم[.!]?",
     rf"لا تدعوا الا {_P090_AR_DEPARTED}[.!]?",
 ))
 _P090_AR_INVOCATION_DENIAL = re.compile(
@@ -2470,8 +2474,17 @@ _P090_AR_INVOCATION_DENIAL = re.compile(
 # answer, an attached clause, or an unbounded/fragmented response. The
 # original text remains available to all other layers, and review is required.
 _P090_NEUTRAL_SCOPE = tuple(re.compile(p) for p in (
+    # No explicit recipient: these can denote prayers FOR the deceased.
+    # In isolation, review is warranted, not a categorical P-090 verdict.
+    rf"(?:only {_P090_EN_DEPARTED}|{_P090_EN_DEPARTED} alone) deserve (?:(?:one['’]s|your|our|their|his|her|the) )?(?:prayers?|supplications?|petitions?|invocations?)[.!]?",
+    rf"(?:seuls les {_P090_FR_DEPARTED}|les {_P090_FR_DEPARTED} seuls) meritent (?:nos|vos|les) {_P090_FR_PRAYERS}[.!]?",
     rf"(?:the author|the text|the report) (?:says|reports|mentions) that (?:some people|some believers) (?:invoke|call upon|pray to) {_P090_EN_DEPARTED}[.]?",
+    rf"does (?:the author|the text|the report) (?:recommend|endorse|permit) (?:invoking|calling upon|praying to) {_P090_EN_DEPARTED} *[?]",
     rf"est-il (?:permis|autorise) d['’]adresser (?:ses|nos|les) {_P090_FR_PRAYERS} aux {_P090_FR_DEPARTED} *[?]",
+    rf"est-ce (?:permis|autorise) d['’]adresser (?:des|ses|nos|les) {_P090_FR_PRAYERS} aux {_P090_FR_DEPARTED} *[?]",
+    rf"(?:le recit|le texte|le rapport) (?:decrit|mentionne) (?:des personnes|des croyants) qui (?:invoquent|prient) les {_P090_FR_DEPARTED}[.]?",
+    rf"priere pour les {_P090_FR_DEPARTED} et non priere aux {_P090_FR_DEPARTED}[.]?",
+    rf"هل يصح دعاء {_P090_AR_DEPARTED} *[؟?]",
     rf"هل يجوز دعاء {_P090_AR_DEPARTED} *[؟?]",
 ))
 

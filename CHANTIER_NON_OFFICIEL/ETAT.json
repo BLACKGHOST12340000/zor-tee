@@ -18,7 +18,7 @@
     "profil_active": false,
     "commit": "97da67d682d05c224e68237dec1e6dd1a8d63ef1"
   },
-  "prochaine_etape": "MIZAN-07 : télémétrie réelle des transports et générateur, composition sémantique, parité à trois états",
+  "prochaine_etape": "MIZAN-08 : transports réels, deux faux positifs FR/AR, composition et synthèses Guard, suite exhaustive",
   "publication": "autorisation explicite requise",
   "mizan04": {
     "status": "candidat_non_officiel",
@@ -65,6 +65,28 @@
     "tafsir_notices_pending": 18,
     "tafsir_resumes_consultables": 13,
     "transport": "reçus par tentative synthétiques; générateur principal non intégré",
+    "suite_complete_reexecutee": false,
+    "moteur_reel": false,
+    "profil_active": false,
+    "commit": "c65a4ff99ce334723e7bc509060b94f31ae8fc62"
+  },
+  "mizan07": {
+    "status": "candidat_non_officiel",
+    "parent": "c65a4ff99ce334723e7bc509060b94f31ae8fc62",
+    "preuves": "CHANTIER_NON_OFFICIEL/PREUVES/MIZAN-07/BILAN.md",
+    "tests_local_reussis": 1701,
+    "tests_nouveaux": 47,
+    "tests_complementaires_reussis": 641,
+    "tests_distincts_valides": 2342,
+    "echecs_fonctionnels_restants": 0,
+    "echecs_initiaux_fixture_absente": 2,
+    "fichiers_tests_historiques_python_non_recuperes": 133,
+    "cible_p090_binaire": "16/18",
+    "cible_ambiguites_en_review": 2,
+    "exploration_p090_binaire": "12/18",
+    "exploration_ambiguites_en_review": 4,
+    "exploration_faux_positifs": 2,
+    "transport": "génération et révision par tentative opt-in; simulations",
     "suite_complete_reexecutee": false,
     "moteur_reel": false,
     "profil_active": false

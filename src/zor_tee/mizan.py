@@ -311,7 +311,7 @@ _REVIEW_ROLES = ("outline_reviewer", "resolve_passage", "judge", "propose",
                  "coverage_review", "language_review", "atomic_outline_reviewer",
                  "atomic_judge", "secondary_outline_reviewer", "secondary_judge",
                  "source_verifier", "review_diagnostic")
-_METER_ROLES = _REVIEW_ROLES + ("repair_proposer",)
+_METER_ROLES = _REVIEW_ROLES + ("repair_proposer", "generation")
 
 
 @dataclass(frozen=True)
@@ -370,6 +370,7 @@ class AttemptReceipt:
     output_tokens: int
     state: str
     dispatches: int  # independently observed physical request count
+    applied_context_limit: Optional[int] = None  # mandatory for generation
 
 
 @dataclass(frozen=True)
@@ -382,6 +383,7 @@ class AttemptCost:
     cancelled: int
     unverified: int
     confirmed_dispatches: int
+    reported_excess_dispatches: int = 0  # extra dispatches on an invalid receipt
 
 
 class ReviewBudget:
@@ -404,10 +406,10 @@ class ReviewBudget:
         self._used = 0
         self._fault = None
         self._rows = {k: [0, 0, 0, 0, 0] for k in _METER_ROLES}
-        self._attempt_rows = {k: [0, 0, 0, 0, 0, 0, 0] for k in _METER_ROLES}
+        self._attempt_rows = {k: [0, 0, 0, 0, 0, 0, 0, 0] for k in _METER_ROLES}
 
     def wrap(self, role, *, max_input, max_output, invoke, observe):
-        _need(type(role) is str and role in _METER_ROLES and
+        _need(type(role) is str and role in _METER_ROLES and role != "generation" and
               _int(max_input, 0, 2**31-1) and _int(max_output, 0, 2**31-1)
               and callable(invoke) and callable(observe)
               and invoke is not observe, "review_meter_config")
@@ -433,7 +435,10 @@ class ReviewBudget:
                               transport_sha256, invoke, observe)
 
     def attempt_costs(self):
-        """Physical attempts with receipts, never the prompts or results."""
+        """Physical attempts, separately confirmed and excess reported.
+        Unverified usage (including excess dispatch) has no measured total;
+        a reserved cap is not an upper bound on an uncontrolled transport.
+        """
         with self._lock:
             return tuple(AttemptCost(k, *v) for k,v in self._attempt_rows.items())
 
@@ -470,6 +475,7 @@ class ReviewBudget:
                 reply = hook.invoke(ticket, *args)
             except BaseException as exc:
                 raised = exc
+            receipt = None
             try:
                 receipt = hook.observe(ticket.request_id)
                 _need(type(receipt) is AttemptReceipt
@@ -501,6 +507,15 @@ class ReviewBudget:
                     row[3] += cap
                     row[4] += 1
                     ar[5] += 1
+                    # Preserve a matched receipt's report of excess dispatches
+                    # as a diagnostic, never as confirmed usage or a zero cost.
+                    if (type(receipt) is AttemptReceipt
+                            and receipt.request_id == ticket.request_id
+                            and receipt.logical_request_id == logical
+                            and type(receipt.attempt) is int and receipt.attempt == n
+                            and receipt.transport_sha256 == ticket.transport_sha256
+                            and _int(receipt.dispatches, 2, 2**31-1)):
+                        ar[7] += receipt.dispatches - 1
                     self._fault = self._fault or "review_attempt_unverified"
                 if raised is not None and not isinstance(raised, Exception):
                     raise raised
@@ -653,7 +668,7 @@ class _AttemptReview:
 
 def respond(engine, settings, question, *, count_tokens, generate, review,
             enabled=False, passages=(), improvement_store=None, repair_proposer=None, evolution_store=None, repair_reported=False,
-            review_budget=None):
+            review_budget=None, generation_budget=None):
     """Host callbacks are trusted. Never stream or log the unreviewed draft."""
     if enabled is not True:
         return Result("disabled", None, "disabled")
@@ -664,6 +679,17 @@ def respond(engine, settings, question, *, count_tokens, generate, review,
               callable(review.get("coverage_review")) and
               callable(review.get("language_review")), "review_required")
         review = review.copy()
+        stage = "generation_meter_config"
+        if type(generate) is _AttemptGeneration:
+            _need(generate.engine == engine and
+                  (generation_budget is None or generation_budget is generate.ledger),
+                  "generation_meter_config")
+            generation_budget = generate.ledger
+        if generation_budget is not None:
+            _need(type(generation_budget) is ReviewBudget and type(generate) is _AttemptGeneration,
+                  "generation_meter_config")
+            if generation_budget.status != "ok":
+                return Result("withheld", None, generation_budget.status)
         if review_budget is not None:
             stage = "review_meter_config"
             from .auto_improvement import RepairStore
@@ -705,7 +731,14 @@ def respond(engine, settings, question, *, count_tokens, generate, review,
         stage = "prepare_failed"
         req = prepare(engine, settings, question, count_tokens=count_tokens, passages=passages)
         stage = "generation_failed"
-        completion = generate(req)
+        try:
+            completion = generate(req)
+        except Exception:
+            if generation_budget is not None and generation_budget.status != "ok":
+                return Result("withheld", None, generation_budget.status)
+            raise
+        if generation_budget is not None and generation_budget.status != "ok":
+            return Result("withheld", None, generation_budget.status)
         stage = "incomplete"
         _need(type(completion) is Completion and type(completion.finish) is str
               and completion.finish == "stop" and type(completion.request_id) is str
@@ -742,6 +775,8 @@ def respond(engine, settings, question, *, count_tokens, generate, review,
         # Review callbacks may catch errors. A meter fault is still a veto.
         if review_budget is not None and review_budget.status != "ok":
             return Result("withheld", None, review_budget.status)
+        if generation_budget is not None and generation_budget.status != "ok":
+            return Result("withheld", None, generation_budget.status)
         if decision.action not in ("kept", "corrected"):
             return Result("withheld", None, decision.review_status)
         text = decision.text
@@ -1313,6 +1348,85 @@ def checked_generator(engine, *, invoke, observe):
 
 
 @dataclass(frozen=True)
+class _AttemptGeneration:
+    engine: Engine
+    ledger: ReviewBudget
+    max_attempts: int
+    invoke: object
+    observe: object
+    observe_attempt: object
+    required_binding: Optional[str] = None
+
+    def __call__(self, request):
+        engine = self.engine
+        # Verify and freeze the request before reserving or dispatching.
+        _need(type(request) is Request and
+              (self.required_binding is None or request.fingerprint == self.required_binding),
+              "stale_profile")
+        parameters = request.parameters(engine)
+        expected = _json(parameters)
+        output = dict(request.options).get(_MAP[engine.runtime]["output"])
+        _need(_int(output, 1, engine.max_output)
+              and _int(request.prompt_tokens, 1, engine.context-output-engine.reserve),
+              "generation_limits")
+        role = tafakkur.MODEL_PROFILES[engine.family].system_slot
+        observed = {}
+
+        def invoke(ticket):
+            physical = replace(request, request_id=ticket.request_id)
+            # Fresh mapping for every retry. IDs change; policy and cap do not.
+            reply = self.invoke(ticket, physical, role, physical.parameters(engine))
+            if type(reply) is AttemptReply and reply.state == "succeeded":
+                result = reply.value
+                _need(type(result) is Completion and type(result.request_id) is str
+                      and result.request_id == ticket.request_id
+                      and _int(result.tokens, 0, output)
+                      and type(result.finish) is str and result.finish in ("stop", "length"),
+                      "transport_result")
+                _verify_observation(engine, physical, expected, self.observe(ticket.request_id))
+                observed[ticket.request_id] = result.tokens
+            return reply
+
+        def receipt(rid):
+            readback = self.observe_attempt(rid)
+            _need(type(readback) is AttemptReceipt
+                  and type(readback.applied_context_limit) is int
+                  and readback.applied_context_limit == engine.context,
+                  "observed_limits")
+            if readback.state == "succeeded":
+                _need(rid in observed and readback.input_tokens == request.prompt_tokens
+                      and readback.output_tokens == observed[rid], "observed_limits")
+            return readback
+
+        attempt = self.ledger.wrap_attempts(
+            "generation", max_input=request.prompt_tokens, max_output=output,
+            max_attempts=self.max_attempts, transport_sha256=_digest(asdict(engine)),
+            invoke=invoke, observe=receipt)
+        completion = attempt()
+        _need(binding(engine) == request.fingerprint, "policy_drift")
+        # Only the fully validated physical completion is rebound to the logical ID.
+        return replace(completion, request_id=request.request_id)
+
+
+def checked_attempt_generator(engine, *, budget, invoke, observe, observe_attempt,
+                              max_attempts=1):
+    """Opt-in metered generator, with no automatic profile activation.
+
+    invoke(ticket, request, role, parameters) performs at most one transport
+    attempt. Independent readbacks must cover actual messages/options and
+    physical usage including retries, reasoning tokens and cancellations.
+    A pre-dispatch cancellation is zero only with an explicit zero-dispatch
+    receipt. Unobserved network traffic cannot be certified by this adapter.
+    """
+    from .independent_semantic import separate_callbacks
+    _need(type(engine) is Engine and type(budget) is ReviewBudget
+          and _int(max_attempts, 1, 8)
+          and all(callable(hook) for hook in (invoke, observe, observe_attempt))
+          and separate_callbacks(invoke, observe, observe_attempt), "generation_meter_config")
+    return _AttemptGeneration(engine, budget, max_attempts, invoke, observe, observe_attempt)
+
+
+@dataclass(frozen=True)
 class GenerationUsage:
     request_id: str
     input_tokens: int
@@ -1663,7 +1777,8 @@ def save_checked(directory, engine, trial, *, key):
 
 
 def respond_checked(directory, engine, receipt, question, *, key, count_tokens,
-                    invoke, observe, review, enabled=False, passages=(), review_budget=None):
+                    invoke, observe, review, enabled=False, passages=(), review_budget=None,
+                    generation_budget=None, observe_attempt=None, max_attempts=1):
     """Explicit checked activation for one turn; verify live transport and review.
 
     The signing key, receipt, calibration and readback must come from the trusted
@@ -1674,7 +1789,15 @@ def respond_checked(directory, engine, receipt, question, *, key, count_tokens,
     try:
         profile, verified_binding = _restore(directory, engine, receipt, key=key,
                                              require_checked=True)
-        generate = checked_generator(engine, invoke=invoke, observe=observe)
+        if generation_budget is not None:
+            generate = replace(checked_attempt_generator(
+                engine, budget=generation_budget, invoke=invoke, observe=observe,
+                observe_attempt=observe_attempt, max_attempts=max_attempts),
+                required_binding=verified_binding)
+        else:
+            _need(observe_attempt is None and type(max_attempts) is int and max_attempts == 1,
+                  "generation_meter_config")
+            generate = checked_generator(engine, invoke=invoke, observe=observe)
     except Exception:
         return Result("withheld", None, "checked_profile_unverified")
 
@@ -1683,9 +1806,11 @@ def respond_checked(directory, engine, receipt, question, *, key, count_tokens,
               "stale_profile")
         return generate(request)
 
-    result = respond(engine, profile, question, count_tokens=count_tokens, generate=guarded,
+    result = respond(engine, profile, question, count_tokens=count_tokens,
+                     generate=generate if generation_budget is not None else guarded,
                      review=review, enabled=True, passages=passages,
-                     **({"review_budget": review_budget} if review_budget is not None else {}))
+                     **({"review_budget": review_budget} if review_budget is not None else {}),
+                     **({"generation_budget": generation_budget} if generation_budget is not None else {}))
     try:
         _need(binding(engine) == verified_binding, "stale_profile")
     except Exception:

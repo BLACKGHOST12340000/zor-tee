@@ -19,3 +19,16 @@
   mémoire, débit et latence.
 Aucun critère v4 affaibli, aucune qualification réelle ni activation
 automatique. Publication master seulement sur autorisation explicite.
+
+## Après MIZAN-07
+- P0 : qualification réelle du contrat génération + révision sur au moins un
+  moteur dûment configuré ; relever vrais tokens (dont cachés), contexte,
+  limites, retry/annulation, débit, latence et coût. Pas de certification
+  à partir d'un simulateur.
+- P1 : traiter les deux faux positifs du nouveau corpus figé (FR/AR) ;
+  traiter la composition de propositions et les ambiguïtés hors forme fermée,
+  avec revue indépendante et annotation de fidélité.
+- P1 : étendre le rapport à trois états aux synthèses Terrain Chat/Host
+  Session, contrôler les compositions multi-fragments Unified Anchor.
+- P2 : récupérer tous les tests de la branche et rejouer la suite exhaustive
+  avant publication ; maintenir les preuves et le manifeste du chantier.

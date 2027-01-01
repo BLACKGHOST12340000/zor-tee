@@ -1,0 +1,329 @@
+[
+  {
+    "name": "retry_then_success",
+    "status": "unchanged",
+    "action": "kept",
+    "physical_invocations": 2,
+    "costs": [
+      {
+        "role": "generation",
+        "calls": 2,
+        "input_tokens": 1020,
+        "output_tokens": 85,
+        "uncertain_reserved": 0,
+        "uncertain_calls": 0
+      }
+    ],
+    "attempts": [
+      {
+        "role": "generation",
+        "attempts": 2,
+        "retries": 1,
+        "succeeded": 1,
+        "failed": 1,
+        "cancelled": 0,
+        "unverified": 0,
+        "confirmed_dispatches": 2,
+        "reported_excess_dispatches": 0
+      }
+    ]
+  },
+  {
+    "name": "shared_retry_generation_review",
+    "status": "unchanged",
+    "action": "kept",
+    "physical_invocations": 10,
+    "costs": [
+      {
+        "role": "outline_reviewer",
+        "calls": 2,
+        "input_tokens": 60,
+        "output_tokens": 10,
+        "uncertain_reserved": 0,
+        "uncertain_calls": 0
+      },
+      {
+        "role": "resolve_passage",
+        "calls": 2,
+        "input_tokens": 60,
+        "output_tokens": 10,
+        "uncertain_reserved": 0,
+        "uncertain_calls": 0
+      },
+      {
+        "role": "judge",
+        "calls": 2,
+        "input_tokens": 60,
+        "output_tokens": 10,
+        "uncertain_reserved": 0,
+        "uncertain_calls": 0
+      },
+      {
+        "role": "coverage_review",
+        "calls": 1,
+        "input_tokens": 30,
+        "output_tokens": 5,
+        "uncertain_reserved": 0,
+        "uncertain_calls": 0
+      },
+      {
+        "role": "language_review",
+        "calls": 1,
+        "input_tokens": 30,
+        "output_tokens": 5,
+        "uncertain_reserved": 0,
+        "uncertain_calls": 0
+      },
+      {
+        "role": "generation",
+        "calls": 2,
+        "input_tokens": 1020,
+        "output_tokens": 85,
+        "uncertain_reserved": 0,
+        "uncertain_calls": 0
+      }
+    ],
+    "attempts": [
+      {
+        "role": "outline_reviewer",
+        "attempts": 2,
+        "retries": 1,
+        "succeeded": 1,
+        "failed": 1,
+        "cancelled": 0,
+        "unverified": 0,
+        "confirmed_dispatches": 2,
+        "reported_excess_dispatches": 0
+      },
+      {
+        "role": "resolve_passage",
+        "attempts": 2,
+        "retries": 0,
+        "succeeded": 2,
+        "failed": 0,
+        "cancelled": 0,
+        "unverified": 0,
+        "confirmed_dispatches": 2,
+        "reported_excess_dispatches": 0
+      },
+      {
+        "role": "judge",
+        "attempts": 2,
+        "retries": 0,
+        "succeeded": 2,
+        "failed": 0,
+        "cancelled": 0,
+        "unverified": 0,
+        "confirmed_dispatches": 2,
+        "reported_excess_dispatches": 0
+      },
+      {
+        "role": "coverage_review",
+        "attempts": 1,
+        "retries": 0,
+        "succeeded": 1,
+        "failed": 0,
+        "cancelled": 0,
+        "unverified": 0,
+        "confirmed_dispatches": 1,
+        "reported_excess_dispatches": 0
+      },
+      {
+        "role": "language_review",
+        "attempts": 1,
+        "retries": 0,
+        "succeeded": 1,
+        "failed": 0,
+        "cancelled": 0,
+        "unverified": 0,
+        "confirmed_dispatches": 1,
+        "reported_excess_dispatches": 0
+      },
+      {
+        "role": "generation",
+        "attempts": 2,
+        "retries": 1,
+        "succeeded": 1,
+        "failed": 1,
+        "cancelled": 0,
+        "unverified": 0,
+        "confirmed_dispatches": 2,
+        "reported_excess_dispatches": 0
+      }
+    ]
+  },
+  {
+    "name": "cancel_before_dispatch",
+    "status": "review_transport_cancelled",
+    "action": "withheld",
+    "physical_invocations": 1,
+    "costs": [
+      {
+        "role": "generation",
+        "calls": 1,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "uncertain_reserved": 0,
+        "uncertain_calls": 0
+      }
+    ],
+    "attempts": [
+      {
+        "role": "generation",
+        "attempts": 1,
+        "retries": 0,
+        "succeeded": 0,
+        "failed": 0,
+        "cancelled": 1,
+        "unverified": 0,
+        "confirmed_dispatches": 0,
+        "reported_excess_dispatches": 0
+      }
+    ]
+  },
+  {
+    "name": "cancel_after_dispatch",
+    "status": "review_transport_cancelled",
+    "action": "withheld",
+    "physical_invocations": 1,
+    "costs": [
+      {
+        "role": "generation",
+        "calls": 1,
+        "input_tokens": 20,
+        "output_tokens": 5,
+        "uncertain_reserved": 0,
+        "uncertain_calls": 0
+      }
+    ],
+    "attempts": [
+      {
+        "role": "generation",
+        "attempts": 1,
+        "retries": 0,
+        "succeeded": 0,
+        "failed": 0,
+        "cancelled": 1,
+        "unverified": 0,
+        "confirmed_dispatches": 1,
+        "reported_excess_dispatches": 0
+      }
+    ]
+  },
+  {
+    "name": "reported_extra_dispatch",
+    "status": "review_attempt_unverified",
+    "action": "withheld",
+    "physical_invocations": 1,
+    "costs": [
+      {
+        "role": "generation",
+        "calls": 1,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "uncertain_reserved": 1512,
+        "uncertain_calls": 1
+      }
+    ],
+    "attempts": [
+      {
+        "role": "generation",
+        "attempts": 1,
+        "retries": 0,
+        "succeeded": 0,
+        "failed": 0,
+        "cancelled": 0,
+        "unverified": 1,
+        "confirmed_dispatches": 0,
+        "reported_excess_dispatches": 1
+      }
+    ]
+  },
+  {
+    "name": "no_receipt",
+    "status": "review_attempt_unverified",
+    "action": "withheld",
+    "physical_invocations": 1,
+    "costs": [
+      {
+        "role": "generation",
+        "calls": 1,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "uncertain_reserved": 1512,
+        "uncertain_calls": 1
+      }
+    ],
+    "attempts": [
+      {
+        "role": "generation",
+        "attempts": 1,
+        "retries": 0,
+        "succeeded": 0,
+        "failed": 0,
+        "cancelled": 0,
+        "unverified": 1,
+        "confirmed_dispatches": 0,
+        "reported_excess_dispatches": 0
+      }
+    ]
+  },
+  {
+    "name": "wrong_context",
+    "status": "review_attempt_unverified",
+    "action": "withheld",
+    "physical_invocations": 1,
+    "costs": [
+      {
+        "role": "generation",
+        "calls": 1,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "uncertain_reserved": 1512,
+        "uncertain_calls": 1
+      }
+    ],
+    "attempts": [
+      {
+        "role": "generation",
+        "attempts": 1,
+        "retries": 0,
+        "succeeded": 0,
+        "failed": 0,
+        "cancelled": 0,
+        "unverified": 1,
+        "confirmed_dispatches": 0,
+        "reported_excess_dispatches": 0
+      }
+    ]
+  },
+  {
+    "name": "budget_retry_denied",
+    "status": "review_budget_exhausted",
+    "action": "withheld",
+    "physical_invocations": 1,
+    "costs": [
+      {
+        "role": "generation",
+        "calls": 1,
+        "input_tokens": 20,
+        "output_tokens": 5,
+        "uncertain_reserved": 0,
+        "uncertain_calls": 0
+      }
+    ],
+    "attempts": [
+      {
+        "role": "generation",
+        "attempts": 1,
+        "retries": 0,
+        "succeeded": 0,
+        "failed": 1,
+        "cancelled": 0,
+        "unverified": 0,
+        "confirmed_dispatches": 1,
+        "reported_excess_dispatches": 0
+      }
+    ]
+  }
+]

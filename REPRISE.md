@@ -253,3 +253,15 @@ nouveau 7/18 inchangé : généralisation non résolue. Tafsir lookup conserve
 18 notices en métadonnées seules ; Terrain ne récompense ni ne punit
 une attente de revue. Lire PREUVES/MIZAN-06, en particulier protocole de
 qualification réelle non exécuté et audit-consommateurs. Master intact.
+
+## MIZAN-07 — 1er janvier 2027
+Parent c65a4ff99ce334723e7bc509060b94f31ae8fc62. Adaptateur opt-in de
+génération par tentative, reçu de contexte effectif, coûts des retries,
+annulations et émissions excédentaires signalées ; registre commun possible
+avec les réviseurs. Parité multilingue à trois états sur demande. Sur le lot
+MIZAN-06 de 18 formulations : P-090 binaire 7/18 → 16/18 ; les deux
+écarts restants sont maintenant des ambiguïtés en revue (pas un blanc-seing).
+Lot exploratoire figé avant retouche : 10/18 → 12/18 sur labels binaires,
+quatre ambiguïtés en revue et deux faux positifs encore ouverts.
+Lire `CHANTIER_NON_OFFICIEL/PREUVES/MIZAN-07/BILAN.md`, le protocole
+et les matrices. Qualification réelle non exécutée. Aucun changement master.

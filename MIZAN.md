@@ -308,3 +308,24 @@ couvre pas encore tous les appels du générateur principal.
 `probe_generation_limit` est une sonde non publiable à un seul essai.
 Elle exige une observation et un usage indépendants et ne vaut pas
 autorisation d'activer un profil. Les essais réels sont toujours à faire.
+
+### MIZAN-07 (chantier)
+Opt-in : utiliser `checked_attempt_generator` avec un `ReviewBudget` et
+les trois callbacks distincts `invoke/observe/observe_attempt`. Le callback
+invoke reçoit (ticket, requête physique, rôle, paramètres) et renvoie
+`AttemptReply`. La requête change d'ID physique à chaque retry ; un reçu
+indépendant est obligatoire, y compris pour échec et annulation. Le reçu
+doit inclure `applied_context_limit` du moteur ; le comptage du prompt et
+des tokens générés doit correspondre au transport observé. Le budget peut
+être partagé entre génération et révision en transmettant les deux options
+`generation_budget` et `review_budget` à respond ou respond_checked.
+La voie legacy reste compatible, sans garantie de comptabilisation intégrale.
+Le profil vérifié ne s'active que sur demande explicite. Une annulation
+confirmée avant émission vaut zéro ; l'usage non vérifié reste inconnu.
+`reported_excess_dispatches` distingue les émissions excédentaires
+rapportées sur un reçu invalide des dispatches confirmés. La réserve n'est
+pas un plafond de l'usage réel d'un transport non contrôlé.
+`multilingue.parity_check(..., include_states=True)` ajoute les états
+blocked/review/clear sans changer le rapport binaire par défaut ; clear ne
+signifie pas publication autorisée.
+Voir `CHANTIER_NON_OFFICIEL/PREUVES/MIZAN-07`.
