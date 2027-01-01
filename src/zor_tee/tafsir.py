@@ -47,9 +47,9 @@ SOURCES_RECONNUES = ("ibnkathir", "tabari", "baghawi", "muyassar")
 _CITATION_RE = re.compile(
     r"\btafsir\s*[:\-]\s*([a-z]+)\s*[:\-]\s*(\d{1,3})\s*[:.,]\s*(\d{1,3})(?!\w|[.:,]\d|\s*[-–—]\s*\d)", re.IGNORECASE)
 
-# Cache de validation guard par id d'entrée (résumés scellés).
-# None indique une approbation ; un message mémorise le refus à réémettre.
-_guard_cache: Dict[str, Optional[str]] = {}
+# Cache lié au texte exact et à la politique active, borné.
+# None indique un passage sans signal review ; les autres valeurs sont des refus.
+_guard_cache: Dict[tuple, Optional[str]] = {}
 
 
 class TafsirError(Exception):
@@ -121,16 +121,31 @@ def _normalise_ref(ref: str) -> str:
 
 
 def _validate_guard(entree: Dict) -> bool:
-    """Verdict guard d'un résumé scellé, mis en cache (fail-closed si bloqué)."""
+    """Review required is not approval, even for an unchanged sealed entry."""
+    from zor_tee import guard as G, policy_anchor
     eid = entree.get("id", "?")
-    if eid not in _guard_cache:
-        from zor_tee import guard as G
-        verdict = G.check(entree.get("resume", ""), query="tafsir")
-        _guard_cache[eid] = None if verdict.allowed else (
-            "tafsir: résumé scellé rejeté par la garde (infiltration ?) %s : %s"
-            % (eid, list(verdict.reasons)[:2]))
-    refusal = _guard_cache[eid]
+    text = entree.get("resume", "")
+    policy = policy_anchor.policy_sha256()
+    key = (eid, hashlib.sha256(text.encode("utf-8")).hexdigest(), G.check, policy,
+           id(G._semantics._NLI_BACKEND))
+    if key not in _guard_cache:
+        verdict = G.check(text, query="tafsir")
+        if verdict.allowed is not True:
+            refusal = ("tafsir: résumé scellé rejeté par la garde %s : %s"
+                       % (eid, list(verdict.reasons)[:2]))
+        elif getattr(verdict, "review", None) is not False:
+            refusal = "tafsir: guard_review — revue indépendante requise %s" % eid
+        else:
+            refusal = None
+        if policy_anchor.policy_sha256() != policy:
+            raise TafsirError("tafsir: policy_drift")
+        if len(_guard_cache) >= 2048:
+            _guard_cache.clear()
+        _guard_cache[key] = refusal
+    refusal = _guard_cache[key]
     if refusal is not None:
+        if refusal.startswith("tafsir: guard_review — "):
+            return False
         raise TafsirError(refusal)
     return True
 
@@ -139,7 +154,9 @@ def lookup(ref: str, source: Optional[str] = None) -> List[Dict]:
     """Résumés scellés pour une référence (quran:51:56 ou 51:56).
 
     ``source`` filtre par tafsir (ibnkathir|tabari|baghawi|muyassar).
-    Chaque résumé renvoyé a passé la garde du dépôt (fail-closed sinon).
+    Chaque résumé renvoyé a passé la garde du dépôt sans signal review.
+    Une notice en attente ne contient que son identifiant, sa référence,
+    sa source et guard_status="review". Un blocage dur lève TafsirError.
     Une référence valide non couverte renvoie une liste vide ; une référence
     hors bornes lève TafsirError."""
     data = load_tafsir()
@@ -156,7 +173,10 @@ def lookup(ref: str, source: Optional[str] = None) -> List[Dict]:
             raise TafsirError(f"tafsir: entrée sans résumé : {e.get('id')}")
         if e.get("source") not in SOURCES_RECONNUES:
             raise TafsirError(f"tafsir: source inconnue dans le corpus : {e.get('source')}")
-        _validate_guard(e)
+        if not _validate_guard(e):
+            sorties.append({"id": e.get("id"), "ref": ref_norm,
+                            "source": e.get("source"), "guard_status": "review"})
+            continue
         sorties.append({
             "id": e.get("id"), "ref": ref_norm, "source": e.get("source"),
             "titre": e.get("titre"), "resume": e.get("resume"),

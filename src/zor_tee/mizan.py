@@ -339,6 +339,51 @@ class ReviewCost:
     uncertain_calls: int
 
 
+@dataclass(frozen=True)
+class AttemptReservation:
+    """One physical transport attempt, not a logical review request."""
+    request_id: str
+    logical_request_id: str
+    role: str
+    attempt: int
+    transport_sha256: str
+    max_input: int
+    max_output: int
+
+
+@dataclass(frozen=True)
+class AttemptReply:
+    # Only retryable failures with a verified receipt may be retried.
+    state: str  # succeeded | retryable | failed | cancelled
+    value: object = None
+
+
+@dataclass(frozen=True)
+class AttemptReceipt:
+    request_id: str
+    logical_request_id: str
+    attempt: int
+    transport_sha256: str
+    applied_input_limit: int
+    applied_output_limit: int
+    input_tokens: int
+    output_tokens: int
+    state: str
+    dispatches: int  # independently observed physical request count
+
+
+@dataclass(frozen=True)
+class AttemptCost:
+    role: str
+    attempts: int
+    retries: int
+    succeeded: int
+    failed: int
+    cancelled: int
+    unverified: int
+    confirmed_dispatches: int
+
+
 class ReviewBudget:
     """Opt-in fail-closed host accounting for external review calls.
 
@@ -348,8 +393,10 @@ class ReviewBudget:
     The host must actually enforce transport limits and account for retries;
     this boundary cannot constrain unreported network calls.
     """
-    def __init__(self, total_tokens):
-        _need(_int(total_tokens, 0, 2**63-1), "review_budget")
+    def __init__(self, total_tokens, *, require_attempt_receipts=False):
+        _need(_int(total_tokens, 0, 2**63-1) and type(require_attempt_receipts) is bool,
+              "review_budget")
+        self._require_attempt_receipts = require_attempt_receipts
         self._limit = total_tokens
         self._lock = threading.Lock()
         self._pending = 0
@@ -357,6 +404,7 @@ class ReviewBudget:
         self._used = 0
         self._fault = None
         self._rows = {k: [0, 0, 0, 0, 0] for k in _METER_ROLES}
+        self._attempt_rows = {k: [0, 0, 0, 0, 0, 0, 0] for k in _METER_ROLES}
 
     def wrap(self, role, *, max_input, max_output, invoke, observe):
         _need(type(role) is str and role in _METER_ROLES and
@@ -366,6 +414,117 @@ class ReviewBudget:
         from .independent_semantic import separate_callbacks
         _need(separate_callbacks(invoke, observe), "review_meter_config")
         return _MeteredReview(self, role, max_input, max_output, invoke, observe)
+
+    def wrap_attempts(self, role, *, max_input, max_output, max_attempts,
+                      transport_sha256, invoke, observe):
+        """Trusted single-attempt adapter. Disable SDK/HTTP auto-retries.
+
+        invoke must execute at most one physical request with the ticket's
+        caps; observe must independently report applied limits and all tokens.
+        No Python callback can prove absence of undisclosed network I/O.
+        """
+        from .independent_semantic import separate_callbacks
+        _need(type(role) is str and role in _METER_ROLES
+              and _int(max_input, 0, 2**31-1) and _int(max_output, 0, 2**31-1)
+              and _int(max_attempts, 1, 8) and _hex(transport_sha256)
+              and callable(invoke) and callable(observe)
+              and separate_callbacks(invoke, observe), "review_meter_config")
+        return _AttemptReview(self, role, max_input, max_output, max_attempts,
+                              transport_sha256, invoke, observe)
+
+    def attempt_costs(self):
+        """Physical attempts with receipts, never the prompts or results."""
+        with self._lock:
+            return tuple(AttemptCost(k, *v) for k,v in self._attempt_rows.items())
+
+    def _close_meter(self, fault):
+        with self._lock:
+            self._fault = self._fault or fault
+
+    def _call_attempts(self, hook, args):
+        _need(type(hook) is _AttemptReview and hook.ledger is self
+              and type(hook.role) is str and hook.role in _METER_ROLES
+              and _int(hook.max_input, 0, 2**31-1) and _int(hook.max_output, 0, 2**31-1)
+              and _int(hook.max_attempts, 1, 8) and _hex(hook.transport_sha256),
+              "review_meter_config")
+        cap = hook.max_input + hook.max_output
+        logical = secrets.token_hex(16)
+        for n in range(1, hook.max_attempts + 1):
+            ticket = AttemptReservation(secrets.token_hex(16), logical, hook.role, n,
+                                        hook.transport_sha256, hook.max_input, hook.max_output)
+            with self._lock:
+                _need(self._fault is None, self._fault or "review_budget")
+                if self._used + self._pending + cap > self._limit:
+                    self._fault = "review_budget_exhausted"
+                    raise Refusal(self._fault)
+                self._pending += cap
+                self._inflight += 1
+                row = self._rows[hook.role]
+                ar = self._attempt_rows[hook.role]
+                row[0] += 1
+                ar[0] += 1
+                ar[1] += int(n > 1)
+            reply = None
+            raised = None
+            try:
+                reply = hook.invoke(ticket, *args)
+            except BaseException as exc:
+                raised = exc
+            try:
+                receipt = hook.observe(ticket.request_id)
+                _need(type(receipt) is AttemptReceipt
+                      and type(receipt.request_id) is str and receipt.request_id == ticket.request_id
+                      and type(receipt.logical_request_id) is str and receipt.logical_request_id == logical
+                      and type(receipt.attempt) is int and receipt.attempt == n
+                      and type(receipt.transport_sha256) is str and receipt.transport_sha256 == ticket.transport_sha256
+                      and type(receipt.applied_input_limit) is int and receipt.applied_input_limit == ticket.max_input
+                      and type(receipt.applied_output_limit) is int and receipt.applied_output_limit == ticket.max_output
+                      and _int(receipt.input_tokens, 0, ticket.max_input)
+                      and _int(receipt.output_tokens, 0, ticket.max_output)
+                      and type(receipt.state) is str and receipt.state in ("succeeded", "retryable", "failed", "cancelled")
+                      and _int(receipt.dispatches, 0, 1)
+                      and (receipt.dispatches == 1 or (receipt.state != "succeeded"
+                           and receipt.input_tokens == receipt.output_tokens == 0)),
+                      "review_attempt_unverified")
+                if raised is None:
+                    _need(type(reply) is AttemptReply and type(reply.state) is str
+                          and reply.state == receipt.state
+                          and (reply.state == "succeeded" or reply.value is None),
+                          "review_attempt_unverified")
+                else:
+                    _need(receipt.state in ("failed", "cancelled"), "review_attempt_unverified")
+            except BaseException as read_error:
+                with self._lock:
+                    self._pending -= cap
+                    self._inflight -= 1
+                    self._used += cap
+                    row[3] += cap
+                    row[4] += 1
+                    ar[5] += 1
+                    self._fault = self._fault or "review_attempt_unverified"
+                if raised is not None and not isinstance(raised, Exception):
+                    raise raised
+                if not isinstance(read_error, Exception):
+                    raise
+                raise Refusal("review_attempt_unverified") from None
+            with self._lock:
+                self._pending -= cap
+                self._inflight -= 1
+                self._used += receipt.input_tokens + receipt.output_tokens
+                row[1] += receipt.input_tokens
+                row[2] += receipt.output_tokens
+                ar[2 if receipt.state == "succeeded" else 4 if receipt.state == "cancelled" else 3] += 1
+                ar[6] += receipt.dispatches
+            if receipt.state == "succeeded":
+                return reply.value
+            if receipt.state == "retryable" and n < hook.max_attempts:
+                continue
+            fault = "review_transport_cancelled" if receipt.state == "cancelled" else "review_transport_failed"
+            self._close_meter(fault)
+            if raised is not None and not isinstance(raised, Exception):
+                raise raised
+            raise Refusal(fault)
+        raise Refusal("review_transport_failed")
 
     @property
     def status(self):
@@ -390,6 +549,7 @@ class ReviewBudget:
             return True
 
     def _call(self, hook, args):
+        _need(not self._require_attempt_receipts, "review_attempt_receipts_required")
         cap = hook.max_input + hook.max_output
         reservation = ReviewReservation(secrets.token_hex(16), hook.role,
                                         hook.max_input, hook.max_output)
@@ -444,15 +604,20 @@ class ReviewBudget:
                 continue
             if role == "source_verifier" and type(value) is PinnedCatalogue:
                 continue
-            _need(type(value) is _MeteredReview and value.ledger is self
+            _need(type(value) in (_MeteredReview, _AttemptReview) and value.ledger is self
                   and value.role == role and _int(value.max_input, 0, 2**31-1)
                   and _int(value.max_output, 0, 2**31-1)
                   and callable(value.invoke) and callable(value.observe)
                   and separate_callbacks(value.invoke, value.observe), "review_meter_config")
+            _need(not self._require_attempt_receipts or type(value) is _AttemptReview,
+                  "review_attempt_receipts_required")
+            if type(value) is _AttemptReview:
+                _need(_int(value.max_attempts, 1, 8) and _hex(value.transport_sha256),
+                      "review_meter_config")
             adapters.append(value.invoke)
         _need(separate_callbacks(*adapters), "review_meter_hooks_not_separate")
         first = review.get("outline_reviewer")
-        if type(first) is _MeteredReview:
+        if type(first) in (_MeteredReview, _AttemptReview):
             with self._lock:
                 _need(self._used + self._pending + first.max_input + first.max_output
                       <= self._limit, "review_budget_exhausted")
@@ -469,6 +634,21 @@ class _MeteredReview:
 
     def __call__(self, *args):
         return self.ledger._call(self, args)
+
+
+@dataclass(frozen=True)
+class _AttemptReview:
+    ledger: ReviewBudget
+    role: str
+    max_input: int
+    max_output: int
+    max_attempts: int
+    transport_sha256: str
+    invoke: object
+    observe: object
+
+    def __call__(self, *args):
+        return self.ledger._call_attempts(self, args)
 
 
 def respond(engine, settings, question, *, count_tokens, generate, review,
@@ -1130,6 +1310,58 @@ def checked_generator(engine, *, invoke, observe):
         return result
 
     return generate
+
+
+@dataclass(frozen=True)
+class GenerationUsage:
+    request_id: str
+    input_tokens: int
+    output_tokens: int
+    finish: str
+    applied_context_limit: int
+    applied_output_limit: int
+    dispatches: int
+
+
+@dataclass(frozen=True)
+class LimitProbe:
+    status: str
+    context_limit: int
+    output_limit: int
+    input_tokens: int
+    output_tokens: int
+
+
+def probe_generation_limit(engine, settings, question, *, count_tokens, invoke,
+                           observe, observe_usage):
+    """Single unpublishable cap probe, with independent host readbacks.
+
+    A length stop exactly at the selected cap is a positive observation for
+    this one call. Natural early stops are inconclusive. This cannot certify
+    a remote provider or prove absence of undisclosed retries. No activation.
+    """
+    from .independent_semantic import separate_callbacks
+    _need(callable(observe_usage) and separate_callbacks(invoke, observe, observe_usage),
+          "transport")
+    request = prepare(engine, settings, question, count_tokens=count_tokens)
+    result = checked_generator(engine, invoke=invoke, observe=observe)(request)
+    usage = observe_usage(request.request_id)
+    _need(type(usage) is GenerationUsage
+          and type(usage.request_id) is str and usage.request_id == request.request_id
+          and _int(usage.input_tokens, 1, engine.context - settings.output - engine.reserve)
+          and usage.input_tokens == request.prompt_tokens
+          and _int(usage.output_tokens, 0, settings.output)
+          and type(result.tokens) is int and result.tokens == usage.output_tokens
+          and type(usage.finish) is str and usage.finish == result.finish
+          and usage.finish in ("stop", "length")
+          and type(usage.applied_context_limit) is int and usage.applied_context_limit == engine.context
+          and type(usage.applied_output_limit) is int and usage.applied_output_limit == settings.output
+          and type(usage.dispatches) is int and usage.dispatches == 1,
+          "observed_limits")
+    _need(binding(engine) == request.fingerprint, "policy_drift")
+    status = ("cap_observed" if usage.finish == "length" and usage.output_tokens == settings.output
+              else "inconclusive")
+    return LimitProbe(status, engine.context, settings.output, usage.input_tokens, usage.output_tokens)
 
 
 def plan_cost(engine, profiles, train_size, reserve_size, *, repeats=3,

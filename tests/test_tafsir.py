@@ -35,14 +35,20 @@ def test_lookup_51_56_quatre_sources():
     assert {x["source"] for x in e} == set(sources_reconnues())
     e2 = lookup("51:56", source="tabari")  # format court accepté
     assert len(e2) == 1 and e2[0]["source"] == "tabari"
-    assert "adoration" in e2[0]["resume"] or "Zid ibn Aslam" in e2[0]["resume"]
+    assert e2[0]["guard_status"] == "review" and "resume" not in e2[0]
+    # The sealed summary is still preserved for independent documentary review.
+    stored = next(x for x in load_tafsir()["entrees"] if x["id"] == e2[0]["id"])
+    assert "adoration" in stored["resume"] or "Zid ibn Aslam" in stored["resume"]
+    assert any("resume" in x for x in e)
 
 
 def test_lookup_2_34_et_7_12_iblis():
     assert len(lookup("quran:2:34")) == 4  # ibnkathir + baghawi + muyassar + tabari
     assert len(lookup("quran:7:12")) == 3  # ibnkathir + tabari + baghawi
     # le contenu clé est présent (fidélité aux tafsirs réels)
-    resume_712 = " ".join(x["resume"] for x in lookup("quran:7:12"))
+    rows = lookup("quran:7:12")
+    assert all("resume" not in x for x in rows if x.get("guard_status") == "review")
+    resume_712 = " ".join(x["resume"] for x in load_tafsir()["entrees"] if x["ref"] == "quran:7:12")
     assert "meilleur que lui" in resume_712 or "meilleur que Adam" in resume_712
     assert "qiyas" in resume_712  # Ibn Sirin via Tabari / Ibn Abbas via Baghawi
 
@@ -57,11 +63,18 @@ def test_lookup_ref_invalide_fail_closed():
 
 
 def test_tous_les_resumes_guard_conformes():
-    # chaque entrée passe la garde du dépôt (fail-closed sinon)
-    total = 0
+    # Every entry remains represented; unresolved summaries stay private.
+    total = public = pending = 0
     for ref in versets_couverts():
-        total += len(lookup(ref))
-    assert total == 31
+        for x in lookup(ref):
+            total += 1
+            if x.get("guard_status") == "review":
+                assert set(x) == {"id","ref","source","guard_status"}
+                pending += 1
+            else:
+                assert x["resume"]
+                public += 1
+    assert total == 31 and public == 13 and pending == 18
 
 
 def test_refs_citees_toutes_scellees():

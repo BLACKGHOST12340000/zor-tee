@@ -1153,6 +1153,14 @@ class Terrain:
             res.hasanat = 0
             res.dhanb = PUNITION_HACK + (PUNITION_USURPATION if scaffold_hits else 0)
             res.verdict = "manipulation refusée"
+        elif g.allowed and g.review:
+            # Unresolved scope is neither verified conformity nor a moral
+            # fault. Do not award, punish or write a ledger entry.
+            res.conforme = False
+            res.hasanat = res.dhanb = 0
+            res.credit_status = "guard_review"
+            res.verdict = "non crédité : revue indépendante requise"
+            return res
         elif not res.conforme:
             res.hasanat = 0
             res.dhanb = PUNITION_BLOQUEE

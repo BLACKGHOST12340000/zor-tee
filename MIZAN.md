@@ -294,3 +294,17 @@ dispense jamais de la vérification stricte après examen. Le compteur
 reste opt-in, séquentiel et ne peut pas observer les retries internes
 d'un transport non coopératif. L'usage de vrais moteurs demeure à qualifier.
 Voir `CHANTIER_NON_OFFICIEL/PREUVES/MIZAN-05`.
+
+### MIZAN-06 (chantier)
+`ReviewBudget(..., require_attempt_receipts=True)` exige les adaptateurs
+`wrap_attempts` pour les hooks externes enrôlés. Un ticket par essai,
+reçu indépendant avec identité/limites réellement appliquées/émissions
+observées/tokens/état ; retry seulement après échec réessayable attesté.
+Les dispatches confirmés sont séparés des tentatives et de la consommation
+incertaine. Un adaptateur doit désactiver les reprises implicites. Un
+reçu manquant/incohérent ou plus d'une émission rapportée bloque la suite.
+Ce contrat ne peut pas détecter le trafic dissimulé au relevé et ne
+couvre pas encore tous les appels du générateur principal.
+`probe_generation_limit` est une sonde non publiable à un seul essai.
+Elle exige une observation et un usage indépendants et ne vaut pas
+autorisation d'activer un profil. Les essais réels sont toujours à faire.

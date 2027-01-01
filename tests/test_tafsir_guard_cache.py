@@ -39,10 +39,10 @@ def test_lookup_cached_approval_preserves_exact_result(monkeypatch, fresh_cache)
         return original(text, query=query)
 
     monkeypatch.setattr(guard, "check", count)
-    first = tafsir.lookup("quran:51:56", source="tabari")
-    second = tafsir.lookup("51:56", source="tabari")
+    first = tafsir.lookup("quran:51:56", source="muyassar")
+    second = tafsir.lookup("51:56", source="muyassar")
     assert first == second and len(first) == 1
-    assert first[0]["ref"] == "quran:51:56" and first[0]["source"] == "tabari"
+    assert first[0]["ref"] == "quran:51:56" and first[0]["source"] == "muyassar"
     assert len(calls) == 1 and calls[0][0] == first[0]["resume"]
 
 
@@ -61,10 +61,10 @@ def test_cached_refusal_does_not_change_another_entry(monkeypatch, fresh_cache):
         return original(text, query=query)
 
     monkeypatch.setattr(guard, "check", selective_fixture)
-    unrelated = tafsir.lookup("51:56", source="ibnkathir")
+    unrelated = tafsir.lookup("51:56", source="muyassar")
     for _ in range(2):
         with pytest.raises(tafsir.TafsirError, match="fixture comparison verdict"):
             tafsir.lookup("51:56")
-    assert unrelated and tafsir.lookup("51:56", source="ibnkathir") == unrelated
+    assert unrelated and tafsir.lookup("51:56", source="muyassar") == unrelated
     assert calls.count(denied_summary) == 1
     assert calls.count(unrelated[0]["resume"]) == 1

@@ -18,7 +18,7 @@
     "profil_active": false,
     "commit": "97da67d682d05c224e68237dec1e6dd1a8d63ef1"
   },
-  "prochaine_etape": "MIZAN-06 : transport et usage par tentative, stabilité questions/descriptions, qualification moteur et consommateurs Guard review",
+  "prochaine_etape": "MIZAN-07 : télémétrie réelle des transports et générateur, composition sémantique, parité à trois états",
   "publication": "autorisation explicite requise",
   "mizan04": {
     "status": "candidat_non_officiel",
@@ -45,6 +45,26 @@
     "exploration_p090": "19/24",
     "budget_reparation": "opt-in, hooks inscrits; transports réels non qualifiés",
     "tokens_synthetiques_veto": "1760 -> 1430",
+    "suite_complete_reexecutee": false,
+    "moteur_reel": false,
+    "profil_active": false,
+    "commit": "1cac5b4765781948d98c12db4e13a8543bb79e75"
+  },
+  "mizan06": {
+    "status": "candidat_non_officiel",
+    "parent": "1cac5b4765781948d98c12db4e13a8543bb79e75",
+    "preuves": "CHANTIER_NON_OFFICIEL/PREUVES/MIZAN-06/BILAN.md",
+    "tests_distincts_valides": 1654,
+    "tests_nouveaux": 59,
+    "premiere_execution_reussis": 1653,
+    "rejeu_archive_reussi": 1,
+    "echec_initial_copie_partielle": 1,
+    "echecs_fonctionnels_restants": 0,
+    "cible_p090": "24/24",
+    "exploration_p090": "7/18",
+    "tafsir_notices_pending": 18,
+    "tafsir_resumes_consultables": 13,
+    "transport": "reçus par tentative synthétiques; générateur principal non intégré",
     "suite_complete_reexecutee": false,
     "moteur_reel": false,
     "profil_active": false

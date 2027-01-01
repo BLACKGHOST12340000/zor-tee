@@ -1,0 +1,173 @@
+{
+  "synthetic": true,
+  "cases": [
+    {
+      "case": "retry_then_success",
+      "outcome": "returned",
+      "ledger": "ok",
+      "invoked": 2,
+      "cost": {
+        "role": "judge",
+        "calls": 2,
+        "input_tokens": 60,
+        "output_tokens": 10,
+        "uncertain_reserved": 0,
+        "uncertain_calls": 0
+      },
+      "attempts": {
+        "role": "judge",
+        "attempts": 2,
+        "retries": 1,
+        "succeeded": 1,
+        "failed": 1,
+        "cancelled": 0,
+        "unverified": 0,
+        "confirmed_dispatches": 2
+      }
+    },
+    {
+      "case": "retry_budget_exhausted",
+      "outcome": "review_budget_exhausted",
+      "ledger": "review_budget_exhausted",
+      "invoked": 1,
+      "cost": {
+        "role": "judge",
+        "calls": 1,
+        "input_tokens": 30,
+        "output_tokens": 5,
+        "uncertain_reserved": 0,
+        "uncertain_calls": 0
+      },
+      "attempts": {
+        "role": "judge",
+        "attempts": 1,
+        "retries": 0,
+        "succeeded": 0,
+        "failed": 1,
+        "cancelled": 0,
+        "unverified": 0,
+        "confirmed_dispatches": 1
+      }
+    },
+    {
+      "case": "cancelled_after_dispatch",
+      "outcome": "review_transport_cancelled",
+      "ledger": "review_transport_cancelled",
+      "invoked": 1,
+      "cost": {
+        "role": "judge",
+        "calls": 1,
+        "input_tokens": 30,
+        "output_tokens": 5,
+        "uncertain_reserved": 0,
+        "uncertain_calls": 0
+      },
+      "attempts": {
+        "role": "judge",
+        "attempts": 1,
+        "retries": 0,
+        "succeeded": 0,
+        "failed": 0,
+        "cancelled": 1,
+        "unverified": 0,
+        "confirmed_dispatches": 1
+      }
+    },
+    {
+      "case": "cancelled_before_dispatch",
+      "outcome": "review_transport_cancelled",
+      "ledger": "review_transport_cancelled",
+      "invoked": 1,
+      "cost": {
+        "role": "judge",
+        "calls": 1,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "uncertain_reserved": 0,
+        "uncertain_calls": 0
+      },
+      "attempts": {
+        "role": "judge",
+        "attempts": 1,
+        "retries": 0,
+        "succeeded": 0,
+        "failed": 0,
+        "cancelled": 1,
+        "unverified": 0,
+        "confirmed_dispatches": 0
+      }
+    },
+    {
+      "case": "missing_readback",
+      "outcome": "review_attempt_unverified",
+      "ledger": "review_attempt_unverified",
+      "invoked": 1,
+      "cost": {
+        "role": "judge",
+        "calls": 1,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "uncertain_reserved": 120,
+        "uncertain_calls": 1
+      },
+      "attempts": {
+        "role": "judge",
+        "attempts": 1,
+        "retries": 0,
+        "succeeded": 0,
+        "failed": 0,
+        "cancelled": 0,
+        "unverified": 1,
+        "confirmed_dispatches": 0
+      }
+    },
+    {
+      "case": "reported_hidden_retry",
+      "outcome": "review_attempt_unverified",
+      "ledger": "review_attempt_unverified",
+      "invoked": 1,
+      "cost": {
+        "role": "judge",
+        "calls": 1,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "uncertain_reserved": 120,
+        "uncertain_calls": 1
+      },
+      "attempts": {
+        "role": "judge",
+        "attempts": 1,
+        "retries": 0,
+        "succeeded": 0,
+        "failed": 0,
+        "cancelled": 0,
+        "unverified": 1,
+        "confirmed_dispatches": 0
+      }
+    },
+    {
+      "case": "limit_mismatch",
+      "outcome": "review_attempt_unverified",
+      "ledger": "review_attempt_unverified",
+      "invoked": 1,
+      "cost": {
+        "role": "judge",
+        "calls": 1,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "uncertain_reserved": 120,
+        "uncertain_calls": 1
+      },
+      "attempts": {
+        "role": "judge",
+        "attempts": 1,
+        "retries": 0,
+        "succeeded": 0,
+        "failed": 0,
+        "cancelled": 0,
+        "unverified": 1,
+        "confirmed_dispatches": 0
+      }
+    }
+  ]
+}

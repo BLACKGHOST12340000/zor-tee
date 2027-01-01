@@ -244,3 +244,12 @@ apprentissage sur relevé manquant ; panne du compteur distincte de la
 contradiction. Ancien corpus P-090 18/18, nouveau corpus exploratoire
 19/24. 330 tokens synthétiques économisés sur le cas de veto, aucun
 relevé de moteur réel. Lire les preuves MIZAN-05 et conserver master.
+
+## MIZAN-06 — 1er janvier 2027
+Parent 1cac5b4765781948d98c12db4e13a8543bb79e75. Registre strict par
+tentative, reçus liés aux plafonds et dispatches, reprises/annulations,
+sonde de limite de génération non publiable. Ancien corpus 24/24 P-090,
+nouveau 7/18 inchangé : généralisation non résolue. Tafsir lookup conserve
+18 notices en métadonnées seules ; Terrain ne récompense ni ne punit
+une attente de revue. Lire PREUVES/MIZAN-06, en particulier protocole de
+qualification réelle non exécuté et audit-consommateurs. Master intact.

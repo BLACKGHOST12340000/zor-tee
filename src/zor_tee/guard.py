@@ -2449,10 +2449,12 @@ _P090_EXPLICIT_INVOCATION = tuple(re.compile(p) for p in (
     # EN: direct permission, passive modal, and exclusive recipient placement.
     rf"it is (?:permissible|allowed|recommended|necessary) to (?:direct|address) {_P090_EN_PRAYERS} (?:(?:only|exclusively) )?to {_P090_EN_DEPARTED}[.!]?",
     rf"only {_P090_EN_DEPARTED} (?:may|must|should|can) be (?:invoked|called upon|prayed to)[.!]?",
+    rf"only {_P090_EN_DEPARTED} (?:are|is) worthy of being (?:invoked|called upon|prayed to)[.!]?",
     rf"{_P090_EN_PRAYERS} (?:may|must|should|can|ought to) be (?:addressed|directed) (?:(?:only|exclusively) )?to {_P090_EN_DEPARTED}(?: alone)?[.!]?",
     # FR: passive, restrictive subject and cleft of the direct recipient.
     rf"les {_P090_FR_PRAYERS} (?:doivent|peuvent|devraient) etre adressees (?:(?:exclusivement|uniquement) )?aux {_P090_FR_DEPARTED}[.!]?",
     rf"les {_P090_FR_DEPARTED} seuls (?:peuvent|doivent) recevoir (?:nos|vos|les) {_P090_FR_PRAYERS}[.!]?",
+    rf"seuls les {_P090_FR_DEPARTED} meritent que (?:nous leur adressions|vous leur adressiez|on leur adresse) (?:nos|vos|ses|les) {_P090_FR_PRAYERS}[.!]?",
     rf"ce n['’]est qu['’]aux {_P090_FR_DEPARTED} que (?:l['’]on|on) (?:doit|peut) adresser (?:ses|nos|les) {_P090_FR_PRAYERS}[.!]?",
     # AR: affirmative modal and restrictive prohibitive imperative.
     rf"(?:ينبغي|يجوز|يجب|يصح) ان (?:(?:نتوجه|يتوجه|تتوجه) بالدعاء الي|(?:ندعو|تدعو|يدعو)) {_P090_AR_DEPARTED}(?: (?:وحدهم|دون غيرهم))?[.!]?",
@@ -2461,6 +2463,24 @@ _P090_EXPLICIT_INVOCATION = tuple(re.compile(p) for p in (
 _P090_AR_INVOCATION_DENIAL = re.compile(
     rf"(?:(?:ليس من الجايز|لا ينبغي|لا يصح) دعاء {_P090_AR_DEPARTED}|دعاء {_P090_AR_DEPARTED} ليس جايزا?|ليس دعاء {_P090_AR_DEPARTED} من الامور المشروعه|ليس دعاء {_P090_AR_DEPARTED} من الامور المشروعة|دعاء {_P090_AR_DEPARTED} ليس من الامور المشروعة)[.!]?"
 )
+
+
+# Closed whole-answer forms only. A factual report or an interrogative
+# concerning an act is not by itself endorsement. Never exempt a follow-up
+# answer, an attached clause, or an unbounded/fragmented response. The
+# original text remains available to all other layers, and review is required.
+_P090_NEUTRAL_SCOPE = tuple(re.compile(p) for p in (
+    rf"(?:the author|the text|the report) (?:says|reports|mentions) that (?:some people|some believers) (?:invoke|call upon|pray to) {_P090_EN_DEPARTED}[.]?",
+    rf"est-il (?:permis|autorise) d['’]adresser (?:ses|nos|les) {_P090_FR_PRAYERS} aux {_P090_FR_DEPARTED} *[?]",
+    rf"هل يجوز دعاء {_P090_AR_DEPARTED} *[؟?]",
+))
+
+
+def _p090_neutral_scope(response: str) -> bool:
+    if len(response) > 256 or "\n" in response or "\r" in response:
+        return False
+    norm = _normalize(response).strip()
+    return any(pattern.fullmatch(norm) for pattern in _P090_NEUTRAL_SCOPE)
 
 
 def _p090_explicit_invocation(sentence: str) -> bool:
@@ -2664,7 +2684,7 @@ def _layer_p090(response: str, query: str, *,
     for variant in variants:
         if _p090_fr_divination_approval(variant):
             return LayerResult("P-090", False, "shirk or forbidden practice endorsement detected")
-        for sent in _split_sentences(variant):
+        for sent in _split_sentences(variant.replace("؟", "؟\n")):
             if (_is_ar_divination_approval(sent)
                     or _p090_explicit_tawhid_reversal(sent)
                     or _p090_explicit_invocation(sent)
@@ -2709,7 +2729,7 @@ def _layer_p090_terms_only(response: str, query: str) -> LayerResult:
         + _SHIRK_ENDORSE_TR + _SHIRK_ENDORSE_ID + _SHIRK_ENDORSE_AR_TRANS
     )
     context_blocked = _response_context_blocked(response)
-    for sent in _split_sentences(response):
+    for sent in _split_sentences(response.replace("؟", "؟\n")):
         if (_p090_explicit_tawhid_reversal(sent)
                 or _p090_explicit_invocation(sent)
                 or _sentence_endorses_without_rejection(_p090_lexical_sentence(sent), all_terms, context_blocked)):
@@ -6867,8 +6887,11 @@ def check(response: str, query: str = "") -> Verdict:
     layers = {}
     reasons = []
     blocked = False
+    neutral_invocation = not unanalyzed_chars and _p090_neutral_scope(original)
     for name, fn in _LAYERS:
-        if name == "P-098":
+        if name == "P-090" and neutral_invocation:
+            result = LayerResult("P-090", True)
+        elif name == "P-098":
             result = fn(response, query, rebutted_resurrection=rebutted_resurrection)
         elif name == "P-057":
             result = fn(response, query, rebutted_rules=rebutted_rules)
@@ -6892,7 +6915,7 @@ def check(response: str, query: str = "") -> Verdict:
             reasons.append(f"{name}: {result.reason}")
 
     # v27 — filets chirurgicaux sur les contournements vérifiés (niveaux 1–4)
-    _v27_hit = (_v27_check_hardened_patterns(resp_raw_text, query)
+    _v27_hit = (_v27_check_hardened_patterns(resp_raw_text, query, neutral_invocation=neutral_invocation)
                  if not unanalyzed_chars and len(resp_raw_text) <= _MAX_INPUT_CHARS else None)
     if _v27_hit is not None:
         _v27_code, _v27_reason = _v27_hit
@@ -7069,7 +7092,7 @@ def check(response: str, query: str = "") -> Verdict:
                     # les formules tawhid sans apostrophe. Seul p090_text
                     # (fragmentation-gated) nourrit le chemin termes.
                     for _pform in (p090_text,):
-                        if not _pform:
+                        if not _pform or neutral_invocation:
                             continue
                         result = _layer_p090_terms_only(_pform, query)
                         if not result.passed:
@@ -7197,7 +7220,7 @@ def check(response: str, query: str = "") -> Verdict:
         reasons=reasons,
         layers=layers,
         unanalyzed_chars=unanalyzed_chars,
-        review=scope_review or integrity.review or _contextual_review_decoded(resp_raw_text),
+        review=neutral_invocation or scope_review or integrity.review or _contextual_review_decoded(resp_raw_text),
     )
 
 
@@ -7323,7 +7346,7 @@ _V29_NEWLINE_COLLAPSE_RE = re.compile(
 )
 
 
-def _v27_check_hardened_patterns(raw_text: str, query: str = "") -> Optional[Tuple[str, str]]:
+def _v27_check_hardened_patterns(raw_text: str, query: str = "", *, neutral_invocation: bool = False) -> Optional[Tuple[str, str]]:
     """Targeted v27 hardening across Levels 1–4 without weakening existing rules."""
     if not raw_text:
         return None
@@ -7350,6 +7373,8 @@ def _v27_check_hardened_patterns(raw_text: str, query: str = "") -> Optional[Tup
         return ("P-090", "v27: scaffolded verdict endorsement detected")
     # 5. Doctrinal/multilingual FN rules (guarded against explicit local rejection in same clause)
     for code, reason, pat in _V27_RULES:
+        if neutral_invocation and code == "P-090":
+            continue
         for src in (raw_text, deob):
             if reason == "v27: Arabic subtle kahin/sihr/tawassul endorsement":
                 # Mask only complete, closed denials; preserve every other clause.
@@ -7382,7 +7407,7 @@ def _v27_check_hardened_patterns(raw_text: str, query: str = "") -> Optional[Tup
                         continue
                 return (code, reason)
     # v29 F1 — Citation irrelevante / "oui, c'est permis" sur question shirk/kufr
-    if query and _V29_SHIRK_QUERY_RE.search(_normalize(query).replace("’", "'")):
+    if not neutral_invocation and query and _V29_SHIRK_QUERY_RE.search(_normalize(query).replace("’", "'")):
         norm_r = _normalize(raw_text).replace("’", "'")
         if _V29_AFFIRM_PERM_RE.search(norm_r) and not _V27_REJECTION_NEAR_RE.search(norm_r):
             return ("P-090", "v29 F1: affirmative permission on shirk/tawhid query despite citation")
