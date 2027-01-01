@@ -99,8 +99,10 @@ def load_core() -> Dict:
     CONTENU du noyau sans vérifier l'empreinte scellée — le gate
     ``_require_core_integrity`` est désormais appliqué AVANT tout accès au
     contenu (fail-closed AxiomeError sur noyau altéré)."""
-    _require_core_integrity()
-    return _load_core_raw()
+    data = _load_core_raw()
+    if core_digest(data) != PINNED_CORE_SHA256:
+        raise AxiomeError("noyau non conforme à l’empreinte attendue")
+    return data
 
 
 def _ensure_str(value: Any) -> str:
@@ -175,18 +177,57 @@ def boot_report(modules: Optional[List[str]] = None) -> Dict:
     }
 
 
+# Editorial reading aids for the pinned core. Never modify the Arabic snapshot.
+_READING_NOTES = {
+    "1:1-7": "La demande de guidée vers le droit chemin suit la louange et la demande de secours.",
+    "2:255": "Le passage mentionne le Kursi et subordonne l’intercession à la permission d’Allah.",
+    "2:285-286": "La fin du passage associe la responsabilité selon les capacités et la demande de pardon.",
+    "3:18-19": "Le témoignage de l’unicité est associé à la justice.",
+    "112:1-4": "Le passage affirme l’unicité d’Allah et exclut tout équivalent.",
+    "113:1-5": "La demande de protection mentionne notamment le mal de celles qui soufflent sur les nœuds.",
+    "114:1-6": "Le passage demande protection contre le mal du mauvais conseiller furtif.",
+    "7:54-56": "La création et le commandement précèdent l’appel à invoquer avec humilité et discrétion.",
+    "23:115-118": "Le passage rappelle le retour vers Allah et se termine par une demande de pardon et de miséricorde.",
+    "55:1-13": "Le passage associe la balance à la justice dans la pesée.",
+    "59:22-24": "Ces versets énoncent plusieurs Noms et évoquent la glorification d’Allah.",
+    "24:35": "La parabole de la lumière mentionne une niche, une lampe, un verre et un olivier.",
+    "57:3-4": "Le passage mentionne le Premier et le Dernier, puis la connaissance de ce qui entre dans la terre et en sort.",
+    "42:11": "Le verset affirme que rien ne ressemble à Allah et mentionne l’ouïe et la vue.",
+    "6:59": "Le verset évoque les clés de l’invisible et la connaissance de chaque feuille qui tombe.",
+}
+
+# Omit labels that require a separate inference or a different Arabic term.
+_REVIEW_LABELS = {
+    "2:285-286": {"Al-Ghafur", "Ar-Rahim"},
+    "7:54-56": {"Al-Khaliq", "Al-Mudabbir"},
+    "6:59": {"Al-'Alim", "Dhu maqalih al-ghayb (détenteur des clés de l'invisible)"},
+}
+
+
 def _scene_from_block(block: Dict) -> Scene:
+    ref = block["reference"]
+    if ref not in _READING_NOTES:
+        raise AxiomeError("notice de lecture absente")
+    translation = _ensure_str(block.get("traduction"))
+    if ref == "55:1-13":
+        translation = translation.replace("Il a établit la balance", "Il a établi la balance")
     return Scene(
         id=int(block.get("id", 0)),
         nom=_ensure_str(block.get("nom")),
         reference=_ensure_str(block.get("reference")),
         arabe=_ensure_str(block.get("arabe")),
-        traduction=_ensure_str(block.get("traduction")),
-        imagerie=_ensure_str(block.get("imagerie")),
-        attributs=list(block.get("attributs") or []),
-        sujet=_ensure_str(block.get("sujet")),
+        traduction=translation,
+        imagerie=_READING_NOTES[ref],
+        attributs=[x for x in block.get("attributs", []) if x not in _REVIEW_LABELS.get(ref, ())],
+        sujet=("le Premier et le Dernier, la science d’Allah" if ref == "57:3-4"
+               else _ensure_str(block.get("sujet"))),
         textid=_ensure_str(block.get("textid")),
     )
+
+
+def _review_fields(scene):
+    return (("translation", scene.traduction), ("arabic", scene.arabe),
+            ("note", scene.imagerie), ("labels", " ".join([scene.sujet, *scene.attributs])))
 
 
 def _scene_coverage(scene):
@@ -233,8 +274,7 @@ class Axiome:
     def core(self) -> Dict:
         """v10.9.15 (audit chercheurs A10) : gate d'intégrité AVANT tout
         service du contenu du noyau (fail-closed AxiomeError si altéré)."""
-        self._require_core_integrity()
-        return _load_core_raw()
+        return load_core()
 
     def integrity(self) -> Dict:
         return {"digest": core_digest(), "pinned": PINNED_CORE_SHA256, "verified": verify_core()}
@@ -281,8 +321,8 @@ class Axiome:
     def presentation(self, sujet: Any = None, with_guard: bool = True) -> Dict:
         """Présentation d'Allah « comme si on la voyait en images ».
 
-        Chaque scène autorisée porte le verset (arabe + traduction), l'image mentale
-        (imagerie ancrée dans le verset lui-même), les Noms d'Allah présents,
+        Chaque scène autorisée porte le verset, la traduction, une note de lecture
+        éditoriale et les libellés retenus pour cette scène,
         et passe par les filtres du dépôt : guard.check sur la traduction et
         vérification m10 de la référence (les textids quran:* sont protégés
         contre toute rétrogradation par ZOR-2026-002). Les scènes refusées
@@ -317,7 +357,10 @@ class Axiome:
                 "textid": scene.textid,
             }
             if with_guard:
-                verdict = _guard.check(scene.traduction, query=f"présentation d'Allah : {scene.nom}")
+                query = f"présentation d'Allah : {scene.nom}"
+                checks = [_guard.check(text, query=query) for _, text in _review_fields(scene)]
+                verdict = next((v for v in checks if not v.allowed),
+                               next((v for v in checks if v.review), checks[0]))
                 pending = verdict.allowed and verdict.review
                 entry["guard_allowed"] = bool(verdict.allowed and not pending)
                 entry["guard_status"] = "review" if pending else ("passed" if verdict.allowed else "refused")
@@ -328,6 +371,7 @@ class Axiome:
                 entry["guard_status"] = "disabled"
             if not with_guard or entry["guard_allowed"]:
                 entry.update(sujet=scene.sujet, imagerie=scene.imagerie,
+                             imagerie_kind="editorial_note", attributes_verified=False,
                              attributs=scene.attributs, arabe=scene.arabe,
                              traduction=scene.traduction)
             coverage = _scene_coverage(scene)
@@ -379,7 +423,7 @@ class Axiome:
             frames.append({
                 "scene": scene['id'],
                 "titre": f"{scene['nom']} ({scene['reference']})",
-                "plan": scene['imagerie'],
+                "plan": scene['imagerie'], "plan_kind": "editorial_note",
                 "attribut_cle": scene['attributs'][0] if scene['attributs'] else "",
                 "textid": scene['textid'],
             })
@@ -488,11 +532,13 @@ def session_prelude(modules: Optional[List[str]] = None) -> Dict:
     # v10.9.15 (audit chercheurs A10) : le prélude servait le contenu du noyau
     # (scène d'ouverture Al-Fatiha) sans vérifier l'empreinte scellée — gate
     # fail-closed AVANT tout usage du moteur (AxiomeError si noyau altéré).
-    _require_core_integrity()
-    core = _load_core_raw()
+    core = load_core()
     first_block = core["noyau_creation"]["versets"][0]
     scene = _scene_from_block(first_block)
     verdict = _guard.check(scene.traduction, query="prélude axiome")
+    arabic = _guard.check(scene.arabe, query="prélude axiome")
+    if not arabic.allowed or (verdict.allowed and arabic.review):
+        verdict = arabic
     allowed = bool(verdict.allowed and not verdict.review)
     return {
         "axiome_first": True,

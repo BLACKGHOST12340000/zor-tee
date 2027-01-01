@@ -151,3 +151,17 @@ Parent GitHub 30c85a2c731e8bceee46f0c3fb6a33491eab7869. Depuis projet extrait, e
 reperes57.csv contient les douze numéros de livre et de récit relevés sur les pages Sunnah.com indiquées. Le champ edition_lead de m10-reference-status est documentaire. Il ne confère aucun grade, crédit ou équivalence locale. Aucun suffixe supprimé. Une confrontation avec une édition imprimée indépendante reste nécessaire.
 
 Axiome vérifie les plages et la séquence des marqueurs. Le storyboard suit le verdict de la présentation sur la traduction. Le texte de l’imagerie reste à évaluer séparément. versets57.csv compare chaque verset au fichier local Tanzil Uthmani 1.1. La comparaison secondaire conserve les lettres Unicode, retire le tatweel et remplace l’alif wasla par alif. Elle ignore notamment la vocalisation et les espaces. Quatre écarts portent sur une basmala initiale dans Tanzil. Les autres demandent une relecture des graphies et des signes, notamment la hamza en 57:3. Aucun changement du texte scellé.
+
+## Guard-58 • 31 décembre 2026
+
+Parent GitHub 81a3596bac158ce3b4b2fa3e30b9233ffdc907f4. Depuis projet extrait, exporter PYTHONPATH=src puis lancer python audit43.py, python audit37.py, python check37.py, python cli49.py, python graph52.py et les audits audit55.py à audit58.py. Depuis la racine extraite, vérifier sha256sum -c manifest58.txt.
+
+Les vues de scènes utilisent des notes éditoriales. Les données brutes de core() et load_core() conservent les anciens commentaires pour l’intégrité du noyau. Les exports dérivés des scènes voient la correction grammaticale de 55:7. Le champ attributs peut être vide. Les six libellés écartés demandent une justification séparée. La scène 6:59 contient مفاتح et non مقاليد. Ne pas en déduire un classement des Noms. Les champs arabe, traduction, note et sujet avec libellés sont soumis à Guard dans presentation. Le prélude contrôle les deux textes qu’il affiche.
+
+Graphies comparées à Tanzil Project, Uthmani 1.1, https://tanzil.net/ selon la méthode de Guard-57. Le tableau de diagnostic présente des fragments normalisés pour l’analyse orthographique, sans valeur de transcription. Conserver les fichiers originaux et leur notice. Les 80 paires nécessitent la lecture des signes originaux, surtout 1:4, 2:255 et 57:3. Les traductions sont groupées par scène et ne sont pas certifiées verset par verset.
+
+Contrôles ciblés sur [113:4](https://quran.com/113/4), [57:3](https://quran.com/57/3), [57:4](https://quran.com/57/4), [6:59](https://quran.com/6/59), [55:7](https://quran.com/55/7), [7:55](https://quran.com/7/55) et [42:11](https://quran.com/42/11). La prochaine étape est une relecture bilingue indépendante et un contrôle des usages du noyau brut.
+
+### Contrôle croisé du 1er janvier 2027
+
+Tawhid utilise les libellés révisés par scène et vérifie les 55 coordonnées ainsi que les quatre champs contrôlés dans Axiome. Sa présentation publique exige désormais un rapport d’intégrité favorable. Le nombre de libellés et le digest de présentation changent. Les anciens instantanés nécessitent donc une nouvelle validation. Le chargement du noyau vérifie les données effectivement renvoyées.

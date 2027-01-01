@@ -1,0 +1,56 @@
+﻿Verset;État;Paires différentes;Graphies normalisées Axiome → Tanzil;Vérification
+quran:1:1;lettres normalisées identiques;0;;Aucune certification du sens
+quran:1:2;écart de lettres;1;العالمين → العلمين;Comparer les originaux vocalisés
+quran:1:3;lettres normalisées identiques;0;;Aucune certification du sens
+quran:1:4;écart de lettres;1;مالك → ملك;Comparer les originaux vocalisés
+quran:1:5;lettres normalisées identiques;0;;Aucune certification du sens
+quran:1:6;écart de lettres;1;الصراط → الصرط;Comparer les originaux vocalisés
+quran:1:7;écart de lettres;1;صراط → صرط;Comparer les originaux vocalisés
+quran:2:255;écart de lettres;14;الحي → الحى | تأخذه → تأخذهۥ | له → لهۥ | في → فى | السماوات → السموت | في → فى | الذي → الذى | عنده → عندهۥ | بإذنه → بإذنهۦ | بشيء → بشىء | علمه → علمهۦ | السماوات → السموت | يئوده → يودهۥ | العلي → العلى;Comparer les originaux vocalisés
+quran:2:285;écart de lettres;7;آمن → ءامن | ربه → ربهۦ | آمن → ءامن | وملائكته → وملئكتهۦ | وكتبه → وكتبهۦ | ورسله → ورسلهۦ | رسله → رسلهۦ;Comparer les originaux vocalisés
+quran:2:286;écart de lettres;4;حملته → حملتهۥ | به → بهۦ | مولانا → مولىنا | الكافرين → الكفرين;Comparer les originaux vocalisés
+quran:3:18;écart de lettres;3;أنه → أنهۥ | والملائكة → والملئكة | وأولو → وأولوا;Comparer les originaux vocalisés
+quran:3:19;écart de lettres;3;الإسلام → الإسلم | الكتاب → الكتب | بآيات → بايت;Comparer les originaux vocalisés
+quran:112:1;basmala initiale;0;;Aucune certification du sens
+quran:112:2;lettres normalisées identiques;0;;Aucune certification du sens
+quran:112:3;identique;0;;Aucune certification du sens
+quran:112:4;écart de lettres;1;له → لهۥ;Comparer les originaux vocalisés
+quran:113:1;basmala initiale;0;;Aucune certification du sens
+quran:113:2;lettres normalisées identiques;0;;Aucune certification du sens
+quran:113:3;lettres normalisées identiques;0;;Aucune certification du sens
+quran:113:4;écart de lettres;2;النفاثات → النفثت | في → فى;Comparer les originaux vocalisés
+quran:113:5;lettres normalisées identiques;0;;Aucune certification du sens
+quran:114:1;basmala initiale;0;;Aucune certification du sens
+quran:114:2;lettres normalisées identiques;0;;Aucune certification du sens
+quran:114:3;lettres normalisées identiques;0;;Aucune certification du sens
+quran:114:4;lettres normalisées identiques;0;;Aucune certification du sens
+quran:114:5;écart de lettres;2;الذي → الذى | في → فى;Comparer les originaux vocalisés
+quran:114:6;lettres normalisées identiques;0;;Aucune certification du sens
+quran:7:54;écart de lettres;9;الذي → الذى | السماوات → السموت | في → فى | يغشي → يغشى | الليل → اليل | يطلبه → يطلبهۥ | مسخرات → مسخرت | بأمره → بأمرهۦ | العالمين → العلمين;Comparer les originaux vocalisés
+quran:7:55;écart de lettres;1;إنه → إنهۥ;Comparer les originaux vocalisés
+quran:7:56;écart de lettres;2;في → فى | إصلاحها → إصلحها;Comparer les originaux vocalisés
+quran:23:115;écart de lettres;1;خلقناكم → خلقنكم;Comparer les originaux vocalisés
+quran:23:116;écart de lettres;1;فتعالى → فتعلى;Comparer les originaux vocalisés
+quran:23:117;écart de lettres;8;آخر → ءاخر | برهان → برهن | له → لهۥ | به → بهۦ | حسابه → حسابهۥ | ربه → ربهۦ | إنه → إنهۥ | الكافرون → الكفرون;Comparer les originaux vocalisés
+quran:23:118;écart de lettres;1;الراحمين → الرحمين;Comparer les originaux vocalisés
+quran:55:1;basmala initiale;0;;Aucune certification du sens
+quran:55:2;écart de lettres;1;القرآن → القرءان;Comparer les originaux vocalisés
+quran:55:3;écart de lettres;1;الإنسان → الإنسن;Comparer les originaux vocalisés
+quran:55:4;lettres normalisées identiques;0;;Aucune certification du sens
+quran:55:5;lettres normalisées identiques;0;;Aucune certification du sens
+quran:55:6;lettres normalisées identiques;0;;Aucune certification du sens
+quran:55:7;lettres normalisées identiques;0;;Aucune certification du sens
+quran:55:8;écart de lettres;1;في → فى;Comparer les originaux vocalisés
+quran:55:9;lettres normalisées identiques;0;;Aucune certification du sens
+quran:55:10;lettres normalisées identiques;0;;Aucune certification du sens
+quran:55:11;écart de lettres;1;فاكهة → فكهة;Comparer les originaux vocalisés
+quran:55:12;lettres normalisées identiques;0;;Aucune certification du sens
+quran:55:13;écart de lettres;2;فبأي → فبأى | آلاء → ءالاء;Comparer les originaux vocalisés
+quran:59:22;écart de lettres;3;الذي → الذى | عالم → علم | والشهادة → والشهدة;Comparer les originaux vocalisés
+quran:59:23;écart de lettres;3;الذي → الذى | السلام → السلم | سبحان → سبحن;Comparer les originaux vocalisés
+quran:59:24;écart de lettres;4;الخالق → الخلق | له → لهۥ | في → فى | السماوات → السموت;Comparer les originaux vocalisés
+quran:24:35;lettres normalisées identiques;0;;Aucune certification du sens
+quran:57:3;écart de lettres;1;والءاخر → والاخر;Comparer les originaux vocalisés
+quran:57:4;lettres normalisées identiques;0;;Aucune certification du sens
+quran:42:11;lettres normalisées identiques;0;;Aucune certification du sens
+quran:6:59;lettres normalisées identiques;0;;Aucune certification du sens

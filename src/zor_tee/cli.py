@@ -180,7 +180,8 @@ def _cmd_axiome(args: list) -> int:
                 "all_guard_passed": not withheld and presentation["all_guard_passed"],
                 "scenes": [] if withheld else [
                     {k: s[k] for k in ("id", "nom", "reference", "sujet",
-                                       "imagerie", "attributs", "m10_grade",
+                                       "imagerie", "imagerie_kind", "attributs", "attributes_verified",
+                                       "m10_grade", "grade_origin", "translation_verified",
                                        "guard_allowed")}
                     for s in presentation["scenes"]
                 ],

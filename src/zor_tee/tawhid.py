@@ -193,7 +193,7 @@ def _attrs(core):
     for v in core["noyau_creation"]["versets"]:
         entry = {k: v[k] for k in ("id", "nom", "reference", "textid")}
         entry["scene_id"] = entry.pop("id")
-        for attr in v["attributs"]:
+        for attr in axiome._scene_from_block(v).attributs:
             by_attr.setdefault(attr, []).append(dict(entry))
     return [{"attribute": name, "occurrences": len(refs), "scenes": refs}
             for name, refs in sorted(by_attr.items())]
@@ -227,16 +227,10 @@ def _presentation_for_policy(policy: str) -> Dict[str, object]:
 
 def presentation() -> Dict[str, object]:
     """Serve a detached snapshot only while both the Axiome and policy agree."""
-    try:
-        policy = policy_sha256()
-        body = _presentation_for_policy(policy)
-        if not verify_anchor(policy)[0]:
-            raise TawhidError("policy changed during Tawhid snapshot")
-        return body
-    except TawhidError:
-        raise
-    except (OSError, ValueError, TypeError, RuntimeError, RecursionError):
-        raise TawhidError("axiome or policy unavailable") from None
+    report = verify_integrity()
+    if not report["ok"]:
+        raise TawhidError("Tawhid presentation requires a verified snapshot")
+    return report["snapshot"]
 
 
 def categories() -> List[Dict[str, object]]:
@@ -276,7 +270,9 @@ def verify_integrity() -> Dict[str, object]:
         body = _make_presentation(core, policy)
         refs = sorted({c.textid for c in _CATEGORIES} | {c.textid for c in _CONDITIONS_7}
                       | {str(_ASMA_WA_SIFAT_RULE["textid"])})
-        scene_refs = sorted({v["textid"] for v in core["noyau_creation"]["versets"]})
+        scenes = [axiome._scene_from_block(v) for v in core["noyau_creation"]["versets"]]
+        scene_refs = sorted({ref for scene in scenes
+                             for ref in axiome._scene_coverage(scene)["references"]})
         report["refs_checked"], report["axiome_scene_refs_checked"] = len(refs), len(scene_refs)
         for ref in sorted(set(refs) | set(scene_refs)):
             indexed, unknown = terrain.valider_citation(f"({ref.replace('quran:', 'Coran ')})")
@@ -288,8 +284,10 @@ def verify_integrity() -> Dict[str, object]:
                     f"Condition {c.order} de La ilaha illallah") for c in _CONDITIONS_7]
         checks += [("asma_wa_sifat_rule", f"{_ASMA_WA_SIFAT_RULE['principle_fr']} ({_ASMA_WA_SIFAT_RULE['reference_fr']}).",
                     "Règle des Noms et Attributs d'Allah")]
-        checks += [(f"axiome_scene:{v['id']}", v["traduction"], f"présentation d'Allah : {v['nom']}")
-                   for v in core["noyau_creation"]["versets"]]
+        for scene in scenes:
+            query = f"présentation d'Allah : {scene.nom}"
+            for field, text in axiome._review_fields(scene):
+                checks.append((f"axiome_scene:{scene.id}:{field}", text, query))
         for label, text, query in checks:
             verdict = guard.check(text, query)
             report["guard_texts_checked"] += 1
