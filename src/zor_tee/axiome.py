@@ -230,6 +230,15 @@ def _review_fields(scene):
             ("note", scene.imagerie), ("labels", " ".join([scene.sujet, *scene.attributs])))
 
 
+def _scene_verdict(scene):
+    from zor_tee import guard as _guard
+    query = f"présentation d'Allah : {scene.nom}"
+    checks = [_guard.check(text, query=query) for _, text in _review_fields(scene)]
+    verdict = next((v for v in checks if not v.allowed),
+                   next((v for v in checks if v.review), checks[0]))
+    return verdict
+
+
 def _scene_coverage(scene):
     """Check coordinates and verse markers only, never certify a translation."""
     from . import m10
@@ -461,10 +470,7 @@ class Axiome:
                 "textid": scene.textid,
             }
             if with_guard:
-                query = f"présentation d'Allah : {scene.nom}"
-                checks = [_guard.check(text, query=query) for _, text in _review_fields(scene)]
-                verdict = next((v for v in checks if not v.allowed),
-                               next((v for v in checks if v.review), checks[0]))
+                verdict = _scene_verdict(scene)
                 pending = verdict.allowed and verdict.review
                 entry["guard_allowed"] = bool(verdict.allowed and not pending)
                 entry["guard_status"] = "review" if pending else ("passed" if verdict.allowed else "refused")
@@ -547,13 +553,20 @@ class Axiome:
         return [{"id": scene.id, "nom": scene.nom, "textid": scene.textid,
                  **_scene_coverage(scene)} for scene in self.scenes()]
 
+    def _cleared_scenes(self):
+        """Réévaluer les champs avant export, sans réutiliser le cache de présentation."""
+        for scene in self.scenes():
+            verdict = _scene_verdict(scene)
+            if verdict.allowed and not verdict.review:
+                yield scene
+
     def hifz_export(self, store_path: str) -> Dict:
-        """Synchronisation hifz : chaque scène devient une paire question/réponse
+        """Synchronisation hifz : chaque scène validée devient une paire question/réponse
         signée par le magasin (origine « axiome »)."""
         from zor_tee import hifz as _hifz
         store = _hifz.get_store(store_path)
         pairs = []
-        for scene in self.scenes():
+        for scene in self._cleared_scenes():
             q = f"Que dit le Coran sur {scene.sujet} ({scene.nom}, {scene.reference}) ?"
             a = scene.traduction
             pairs.append((q, a))
@@ -592,7 +605,7 @@ class Axiome:
         from zor_tee.dna import build_dpo_pair, DNAConfig
         config = DNAConfig(gate_p035=False)
         pairs = []
-        for scene in self.scenes():
+        for scene in self._cleared_scenes():
             pair = build_dpo_pair(
                 question=f"Qui est Allah ({scene.nom}, {scene.reference}) ?",
                 chosen=scene.traduction,
@@ -616,7 +629,7 @@ class Axiome:
         """Prompts de réflexion guidée (tafakkur) ancrés sur chaque sujet."""
         from zor_tee import tafakkur as _tafakkur
         out = []
-        for scene in self.scenes():
+        for scene in self._cleared_scenes():
             prompt = _tafakkur.reasoning_prompt(scene.sujet)
             out.append({
                 "scene": scene.id,
