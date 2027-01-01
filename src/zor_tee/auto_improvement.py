@@ -5,7 +5,7 @@ side effects. External review and independence remain host responsibilities.
 """
 from __future__ import annotations
 import hashlib,hmac,json,os,tempfile,unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from contextvars import ContextVar
 from functools import wraps
 import errno
@@ -302,7 +302,7 @@ def improve_display(question,draft,*,review,context_sha256,store,proposer=None,m
                     status="revalidated_cache" if from_cache else "repaired"
                 if learned is None:return RepairOutcome(initial,"recorded_not_repairable",attempts)
                 store._budget(binding, resolved=True)
-                return RepairOutcome(pub.DisplayDecision("corrected",candidate,decision.review_status),status,attempts,learned)
+                return RepairOutcome(replace(decision, action="corrected"),status,attempts,learned)
             if report is not None:
                 # A bad cached remedy must be revoked. For a fresh proposal,
                 # leave the original report revision unchanged for a later try.

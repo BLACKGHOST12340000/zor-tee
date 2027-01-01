@@ -15,8 +15,22 @@
     "echecs": 0,
     "suite_complete_reexecutee": false,
     "moteur_reel": false,
-    "profil_active": false
+    "profil_active": false,
+    "commit": "97da67d682d05c224e68237dec1e6dd1a8d63ef1"
   },
-  "prochaine_etape": "MIZAN-04 : corpus multilingue inédit, abstentions et refus injustifiés, budget externe intégral et qualification réelle",
-  "publication": "autorisation explicite requise"
+  "prochaine_etape": "MIZAN-05 : paraphrases inédites, abstentions et diagnostics, budget externe intégral et qualification réelle",
+  "publication": "autorisation explicite requise",
+  "mizan04": {
+    "status": "candidat_non_officiel",
+    "parent": "97da67d682d05c224e68237dec1e6dd1a8d63ef1",
+    "preuves": "CHANTIER_NON_OFFICIEL/PREUVES/MIZAN-04/BILAN.md",
+    "tests_selection_finale": 1292,
+    "tests_nouveaux": 66,
+    "echecs": 0,
+    "cible_p090": "28/28",
+    "exploration_p090": "8/18",
+    "suite_complete_reexecutee": false,
+    "moteur_reel": false,
+    "profil_active": false
+  }
 }

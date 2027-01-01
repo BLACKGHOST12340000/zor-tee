@@ -269,3 +269,15 @@ Aucun profil n'est activé automatiquement et tout changement d'empreinte
 exige une nouvelle calibration.
 
 Voir `tests/test_mizan03.py` et `CHANTIER_NON_OFFICIEL/PREUVES/MIZAN-03`.
+
+### MIZAN-04 (chantier)
+Le reçu interne de `DisplayDecision` lie une révision propositionnelle
+réussie aux octets de la question, de la réponse, à l'empreinte de
+politique et aux exigences transitives. Il n'est généré qu'après la
+révision complète et le contrôle de dérive. Mizan le vérifie si le signal
+final Guard demande une revue. Une simple configuration affirmative
+ne vaut pas achèvement. Le chemin de réparation préserve ce reçu.
+La liste des fichiers ancrés au démarrage passe de 12 à 30 : recalibration
+obligatoire après cette évolution. Le reçu n'atteste pas les fournisseurs
+ni la vérité d'un modèle ; les réviseurs restent une frontière de confiance.
+Voir `CHANTIER_NON_OFFICIEL/PREUVES/MIZAN-04`.

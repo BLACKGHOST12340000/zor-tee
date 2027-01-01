@@ -19,7 +19,14 @@ def _mizan_release():
     root = Path(__file__).absolute().parent
     names = ("mizan", "host_observation", "host_publication", "targeted_revision",
              "host_onboarding", "documentary_route", "web_fallback", "rag",
-             "terrain_runtime", "seed", "diffuse", "multilingue")
+             "terrain_runtime", "seed", "diffuse", "multilingue",
+             # Activation must track the critical gates as code, not only
+             # the stable policy data digest and the host orchestration.
+             "guard", "manhaj", "context_integrity", "semantic_triage",
+             "independent_semantic", "independent_invariants", "proposition_scope",
+             "source_entailment", "source_quorum", "reviewed_proof",
+             "claim_review", "source_fidelity", "auto_improvement", "evolution",
+             "policy_anchor", "unified_anchor", "tawhid", "axiome")
     return {name: sha256(read_regular(root / (name + ".py"), 2**21)).hexdigest()
             for name in names}
 

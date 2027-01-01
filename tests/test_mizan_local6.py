@@ -89,7 +89,8 @@ def test_read_contract(tmp_path,monkeypatch):
         return orig(path,limit)
     monkeypatch.setattr(m.disk,"read_regular",read)
     assert m._release_files()==m._START_FILES
-    assert len(checked)==12 and all(n==2**21 for _,n in checked)
+    assert len(checked)==30 and all(n==2**21 for _,n in checked)
+    assert {name for name,_ in checked} == set(m._START_FILES)
     monkeypatch.setattr(m.disk,"read_regular",lambda *_:(_ for _ in ()).throw(ValueError()))
     with pytest.raises(m.Refusal,match="release_unavailable"):m._release_files()
 

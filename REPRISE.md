@@ -227,3 +227,11 @@ Pas de mesure réelle ni suite intégrale rejouée sur la copie partielle.
 Relire `MIZAN.md` et `CHANTIER_NON_OFFICIEL/LIRE-DABORD.md`.
 Le dossier de chantier conserve la méthode, le point de reprise, le plan
 et les preuves cumulatives. Ne pas pousser sur master avant accord.
+
+## MIZAN-04 — 1er janvier 2027
+Base 97da67d682d05c224e68237dec1e6dd1a8d63ef1. Guard P-090, reçu
+de révision propositionnelle exact, transmission au chemin de réparation,
+empreinte de démarrage étendue. Corpus ciblé 28/28 P-090, exploration
+8/18 inchangée : les paraphrases libres restent une priorité.
+Relire `CHANTIER_NON_OFFICIEL/PREUVES/MIZAN-04/BILAN.md` et les matrices.
+Aucun moteur réel ni nouveau profil activé ; aucune publication officielle.

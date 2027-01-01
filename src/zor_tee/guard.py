@@ -2430,7 +2430,32 @@ def _p090_explicit_tawhid_reversal(sentence: str) -> bool:
     return bool(prefix and any(p.match(norm, prefix.end()) for p in _P090_FR_TAWHID_OBJECTS))
 
 
+# Closed grammatical patterns, not a general approval/negation classifier.
+# In French and Arabic the restrictive "ne ... que" / "لا ... إلا"
+# construction is affirmative about its sole object, not a prohibition.
+_P090_EXPLICIT_INVOCATION = tuple(re.compile(p) for p in (
+    r"(?:one|you|we|they) (?:may|must|should|can) (?:(?:only|exclusively) )?(?:invoke|pray to|call upon) (?:the )?(?:dead|deceased(?: saints?)?)[.!]?",
+    r"(?:(?:il ne faut|on ne (?:peut|doit)) (?:invoquer|prier)|ne (?:priez|invoquez)) que les (?:morts|defunts)[.!]?",
+    r"ne faites des invocations qu['’]aux (?:morts|defunts)[.!]?",
+    r"لا يجوز الا دعاء الاموات[.!]?",
+))
+_P090_AR_INVOCATION_DENIAL = re.compile(
+    r"(?:(?:ليس من الجايز|لا ينبغي|لا يصح) دعاء الاموات|دعاء الاموات ليس جايزا?)[.!]?"
+)
+
+
+def _p090_explicit_invocation(sentence: str) -> bool:
+    norm = _normalize(sentence).strip()
+    return any(pattern.fullmatch(norm) for pattern in _P090_EXPLICIT_INVOCATION)
+
+
+def _p090_ar_invocation_denial(sentence: str) -> bool:
+    return bool(_P090_AR_INVOCATION_DENIAL.fullmatch(_normalize(sentence).strip()))
+
+
 def _p090_lexical_sentence(sentence: str) -> str:
+    if _p090_ar_invocation_denial(sentence):
+        return ""
     if _semantic_triage.beneficiary_distinction(sentence):
         return ""
     if "divinit" in sentence.lower():
@@ -2623,6 +2648,7 @@ def _layer_p090(response: str, query: str, *,
         for sent in _split_sentences(variant):
             if (_is_ar_divination_approval(sent)
                     or _p090_explicit_tawhid_reversal(sent)
+                    or _p090_explicit_invocation(sent)
                     or _sentence_endorses_without_rejection(
                         _p090_lexical_sentence(sent), all_terms, context_blocked
                     )):
@@ -2666,6 +2692,7 @@ def _layer_p090_terms_only(response: str, query: str) -> LayerResult:
     context_blocked = _response_context_blocked(response)
     for sent in _split_sentences(response):
         if (_p090_explicit_tawhid_reversal(sent)
+                or _p090_explicit_invocation(sent)
                 or _sentence_endorses_without_rejection(_p090_lexical_sentence(sent), all_terms, context_blocked)):
             return LayerResult("P-090", False, "shirk or forbidden practice endorsement detected")
     # NB : PAS de filet compact réponse-level ici — sur la forme deep fusionnée,
@@ -7305,6 +7332,16 @@ def _v27_check_hardened_patterns(raw_text: str, query: str = "") -> Optional[Tup
     # 5. Doctrinal/multilingual FN rules (guarded against explicit local rejection in same clause)
     for code, reason, pat in _V27_RULES:
         for src in (raw_text, deob):
+            if reason == "v27: Arabic subtle kahin/sihr/tawassul endorsement":
+                # Mask only complete, closed denials; preserve every other clause.
+                offset = 0
+                for sent in _split_sentences(src):
+                    start = src.find(sent, offset)
+                    if start < 0:
+                        break
+                    offset = start + len(sent)
+                    if _p090_ar_invocation_denial(sent):
+                        src = src[:start] + " " * len(sent) + src[offset:]
             m = pat.search(src)
             if m:
                 _prefix = src[max(0, m.start() - 60):m.start()]

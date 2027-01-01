@@ -1,5 +1,5 @@
 """Explicit pre-display gate. Not a generator, transport, or storage layer."""
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from inspect import signature
 from typing import Optional
 
@@ -13,6 +13,19 @@ class DisplayDecision:
     action: str
     text: Optional[str]
     review_status: str
+    # Internal host handoff, not a model assertion or a signature.
+    proposition_receipt: Optional[str] = field(default=None, compare=False, repr=False)
+
+
+def _proposition_receipt(question, text, policy, options):
+    graph = options.get("require_reviewed_graph") is True
+    quorum = options.get("require_independent_quorum") is True or graph
+    witness = options.get("require_evidence_witness") is True or quorum
+    proposition = options.get("require_proposition_review") is True or witness
+    if not proposition:
+        return None
+    return independent_semantic.digest(["proposition-review-v1", question, text, policy,
+                                        proposition, witness, quorum, graph])
 
 
 # No draft, callback error text, or generated content in a fallback.
@@ -205,6 +218,13 @@ def decide_display(question: str, draft: str, *, manifest: object,
                                        "proposition_"+result.status)
             if policy_anchor.policy_sha256()!=policy_before:
                 return DisplayDecision("withheld",unconfirmed,"policy_drift")
+            receipt = _proposition_receipt(question, text, policy_before, {
+                "require_proposition_review": require_proposition_review,
+                "require_evidence_witness": require_evidence_witness,
+                "require_independent_quorum": require_independent_quorum,
+                "require_reviewed_graph": require_reviewed_graph,
+            })
+            return DisplayDecision(action, text, status, proposition_receipt=receipt)
         return DisplayDecision(action, text, status)
 
     try:

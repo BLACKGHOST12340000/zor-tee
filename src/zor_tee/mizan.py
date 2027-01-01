@@ -551,8 +551,17 @@ def respond(engine, settings, question, *, count_tokens, generate, review,
               _bound(engine, final["unified_sha256"]) == req.fingerprint, "final_check")
         # A final context flag may only be resolved by the explicit
         # proposition review route, never by generic coverage alone.
-        if final["review"] and review.get("require_proposition_review") is not True:
-            return Result("withheld", None, "guard_review")
+        if final["review"]:
+            layers = final.get("layers")
+            if (type(decision) is not host_publication.DisplayDecision
+                    or type(decision.proposition_receipt) is not str
+                    or type(layers) is not dict
+                    or type(layers.get("layer1_policy_sha256")) is not str):
+                return Result("withheld", None, "guard_review")
+            expected = host_publication._proposition_receipt(
+                question, text, layers["layer1_policy_sha256"], review)
+            if expected is None or not hmac.compare_digest(decision.proposition_receipt, expected):
+                return Result("withheld", None, "guard_review")
         return Result(decision.action, text, decision.review_status, review=final["review"])
     except Exception:
         # Never echo exception text, even for exceptions raised by callbacks.
