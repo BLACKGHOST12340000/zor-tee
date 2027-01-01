@@ -193,8 +193,11 @@ def _attrs(core):
     for v in core["noyau_creation"]["versets"]:
         entry = {k: v[k] for k in ("id", "nom", "reference", "textid")}
         entry["scene_id"] = entry.pop("id")
-        for attr in axiome._scene_from_block(v).attributs:
-            by_attr.setdefault(attr, []).append(dict(entry))
+        scene = axiome._scene_from_block(v)
+        for attr, passages in axiome._label_passages(scene).items():
+            by_attr.setdefault(attr, []).append(dict(
+                entry, scene_textid=scene.textid, textid=passages[0]["textid"],
+                label_passages=passages, classification_verified=False))
     return [{"attribute": name, "occurrences": len(refs), "scenes": refs}
             for name, refs in sorted(by_attr.items())]
 

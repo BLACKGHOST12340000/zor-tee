@@ -165,3 +165,11 @@ Contrôles ciblés sur [113:4](https://quran.com/113/4), [57:3](https://quran.co
 ### Contrôle croisé du 1er janvier 2027
 
 Tawhid utilise les libellés révisés par scène et vérifie les 55 coordonnées ainsi que les quatre champs contrôlés dans Axiome. Sa présentation publique exige désormais un rapport d’intégrité favorable. Le nombre de libellés et le digest de présentation changent. Les anciens instantanés nécessitent donc une nouvelle validation. Le chargement du noyau vérifie les données effectivement renvoyées.
+
+## Guard-59 • 1er janvier 2027
+
+Parent GitHub e7e249d7d0770b6f4407c2895b4280563ffaf548. Depuis projet extrait, exporter PYTHONPATH=src puis lancer python audit43.py, python audit37.py, python check37.py, python cli49.py, python graph52.py et les audits audit55.py à audit59.py. Depuis la racine extraite vérifier sha256sum -c manifest59.txt.
+
+Tawhid conserve le début de plage dans scene_textid. Le champ textid de chaque occurrence désigne maintenant le premier verset retenu pour le libellé. label_passages donne les repères précis supplémentaires. occurrences continue de compter les scènes. Le digest de présentation change. Les anciens instantanés doivent être revalidés. Dans Axiome et le storyboard, textid reste le début de la scène.
+
+Le relevé libelles59.csv compare les 39 libellés éditoriaux des 15 scènes avec des formes vocalisées du noyau. 46 associations de scène, 50 repères et 21 premiers repères déplacés. Ce relevé sélectif ne constitue ni un catalogue exhaustif ni une classification des Noms divins. La correspondance est vérifiée mot entier dans le verset indiqué, sans effacer les signes. À titre de contrôle, comparer 112:1 et 112:4, 57:3 et 57:4, 59:22 à 59:24. Des formes comme ربنا ou عليم ne sont pas des transcriptions littérales des libellés latins normalisés. L’examen du sens et de la portée reste indépendant. Les six réserves de Guard-58 sont maintenues.

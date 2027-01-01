@@ -255,6 +255,110 @@ def _scene_coverage(scene):
             "translation_verified": False}
 
 
+# Selected exact forms in the pinned edition, not an exhaustive concordance.
+_LABEL_PASSAGES = {
+    "1:1-7": {
+        "Ar-Rahman": (('quran:1:1', 'الرَّحْمَٰنِ'), ('quran:1:3', 'الرَّحْمَٰنِ')),
+        "Ar-Rahim": (('quran:1:1', 'الرَّحِيمِ'), ('quran:1:3', 'الرَّحِيمِ')),
+        "Rabb al-'Alamin": (('quran:1:2', 'رَبِّ الْعَالَمِينَ'),),
+        "Malik yawm ad-din": (('quran:1:4', 'مَالِكِ يَوْمِ الدِّينِ'),),
+    },
+    "2:255": {
+        "Al-Hayy": (('quran:2:255', 'الْحَيُّ'),),
+        "Al-Qayyum": (('quran:2:255', 'الْقَيُّومُ'),),
+        "Al-'Aliy": (('quran:2:255', 'الْعَلِيُّ'),),
+        "Al-'Azim": (('quran:2:255', 'الْعَظِيمُ'),),
+    },
+    "2:285-286": {
+        "Ar-Rabb": (('quran:2:285', 'رَبَّنَا'), ('quran:2:286', 'رَبَّنَا')),
+    },
+    "3:18-19": {
+        "Al-'Aziz": (('quran:3:18', 'الْعَزِيزُ'),),
+        "Al-Hakim": (('quran:3:18', 'الْحَكِيمُ'),),
+    },
+    "112:1-4": {
+        "Al-Ahad": (('quran:112:1', 'أَحَدٌ'),),
+        "As-Samad": (('quran:112:2', 'الصَّمَدُ'),),
+    },
+    "113:1-5": {
+        "Rabb al-Falaq": (('quran:113:1', 'بِرَبِّ الْفَلَقِ'),),
+    },
+    "114:1-6": {
+        "Rabb an-Nas": (('quran:114:1', 'بِرَبِّ النَّاسِ'),),
+        "Malik an-Nas": (('quran:114:2', 'مَلِكِ النَّاسِ'),),
+        "Ilah an-Nas": (('quran:114:3', 'إِلَٰهِ النَّاسِ'),),
+    },
+    "7:54-56": {
+        "Rabb al-'Alamin": (('quran:7:54', 'رَبُّ الْعَالَمِينَ'),),
+    },
+    "23:115-118": {
+        "Al-Malik al-Haqq": (('quran:23:116', 'الْمَلِكُ الْحَقُّ'),),
+        "Rabb al-'Arsh al-Karim": (('quran:23:116', 'رَبُّ الْعَرْشِ الْكَرِيمِ'),),
+        "Khayr ar-Rahimin": (('quran:23:118', 'خَيْرُ الرَّاحِمِينَ'),),
+    },
+    "55:1-13": {
+        "Ar-Rahman": (('quran:55:1', 'الرَّحْمَٰنُ'),),
+    },
+    "59:22-24": {
+        "Ar-Rahman": (('quran:59:22', 'الرَّحْمَٰنُ'),),
+        "Ar-Rahim": (('quran:59:22', 'الرَّحِيمُ'),),
+        "Al-Malik": (('quran:59:23', 'الْمَلِكُ'),),
+        "Al-Quddus": (('quran:59:23', 'الْقُدُّوسُ'),),
+        "As-Salam": (('quran:59:23', 'السَّلَامُ'),),
+        "Al-Mu'min": (('quran:59:23', 'الْمُؤْمِنُ'),),
+        "Al-Muhaymin": (('quran:59:23', 'الْمُهَيْمِنُ'),),
+        "Al-'Aziz": (('quran:59:23', 'الْعَزِيزُ'), ('quran:59:24', 'الْعَزِيزُ')),
+        "Al-Jabbar": (('quran:59:23', 'الْجَبَّارُ'),),
+        "Al-Mutakabbir": (('quran:59:23', 'الْمُتَكَبِّرُ'),),
+        "Al-Khaliq": (('quran:59:24', 'الْخَالِقُ'),),
+        "Al-Bari'": (('quran:59:24', 'الْبَارِئُ'),),
+        "Al-Musawwir": (('quran:59:24', 'الْمُصَوِّرُ'),),
+        "Al-Hakim": (('quran:59:24', 'الْحَكِيمُ'),),
+    },
+    "24:35": {
+        "An-Nur (attribut)": (('quran:24:35', 'نُورُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضِ'),),
+        "Al-'Alim": (('quran:24:35', 'عَلِيمٌۭ'),),
+    },
+    "57:3-4": {
+        "Al-Awwal": (('quran:57:3', 'ٱلْأَوَّلُ'),),
+        "Al-Akhir": (('quran:57:3', 'وَٱلْءَاخِرُ'),),
+        "Az-Zahir": (('quran:57:3', 'وَٱلظَّٰهِرُ'),),
+        "Al-Batin": (('quran:57:3', 'وَٱلْبَاطِنُ'),),
+        "Al-Basir": (('quran:57:4', 'بَصِيرٌۭ'),),
+    },
+    "42:11": {
+        "Al-Fatir": (('quran:42:11', 'فَاطِرُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضِ'),),
+        "As-Sami'": (('quran:42:11', 'ٱلسَّمِيعُ'),),
+        "Al-Basir": (('quran:42:11', 'ٱلْبَصِيرُ'),),
+    },
+    "6:59": {
+    },
+}
+
+
+def _label_passages(scene):
+    """Locate selected wording, without certifying a theological classification."""
+    refs = _scene_coverage(scene)["references"]
+    pieces = re.split(r"﴿[٠-٩0-9]{1,3}﴾", scene.arabe)
+    if not pieces[-1].strip():
+        pieces.pop()
+    labels = _LABEL_PASSAGES.get(scene.reference)
+    if (labels is None or list(labels) != scene.attributs or len(pieces) != len(refs)
+            or not all(piece.strip() for piece in pieces)):
+        raise AxiomeError("rattachement des libellés incomplet")
+    verses = dict(zip(refs, pieces))
+    result = {}
+    for label, anchors in labels.items():
+        if not anchors:
+            raise AxiomeError("libellé sans repère")
+        result[label] = []
+        for ref, wording in anchors:
+            if not wording or not re.search(r"(?<!\S)" + re.escape(wording) + r"(?!\S)", verses.get(ref, "")):
+                raise AxiomeError("formulation absente du verset indiqué")
+            result[label].append({"textid": ref, "arabic_wording": wording})
+    return result
+
+
 class Axiome:
     """Moteur de présentation d'Allah, adossé au noyau fixe et aux filtres du dépôt."""
 
@@ -371,6 +475,7 @@ class Axiome:
                 entry["guard_status"] = "disabled"
             if not with_guard or entry["guard_allowed"]:
                 entry.update(sujet=scene.sujet, imagerie=scene.imagerie,
+                             label_passages=_label_passages(scene),
                              imagerie_kind="editorial_note", attributes_verified=False,
                              attributs=scene.attributs, arabe=scene.arabe,
                              traduction=scene.traduction)
@@ -424,7 +529,9 @@ class Axiome:
                 "scene": scene['id'],
                 "titre": f"{scene['nom']} ({scene['reference']})",
                 "plan": scene['imagerie'], "plan_kind": "editorial_note",
-                "attribut_cle": scene['attributs'][0] if scene['attributs'] else "",
+                "attribut_cle": scene["attributs"][0] if scene["attributs"] else "",
+                "label_passages": (scene["label_passages"][scene["attributs"][0]]
+                                   if scene["attributs"] else []),
                 "textid": scene['textid'],
             })
         return frames
