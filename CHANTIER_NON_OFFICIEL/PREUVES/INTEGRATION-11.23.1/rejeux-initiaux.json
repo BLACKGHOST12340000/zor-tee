@@ -1,0 +1,45 @@
+{
+  "official_initial": {
+    "pass": 4275,
+    "failed": 5,
+    "skipped": 2
+  },
+  "candidate_initial": {
+    "pass": 4682,
+    "failed": 5,
+    "skipped": 2
+  },
+  "same_five_failures": [
+    [
+      "research.terrain_campaign.test_replay.ReplayTest",
+      "test_cli_native_roundtrip_and_throwaway_ledger"
+    ],
+    [
+      "research.terrain_campaign.test_replay.ReplayTest",
+      "test_cli_separates_unverified_positive_preview_from_replay"
+    ],
+    [
+      "research.terrain_campaign.test_replay.ReplayTest",
+      "test_empty_git_sentinel_does_not_block_private_output"
+    ],
+    [
+      "research.terrain_campaign.test_replay.ReplayTest",
+      "test_mixed_cli_excludes_before_any_points_and_retains_order"
+    ],
+    [
+      "tests.test_fix_v10915.TestD10VerifyCliIsole",
+      "test_verify_cli_cwd_temporaire"
+    ]
+  ],
+  "explanation": "The default temporary directory fell inside a Git checkout because the normal OS temp directory was not writable. The safety checks correctly rejected it. TMPDIR explicitly set outside both Git worktrees; five isolated reruns passed on both, without changing code or test expectations.",
+  "official_rerun_passed": 5,
+  "candidate_rerun_passed": 5,
+  "raw_log_sha256": {
+    "test-officiel.log": "cdabda2b0b075d4419a430691c7384cc3c90e0f6bb4f5413de058fed4adc0bf5",
+    "test-candidat.log": "69e1e837989efff8964080af0abc51ee059370bdbc4e4e875e5d40cb11896b7d",
+    "rejeu-officiel.log": "3c3cec3e77088e4be414dea5cd161887e003d66f3fd10a4a51d02ad00decf44a",
+    "rejeu-candidat.log": "e7d976557c3ccf5bd816795eae3aea42a31cc79822f544a4625ead7ae9c09e4d",
+    "test-final.log": "a9682f4a9965286aeee3d542878ac98644148c82e286c444d641240805b50bb1",
+    "test-final.xml": "2a5b22dea61a981b70d79d1bfa72752fac6decd84dbf3f46414ea8e174321065"
+  }
+}

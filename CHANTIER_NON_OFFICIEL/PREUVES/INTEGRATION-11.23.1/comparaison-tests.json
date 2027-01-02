@@ -1,0 +1,28 @@
+{
+  "official_commit": "26d2c9b5774c87e9dd42fce0d2a62630080ed5d2",
+  "validated_candidate_commit": "4d21964285e8831c4611f239e8af22f5a647c48c",
+  "official": {
+    "pass": 4280,
+    "skipped": 2
+  },
+  "candidate": {
+    "pass": 4687,
+    "skipped": 2
+  },
+  "official_only": [],
+  "candidate_only_count": 407,
+  "common_status_differences": [],
+  "skipped": [
+    [
+      "tests.test_bekko_search",
+      "test_real_model_cli"
+    ],
+    [
+      "tests.test_bekko_search",
+      "test_real_batch_cli_exact_repeat"
+    ]
+  ],
+  "official_final_result_is_union_of_initial_successes_and_corrected_rerun": true,
+  "candidate_final_result_is_single_complete_run": true,
+  "candidate_final_log_summary": "4687 passed, 2 skipped, 17 warnings, 22 subtests passed in 351.49s (0:05:51)"
+}

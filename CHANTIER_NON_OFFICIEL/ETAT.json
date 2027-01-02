@@ -18,7 +18,7 @@
     "profil_active": false,
     "commit": "97da67d682d05c224e68237dec1e6dd1a8d63ef1"
   },
-  "prochaine_etape": "AUTO-05 : qualification réelle FR/AR/EN, convergence et oscillations sémantiques, adjudications indépendantes, télémétrie réelle, registre monotone externe, récupération des 92 fichiers de tests historiques. MIZAN-08 demeure ouvert.",
+  "prochaine_etape": "AUTO-05 : qualification réelle FR/AR/EN, convergence et oscillations sémantiques, adjudications indépendantes, télémétrie réelle, registre monotone externe. Les 92 fichiers historiques ont été récupérés et la suite complète qualifiée. MIZAN-08 demeure ouvert.",
   "publication": "autorisation explicite requise",
   "mizan04": {
     "status": "candidat_non_officiel",
@@ -196,6 +196,26 @@
     "arret_anticipe": "opt-in strict borne; developpement uniquement; disqualification certaine",
     "suite_complete_reexecutee": false,
     "suite_disponible_reexecutee": true,
+    "moteur_reel": false,
+    "profil_active": false,
+    "service_monotone_externe_deploye": false
+  },
+  "qualification_integration_11_23_1": {
+    "status": "non_regression_qualifiee_sur_depot_complet",
+    "source_commit": "4d21964285e8831c4611f239e8af22f5a647c48c",
+    "reference_officielle_initiale": "26d2c9b5774c87e9dd42fce0d2a62630080ed5d2",
+    "publication_autorisee": "master uniquement, version 11.23.1 inchangée; verifier la ref distante",
+    "preuves": "CHANTIER_NON_OFFICIEL/PREUVES/INTEGRATION-11.23.1/BILAN.md",
+    "tests_officiels_reussis": 4280,
+    "tests_candidat_reussis": 4687,
+    "nouveaux_tests": 407,
+    "echecs_finaux": 0,
+    "tests_ignores_communs": 2,
+    "fichiers_historiques_recuperes": 92,
+    "fichiers_historiques_restants_non_recuperes": 0,
+    "suite_complete_candidat_reexecutee": true,
+    "guard_verdicts_complets_identiques": 1627,
+    "divergences_guard": 0,
     "moteur_reel": false,
     "profil_active": false,
     "service_monotone_externe_deploye": false

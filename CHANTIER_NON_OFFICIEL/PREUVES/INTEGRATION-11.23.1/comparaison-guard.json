@@ -1,0 +1,20 @@
+{
+  "scope": "Guard.check on pinned documentary_1627 candidate answers; no attestation, admission, credit or inference",
+  "official_count": 1627,
+  "candidate_count": 1627,
+  "official_statuses": {
+    "autorisation": 1473,
+    "relecture": 115,
+    "refus": 39
+  },
+  "candidate_statuses": {
+    "autorisation": 1473,
+    "relecture": 115,
+    "refus": 39
+  },
+  "missing_ids": [],
+  "extra_ids": [],
+  "full_verdict_differences": [],
+  "official_jsonl_sha256": "08e214397d95226ed6330e0e1c09f695a7831df8baa97391f9f25a92501df467",
+  "candidate_jsonl_sha256": "08e214397d95226ed6330e0e1c09f695a7831df8baa97391f9f25a92501df467"
+}

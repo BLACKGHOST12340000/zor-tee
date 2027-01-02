@@ -316,3 +316,7 @@ Réserve toujours entière pour le candidat restant. Mesure synthétique :
 120 -> 42 évaluations, 12000 -> 4200 tokens, même rejet. Lire
 `CHANTIER_NON_OFFICIEL/PREUVES/AUTO-04/MODELE.md`, AUDIT.md et BILAN.md.
 Pas d'activation, de moteur réel ni de service monotone externe.
+
+## Qualification d'intégration 11.23.1 — 2 janvier 2027
+
+Le chantier jusqu'à AUTO-04 (`4d21964285e8831c4611f239e8af22f5a647c48c`) a été récupéré intégralement. Les 92 fichiers historiques auparavant manquants correspondent aux objets Git originaux. 4687 tests candidat réussis, 2 ignorés, zéro échec sur rejeu intégral ; les 4280 tests officiels réussissent aussi sans changement de code après correction de l'environnement temporaire. Les 1627 verdicts Guard documentaires complets sont identiques. Audits source/roue et manifestes réussis. Voir `CHANTIER_NON_OFFICIEL/PREUVES/INTEGRATION-11.23.1/BILAN.md`. Publication autorisée sur master uniquement, sans changer 11.23.1 ni activer un profil ; vérifier la ref distante pour constater l'intégration. AUTO-05 et MIZAN-08 restent ouverts.
