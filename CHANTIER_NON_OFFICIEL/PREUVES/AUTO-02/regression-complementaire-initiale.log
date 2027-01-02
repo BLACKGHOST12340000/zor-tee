@@ -1,0 +1,60 @@
+............................................FF................       [100%]
+=================================== FAILURES ===================================
+______________ test_snapshot_blocked_chosen_preserves_prior_files ______________
+
+tmp_path = PosixPath('/workspace/scratch/5a7ff101f8a0/chantier-reprise/pytest-of-agent/pytest-31/test_snapshot_blocked_chosen_p0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fa401ef8080>
+
+    def test_snapshot_blocked_chosen_preserves_prior_files(tmp_path,monkeypatch):
+>       m=_script()
+          ^^^^^^^^^
+
+auto02-extra/test_audit_snapshot_gate_10181.py:27: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+auto02-extra/test_audit_snapshot_gate_10181.py:10: in _script
+    m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap_external>:995: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1132: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7fa401ef81d0>
+path = '/workspace/scratch/5a7ff101f8a0/chantier-reprise/scripts/snapshot_gravure.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/workspace/scratch/5a7ff101f8a0/chantier-reprise/scripts/snapshot_gravure.py'
+
+<frozen importlib._bootstrap_external>:1190: FileNotFoundError
+______________ test_snapshot_guard_accepted_has_version_and_gate _______________
+
+tmp_path = PosixPath('/workspace/scratch/5a7ff101f8a0/chantier-reprise/pytest-of-agent/pytest-31/test_snapshot_guard_accepted_h0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fa400440740>
+
+    def test_snapshot_guard_accepted_has_version_and_gate(tmp_path,monkeypatch):
+>       m=_script()
+          ^^^^^^^^^
+
+auto02-extra/test_audit_snapshot_gate_10181.py:39: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+auto02-extra/test_audit_snapshot_gate_10181.py:10: in _script
+    m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap_external>:995: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1132: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7fa400441cd0>
+path = '/workspace/scratch/5a7ff101f8a0/chantier-reprise/scripts/snapshot_gravure.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/workspace/scratch/5a7ff101f8a0/chantier-reprise/scripts/snapshot_gravure.py'
+
+<frozen importlib._bootstrap_external>:1190: FileNotFoundError
+=========================== short test summary info ============================
+FAILED auto02-extra/test_audit_snapshot_gate_10181.py::test_snapshot_blocked_chosen_preserves_prior_files
+FAILED auto02-extra/test_audit_snapshot_gate_10181.py::test_snapshot_guard_accepted_has_version_and_gate
+2 failed, 60 passed, 4 subtests passed in 16.64s

@@ -1,0 +1,26 @@
+{
+  "mode": "after",
+  "status": "campaign_budget_exhausted",
+  "evaluations": 6,
+  "synthetic_tokens": 600,
+  "campaign": {
+    "completed": 6,
+    "confirmed_dispatches": 6,
+    "evaluations": 6,
+    "known_attempts": 6,
+    "known_tokens": 600,
+    "limits": {
+      "max_evaluations": 200,
+      "per_probe_attempts": 2,
+      "per_probe_tokens": 500,
+      "timeout_seconds": 300,
+      "total_attempts": 300,
+      "total_tokens": 1000
+    },
+    "reserved": false,
+    "uncertain_attempt_reservations": 0,
+    "uncertain_token_reservations": 0,
+    "unverified": 0
+  },
+  "current": 3
+}

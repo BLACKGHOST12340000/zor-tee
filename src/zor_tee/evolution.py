@@ -5,7 +5,9 @@ this module cannot authenticate scholars, models, or semantic labels.
 No network, shell, code loading, corpus changes, or background activity.
 """
 from __future__ import annotations
-from dataclasses import dataclass
+from dataclasses import dataclass, asdict
+from functools import wraps
+from time import monotonic
 from pathlib import Path
 import hashlib,hmac,json,math,os,secrets,tempfile,unicodedata
 from ._local_storage import checked_path,read_regular,exclusive_lock,sync_parent
@@ -93,13 +95,105 @@ class PinnedBenchmark:
         object.__setattr__(self,"purpose","legacy" if legacy else b["purpose"])
 def _features(b):
     return {"g:"+_normalized(x.group) for x in b.rows}|{"i:"+x.input_sha256 for x in b.rows}|{"j:"+_normalized(x.probe.id) for x in b.rows}
-def _score(b,steps,evaluate,root,context,*,measure_tokens=False,seen_meters=None):
+@dataclass(frozen=True)
+class CampaignLimits:
+    """Explicit per-campaign and identical per-probe reservations."""
+    total_tokens:int
+    per_probe_tokens:int
+    total_attempts:int
+    per_probe_attempts:int
+    max_evaluations:int
+    timeout_seconds:int
+
+    def __post_init__(self):
+        if (any(type(x) is not int for x in asdict(self).values())
+                or not 1 <= self.per_probe_tokens <= self.total_tokens <= 2**63-1
+                or not 1 <= self.per_probe_attempts <= self.total_attempts <= 2**31-1
+                or not 1 <= self.max_evaluations <= 5*MAX_CASES
+                or not 1 <= self.timeout_seconds <= 86400):
+            raise ValueError("invalid campaign limits")
+
+
+class _CampaignStop(Exception):
+    pass
+
+
+def _campaign_record(limits):
+    return dict(limits=asdict(limits), known_tokens=0, known_attempts=0,
+                confirmed_dispatches=0, uncertain_token_reservations=0,
+                uncertain_attempt_reservations=0, evaluations=0, completed=0,
+                unverified=0, reserved=False)
+
+
+def _settle(c,usage=None):
+    if not c["reserved"]:
+        raise ValueError("no reserved evaluation")
+    if usage is None:
+        # Reservation charged conservatively, NOT a verified upper bound.
+        c["uncertain_token_reservations"]+=c["limits"]["per_probe_tokens"]
+        c["uncertain_attempt_reservations"]+=c["limits"]["per_probe_attempts"]
+        c["unverified"]+=1
+    else:
+        c["known_tokens"]+=usage.input_tokens+usage.output_tokens
+        c["known_attempts"]+=usage.attempts
+        c["confirmed_dispatches"]+=usage.confirmed_dispatches
+        c["completed"]+=1
+    c["reserved"]=False
+
+
+def _single_campaign(fn):
+    @wraps(fn)
+    def invoke(self,*args,**kwargs):
+        # Cancellation may revoke a transaction, but cannot release its
+        # executor lock while host code is still returning.
+        with exclusive_lock(self._directory/".evolution-run.lock",timeout=0):
+            return fn(self,*args,**kwargs)
+    return invoke
+
+
+class _Campaign:
+    def __init__(self,store,token,limits):
+        self.store=store;self.token=token;self.limits=limits
+        self.deadline=monotonic()+limits.timeout_seconds if limits is not None else None
+
+    def live(self):
+        self.store._check_pending(self.token)
+        if self.deadline is not None and monotonic()>=self.deadline:
+            raise _CampaignStop("campaign_deadline")
+
+    def run(self,probe,steps,path,evaluate):
+        from .mizan import ReviewBudget
+        self.live()
+        if self.limits is None:
+            out=evaluate(probe,steps,path)
+            self.live()
+            return out,None
+        self.store._reserve_probe(self.token)
+        meter=ReviewBudget(self.limits.per_probe_tokens,require_attempt_receipts=True,
+                           max_attempts=self.limits.per_probe_attempts,before_dispatch=self.live)
+        try:
+            out=evaluate(probe,steps,path,meter)
+            self.live()
+            if type(out) is not Evaluation or out.meter is not meter:
+                raise _CampaignStop("campaign_unverified")
+            usage=meter.finalize_usage()
+            self.store._settle_probe(self.token,usage)
+            return out,usage
+        except BaseException as exc:
+            meter._close_meter("campaign_probe_aborted")
+            self.store._settle_probe(self.token,None,if_pending=True)
+            if isinstance(exc,Exception) and not isinstance(exc,_CampaignStop):
+                raise _CampaignStop("campaign_unverified") from exc
+            raise
+
+
+def _score(b,steps,evaluate,root,context,*,measure_tokens=False,seen_meters=None,campaign=None):
     groups={}
     for g in b.rows:
         # Isolated cache per probe and arm; the callback is trusted local host
         # code, not a sandbox for executing untrusted code.
         with tempfile.TemporaryDirectory(prefix=".evolution-probe-",dir=str(root)) as path:
-            out=evaluate(g.probe,steps,Path(path))
+            out,usage=campaign.run(g.probe,steps,Path(path),evaluate) if campaign else (evaluate(g.probe,steps,Path(path)),None)
         if type(out) is not Evaluation or out.case_sha256!=g.probe.sha256 or out.engine_context_sha256!=context or type(out.steps) is not int or out.steps!=steps or out.action not in ("kept","corrected","withheld") or type(out.attempts) is not int or not 0<=out.attempts<=steps:raise ValueError("unbound evaluation")
         expected_disposition="legitimate_abstention" if out.action=="withheld" else "accepted"
         if (measure_tokens or out.disposition is not None) and out.disposition!=expected_disposition:
@@ -110,7 +204,8 @@ def _score(b,steps,evaluate,root,context,*,measure_tokens=False,seen_meters=None
             if type(out.meter) is not ReviewBudget or seen_meters is None or out.meter in seen_meters:
                 raise ValueError("fresh strict meter required")
             seen_meters.add(out.meter)
-            usage=out.meter.verified_usage()
+            if usage is None:
+                usage=out.meter.finalize_usage()
             tokens=usage.input_tokens+usage.output_tokens
             dispatches=usage.confirmed_dispatches
             # A reported proposal must be backed by at least one metered
@@ -186,7 +281,7 @@ class EvolutionStore:
         # A token-qualified store cannot be reopened in attempt-only mode.
         domain="zor-tee-evolution-tokens-v1" if self._measure_tokens else "zor-tee-evolution-v1"
         return hmac.new(self._secret,(domain+"\0"+digest(body)).encode(),hashlib.sha256).hexdigest()
-    def _initial(self):return dict(context=self._context,policy=policy_anchor.policy_sha256(),current=3,previous=None,revision=0,used=[],pending=None,frozen=False,history=[],blocked=[])
+    def _initial(self):return dict(context=self._context,policy=policy_anchor.policy_sha256(),current=3,previous=None,revision=0,used=[],pending=None,pending_kind=None,campaign=None,frozen=False,history=[],blocked=[])
     def _load(self):
         p=checked_path(self._directory/"evolution.json")
         if not p.exists():return self._initial()
@@ -194,6 +289,27 @@ class EvolutionStore:
         if type(box) is not dict or set(box)!={"body","seal"} or not _hex(box["seal"]) or not hmac.compare_digest(self._seal(box["body"]),box["seal"]):raise ValueError("invalid state seal")
         b=box["body"]
         if type(b) is not dict or set(b)!=set(self._initial()) or b["context"]!=self._context or b["policy"]!=policy_anchor.policy_sha256() or type(b["current"]) is not int or not 1<=b["current"]<=3 or (b["previous"] is not None and (type(b["previous"]) is not int or not 1<=b["previous"]<=3)) or type(b["revision"]) is not int or not 0<=b["revision"]<=MAX_ROUNDS or type(b["frozen"]) is not bool or type(b["used"]) is not list or len(b["used"])>MAX_ROUNDS*MAX_CASES*6 or len(set(b["used"]))!=len(b["used"]) or type(b["blocked"]) is not list or any(type(n) is not int or n not in (1,2,3) for n in b["blocked"]) or len(set(b["blocked"]))!=len(b["blocked"]) or b["current"] in b["blocked"] or type(b["history"]) is not list or len(b["history"])>MAX_ROUNDS or (b["pending"] is not None and not _hex(b["pending"])):raise ValueError("state drift or shape")
+        if ((b["pending"] is None) != (b["pending_kind"] is None)
+                or b["pending_kind"] not in (None,"evolve","monitor")
+                or (b["pending"] is None and b["campaign"] is not None)):
+            raise ValueError("invalid campaign state")
+        if b["campaign"] is not None:
+            c=b["campaign"]
+            if type(c) is not dict or type(c.get("limits")) is not dict:
+                raise ValueError("invalid campaign ledger")
+            limits=CampaignLimits(**c["limits"])
+            template=_campaign_record(limits)
+            if (not self._measure_tokens or set(c)!=set(template)
+                    or type(c["reserved"]) is not bool
+                    or any(type(c[k]) is not int or c[k]<0 for k in template if k not in ("limits","reserved"))
+                    or c["evaluations"]!=c["completed"]+c["unverified"]+int(c["reserved"])
+                    or c["evaluations"]>limits.max_evaluations
+                    or c["uncertain_token_reservations"]!=c["unverified"]*limits.per_probe_tokens
+                    or c["uncertain_attempt_reservations"]!=c["unverified"]*limits.per_probe_attempts
+                    or c["known_tokens"]+c["uncertain_token_reservations"]+int(c["reserved"])*limits.per_probe_tokens>limits.total_tokens
+                    or c["known_attempts"]+c["uncertain_attempt_reservations"]+int(c["reserved"])*limits.per_probe_attempts>limits.total_attempts
+                    or c["confirmed_dispatches"]>c["known_attempts"]):
+                raise ValueError("invalid campaign ledger")
         return b
     def _save(self,b):
         if b["policy"]!=policy_anchor.policy_sha256():raise ValueError("policy drift")
@@ -217,8 +333,10 @@ class EvolutionStore:
         return self.selection(context_sha256).steps
     def summary(self):
         with exclusive_lock(self._directory/".evolution.lock"):
-            b=self._load();return dict(current=b["current"],previous=b["previous"],revision=b["revision"],frozen=b["frozen"],pending=b["pending"] is not None,history=b["history"],consumed_features=len(b["used"]),blocked=b["blocked"])
-    def _begin(self,development,reserve):
+            b=self._load();return dict(current=b["current"],previous=b["previous"],revision=b["revision"],frozen=b["frozen"],pending=b["pending"] is not None,history=b["history"],consumed_features=len(b["used"]),blocked=b["blocked"],campaign=b["campaign"])
+    def _begin(self,development,reserve,limits=None):
+        if limits is not None and (type(limits) is not CampaignLimits or not self._measure_tokens):
+            raise ValueError("campaign limits require strict token mode")
         if type(reserve) is not PinnedBenchmark or (development is not None and type(development) is not PinnedBenchmark):raise ValueError("pinned cases required")
         if reserve.purpose not in ("legacy","reserve") or (development is not None and development.purpose not in ("legacy","development")):raise ValueError("benchmark purpose mismatch")
         a=_features(development) if development else set();r=_features(reserve)
@@ -227,32 +345,72 @@ class EvolutionStore:
             b=self._load()
             if b["frozen"] or b["pending"] is not None or b["revision"]>=MAX_ROUNDS or (a|r)&set(b["used"]):raise ValueError("frozen, pending, budget or reused case")
             b["pending"]=secrets.token_hex(32);b["used"]=sorted(set(b["used"])|a|r);b["revision"]+=1
+            b["pending_kind"]="monitor" if development is None else "evolve"
+            b["campaign"]=_campaign_record(limits) if limits is not None else None
             self._save(b);return b
+    def _check_pending(self,token):
+        with exclusive_lock(self._directory/".evolution.lock"):
+            if self._load()["pending"]!=token:
+                raise _CampaignStop("campaign_interrupted")
+    def _reserve_probe(self,token):
+        with exclusive_lock(self._directory/".evolution.lock"):
+            b=self._load()
+            if b["pending"]!=token:raise _CampaignStop("campaign_interrupted")
+            c=b["campaign"];l=c["limits"]
+            if (c["reserved"] or c["evaluations"]>=l["max_evaluations"]
+                    or c["known_tokens"]+c["uncertain_token_reservations"]+l["per_probe_tokens"]>l["total_tokens"]
+                    or c["known_attempts"]+c["uncertain_attempt_reservations"]+l["per_probe_attempts"]>l["total_attempts"]):
+                raise _CampaignStop("campaign_budget_exhausted")
+            c["evaluations"]+=1;c["reserved"]=True;self._save(b)
+    def _settle_probe(self,token,usage,*,if_pending=False):
+        with exclusive_lock(self._directory/".evolution.lock"):
+            b=self._load()
+            if b["pending"]!=token:
+                if if_pending:return
+                raise _CampaignStop("campaign_interrupted")
+            c=b["campaign"]
+            if if_pending and not c["reserved"]:return
+            _settle(c,usage);self._save(b)
     def _finish(self,token,event,new=None,freeze=False,rollback=False):
         with exclusive_lock(self._directory/".evolution.lock"):
             b=self._load()
-            if b["pending"]!=token:raise ValueError("stale transaction")
+            if b["pending"]!=token:return dict(status="campaign_interrupted")
+            if b["campaign"] is not None:
+                c=b["campaign"]
+                if c["reserved"]:_settle(c)
+                event=dict(event,campaign=c)
             if new is not None and new!=b["current"]:
                 if new in b["blocked"]:raise ValueError("blocked profile")
                 if rollback:
                     b["blocked"].append(b["current"]);b["previous"]=None;b["current"]=new
                 else:b["previous"]=b["current"];b["current"]=new
             if freeze:b["frozen"]=True
-            b["pending"]=None;b["history"].append(event);self._save(b)
+            b["pending"]=None;b["pending_kind"]=None;b["campaign"]=None
+            b["history"].append(event);self._save(b)
             return event
     def cancel_pending(self):
         """Explicit operator acknowledgement of interruption; reserve stays spent."""
         with exclusive_lock(self._directory/".evolution.lock"):
             b=self._load()
             if b["pending"] is None:raise ValueError("nothing pending")
-            b["pending"]=None;b["history"].append(dict(status="interrupted"));self._save(b)
-    def evolve(self,development,reserve,*,evaluate):
+            event=dict(status="interrupted")
+            if b["campaign"] is not None:
+                c=b["campaign"]
+                if c["reserved"]:_settle(c)
+                event["campaign"]=c
+            if b["pending_kind"]=="monitor":b["frozen"]=True
+            b["pending"]=None;b["pending_kind"]=None;b["campaign"]=None
+            b["history"].append(event);self._save(b)
+            return event
+    @_single_campaign
+    def evolve(self,development,reserve,*,evaluate,limits=None):
         if not callable(evaluate) or type(development) is not PinnedBenchmark:raise ValueError("host evaluator and development required")
-        b=self._begin(development,reserve);token=b["pending"];old=b["current"]
+        b=self._begin(development,reserve,limits);token=b["pending"];old=b["current"]
+        campaign=_Campaign(self,token,limits)
         meters=set()
         def score(bank,steps):
             return _score(bank,steps,evaluate,self._directory,self._context,
-                          measure_tokens=self._measure_tokens,seen_meters=meters)
+                          measure_tokens=self._measure_tokens,seen_meters=meters,campaign=campaign)
         def paired(a,c):return _paired(a,c,measure_tokens=self._measure_tokens)
         try:
             baseline=score(development,old)
@@ -267,29 +425,37 @@ class EvolutionStore:
             if not choices:
                 # Avoid spending model tokens on a reserve when development
                 # provides no actionable improvement. Its IDs remain consumed.
+                campaign.live()
                 return self._finish(token,dict(status="rejected",old=old,reason="no_development_gain",reserve_evaluated=False))
             selected=max(choices)[-1]
             m=paired(score(reserve,old),score(reserve,selected))
             m["variant_count"]=len(reserve.rows)
             promote=_eligible(m,measure_tokens=self._measure_tokens)
+            campaign.live()
             return self._finish(token,dict(status="promoted" if promote else "rejected",old=old,candidate=selected,metrics=m),selected if promote else None)
+        except _CampaignStop as exc:
+            return self._finish(token,dict(status=str(exc),old=old))
         except Exception:
             return self._finish(token,dict(status="evaluation_failed",old=old))
-    def monitor(self,reserve,*,evaluate):
+    @_single_campaign
+    def monitor(self,reserve,*,evaluate,limits=None):
         if not callable(evaluate):raise ValueError("host evaluator required")
-        b=self._begin(None,reserve);token=b["pending"];old=b["current"];prev=b["previous"]
+        b=self._begin(None,reserve,limits);token=b["pending"];old=b["current"];prev=b["previous"]
+        campaign=_Campaign(self,token,limits)
         meters=set()
         def score(steps):
             return _score(reserve,steps,evaluate,self._directory,self._context,
-                          measure_tokens=self._measure_tokens,seen_meters=meters)
+                          measure_tokens=self._measure_tokens,seen_meters=meters,campaign=campaign)
         try:
             current=score(old)
+            campaign.live()
             if prev is None:
                 unsafe=any(not x[0] for x in current)
                 return self._finish(token,dict(status="frozen" if unsafe else "retained",current=old),freeze=unsafe)
             prior=score(prev)
             m=_paired(prior,current,measure_tokens=self._measure_tokens)
             m["variant_count"]=len(reserve.rows)
+            campaign.live()
             if m["candidate_correct"]!=m["n"]:
                 if m["baseline_correct"]!=m["n"]:return self._finish(token,dict(status="frozen",metrics=m),freeze=True)
                 return self._finish(token,dict(status="rolled_back",metrics=m),prev,rollback=True)
@@ -298,6 +464,8 @@ class EvolutionStore:
             if self._measure_tokens and m["baseline_correct"]==m["n"] and not _efficiency(m,measure_tokens=True):
                 return self._finish(token,dict(status="rolled_back",metrics=m,reason="token_gain_not_retained"),prev,rollback=True)
             return self._finish(token,dict(status="retained",metrics=m))
+        except _CampaignStop as exc:
+            return self._finish(token,dict(status=str(exc)),freeze=True)
         except Exception:
             # Unknown monitoring result cannot be counted as success.
             return self._finish(token,dict(status="monitor_failed"),freeze=True)

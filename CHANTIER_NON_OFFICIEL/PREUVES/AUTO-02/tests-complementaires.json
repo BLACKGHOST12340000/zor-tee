@@ -1,0 +1,54 @@
+{
+  "parent": "cd067ea0c6490969171a43ddfae711104080dfc0",
+  "fichiers_recuperes": [
+    {
+      "path": "tests/test_antiamnesia.py",
+      "sha": "cd63e85d3356439d82db077c29dc791358a1c27e",
+      "local": "auto02-extra/test_antiamnesia.py"
+    },
+    {
+      "path": "tests/test_antiamnesia_cli_dispatch.py",
+      "sha": "7aca9bdf465f74049c560178d3dad720e14127f8",
+      "local": "auto02-extra/test_antiamnesia_cli_dispatch.py"
+    },
+    {
+      "path": "tests/test_antiamnesia_evidence_state.py",
+      "sha": "6e884835e8e8f0a397c0d028559b96f1e71bcd2e",
+      "local": "auto02-extra/test_antiamnesia_evidence_state.py"
+    },
+    {
+      "path": "tests/test_audit_ancrage_concurrency_10181.py",
+      "sha": "2d0af68720ec36315171528e439189b7c6e98755",
+      "local": "auto02-extra/test_audit_ancrage_concurrency_10181.py"
+    },
+    {
+      "path": "tests/test_audit_ancrage_persistence_10181.py",
+      "sha": "27556a7cc3eff097b3ea0da0d3e0aaaad8113810",
+      "local": "auto02-extra/test_audit_ancrage_persistence_10181.py"
+    },
+    {
+      "path": "tests/test_audit_snapshot_gate_10181.py",
+      "sha": "d46e03b44ebcf8160499153b0b5ff25e2b25628b",
+      "local": "auto02-extra/test_audit_snapshot_gate_10181.py"
+    },
+    {
+      "path": "tests/test_audit_storage_state_errors.py",
+      "sha": "453ce9c3799c0393b30635e44245661cb19f5d1d",
+      "local": "auto02-extra/test_audit_storage_state_errors.py"
+    },
+    {
+      "path": "tests/test_hifz_batch_rollback.py",
+      "sha": "d6cbe33ae96ec547f2cff90148e2897f5f704b7a",
+      "local": "auto02-extra/test_hifz_batch_rollback.py"
+    }
+  ],
+  "total_tests_support_python_parent": 242,
+  "disponibles_avec_reprise": 131,
+  "non_recuperes": 111,
+  "commande": "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONPATH=src:.deps:tests:m07-extra:auto01-extra:auto02-extra:. python -m pytest -q auto02-extra",
+  "support_recupere": {
+    "path": "scripts/snapshot_gravure.py",
+    "sha": "46b0ab5d59f2fa21c9c64e7fc37d6fa9aa434258"
+  },
+  "echecs_initiaux_environment": 2
+}

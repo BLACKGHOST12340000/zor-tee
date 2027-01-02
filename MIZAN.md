@@ -347,3 +347,13 @@ Le rejet technique ou une abstention portant du texte n'est pas une
 bonne réponse. Sans gain sur le développement, la réserve est comptablement
 consommée sans exécuter de nouvelles évaluations.
 Voir PREUVES/AUTO-01/MODELE.md et BILAN.md. Aucun moteur réel qualifié.
+
+### AUTO-02 — Budget de campagne
+`CampaignLimits` optionnel pour evolve/monitor en mode tokens strict.
+Le registre de campagne HMAC conserve les réservations, tokens connus,
+tentatives, dispatches confirmés et réservations incertaines. Le meter
+créé par la campagne est fourni à l'évaluateur et clôturé après une
+mesure valide. Une campagne interrompue ne qualifie pas de nouveau profil.
+Le verrou d'exécution couvre le callback hôte et les retries.
+Délai et annulation coopératifs, pas de preuve de trafic caché.
+Voir PREUVES/AUTO-02/MODELE.md. Aucun moteur réel qualifié.

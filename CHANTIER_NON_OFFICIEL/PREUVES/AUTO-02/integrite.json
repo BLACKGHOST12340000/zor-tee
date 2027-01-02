@@ -1,0 +1,24 @@
+{
+  "parent": "cd067ea0c6490969171a43ddfae711104080dfc0",
+  "tree_parent": "3933e558bc1e46b6a9df95f8882dab166d441609",
+  "master_avant": "26d2c9b5774c87e9dd42fce0d2a62630080ed5d2",
+  "source_python_checked": 67,
+  "source_python_unchanged": 65,
+  "source_changes": [
+    {
+      "path": "src/zor_tee/evolution.py",
+      "before": "290d0b456e891900b0a271ac2c43377442774ecd",
+      "after": "b3680f413cbc537b29a64f3bf7cc40ce49e748b1"
+    },
+    {
+      "path": "src/zor_tee/mizan.py",
+      "before": "ad614c2118617cb6a66c58fc76ba8ec977067f21",
+      "after": "1978879b443f1354bcee41f982179ffec69a76de"
+    }
+  ],
+  "tests_nouveaux": [
+    "tests/test_auto02.py",
+    "tests/test_auto02_recovery.py"
+  ],
+  "protection_guard_modifiee": false
+}

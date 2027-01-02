@@ -276,3 +276,13 @@ liée à une révision, réserve non exécutée sans gain de développement,
 interdiction d'une abstention contenant du texte. Les tests et mesures
 sont synthétiques. Lire `CHANTIER_NON_OFFICIEL/PREUVES/AUTO-01/MODELE.md`
 et BILAN.md. Aucun changement master ni activation réelle.
+
+## AUTO-02 — 2 janvier 2027
+Parent : cd067ea0c6490969171a43ddfae711104080dfc0 (AUTO-01).
+Budget de campagne par réservation persistante, plafond de tentatives et
+d'évaluations, délai et annulation coopératifs. Mode strict opt-in :
+évaluateur à quatre arguments, compteur fourni et scellé, mesure inconnue
+distincte de zéro. Le monitoring incomplet gèle le profil.
+Voir `CHANTIER_NON_OFFICIEL/PREUVES/AUTO-02/MODELE.md`, BILAN.md et
+les preuves. Pas de moteur réel ni activation. Restent intégration checked,
+ancrage anti-rollback externe, qualification réelle et convergence.

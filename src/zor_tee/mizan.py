@@ -405,9 +405,16 @@ class ReviewBudget:
     The host must actually enforce transport limits and account for retries;
     this boundary cannot constrain unreported network calls.
     """
-    def __init__(self, total_tokens, *, require_attempt_receipts=False):
+    def __init__(self, total_tokens, *, require_attempt_receipts=False,
+                 max_attempts=None, before_dispatch=None):
         _need(_int(total_tokens, 0, 2**63-1) and type(require_attempt_receipts) is bool,
               "review_budget")
+        _need((max_attempts is None or (require_attempt_receipts and _int(max_attempts, 1, 2**31-1)))
+              and (before_dispatch is None or (require_attempt_receipts and callable(before_dispatch))),
+              "review_budget")
+        self._max_attempts = max_attempts
+        self._before_dispatch = before_dispatch
+        self._sealed = False
         self._require_attempt_receipts = require_attempt_receipts
         self._limit = total_tokens
         self._lock = threading.Lock()
@@ -467,8 +474,17 @@ class ReviewBudget:
         for n in range(1, hook.max_attempts + 1):
             ticket = AttemptReservation(secrets.token_hex(16), logical, hook.role, n,
                                         hook.transport_sha256, hook.max_input, hook.max_output)
+            if self._before_dispatch is not None:
+                try:
+                    self._before_dispatch()
+                except BaseException:
+                    self._close_meter("review_dispatch_stopped")
+                    raise
             with self._lock:
-                _need(self._fault is None, self._fault or "review_budget")
+                _need(not self._sealed and self._fault is None, self._fault or "review_meter_finalized")
+                if self._max_attempts is not None and sum(r[0] for r in self._attempt_rows.values()) >= self._max_attempts:
+                    self._fault = "review_attempt_budget_exhausted"
+                    raise Refusal(self._fault)
                 if self._used + self._pending + cap > self._limit:
                     self._fault = "review_budget_exhausted"
                     raise Refusal(self._fault)
@@ -554,7 +570,7 @@ class ReviewBudget:
     @property
     def status(self):
         with self._lock:
-            return self._fault or ("review_calls_pending" if self._inflight else "ok")
+            return self._fault or ("review_calls_pending" if self._inflight else "review_meter_finalized" if self._sealed else "ok")
 
     def costs(self):
         """Aggregate completed/uncertain calls, without any content."""
@@ -566,27 +582,40 @@ class ReviewBudget:
         An uncertain, legacy, pending or faulted ledger is not a zero-cost run.
         """
         with self._lock:
-            _need(self._require_attempt_receipts and self._fault is None
-                  and self._inflight == self._pending == 0, "unverified_campaign_usage")
-            _need(all(row[0] == self._attempt_rows[k][0] and row[3] == row[4] == 0
-                      and self._attempt_rows[k][5] == self._attempt_rows[k][7] == 0
-                      and self._attempt_rows[k][1] <= self._attempt_rows[k][0]
-                      and sum(self._attempt_rows[k][2:5]) == self._attempt_rows[k][0]
-                      for k,row in self._rows.items()), "unverified_campaign_usage")
-            inputs = sum(r[1] for r in self._rows.values())
-            outputs = sum(r[2] for r in self._rows.values())
-            _need(inputs + outputs == self._used, "unverified_campaign_usage")
-            repair = self._attempt_rows["repair_proposer"]
-            return VerifiedMeterUsage(inputs, outputs, sum(r[0] for r in self._rows.values()),
-                                      sum(r[6] for r in self._attempt_rows.values()),
-                                      repair[0] - repair[1])
+            return self._verified_usage_locked()
+
+    def finalize_usage(self):
+        """Seal a strict ledger atomically; no additional dispatch can follow."""
+        with self._lock:
+            result = self._verified_usage_locked()
+            self._sealed = True
+            return result
+
+    def _verified_usage_locked(self):
+        _need(self._require_attempt_receipts and self._fault is None
+              and self._inflight == self._pending == 0, "unverified_campaign_usage")
+        _need(all(row[0] == self._attempt_rows[k][0] and row[3] == row[4] == 0
+                  and self._attempt_rows[k][5] == self._attempt_rows[k][7] == 0
+                  and self._attempt_rows[k][1] <= self._attempt_rows[k][0]
+                  and sum(self._attempt_rows[k][2:5]) == self._attempt_rows[k][0]
+                  for k,row in self._rows.items()), "unverified_campaign_usage")
+        inputs = sum(r[1] for r in self._rows.values())
+        outputs = sum(r[2] for r in self._rows.values())
+        _need(inputs + outputs == self._used, "unverified_campaign_usage")
+        repair = self._attempt_rows["repair_proposer"]
+        return VerifiedMeterUsage(inputs, outputs, sum(r[0] for r in self._rows.values()),
+                                  sum(r[6] for r in self._attempt_rows.values()),
+                                  repair[0] - repair[1])
 
     def _can_invoke(self, hook):
         """Sequential repair preflight before debiting its persistent quota.
         The actual call still reserves atomically and rechecks the limit.
         """
         with self._lock:
-            if self._fault is not None or self._inflight:
+            if self._sealed or self._fault is not None or self._inflight:
+                return False
+            if self._max_attempts is not None and sum(r[0] for r in self._attempt_rows.values()) >= self._max_attempts:
+                self._fault = "review_attempt_budget_exhausted"
                 return False
             if self._used + self._pending + hook.max_input + hook.max_output > self._limit:
                 self._fault = "review_budget_exhausted"
@@ -599,7 +628,7 @@ class ReviewBudget:
         reservation = ReviewReservation(secrets.token_hex(16), hook.role,
                                         hook.max_input, hook.max_output)
         with self._lock:
-            _need(self._fault is None, self._fault or "review_budget")
+            _need(not self._sealed and self._fault is None, self._fault or "review_meter_finalized")
             if self._used + self._pending + cap > self._limit:
                 self._fault = "review_budget_exhausted"
                 raise Refusal(self._fault)

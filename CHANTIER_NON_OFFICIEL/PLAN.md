@@ -48,3 +48,12 @@ automatique. Publication master seulement sur autorisation explicite.
   de chaque proposition correcte ; métriques de correction et de coût.
 - AUTO-06 P2 : qualification exhaustive et revue avant publication.
 Les priorités Guard et Mizan-08 ouvertes restent au plan.
+
+## Après AUTO-02
+- P0 AUTO-03 : intégrer explicitement le profil checked et les registres de
+  génération/révision au circuit de réparation. Tester la requalification
+  des états, la protection anti-rollback externe et les transports réels.
+- P1 AUTO-04 : qualifier la convergence sur familles inédites FR/AR/EN,
+  les abstentions, les oscillations/retours arrière ; coût réel par rôle.
+- P2 : chiffrer le coût de persistance par cas et optimiser sans réduire
+  les garanties de contrôle. MIZAN-08 reste ouvert.
