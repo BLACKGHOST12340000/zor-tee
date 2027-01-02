@@ -18,7 +18,7 @@
     "profil_active": false,
     "commit": "97da67d682d05c224e68237dec1e6dd1a8d63ef1"
   },
-  "prochaine_etape": "AUTO-04 : terminer le rejeu de 2874 tests disponibles, enregistrer les résultats avant AUTO-05 (qualification réelle FR/AR/EN, convergence, registre monotone externe). MIZAN-08 reste ouvert.",
+  "prochaine_etape": "AUTO-05 : qualification réelle FR/AR/EN, convergence et oscillations sémantiques, adjudications indépendantes, télémétrie réelle, registre monotone externe, récupération des 92 fichiers de tests historiques. MIZAN-08 demeure ouvert.",
   "publication": "autorisation explicite requise",
   "mizan04": {
     "status": "candidat_non_officiel",
@@ -168,17 +168,21 @@
     "commit": "28953cc59711704b952e691aa3c4d1589f24db5a"
   },
   "auto04": {
-    "status": "candidat_non_officiel_non_regression_en_cours",
+    "status": "candidat_non_officiel",
     "parent": "28953cc59711704b952e691aa3c4d1589f24db5a",
+    "commit": "3393205e90a34c5dc8b492a26cc72100f8168a13",
+    "validation_parent": "3393205e90a34c5dc8b492a26cc72100f8168a13",
     "preuves": "CHANTIER_NON_OFFICIEL/PREUVES/AUTO-04/BILAN.md",
     "modele": "CHANTIER_NON_OFFICIEL/PREUVES/AUTO-04/MODELE.md",
     "audit": "CHANTIER_NON_OFFICIEL/PREUVES/AUTO-04/AUDIT.md",
     "tests_nouveaux": 23,
     "tests_cibles_finaux": 23,
-    "tests_principaux_collectes": 2874,
+    "tests_principaux": 2874,
+    "sous_tests_principaux": 4,
+    "avertissements_principaux": 10,
     "tests_complementaires": 140,
-    "tests_distincts_valides_confirmes": 163,
-    "echecs_finaux_cibles_et_complementaires": 0,
+    "tests_distincts_valides": 3014,
+    "echecs_finaux": 0,
     "echec_initial_montage_test": 1,
     "fichiers_historiques_recuperes": 9,
     "fichiers_python_tests_non_recuperes": 92,
@@ -188,9 +192,10 @@
       "configurations": 39366,
       "divergences": 0
     },
-    "arret_anticipe": "opt-in strict borne; developpement uniquement",
+    "qualification": "brouillon fixe checked, profondeurs candidates 1/2/3, adjudication metered distincte, reserve intacte, aucun passage variable ni generation",
+    "arret_anticipe": "opt-in strict borne; developpement uniquement; disqualification certaine",
     "suite_complete_reexecutee": false,
-    "suite_disponible_reexecutee": false,
+    "suite_disponible_reexecutee": true,
     "moteur_reel": false,
     "profil_active": false,
     "service_monotone_externe_deploye": false

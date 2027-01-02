@@ -34,9 +34,14 @@ Master de référence : 26d2c9b5774c87e9dd42fce0d2a62630080ed5d2 (11.23.1).
   disqualifications, 67 464 évaluations évitables, zéro divergence avec le
   prédicat complet. Ce modèle abstrait ne qualifie ni la sémantique ni les
   moteurs, et ne compte pas comme tests pytest. `preuve-pruning.py/.json`.
-- Suite principale disponible : 2 874 tests collectés, rejeu en cours.
-  La sauvegarde intermédiaire ne constitue pas une validation finale de
-  non-régression. Journal instantané non-regression-en-cours.log.
+- Suite principale disponible : 2874 passed, 10 warnings, 4 subtests passed in 1149.18s (0:19:09).
+- Total distinct : 3 014 tests réussis (2 874 dans la suite principale,
+  dont les 23 nouveaux, et 140 complémentaires). Les tests ciblés ne sont
+  pas comptés deux fois ; les sous-tests sont rapportés séparément.
+  0 échec final. Les 10 avertissements concernent une dépendance
+  pydantic-settings et les fixtures Hifz (magasin non signé, fichier
+  volontairement surdimensionné). Configurer les secrets en production ;
+  ces fixtures ne représentent pas des attestations de production.
 
 ## Limites et reprise
 
