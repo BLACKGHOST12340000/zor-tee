@@ -1,0 +1,130 @@
+..........................................EEEEE.....EEEEE.E............. [ 69%]
+................................                                         [100%]
+==================================== ERRORS ====================================
+___ ERROR at setup of TestLearnAndLookup.test_learn_stores_validated_answer ____
+file /workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz.py, line 49
+      def test_learn_stores_validated_answer(self, store):
+E       fixture 'store' not found
+>       available fixtures: cache, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory
+>       use 'pytest --fixtures [testpath]' for help on them.
+
+/workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz.py:49
+____ ERROR at setup of TestLearnAndLookup.test_lookup_hit_on_reformulation _____
+file /workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz.py, line 54
+      def test_lookup_hit_on_reformulation(self, store):
+E       fixture 'store' not found
+>       available fixtures: cache, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory
+>       use 'pytest --fixtures [testpath]' for help on them.
+
+/workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz.py:54
+_____ ERROR at setup of TestLearnAndLookup.test_lookup_miss_on_other_topic _____
+file /workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz.py, line 62
+      def test_lookup_miss_on_other_topic(self, store):
+E       fixture 'store' not found
+>       available fixtures: cache, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory
+>       use 'pytest --fixtures [testpath]' for help on them.
+
+/workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz.py:62
+__ ERROR at setup of TestLearnAndLookup.test_learn_rejects_shirk_endorsement ___
+file /workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz.py, line 67
+      def test_learn_rejects_shirk_endorsement(self, store):
+E       fixture 'store' not found
+>       available fixtures: cache, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory
+>       use 'pytest --fixtures [testpath]' for help on them.
+
+/workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz.py:67
+__ ERROR at setup of TestLearnAndLookup.test_duplicate_learning_is_idempotent __
+file /workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz.py, line 75
+      def test_duplicate_learning_is_idempotent(self, store):
+E       fixture 'store' not found
+>       available fixtures: cache, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory
+>       use 'pytest --fixtures [testpath]' for help on them.
+
+/workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz.py:75
+_ ERROR at setup of TestAutoOptimization.test_consolidate_preserves_distinct_citations _
+file /workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz.py, line 158
+      def test_consolidate_preserves_distinct_citations(self, store):
+E       fixture 'store' not found
+>       available fixtures: cache, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory
+>       use 'pytest --fixtures [testpath]' for help on them.
+
+/workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz.py:158
+________ ERROR at setup of TestAutoOptimization.test_stats_and_latency _________
+file /workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz.py, line 167
+      def test_stats_and_latency(self, store):
+E       fixture 'store' not found
+>       available fixtures: cache, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory
+>       use 'pytest --fixtures [testpath]' for help on them.
+
+/workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz.py:167
+____ ERROR at setup of TestSmartAnswer.test_hit_is_instant_without_fallback ____
+file /workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz.py, line 194
+      def test_hit_is_instant_without_fallback(self, store):
+E       fixture 'store' not found
+>       available fixtures: cache, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory
+>       use 'pytest --fixtures [testpath]' for help on them.
+
+/workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz.py:194
+__ ERROR at setup of TestSmartAnswer.test_miss_uses_fallback_and_auto_learns ___
+file /workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz.py, line 200
+      def test_miss_uses_fallback_and_auto_learns(self, store):
+E       fixture 'store' not found
+>       available fixtures: cache, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory
+>       use 'pytest --fixtures [testpath]' for help on them.
+
+/workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz.py:200
+___ ERROR at setup of TestSmartAnswer.test_e3_fallback_exception_fail_closed ___
+file /workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz.py, line 212
+      def test_e3_fallback_exception_fail_closed(self, store):
+E       fixture 'store' not found
+>       available fixtures: cache, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory
+>       use 'pytest --fixtures [testpath]' for help on them.
+
+/workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz.py:212
+_ ERROR at setup of test_peek_tokenizes_exact_question_once_and_preserves_word_order _
+file /workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz.py, line 230
+  def test_peek_tokenizes_exact_question_once_and_preserves_word_order(store, monkeypatch):
+E       fixture 'store' not found
+>       available fixtures: cache, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory
+>       use 'pytest --fixtures [testpath]' for help on them.
+
+/workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz.py:230
+=============================== warnings summary ===============================
+auto03-extra/test_hifz.py::TestPersistence::test_knowledge_survives_restart
+  /workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz.py:88: UserWarning: hifz: store '/workspace/scratch/5a7ff101f8a0/chantier-reprise/pytest-of-agent/pytest-36/test_knowledge_survives_restar0/store.json' chargé sans ZOR_HIFZ_SECRET/ZOR_HMAC_SECRET — la signature est impossible et tout écrivain du fichier peut injecter des records. Définir le secret en production.
+    s2 = HifzStore(path)  # simulates a process restart / model clone reload
+
+auto03-extra/test_hifz.py::TestPersistence::test_hit_counters_persist_in_batches
+  /workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz.py:99: UserWarning: hifz: store '/workspace/scratch/5a7ff101f8a0/chantier-reprise/pytest-of-agent/pytest-36/test_hit_counters_persist_in_b0/store.json' chargé sans ZOR_HIFZ_SECRET/ZOR_HMAC_SECRET — la signature est impossible et tout écrivain du fichier peut injecter des records. Définir le secret en production.
+    s2 = HifzStore(path)
+
+auto03-extra/test_hifz.py::TestPacks::test_export_then_install
+  /workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz.py:107: UserWarning: hifz: store '/workspace/scratch/5a7ff101f8a0/chantier-reprise/pytest-of-agent/pytest-36/test_export_then_install0/a.json' chargé sans ZOR_HIFZ_SECRET/ZOR_HMAC_SECRET — la signature est impossible et tout écrivain du fichier peut injecter des records. Définir le secret en production.
+    store.learn(
+
+auto03-extra/test_hifz_cascade_hardening_v109.py::TestPackSignature::test_idempotence_install
+  /workspace/scratch/5a7ff101f8a0/chantier-reprise/src/zor_tee/hifz.py:1149: UserWarning: hifz: store '/workspace/scratch/5a7ff101f8a0/chantier-reprise/pytest-of-agent/pytest-36/test_idempotence_install0/s.json' chargé sans ZOR_HIFZ_SECRET/ZOR_HMAC_SECRET — la signature est impossible et tout écrivain du fichier peut injecter des records. Définir le secret en production.
+    res = self.learn_many(items[offset:offset + _MAX_LEARN_BATCH],
+
+auto03-extra/test_hifz_cascade_hardening_v109.py::TestTailleBornes::test_store_disque_geant_refuse_au_chargement
+  /workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz_cascade_hardening_v109.py:154: UserWarning: hifz: store '/workspace/scratch/5a7ff101f8a0/chantier-reprise/pytest-of-agent/pytest-36/test_store_disque_geant_refuse0/huge.json' dépasse 200 Mo — refusé (audit mémoire v10.9.1)
+    st = HifzStore(str(path))
+
+auto03-extra/test_hifz_cascade_hardening_v109.py::TestTailleBornes::test_hits_de_pack_ne_pesent_pas_sur_consolidate
+  /workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz_cascade_hardening_v109.py:201: UserWarning: hifz: store '/workspace/scratch/5a7ff101f8a0/chantier-reprise/pytest-of-agent/pytest-36/test_hits_de_pack_ne_pesent_pa0/s.json' chargé sans ZOR_HIFZ_SECRET/ZOR_HMAC_SECRET — la signature est impossible et tout écrivain du fichier peut injecter des records. Définir le secret en production.
+    st2 = HifzStore(str(sp))  # chargement du store altéré (sans secret)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+ERROR auto03-extra/test_hifz.py::TestLearnAndLookup::test_learn_stores_validated_answer
+ERROR auto03-extra/test_hifz.py::TestLearnAndLookup::test_lookup_hit_on_reformulation
+ERROR auto03-extra/test_hifz.py::TestLearnAndLookup::test_lookup_miss_on_other_topic
+ERROR auto03-extra/test_hifz.py::TestLearnAndLookup::test_learn_rejects_shirk_endorsement
+ERROR auto03-extra/test_hifz.py::TestLearnAndLookup::test_duplicate_learning_is_idempotent
+ERROR auto03-extra/test_hifz.py::TestAutoOptimization::test_consolidate_preserves_distinct_citations
+ERROR auto03-extra/test_hifz.py::TestAutoOptimization::test_stats_and_latency
+ERROR auto03-extra/test_hifz.py::TestSmartAnswer::test_hit_is_instant_without_fallback
+ERROR auto03-extra/test_hifz.py::TestSmartAnswer::test_miss_uses_fallback_and_auto_learns
+ERROR auto03-extra/test_hifz.py::TestSmartAnswer::test_e3_fallback_exception_fail_closed
+ERROR auto03-extra/test_hifz.py::test_peek_tokenizes_exact_question_once_and_preserves_word_order
+93 passed, 6 warnings, 11 errors in 16.80s

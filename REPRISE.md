@@ -286,3 +286,17 @@ distincte de zéro. Le monitoring incomplet gèle le profil.
 Voir `CHANTIER_NON_OFFICIEL/PREUVES/AUTO-02/MODELE.md`, BILAN.md et
 les preuves. Pas de moteur réel ni activation. Restent intégration checked,
 ancrage anti-rollback externe, qualification réelle et convergence.
+
+## AUTO-03 — 2 janvier 2027
+Parent : 4f3b4f1eb7a7672fe9f239440c1f24c91964e44c (AUTO-02).
+Intégration checked + réparation récursive : un registre strict frais
+commun, vérification du reçu exact et du contexte avant dispatch
+et restitution ; namespace checked distinct. Le profil évolutif
+checked exige un pin externe attendu (`evolution_checkpoint`) et le
+contrôle de sa révision. `activation_checkpoint` expose le pin à stocker
+indépendamment, mais ne fournit pas de service monotone externe.
+Suppression du recalcul redondant de la politique à la lecture d'état
+(60 -> 30 snapshots pour 30 sélections, sans cache de politique).
+Lire `CHANTIER_NON_OFFICIEL/PREUVES/AUTO-03/MODELE.md`, AUDIT.md et BILAN.md.
+Pas d'activation ni moteur réel. Restent adaptateur de qualification
+des profondeurs candidates, registre externe hôte, FR/AR/EN et convergence.

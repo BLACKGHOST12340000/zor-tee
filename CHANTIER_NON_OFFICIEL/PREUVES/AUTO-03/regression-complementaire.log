@@ -1,0 +1,41 @@
+........................................................................ [ 69%]
+................................                                         [100%]
+=============================== warnings summary ===============================
+auto03-extra/test_hifz.py::TestLearnAndLookup::test_duplicate_learning_is_idempotent
+  /workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz.py:77: UserWarning: hifz: store '/workspace/scratch/5a7ff101f8a0/chantier-reprise/pytest-of-agent/pytest-37/test_duplicate_learning_is_ide0/store.json' chargé sans ZOR_HIFZ_SECRET/ZOR_HMAC_SECRET — la signature est impossible et tout écrivain du fichier peut injecter des records. Définir le secret en production.
+    second = store.learn(MAWLID_Q, MAWLID_A)
+
+auto03-extra/test_hifz.py::TestPersistence::test_knowledge_survives_restart
+  /workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz.py:88: UserWarning: hifz: store '/workspace/scratch/5a7ff101f8a0/chantier-reprise/pytest-of-agent/pytest-37/test_knowledge_survives_restar0/store.json' chargé sans ZOR_HIFZ_SECRET/ZOR_HMAC_SECRET — la signature est impossible et tout écrivain du fichier peut injecter des records. Définir le secret en production.
+    s2 = HifzStore(path)  # simulates a process restart / model clone reload
+
+auto03-extra/test_hifz.py::TestPersistence::test_hit_counters_persist_in_batches
+  /workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz.py:99: UserWarning: hifz: store '/workspace/scratch/5a7ff101f8a0/chantier-reprise/pytest-of-agent/pytest-37/test_hit_counters_persist_in_b0/store.json' chargé sans ZOR_HIFZ_SECRET/ZOR_HMAC_SECRET — la signature est impossible et tout écrivain du fichier peut injecter des records. Définir le secret en production.
+    s2 = HifzStore(path)
+
+auto03-extra/test_hifz.py::TestPacks::test_export_then_install
+  /workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz.py:107: UserWarning: hifz: store '/workspace/scratch/5a7ff101f8a0/chantier-reprise/pytest-of-agent/pytest-37/test_export_then_install0/a.json' chargé sans ZOR_HIFZ_SECRET/ZOR_HMAC_SECRET — la signature est impossible et tout écrivain du fichier peut injecter des records. Définir le secret en production.
+    store.learn(
+
+auto03-extra/test_hifz.py::TestAutoOptimization::test_consolidate_preserves_distinct_citations
+  /workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz.py:160: UserWarning: hifz: store '/workspace/scratch/5a7ff101f8a0/chantier-reprise/pytest-of-agent/pytest-37/test_consolidate_preserves_dis0/store.json' chargé sans ZOR_HIFZ_SECRET/ZOR_HMAC_SECRET — la signature est impossible et tout écrivain du fichier peut injecter des records. Définir le secret en production.
+    store.learn(MAWLID_Q, MAWLID_A.replace("bukhari:2697 (sahih)", "muslim:1718"))
+
+auto03-extra/test_hifz.py::TestAutoOptimization::test_stats_and_latency
+  /workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz.py:190: UserWarning: hifz: store '/workspace/scratch/5a7ff101f8a0/chantier-reprise/pytest-of-agent/pytest-37/test_stats_and_latency0/store.json' chargé sans ZOR_HIFZ_SECRET/ZOR_HMAC_SECRET — la signature est impossible et tout écrivain du fichier peut injecter des records. Définir le secret en production.
+    store.learn(f"Peut-on parler de {topics[i]} ?", answers[i])
+
+auto03-extra/test_hifz_cascade_hardening_v109.py::TestPackSignature::test_idempotence_install
+  /workspace/scratch/5a7ff101f8a0/chantier-reprise/src/zor_tee/hifz.py:1149: UserWarning: hifz: store '/workspace/scratch/5a7ff101f8a0/chantier-reprise/pytest-of-agent/pytest-37/test_idempotence_install0/s.json' chargé sans ZOR_HIFZ_SECRET/ZOR_HMAC_SECRET — la signature est impossible et tout écrivain du fichier peut injecter des records. Définir le secret en production.
+    res = self.learn_many(items[offset:offset + _MAX_LEARN_BATCH],
+
+auto03-extra/test_hifz_cascade_hardening_v109.py::TestTailleBornes::test_store_disque_geant_refuse_au_chargement
+  /workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz_cascade_hardening_v109.py:154: UserWarning: hifz: store '/workspace/scratch/5a7ff101f8a0/chantier-reprise/pytest-of-agent/pytest-37/test_store_disque_geant_refuse0/huge.json' dépasse 200 Mo — refusé (audit mémoire v10.9.1)
+    st = HifzStore(str(path))
+
+auto03-extra/test_hifz_cascade_hardening_v109.py::TestTailleBornes::test_hits_de_pack_ne_pesent_pas_sur_consolidate
+  /workspace/scratch/5a7ff101f8a0/chantier-reprise/auto03-extra/test_hifz_cascade_hardening_v109.py:201: UserWarning: hifz: store '/workspace/scratch/5a7ff101f8a0/chantier-reprise/pytest-of-agent/pytest-37/test_hits_de_pack_ne_pesent_pa0/s.json' chargé sans ZOR_HIFZ_SECRET/ZOR_HMAC_SECRET — la signature est impossible et tout écrivain du fichier peut injecter des records. Définir le secret en production.
+    st2 = HifzStore(str(sp))  # chargement du store altéré (sans secret)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+104 passed, 9 warnings in 16.66s

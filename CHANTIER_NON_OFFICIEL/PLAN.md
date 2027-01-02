@@ -57,3 +57,14 @@ Les priorités Guard et Mizan-08 ouvertes restent au plan.
   les abstentions, les oscillations/retours arrière ; coût réel par rôle.
 - P2 : chiffrer le coût de persistance par cas et optimiser sans réduire
   les garanties de contrôle. MIZAN-08 reste ouvert.
+
+## Après AUTO-03
+- P0 AUTO-04 : adaptateur de qualification checked pour chaque profondeur
+  candidate dans une campagne non publiable ; reçus indépendants et
+  ancrage monotone externe avec procédure de commit/reprise hôte.
+- P0 : qualification sur au moins un moteur effectif, sans simuler
+  la télémétrie fournisseur ; ajouter second moteur et tokenizer.
+- P1 : stabilité FR/AR/EN, étiquetage trois états, convergence,
+  oscillations, refus injustifiés, réserve non réutilisable.
+- P2 : mesurer coût des vérifications et écritures synchrones ;
+  compléter tous les tests avant publication. MIZAN-08 reste ouvert.

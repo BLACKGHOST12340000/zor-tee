@@ -18,7 +18,7 @@
     "profil_active": false,
     "commit": "97da67d682d05c224e68237dec1e6dd1a8d63ef1"
   },
-  "prochaine_etape": "AUTO-03 : intégration checked et réparation, ancrage anti-rollback externe, qualification réelle et coût de persistance. MIZAN-08 demeure ouvert.",
+  "prochaine_etape": "AUTO-04 : adaptateur de qualification checked des profondeurs candidates, stockage monotone externe du pin, qualification réelle, convergence multilingue et abstentions. MIZAN-08 demeure ouvert.",
   "publication": "autorisation explicite requise",
   "mizan04": {
     "status": "candidat_non_officiel",
@@ -136,6 +136,34 @@
     "suite_complete_reexecutee": false,
     "moteur_reel": false,
     "profil_active": false,
-    "anti_rollback_externe": false
+    "anti_rollback_externe": false,
+    "commit": "4f3b4f1eb7a7672fe9f239440c1f24c91964e44c"
+  },
+  "auto03": {
+    "status": "candidat_non_officiel",
+    "parent": "4f3b4f1eb7a7672fe9f239440c1f24c91964e44c",
+    "preuves": "CHANTIER_NON_OFFICIEL/PREUVES/AUTO-03/BILAN.md",
+    "modele": "CHANTIER_NON_OFFICIEL/PREUVES/AUTO-03/MODELE.md",
+    "audit": "CHANTIER_NON_OFFICIEL/PREUVES/AUTO-03/AUDIT.md",
+    "tests_nouveaux": 27,
+    "tests_cibles": 23,
+    "tests_principaux": 2743,
+    "tests_integration_separes": 4,
+    "tests_complementaires": 104,
+    "sous_tests_principaux": 4,
+    "tests_distincts_valides": 2851,
+    "echecs_finaux": 0,
+    "erreurs_initiales_fixture_absente": 11,
+    "avertissements_principaux": 1,
+    "avertissements_historiques": 9,
+    "fichiers_historiques_recuperes": 10,
+    "fichiers_python_tests_non_recuperes": 101,
+    "snapshots_30_selections": "60 -> 30",
+    "checked_recursion": "registre strict unique, reçu exact, gate par tentative, pin externe requis si évolution",
+    "pin_externe_verification": true,
+    "service_monotone_externe_deploye": false,
+    "suite_complete_reexecutee": false,
+    "moteur_reel": false,
+    "profil_active": false
   }
 }

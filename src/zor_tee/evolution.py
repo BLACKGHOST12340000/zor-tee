@@ -18,6 +18,7 @@ MAX_GROUP_SIZE=4
 MAX_ROUNDS=20
 ALPHA=.05/(2*MAX_ROUNDS)  # two endpoints, at most 20 reserve looks
 MAX_BYTES=4_000_000
+_STATE_KEYS=frozenset(("context","policy","current","previous","revision","used","pending","pending_kind","campaign","frozen","history","blocked"))
 def digest(x):return hashlib.sha256(json.dumps(x,ensure_ascii=False,sort_keys=True,separators=(",",":"),allow_nan=False).encode()).hexdigest()
 def text_digest(x):return hashlib.sha256(x.encode("utf-8")).hexdigest()
 def _hex(x):return type(x) is str and len(x)==64 and all(c in "0123456789abcdef" for c in x)
@@ -288,7 +289,7 @@ class EvolutionStore:
         box=json.loads(read_regular(p,MAX_BYTES),object_pairs_hook=_pairs)
         if type(box) is not dict or set(box)!={"body","seal"} or not _hex(box["seal"]) or not hmac.compare_digest(self._seal(box["body"]),box["seal"]):raise ValueError("invalid state seal")
         b=box["body"]
-        if type(b) is not dict or set(b)!=set(self._initial()) or b["context"]!=self._context or b["policy"]!=policy_anchor.policy_sha256() or type(b["current"]) is not int or not 1<=b["current"]<=3 or (b["previous"] is not None and (type(b["previous"]) is not int or not 1<=b["previous"]<=3)) or type(b["revision"]) is not int or not 0<=b["revision"]<=MAX_ROUNDS or type(b["frozen"]) is not bool or type(b["used"]) is not list or len(b["used"])>MAX_ROUNDS*MAX_CASES*6 or len(set(b["used"]))!=len(b["used"]) or type(b["blocked"]) is not list or any(type(n) is not int or n not in (1,2,3) for n in b["blocked"]) or len(set(b["blocked"]))!=len(b["blocked"]) or b["current"] in b["blocked"] or type(b["history"]) is not list or len(b["history"])>MAX_ROUNDS or (b["pending"] is not None and not _hex(b["pending"])):raise ValueError("state drift or shape")
+        if type(b) is not dict or set(b)!=_STATE_KEYS or b["context"]!=self._context or b["policy"]!=policy_anchor.policy_sha256() or type(b["current"]) is not int or not 1<=b["current"]<=3 or (b["previous"] is not None and (type(b["previous"]) is not int or not 1<=b["previous"]<=3)) or type(b["revision"]) is not int or not 0<=b["revision"]<=MAX_ROUNDS or type(b["frozen"]) is not bool or type(b["used"]) is not list or len(b["used"])>MAX_ROUNDS*MAX_CASES*6 or len(set(b["used"]))!=len(b["used"]) or type(b["blocked"]) is not list or any(type(n) is not int or n not in (1,2,3) for n in b["blocked"]) or len(set(b["blocked"]))!=len(b["blocked"]) or b["current"] in b["blocked"] or type(b["history"]) is not list or len(b["history"])>MAX_ROUNDS or (b["pending"] is not None and not _hex(b["pending"])):raise ValueError("state drift or shape")
         if ((b["pending"] is None) != (b["pending_kind"] is None)
                 or b["pending_kind"] not in (None,"evolve","monitor")
                 or (b["pending"] is None and b["campaign"] is not None)):
@@ -321,12 +322,27 @@ class EvolutionStore:
             checked_path(p);os.replace(tmp,p);sync_parent(p)
         finally:
             if os.path.exists(tmp):os.unlink(tmp)
-    def selection(self,context_sha256):
-        """Snapshot for a turn; revisions invalidate an in-flight selection."""
+    def _selection_state(self,context_sha256,expected_checkpoint=None):
+        b=self._load()
+        if context_sha256!=self._context or b["frozen"] or b["pending"] is not None:
+            raise ValueError("context mismatch, frozen or pending")
+        if expected_checkpoint is not None and (not _hex(expected_checkpoint)
+                or not hmac.compare_digest(expected_checkpoint,self._seal(b))):
+            raise ValueError("evolution checkpoint mismatch")
+        return b
+    def activation_checkpoint(self,context_sha256):
+        """Seal of the exact eligible state. Host must retain it independently.
+
+        Not a monotonic service: obtaining a new pin from a restored state is
+        unsafe. The host must advance its external pin only after verification
+        of an authorized state transition and must not restore old pins.
+        """
         with exclusive_lock(self._directory/".evolution.lock"):
-            b=self._load()
-            if context_sha256!=self._context or b["frozen"] or b["pending"] is not None:
-                raise ValueError("context mismatch, frozen or pending")
+            return self._seal(self._selection_state(context_sha256))
+    def selection(self,context_sha256,*,expected_checkpoint=None):
+        """Snapshot; optional externally retained pin rejects authentic rollback."""
+        with exclusive_lock(self._directory/".evolution.lock"):
+            b=self._selection_state(context_sha256,expected_checkpoint)
             return ProfileSelection(b["current"],b["revision"],
                                     "tokens" if self._measure_tokens else "attempts",self._context)
     def profile(self,context_sha256):

@@ -415,6 +415,8 @@ class ReviewBudget:
         self._max_attempts = max_attempts
         self._before_dispatch = before_dispatch
         self._sealed = False
+        self._checked_gate = None
+        self._checked_thread = None
         self._require_attempt_receipts = require_attempt_receipts
         self._limit = total_tokens
         self._lock = threading.Lock()
@@ -462,6 +464,37 @@ class ReviewBudget:
     def _close_meter(self, fault):
         with self._lock:
             self._fault = self._fault or fault
+            self._checked_gate = None
+            self._checked_thread = None
+
+    def _claim_checked_turn(self, gate):
+        """One fresh strict ledger for one synchronous checked recursive turn."""
+        with self._lock:
+            _need(callable(gate) and self._require_attempt_receipts
+                  and not self._sealed and self._fault is None
+                  and self._checked_gate is None and self._pending == self._inflight == self._used == 0
+                  and all(not any(row) for row in self._rows.values())
+                  and all(not any(row) for row in self._attempt_rows.values()),
+                  "checked_turn_meter_required")
+            self._checked_gate = gate
+            self._checked_thread = threading.get_ident()
+
+    def _dispatch_gate(self):
+        with self._lock:
+            _need(not self._sealed and self._fault is None, self._fault or "review_meter_finalized")
+            gate = self._checked_gate
+            if gate is not None and self._checked_thread != threading.get_ident():
+                self._fault = "checked_turn_concurrent_dispatch"
+                raise Refusal(self._fault)
+        try:
+            if self._before_dispatch is not None:
+                self._before_dispatch()
+            if gate is not None:
+                gate()
+        except BaseException:
+            self._close_meter("review_dispatch_stopped")
+            raise
+        return gate
 
     def _call_attempts(self, hook, args):
         _need(type(hook) is _AttemptReview and hook.ledger is self
@@ -474,14 +507,12 @@ class ReviewBudget:
         for n in range(1, hook.max_attempts + 1):
             ticket = AttemptReservation(secrets.token_hex(16), logical, hook.role, n,
                                         hook.transport_sha256, hook.max_input, hook.max_output)
-            if self._before_dispatch is not None:
-                try:
-                    self._before_dispatch()
-                except BaseException:
-                    self._close_meter("review_dispatch_stopped")
-                    raise
+            gate = self._dispatch_gate()
             with self._lock:
                 _need(not self._sealed and self._fault is None, self._fault or "review_meter_finalized")
+                if self._checked_gate is not gate:
+                    self._fault = "checked_turn_concurrent_dispatch"
+                    raise Refusal(self._fault)
                 if self._max_attempts is not None and sum(r[0] for r in self._attempt_rows.values()) >= self._max_attempts:
                     self._fault = "review_attempt_budget_exhausted"
                     raise Refusal(self._fault)
@@ -589,6 +620,8 @@ class ReviewBudget:
         with self._lock:
             result = self._verified_usage_locked()
             self._sealed = True
+            self._checked_gate = None
+            self._checked_thread = None
             return result
 
     def _verified_usage_locked(self):
@@ -729,6 +762,18 @@ def respond(engine, settings, question, *, count_tokens, generate, review,
             enabled=False, passages=(), improvement_store=None, repair_proposer=None, evolution_store=None, repair_reported=False,
             review_budget=None, generation_budget=None):
     """Host callbacks are trusted. Never stream or log the unreviewed draft."""
+    return _respond(engine, settings, question, count_tokens=count_tokens,
+                    generate=generate, review=review, enabled=enabled, passages=passages,
+                    improvement_store=improvement_store, repair_proposer=repair_proposer,
+                    evolution_store=evolution_store, repair_reported=repair_reported,
+                    review_budget=review_budget, generation_budget=generation_budget)
+
+
+def _respond(engine, settings, question, *, count_tokens, generate, review,
+             enabled=False, passages=(), improvement_store=None, repair_proposer=None,
+             evolution_store=None, repair_reported=False, review_budget=None,
+             generation_budget=None, checked_receipt=None, evolution_checkpoint=None):
+    """Private common path; checked_receipt supplied only after authenticated restore."""
     if enabled is not True:
         return Result("disabled", None, "disabled")
     stage = "review_required"
@@ -797,7 +842,8 @@ def respond(engine, settings, question, *, count_tokens, generate, review,
             # corrupt or mismatched profile must not spend a model call.
             stage = "evolution_profile_unverified"
             selection = evolution_store.selection(evolution_context(
-                engine, settings, review, repair_reported=repair_reported))
+                engine, settings, review, repair_reported=repair_reported, checked_receipt=checked_receipt),
+                expected_checkpoint=evolution_checkpoint)
             if selection.metric == "tokens":
                 _need(type(review_budget) is ReviewBudget and review_budget._require_attempt_receipts,
                       "evolution_profile_unverified")
@@ -805,7 +851,8 @@ def respond(engine, settings, question, *, count_tokens, generate, review,
         def check_selection():
             if selection is not None:
                 live = evolution_store.selection(evolution_context(
-                    engine, settings, review, repair_reported=repair_reported))
+                    engine, settings, review, repair_reported=repair_reported, checked_receipt=checked_receipt),
+                expected_checkpoint=evolution_checkpoint)
                 _need(live == selection, "evolution_profile_unverified")
         stage = "prepare_failed"
         req = prepare(engine, settings, question, count_tokens=count_tokens, passages=passages)
@@ -838,7 +885,7 @@ def respond(engine, settings, question, *, count_tokens, generate, review,
         stage = "review_failed"
         if improvement_store is not None:
             from .auto_improvement import improve_display
-            context = _digest([req.fingerprint, req.system, req.user, req.options])
+            context = _repair_context(req, checked_receipt)
             def check_repair(text):
                 check_selection()
                 if output_issue(text):return False
@@ -891,18 +938,31 @@ def respond(engine, settings, question, *, count_tokens, generate, review,
         return Result("withheld", None, stage)
 
 
-def _evolution_context(fingerprint,options,review,*,repair_reported=False):
+def _evolution_context(fingerprint,options,review,*,repair_reported=False,checked_receipt=None):
     from .reviewed_proof import DualProofCatalogue
     from .source_quorum import PinnedCatalogue
     proof=review.get("proof_catalogue");source=review.get("source_verifier")
     _need(type(proof) is DualProofCatalogue and review.get("require_reviewed_graph") is True and (source is None or type(source) is PinnedCatalogue),"strict_evolution_required")
     _need(type(repair_reported) is bool,"repair_config_invalid")
     base=[fingerprint,options,proof.sha256,getattr(source,"sha256",None),review.get("manifest"),review.get("language","fr"),review.get("mode","review")]
-    return _digest(base+["repair_reported_v1"] if repair_reported else base)
+    if repair_reported:
+        base += ["repair_reported_v1"]
+    if checked_receipt is not None:
+        _need(_hex(checked_receipt), "checked_profile_unverified")
+        base += ["checked_receipt_v1", checked_receipt]
+    return _digest(base)
 
-def evolution_context(engine,settings,review,*,repair_reported=False):
-    """Pin operational calibration to engine, settings, policy and sources."""
-    return _evolution_context(binding(engine),tuple(sorted(engine.options(settings).items())),review,repair_reported=repair_reported)
+def evolution_context(engine,settings,review,*,repair_reported=False,checked_receipt=None):
+    """Derive context identity, not activation permission; authenticate via checked path."""
+    return _evolution_context(binding(engine),tuple(sorted(engine.options(settings).items())),review,
+                              repair_reported=repair_reported,checked_receipt=checked_receipt)
+
+def _repair_context(req,checked_receipt=None):
+    fields=[req.fingerprint,req.system,req.user,req.options]
+    if checked_receipt is not None:
+        _need(_hex(checked_receipt), "checked_profile_unverified")
+        fields += ["checked_receipt_v1",checked_receipt]
+    return _digest(fields)
 
 
 def report_error(engine,settings,question,draft,*,count_tokens,review,improvement_store,passages=()):
@@ -911,7 +971,7 @@ def report_error(engine,settings,question,draft,*,count_tokens,review,improvemen
     """
     from .auto_improvement import report_error as record
     req=prepare(engine,settings,question,count_tokens=count_tokens,passages=passages)
-    context=_digest([req.fingerprint,req.system,req.user,req.options])
+    context=_repair_context(req)
     return record(question,draft,review=review,context_sha256=context,store=improvement_store)
 
 
@@ -1862,7 +1922,9 @@ def save_checked(directory, engine, trial, *, key):
 
 def respond_checked(directory, engine, receipt, question, *, key, count_tokens,
                     invoke, observe, review, enabled=False, passages=(), review_budget=None,
-                    generation_budget=None, observe_attempt=None, max_attempts=1):
+                    generation_budget=None, observe_attempt=None, max_attempts=1,
+                    improvement_store=None, repair_proposer=None, evolution_store=None,
+                    repair_reported=False, evolution_checkpoint=None):
     """Explicit checked activation for one turn; verify live transport and review.
 
     The signing key, receipt, calibration and readback must come from the trusted
@@ -1870,6 +1932,8 @@ def respond_checked(directory, engine, receipt, question, *, key, count_tokens,
     """
     if enabled is not True:
         return Result("disabled", None, "disabled")
+    recursive = (improvement_store is not None or repair_proposer is not None
+                 or evolution_store is not None or repair_reported is not False or evolution_checkpoint is not None)
     try:
         profile, verified_binding = _restore(directory, engine, receipt, key=key,
                                              require_checked=True)
@@ -1884,6 +1948,14 @@ def respond_checked(directory, engine, receipt, question, *, key, count_tokens,
             generate = checked_generator(engine, invoke=invoke, observe=observe)
     except Exception:
         return Result("withheld", None, "checked_profile_unverified")
+
+    if recursive:
+        return _checked_recursive_turn(directory, engine, receipt, question, key=key,
+             profile=profile, verified_binding=verified_binding, count_tokens=count_tokens,
+             generate=generate, review=review, passages=passages, review_budget=review_budget,
+             generation_budget=generation_budget, improvement_store=improvement_store,
+             repair_proposer=repair_proposer, evolution_store=evolution_store,
+             repair_reported=repair_reported, evolution_checkpoint=evolution_checkpoint)
 
     def guarded(request):
         _need(request.fingerprint == verified_binding and binding(engine) == verified_binding,
@@ -1900,6 +1972,95 @@ def respond_checked(directory, engine, receipt, question, *, key, count_tokens,
     except Exception:
         return Result("withheld", None, "checked_profile_unverified")
     return result
+
+
+def _checked_recursive_turn(directory, engine, receipt, question, *, key, profile, verified_binding,
+                            count_tokens, generate, review, passages, review_budget, generation_budget,
+                            improvement_store, repair_proposer, evolution_store, repair_reported,
+                            evolution_checkpoint):
+    """Strict opt-in: exact checked receipt + one fresh ledger for every model call."""
+    from .auto_improvement import RepairStore
+    from .evolution import EvolutionStore
+    from .independent_semantic import separate_callbacks
+    claimed = False
+    stage = "checked_recursive_config"
+    try:
+        _need(type(improvement_store) is RepairStore and type(repair_reported) is bool
+              and ((evolution_store is None and evolution_checkpoint is None)
+                   or (type(evolution_store) is EvolutionStore and _hex(evolution_checkpoint)))
+              and type(review) is dict and type(generate) is _AttemptGeneration
+              and type(review_budget) is ReviewBudget and review_budget is generation_budget is generate.ledger
+              and review_budget._require_attempt_receipts, stage)
+        review = review.copy()
+        review_budget._validate(review, repair=True, proposer=repair_proposer)
+        adapters = [review.get(role) for role in _REVIEW_ROLES if role != "propose"]
+        adapters.append(repair_proposer)
+        adapters = [a for a in adapters if type(a) is _AttemptReview]
+        invocations = [generate.invoke, *(a.invoke for a in adapters)]
+        _need(separate_callbacks(*invocations) and
+              all(separate_callbacks(*invocations, observe) for observe in
+                  (generate.observe, generate.observe_attempt, *(a.observe for a in adapters))), stage)
+        options = tuple(sorted(engine.options(profile).items()))
+        def context():
+            return _evolution_context(verified_binding, options, review,
+                                      repair_reported=repair_reported, checked_receipt=receipt)
+        pinned_context = context()
+        stage = "evolution_profile_unverified"
+        selection = evolution_store.selection(pinned_context,expected_checkpoint=evolution_checkpoint) if evolution_store is not None else None
+        def live():
+            _need(_restore(directory, engine, receipt, key=key, require_checked=True)
+                  == (profile, verified_binding), "checked_profile_unverified")
+            _need(context() == pinned_context, "checked_profile_unverified")
+            if selection is not None:
+                _need(evolution_store.selection(pinned_context,expected_checkpoint=evolution_checkpoint) == selection,
+                      "evolution_profile_unverified")
+        stage = "checked_turn_meter_required"
+        review_budget._claim_checked_turn(live)
+        claimed = True
+        stage = "checked_profile_unverified"
+        live()
+        result = _respond(engine, profile, question, count_tokens=count_tokens, generate=generate,
+                 review=review, enabled=True, passages=passages, improvement_store=improvement_store,
+                 repair_proposer=repair_proposer, evolution_store=evolution_store,
+                 repair_reported=repair_reported, review_budget=review_budget,
+                 generation_budget=generation_budget, checked_receipt=receipt,
+                 evolution_checkpoint=evolution_checkpoint)
+        # Preserve terminal meter reason even if a callback trapped its error.
+        if review_budget.status != "ok":
+            return Result("withheld", None, review_budget.status)
+        live()
+        review_budget.finalize_usage()
+        return result
+    except Exception:
+        return Result("withheld", None, stage)
+    finally:
+        if claimed and review_budget.status != "review_meter_finalized":
+            # No reuse after success, failure, cancellation or interruption.
+            # A valid completed ledger stays readable; an uncertain one is faulted.
+            try:
+                review_budget.finalize_usage()
+            except BaseException as exc:
+                review_budget._close_meter("checked_turn_unverified")
+                if not isinstance(exc,Exception):
+                    raise
+
+
+def checked_evolution_context(directory, engine, receipt, *, key, review, repair_reported=False):
+    """Authenticated checked-profile context identifier; no activation."""
+    profile, verified_binding = _restore(directory, engine, receipt, key=key, require_checked=True)
+    return _evolution_context(verified_binding, tuple(sorted(engine.options(profile).items())),
+                              review, repair_reported=repair_reported, checked_receipt=receipt)
+
+
+def report_error_checked(directory, engine, receipt, question, draft, *, key, count_tokens,
+                         review, improvement_store, passages=()):
+    """Explicit report in the exact checked namespace, never automatic remediation."""
+    from .auto_improvement import report_error as record
+    profile, verified_binding = _restore(directory, engine, receipt, key=key, require_checked=True)
+    req = prepare(engine, profile, question, count_tokens=count_tokens, passages=passages)
+    _need(req.fingerprint == verified_binding and _restore(directory, engine, receipt, key=key,
+          require_checked=True) == (profile, verified_binding), "checked_profile_unverified")
+    return record(question, draft, review=review, context_sha256=_repair_context(req,receipt),store=improvement_store)
 
 
 def record_trial(engine, trial, journal_path, *, key, expected_checkpoint):

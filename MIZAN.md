@@ -357,3 +357,14 @@ mesure valide. Une campagne interrompue ne qualifie pas de nouveau profil.
 Le verrou d'exécution couvre le callback hôte et les retries.
 Délai et annulation coopératifs, pas de preuve de trafic caché.
 Voir PREUVES/AUTO-02/MODELE.md. Aucun moteur réel qualifié.
+
+### AUTO-03 — Réparation checked et pin externe
+`respond_checked` accepte explicitement les stores de réparation et
+d'évolution, le proposer et le pin externe attendu. Toute réparation
+checked utilise le même ReviewBudget strict neuf pour génération,
+révision et retries. Ce compteur est clôturé à l'issue du tour.
+`checked_evolution_context` et `report_error_checked` isolent l'identité
+du reçu checked ; pas de partage automatique de profil/cache avec respond.
+Si un EvolutionStore est fourni, passation du `evolution_checkpoint`
+indispensable ; l'hôte conserve le dernier pin de confiance séparément.
+Aucun service monotone externe ni qualification réelle. Voir AUTO-03.

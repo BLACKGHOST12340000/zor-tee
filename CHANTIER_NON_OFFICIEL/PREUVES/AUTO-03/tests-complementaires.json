@@ -1,0 +1,66 @@
+{
+  "parent": "4f3b4f1eb7a7672fe9f239440c1f24c91964e44c",
+  "fichiers_recuperes": [
+    {
+      "path": "tests/test_audit_ancrage_activation_deep_10181.py",
+      "local": "auto03-extra/test_audit_ancrage_activation_deep_10181.py",
+      "sha": "a560ccc7645ce7c7201f937f9c95ffe6380f690b"
+    },
+    {
+      "path": "tests/test_audit_ancrage_consent_10182.py",
+      "local": "auto03-extra/test_audit_ancrage_consent_10182.py",
+      "sha": "e5e18b2f0454ff976285f620fa82a5e82cc52f69"
+    },
+    {
+      "path": "tests/test_audit_attribution_10181.py",
+      "local": "auto03-extra/test_audit_attribution_10181.py",
+      "sha": "0de3ccc3b6550504a56e0d031c486307c00591b5"
+    },
+    {
+      "path": "tests/test_audit_factual_routing_10181.py",
+      "local": "auto03-extra/test_audit_factual_routing_10181.py",
+      "sha": "e1924d0cb7b16a0c3de947f301efef7f2dddd919"
+    },
+    {
+      "path": "tests/test_audit_host_bridge_10181.py",
+      "local": "auto03-extra/test_audit_host_bridge_10181.py",
+      "sha": "61bb6069073d65cf5c1a0cea80a83390275cfbc9"
+    },
+    {
+      "path": "tests/test_audit_owner_policy_10181.py",
+      "local": "auto03-extra/test_audit_owner_policy_10181.py",
+      "sha": "1532e95a848df202453dff406c314068e3b3b9f3"
+    },
+    {
+      "path": "tests/test_hifz.py",
+      "local": "auto03-extra/test_hifz.py",
+      "sha": "7fa70d713a2d696da7bcabbca77e7d3183bd4b86"
+    },
+    {
+      "path": "tests/test_hifz_cascade_hardening_v109.py",
+      "local": "auto03-extra/test_hifz_cascade_hardening_v109.py",
+      "sha": "8d4f88c7fa2e2ccf3e8048bb55d0080e281c6878"
+    },
+    {
+      "path": "tests/test_hifz_conflicts.py",
+      "local": "auto03-extra/test_hifz_conflicts.py",
+      "sha": "711ebd2c55ac8ec7e282ac0101512b192b1a5f6b"
+    },
+    {
+      "path": "tests/test_unified_anchor.py",
+      "local": "auto03-extra/test_unified_anchor.py",
+      "sha": "de5e9002a99c0792976937621fa7c1d42dc0b4e7"
+    }
+  ],
+  "total_tests_support_python_parent": 244,
+  "disponibles_avec_reprise": 143,
+  "non_recuperes": 101,
+  "commande": "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONPATH=src:.deps:tests:m07-extra:auto01-extra:auto02-extra:auto03-extra:. python -m pytest -q auto03-extra",
+  "fixture_partagee": {
+    "path": "tests/conftest.py",
+    "sha": "0c379190a070190f42fef7220c299fa57738a990"
+  },
+  "erreurs_initiales_fixture_absente": 11,
+  "tests_finaux_reussis": 104,
+  "avertissements_finaux": 9
+}

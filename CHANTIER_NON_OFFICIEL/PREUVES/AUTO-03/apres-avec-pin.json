@@ -1,0 +1,8 @@
+{
+  "selections": 30,
+  "readbacks": 30,
+  "wall_seconds": 0.4377,
+  "model_calls": 0,
+  "fixture": "local_sealed_state",
+  "external_pin": true
+}
