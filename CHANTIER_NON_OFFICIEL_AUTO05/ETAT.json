@@ -1,0 +1,15 @@
+{
+  "version_officielle": "11.23.1",
+  "branche_officielle": "master",
+  "base_officielle": "fbd4bf05f0b1773a477beb7fb922381fc6882a4d",
+  "branche_chantier": "auto05-universal",
+  "statut": "chantier_non_officiel_ouvert",
+  "publication": "aucun push sur master sans nouvelle qualification et autorisation",
+  "ancien_chantier": "CHANTIER_NON_OFFICIEL",
+  "priorites": ["AUTO-05A", "UNI-01", "AUTO-05B", "AUTO-05C", "AUTO-05D", "AUTO-05E", "AUTO-05F", "UNI-02", "MIZAN-08"],
+  "moteur_reel": false,
+  "profil_universel_active": false,
+  "registre_externe_deploye": false,
+  "reference_tests_reussis": 4687,
+  "reference_guard_verdicts": 1627
+}
