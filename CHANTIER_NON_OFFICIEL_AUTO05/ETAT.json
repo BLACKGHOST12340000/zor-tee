@@ -6,10 +6,22 @@
   "statut": "chantier_non_officiel_ouvert",
   "publication": "aucun push sur master sans nouvelle qualification et autorisation",
   "ancien_chantier": "CHANTIER_NON_OFFICIEL",
-  "priorites": ["AUTO-05A", "UNI-01", "AUTO-05B", "AUTO-05C", "AUTO-05D", "AUTO-05E", "AUTO-05F", "UNI-02", "MIZAN-08"],
+  "priorites": [
+    "AUTO-05A",
+    "UNI-01",
+    "AUTO-05B",
+    "AUTO-05C",
+    "AUTO-05D",
+    "AUTO-05E",
+    "AUTO-05F",
+    "UNI-02",
+    "MIZAN-08"
+  ],
   "moteur_reel": false,
   "profil_universel_active": false,
   "registre_externe_deploye": false,
   "reference_tests_reussis": 4687,
-  "reference_guard_verdicts": 1627
+  "reference_guard_verdicts": 1627,
+  "UNI-01": "81 tests cibles reussis, dont 25 nouveaux; 7 adaptateurs synthetiques",
+  "transport_reference": "openai-compatible"
 }

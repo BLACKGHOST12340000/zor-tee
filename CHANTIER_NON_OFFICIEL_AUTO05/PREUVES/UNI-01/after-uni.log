@@ -1,0 +1,50 @@
+bringing up nodes...
+bringing up nodes...
+
+.....................................F.................................. [ 88%]
+.........                                                                [100%]
+=================================== FAILURES ===================================
+_________________ test_exact_extraction_and_detached_snapshot __________________
+[gw2] linux -- Python 3.12.16 /workspace/scratch/1129651a958e/.venv-zor/bin/python
+
+    def test_exact_extraction_and_detached_snapshot():
+        core=axiome.load_core()["noyau_creation"]["versets"]
+        held = {"2:285-286": {"Al-Ghafur", "Ar-Rahim"},
+                "7:54-56": {"Al-Khaliq", "Al-Mudabbir"},
+                "6:59": {"Al-'Alim", "Dhu maqalih al-ghayb (détenteur des clés de l'invisible)"}}
+        expected = {name for row in core for name in row["attributs"] if name not in held.get(row["reference"], set())}
+        attrs=tawhid.attributes_from_axiome()
+        assert len(expected)==39 and {x["attribute"] for x in attrs}==expected
+        for row in attrs:
+            ids=[v["id"] for v in core if row["attribute"] in v["attributs"] and row["attribute"] not in held.get(v["reference"], set())]
+            assert row["occurrences"]==len(ids)
+            assert [scene["scene_id"] for scene in row["scenes"]]==ids
+        snap=tawhid.presentation()
+        snap["attributes"].clear()
+        assert tawhid.presentation()["attributes_count"]==39
+        assert tawhid.presentation()["axiome_piliers_sha256"]==axiome.PINNED_PILIERS_SHA256
+        assert "update_notice.py" in policy_anchor._CRITICAL_MODULES
+>       assert len(policy_anchor._CRITICAL_MODULES)+len(policy_anchor._CORPUS_FILES)==56
+E       AssertionError: assert (50 + 7) == 56
+E        +  where 50 = len(('guard.py', 'context_integrity.py', 'proposition_scope.py', 'independent_semantic.py', 'semantic_triage.py', 'source_quorum.py', ...))
+E        +    where ('guard.py', 'context_integrity.py', 'proposition_scope.py', 'independent_semantic.py', 'semantic_triage.py', 'source_quorum.py', ...) = policy_anchor._CRITICAL_MODULES
+E        +  and   7 = len(('m10_corpus.json', 'm10_whitelist_overlay.json', 'tahqiq_sondes.json', 'documentary_1627_manifest.json', 'axiome_core.json', 'axiome_piliers.json', ...))
+E        +    where ('m10_corpus.json', 'm10_whitelist_overlay.json', 'tahqiq_sondes.json', 'documentary_1627_manifest.json', 'axiome_core.json', 'axiome_piliers.json', ...) = policy_anchor._CORPUS_FILES
+
+tests/test_tawhid.py:67: AssertionError
+=============================== warnings summary ===============================
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_tawhid.py::test_exact_extraction_and_detached_snapshot - As...
+1 failed, 80 passed, 5 warnings in 42.62s

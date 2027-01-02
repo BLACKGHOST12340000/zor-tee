@@ -26,7 +26,7 @@ def _mizan_release():
              "independent_semantic", "independent_invariants", "proposition_scope",
              "source_entailment", "source_quorum", "reviewed_proof",
              "claim_review", "source_fidelity", "auto_improvement", "evolution",
-             "policy_anchor", "unified_anchor", "tawhid", "axiome")
+             "policy_anchor", "unified_anchor", "tawhid", "axiome", "universal_profile")
     return {name: sha256(read_regular(root / (name + ".py"), 2**21)).hexdigest()
             for name in names}
 

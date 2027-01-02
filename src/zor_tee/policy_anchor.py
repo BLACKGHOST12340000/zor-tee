@@ -23,6 +23,7 @@ _CRITICAL_MODULES = (
     "dna.py", "cascade.py", "universal.py", "ikhtilaf.py", "hifz.py",
     "isnad.py", "tafsir.py", "source_fidelity.py", "verified_host.py",
     "terrain_credit.py", "dataset_admission.py", "claim_review.py", "unified_anchor.py",
+    "universal_profile.py",
 )
 _CORPUS_FILES = ("m10_corpus.json", "m10_whitelist_overlay.json",
                  "tahqiq_sondes.json", "documentary_1627_manifest.json",
