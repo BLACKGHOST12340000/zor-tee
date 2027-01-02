@@ -1,0 +1,16 @@
+
+==================================== ERRORS ====================================
+________ ERROR collecting auto01-extra/test_import_m10_preview_10181.py ________
+ImportError while importing test module '/workspace/scratch/5a7ff101f8a0/chantier-reprise/auto01-extra/test_import_m10_preview_10181.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+auto01-extra/test_import_m10_preview_10181.py:12: in <module>
+    from scripts import import_m10_datasets as importer
+E   ModuleNotFoundError: No module named 'scripts'
+=========================== short test summary info ============================
+ERROR auto01-extra/test_import_m10_preview_10181.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.51s

@@ -329,3 +329,21 @@ pas un plafond de l'usage réel d'un transport non contrôlé.
 blocked/review/clear sans changer le rapport binaire par défaut ; clear ne
 signifie pas publication autorisée.
 Voir `CHANTIER_NON_OFFICIEL/PREUVES/MIZAN-07`.
+
+### AUTO-01 (chantier)
+La boucle `improve_display` conserve sa borne dure de trois étapes ; le
+plafond opérationnel choisi (1/2/3) limite aussi les nouvelles propositions
+persistantes après réouverture tant que l'incident n'est pas résolu.
+Un échec de callback est une tentative débitée. Les indices de cache
+refusés au précontrôle sont révoqués sans lever une quarantaine existante.
+`respond` contrôle l'intégrité locale et le `ProfileSelection` avant
+comptage/génération, recontrôle la révision pendant le tour.
+`EvolutionStore(..., measure_tokens=True)` ouvre une campagne distincte
+par domaine HMAC. Un `Evaluation` de ce mode doit fournir une disposition
+valide et un registre `ReviewBudget(...,require_attempt_receipts=True)`
+frais et strict par cas/bras. `verified_usage()` agrège usage connu,
+dispatches et nombre de propositions logiques en un instantané.
+Le rejet technique ou une abstention portant du texte n'est pas une
+bonne réponse. Sans gain sur le développement, la réserve est comptablement
+consommée sans exécuter de nouvelles évaluations.
+Voir PREUVES/AUTO-01/MODELE.md et BILAN.md. Aucun moteur réel qualifié.

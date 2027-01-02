@@ -1,0 +1,26 @@
+{
+  "depth": {
+    "proposal_calls": 3,
+    "last_status": "budget_exhausted"
+  },
+  "stale_cache": {
+    "stale_candidate_prechecks": 2
+  },
+  "no_gain": {
+    "status": "rejected",
+    "calls": 200,
+    "reserve_calls": 80
+  },
+  "withheld_text": {
+    "status": "promoted",
+    "profile": 1
+  },
+  "frozen_preflight": {
+    "status": "review_failed",
+    "count_calls": 1,
+    "generation_calls": 1
+  },
+  "token_mode": {
+    "status": "not_supported"
+  }
+}

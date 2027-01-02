@@ -1,0 +1,45 @@
+{
+  "parent": "361a0534e8be35b5a3c4de322ed1b3b848d8b3e2",
+  "tree_parent": "24b9e15bce3f65c80492d202c7e519461991c3d8",
+  "source_python_unchanged": 64,
+  "changed": {
+    "src/zor_tee/auto_improvement.py": {
+      "before": {
+        "sha256": "3a9c960f73fd1329b5a5ac48c67ef02a3c2a5fcad2915ae156e9d5a7139aeba1",
+        "git_blob": "689e9e25543ce5d86623482738e7de4dd933f9da"
+      },
+      "after": {
+        "sha256": "218f0bf7d48cc4823d8bed0a8d12f0c1567ea5708aa363d8bcd4c8242a4a4435",
+        "git_blob": "5959a17d43fc034d7758b8f09f3942c95e5eabd3"
+      }
+    },
+    "src/zor_tee/evolution.py": {
+      "before": {
+        "sha256": "37b25bd181e13977edf80f58aebbbabe535f74b30969a064642dbb7c06baff7a",
+        "git_blob": "8b4b29264950d8dfc48b572de80d45a086ffd6ab"
+      },
+      "after": {
+        "sha256": "3b67be37822bdce749a956fe1604cf6d89f62a8c3f5ab0af06a34ea88a4f8533",
+        "git_blob": "290d0b456e891900b0a271ac2c43377442774ecd"
+      }
+    },
+    "src/zor_tee/mizan.py": {
+      "before": {
+        "sha256": "6a7dd0cd39c3ae1c76b37ab80fa40ec3ecfc7d5e1d1fa03bb73ff6ab053655b4",
+        "git_blob": "c97db7a8e9cf79c630d1cc1fd94f8f24b0c59f19"
+      },
+      "after": {
+        "sha256": "04e7abf636586e303bf53b416b5211ad79010cd61a3a762469c7ceebf11547e4",
+        "git_blob": "ad614c2118617cb6a66c58fc76ba8ec977067f21"
+      }
+    },
+    "tests/test_auto01.py": {
+      "after": {
+        "sha256": "a17bc80bcadad343129dc725bb82acf6c3a6cfc98d8dfd6d24fb372f3a03e09d",
+        "git_blob": "67f04f6dd92aa700860e1785642a15fe0e5621ba"
+      }
+    }
+  },
+  "tests_historical_files_recovered": 14,
+  "source_python_checked": 67
+}

@@ -1,0 +1,126 @@
+FFFFFFF                                                                  [100%]
+=================================== FAILURES ===================================
+____________________ test_adaptive_depth_survives_restarts _____________________
+
+env = ({'manifest': {'contract': 1, 'profile': 'local_service', 'diagnostic': True, 'capabilities': {'before_display': 'decl...nction env.<locals>.<lambda> at 0x7f85606c4cc0>, ...}, <zor_tee.auto_improvement.RepairStore object at 0x7f85606fa780>)
+
+    def test_adaptive_depth_survives_restarts(env):
+        review,store=env
+        calls=[]
+        for _ in range(4):
+            reopened=a.RepairStore(store._directory,secret=SECRET)
+            r=run((review,reopened),proposer=lambda req:calls.append(req.attempt) or BAD,max_steps=1)
+>       assert calls==[1]
+E       assert [1, 1, 1] == [1]
+E         
+E         Left contains 2 more items, first extra item: 1
+E         Use -v to get more diff
+
+tests/test_auto01.py:19: AssertionError
+_________________ test_failed_callback_counts_debited_attempt __________________
+
+env = ({'manifest': {'contract': 1, 'profile': 'local_service', 'diagnostic': True, 'capabilities': {'before_display': 'decl...nction env.<locals>.<lambda> at 0x7f856061dd00>, ...}, <zor_tee.auto_improvement.RepairStore object at 0x7f8560679e00>)
+
+    def test_failed_callback_counts_debited_attempt(env):
+        def failed(_):raise RuntimeError("private detail")
+        first=run(env,proposer=failed,max_steps=1)
+>       assert (first.status,first.attempts)==("error",1)
+E       AssertionError: assert ('error', 0) == ('error', 1)
+E         
+E         At index 1 diff: 0 != 1
+E         Use -v to get more diff
+
+tests/test_auto01.py:26: AssertionError
+______________ test_stale_cache_revoked_without_inventing_report _______________
+
+env = ({'manifest': {'contract': 1, 'profile': 'local_service', 'diagnostic': True, 'capabilities': {'before_display': 'decl...nction env.<locals>.<lambda> at 0x7f856061ec00>, ...}, <zor_tee.auto_improvement.RepairStore object at 0x7f85606c3600>)
+
+    def test_stale_cache_revoked_without_inventing_report(env):
+        assert run(env,proposer=lambda _:GOOD).learned
+        seen=[]
+        def veto(text):seen.append(text);return False
+        assert run(env,candidate_precheck=veto).status=="candidate_withheld"
+        assert seen==[GOOD]
+        assert all(not r["quarantined"] for r in env[1].summary().values())
+>       assert run(env,candidate_precheck=veto).status=="no_verified_repair"
+E       AssertionError: assert 'candidate_withheld' == 'no_verified_repair'
+E         
+E         - no_verified_repair
+E         + candidate_withheld
+
+tests/test_auto01.py:38: AssertionError
+___________ test_reported_cache_revocation_does_not_lift_quarantine ____________
+
+env = ({'manifest': {'contract': 1, 'profile': 'local_service', 'diagnostic': True, 'capabilities': {'before_display': 'decl...nction env.<locals>.<lambda> at 0x7f856061fb00>, ...}, <zor_tee.auto_improvement.RepairStore object at 0x7f85606641c0>)
+
+    def test_reported_cache_revocation_does_not_lift_quarantine(env):
+        review,store=env
+        key=a.report_error(Q,BAD,review=review,context_sha256="a"*64,store=store)
+        assert run(env,proposer=lambda _:GOOD,candidate_accept=lambda _:True,repair_reported=True).learned
+        assert run(env,candidate_accept=lambda _:True,candidate_precheck=lambda _:False,
+                   repair_reported=True).status=="candidate_withheld"
+>       assert store.report_snapshot(key)[1] is None
+E       AssertionError: assert 'La décision finale est acquise.' is None
+
+tests/test_auto01.py:49: AssertionError
+_____________ test_initial_gate_rechecks_context_before_accepting ______________
+
+env = ({'manifest': {'contract': 1, 'profile': 'local_service', 'diagnostic': True, 'capabilities': {'before_display': 'decl...nction env.<locals>.<lambda> at 0x7f85605f4720>, ...}, <zor_tee.auto_improvement.RepairStore object at 0x7f85604fc740>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f85607a97f0>
+
+    def test_initial_gate_rechecks_context_before_accepting(env,monkeypatch):
+        review,_=env
+        def drift(*args,**kwargs):
+            review["manifest"]["new"]=True
+            return a.pub.DisplayDecision("kept",GOOD,"fixture")
+        monkeypatch.setattr(a.pub,"decide_display",drift)
+        out=run(env,GOOD)
+>       assert out.decision.action=="withheld" and out.decision.review_status=="context_drift"
+E       AssertionError: assert ('kept' == 'withheld'
+E         
+E         - withheld
+E         + kept)
+
+tests/test_auto01.py:61: AssertionError
+________________ test_no_development_gain_avoids_reserve_calls _________________
+
+tmp_path = PosixPath('/workspace/scratch/5a7ff101f8a0/chantier-reprise/pytest-of-agent/pytest-25/test_no_development_gain_avoid0')
+
+    def test_no_development_gain_avoids_reserve_calls(tmp_path):
+        store=e.EvolutionStore(tmp_path/"state",secret=SECRET,context_sha256=CTX)
+        dev=bank(tmp_path,"dev");res=bank(tmp_path,"reserve")
+        calls=[]
+        def score(p,n,path):
+            calls.append(p.id)
+            return replace(evaluator(p,n,path),attempts=0)
+        out=store.evolve(dev,res,evaluate=score)
+>       assert out["status"]=="rejected" and out["reserve_evaluated"] is False
+                                             ^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'reserve_evaluated'
+
+tests/test_auto01.py:72: KeyError
+____________ test_withheld_text_cannot_count_as_correct_abstention _____________
+
+tmp_path = PosixPath('/workspace/scratch/5a7ff101f8a0/chantier-reprise/pytest-of-agent/pytest-25/test_withheld_text_cannot_coun0')
+
+    def test_withheld_text_cannot_count_as_correct_abstention(tmp_path):
+        store=e.EvolutionStore(tmp_path/"state",secret=SECRET,context_sha256=CTX)
+        def leaking(p,n,path):
+            out=evaluator(p,n,path)
+            return replace(out,text="unreleased") if out.action=="withheld" else out
+>       assert store.evolve(bank(tmp_path,"d"),bank(tmp_path,"r"),evaluate=leaking)["status"]=="evaluation_failed"
+E       AssertionError: assert 'promoted' == 'evaluation_failed'
+E         
+E         - evaluation_failed
+E         + promoted
+
+tests/test_auto01.py:82: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_auto01.py::test_adaptive_depth_survives_restarts - assert [...
+FAILED tests/test_auto01.py::test_failed_callback_counts_debited_attempt - As...
+FAILED tests/test_auto01.py::test_stale_cache_revoked_without_inventing_report
+FAILED tests/test_auto01.py::test_reported_cache_revocation_does_not_lift_quarantine
+FAILED tests/test_auto01.py::test_initial_gate_rechecks_context_before_accepting
+FAILED tests/test_auto01.py::test_no_development_gain_avoids_reserve_calls - ...
+FAILED tests/test_auto01.py::test_withheld_text_cannot_count_as_correct_abstention
+7 failed, 20 deselected in 1.39s

@@ -265,3 +265,14 @@ Lot exploratoire figé avant retouche : 10/18 → 12/18 sur labels binaires,
 quatre ambiguïtés en revue et deux faux positifs encore ouverts.
 Lire `CHANTIER_NON_OFFICIEL/PREUVES/MIZAN-07/BILAN.md`, le protocole
 et les matrices. Qualification réelle non exécutée. Aucun changement master.
+
+## AUTO-01 — 1er janvier 2027
+Parent : 361a0534e8be35b5a3c4de322ed1b3b848d8b3e2 (MIZAN-07).
+Chantier auto-amélioration récursive : profondeur persistante sélectionnée,
+comptage des propositions échouées, retrait d'indice périmé sans lever
+la quarantaine, contrôle du stockage et du profil avant génération.
+Mode de qualification token opt-in par reçus du compteur Mizan ; sélection
+liée à une révision, réserve non exécutée sans gain de développement,
+interdiction d'une abstention contenant du texte. Les tests et mesures
+sont synthétiques. Lire `CHANTIER_NON_OFFICIEL/PREUVES/AUTO-01/MODELE.md`
+et BILAN.md. Aucun changement master ni activation réelle.

@@ -18,7 +18,7 @@
     "profil_active": false,
     "commit": "97da67d682d05c224e68237dec1e6dd1a8d63ef1"
   },
-  "prochaine_etape": "MIZAN-08 : transports réels, deux faux positifs FR/AR, composition et synthèses Guard, suite exhaustive",
+  "prochaine_etape": "AUTO-02 : budget de campagne global, délais/annulations, liaison profil contrôlé, concurrence et anti-rollback. MIZAN-08 demeure ouvert.",
   "publication": "autorisation explicite requise",
   "mizan04": {
     "status": "candidat_non_officiel",
@@ -87,6 +87,26 @@
     "exploration_ambiguites_en_review": 4,
     "exploration_faux_positifs": 2,
     "transport": "génération et révision par tentative opt-in; simulations",
+    "suite_complete_reexecutee": false,
+    "moteur_reel": false,
+    "profil_active": false,
+    "commit": "361a0534e8be35b5a3c4de322ed1b3b848d8b3e2"
+  },
+  "auto01": {
+    "status": "candidat_non_officiel",
+    "parent": "361a0534e8be35b5a3c4de322ed1b3b848d8b3e2",
+    "preuves": "CHANTIER_NON_OFFICIEL/PREUVES/AUTO-01/BILAN.md",
+    "modele": "CHANTIER_NON_OFFICIEL/PREUVES/AUTO-01/MODELE.md",
+    "regressions_reproduites": 7,
+    "tests_nouveaux": 27,
+    "tests_principaux": 2369,
+    "tests_complementaires": 265,
+    "tests_distincts_valides": 2634,
+    "echecs_restants": 0,
+    "fichiers_python_tests_non_recuperes": 119,
+    "fichiers_historiques_recuperes": 14,
+    "evaluation_synthetique_sans_gain": "200 -> 120",
+    "tokens_synthetiques_reserve": "12000 -> 8000",
     "suite_complete_reexecutee": false,
     "moteur_reel": false,
     "profil_active": false

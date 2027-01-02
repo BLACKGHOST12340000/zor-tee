@@ -32,3 +32,19 @@ automatique. Publication master seulement sur autorisation explicite.
   Session, contrôler les compositions multi-fragments Unified Anchor.
 - P2 : récupérer tous les tests de la branche et rejouer la suite exhaustive
   avant publication ; maintenir les preuves et le manifeste du chantier.
+
+## Auto-amélioration récursive — série AUTO
+- AUTO-01 : modèle borné, profondeur persistante, révocation des indices
+  périmés, prévalidation de l'état et du profil, qualification par tokens
+  avec reçus stricts, arrêt avant réserve sans gain.
+- AUTO-02 P0 : budget de campagne global, temps/annulation, audit de
+  concurrence et anti-rollback externe ; intégration explicite au profil
+  contrôlé.
+- AUTO-03 P0 : qualification sur vrais moteurs et vrais tokenizers, coûts
+  et latences par rôle, reprises et annulations.
+- AUTO-04 P1 : incidents vers familles de développement validées, réserve
+  non réutilisable et FR/AR/EN, qualité et abstentions indépendantes.
+- AUTO-05 P1 : convergence, oscillations, préservation de chaque preuve et
+  de chaque proposition correcte ; métriques de correction et de coût.
+- AUTO-06 P2 : qualification exhaustive et revue avant publication.
+Les priorités Guard et Mizan-08 ouvertes restent au plan.

@@ -386,6 +386,16 @@ class AttemptCost:
     reported_excess_dispatches: int = 0  # extra dispatches on an invalid receipt
 
 
+@dataclass(frozen=True)
+class VerifiedMeterUsage:
+    """Aggregate independently reported usage, not a provider certificate."""
+    input_tokens: int
+    output_tokens: int
+    attempts: int
+    confirmed_dispatches: int
+    logical_repair_proposals: int
+
+
 class ReviewBudget:
     """Opt-in fail-closed host accounting for external review calls.
 
@@ -550,6 +560,26 @@ class ReviewBudget:
         """Aggregate completed/uncertain calls, without any content."""
         with self._lock:
             return tuple(ReviewCost(k, *v) for k,v in self._rows.items())
+
+    def verified_usage(self):
+        """Atomic strict-ledger snapshot for opt-in cost qualification.
+        An uncertain, legacy, pending or faulted ledger is not a zero-cost run.
+        """
+        with self._lock:
+            _need(self._require_attempt_receipts and self._fault is None
+                  and self._inflight == self._pending == 0, "unverified_campaign_usage")
+            _need(all(row[0] == self._attempt_rows[k][0] and row[3] == row[4] == 0
+                      and self._attempt_rows[k][5] == self._attempt_rows[k][7] == 0
+                      and self._attempt_rows[k][1] <= self._attempt_rows[k][0]
+                      and sum(self._attempt_rows[k][2:5]) == self._attempt_rows[k][0]
+                      for k,row in self._rows.items()), "unverified_campaign_usage")
+            inputs = sum(r[1] for r in self._rows.values())
+            outputs = sum(r[2] for r in self._rows.values())
+            _need(inputs + outputs == self._used, "unverified_campaign_usage")
+            repair = self._attempt_rows["repair_proposer"]
+            return VerifiedMeterUsage(inputs, outputs, sum(r[0] for r in self._rows.values()),
+                                      sum(r[6] for r in self._attempt_rows.values()),
+                                      repair[0] - repair[1])
 
     def _can_invoke(self, hook):
         """Sequential repair preflight before debiting its persistent quota.
@@ -728,8 +758,31 @@ def respond(engine, settings, question, *, count_tokens, generate, review,
         error = host_publication.review_preflight(question, check_review)
         if error is not None:
             return Result("withheld", None, error)
+        if improvement_store is not None:
+            stage = "repair_store_unverified"
+            improvement_store.preflight()
+        selection = None
+        steps = 3
+        if evolution_store is not None:
+            # Check before token counting or generation: a frozen, pending,
+            # corrupt or mismatched profile must not spend a model call.
+            stage = "evolution_profile_unverified"
+            selection = evolution_store.selection(evolution_context(
+                engine, settings, review, repair_reported=repair_reported))
+            if selection.metric == "tokens":
+                _need(type(review_budget) is ReviewBudget and review_budget._require_attempt_receipts,
+                      "evolution_profile_unverified")
+            steps = selection.steps
+        def check_selection():
+            if selection is not None:
+                live = evolution_store.selection(evolution_context(
+                    engine, settings, review, repair_reported=repair_reported))
+                _need(live == selection, "evolution_profile_unverified")
         stage = "prepare_failed"
         req = prepare(engine, settings, question, count_tokens=count_tokens, passages=passages)
+        if selection is not None:
+            stage = "evolution_profile_unverified"
+            check_selection()
         stage = "generation_failed"
         try:
             completion = generate(req)
@@ -750,19 +803,18 @@ def respond(engine, settings, question, *, count_tokens, generate, review,
             return Result("withheld", None, issue)
         stage = "policy_drift"
         _need(binding(engine) == req.fingerprint, "policy_drift")
+        if selection is not None:
+            stage = "evolution_profile_unverified"
+            check_selection()
         stage = "review_failed"
         if improvement_store is not None:
             from .auto_improvement import improve_display
             context = _digest([req.fingerprint, req.system, req.user, req.options])
             def check_repair(text):
+                check_selection()
                 if output_issue(text):return False
                 envelope=unified_anchor.build_host_envelope(question,model=engine.family,final_answer=text)
                 return envelope["ok"] is True and envelope["final_evaluated"] is True and _bound(engine,envelope["unified_sha256"])==req.fingerprint
-            steps=3
-            if evolution_store is not None:
-                from .evolution import EvolutionStore
-                _need(type(evolution_store) is EvolutionStore, "evolution_store")
-                steps=evolution_store.profile(_evolution_context(req.fingerprint,req.options,review,repair_reported=repair_reported))
             repaired = improve_display(question, draft, review=review, context_sha256=context,
                                        store=improvement_store, proposer=repair_proposer,
                                        candidate_accept=check_repair, candidate_precheck=check_repair,
@@ -801,6 +853,9 @@ def respond(engine, settings, question, *, count_tokens, generate, review,
                 question, text, layers["layer1_policy_sha256"], review)
             if expected is None or not hmac.compare_digest(decision.proposition_receipt, expected):
                 return Result("withheld", None, "guard_review")
+        if selection is not None:
+            stage = "evolution_profile_unverified"
+            check_selection()
         return Result(decision.action, text, decision.review_status, review=final["review"])
     except Exception:
         # Never echo exception text, even for exceptions raised by callbacks.

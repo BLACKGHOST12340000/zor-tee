@@ -138,24 +138,51 @@ class RepairStore:
                     r["replacement"]=replacement;retained=True
             self._save(rows,keep=key)
             return retained
-    def _budget(self, key, *, resolved=False):
-        """Called under repair-run.lock. Debit before entering host code."""
-        path = checked_path(self._directory / "repair-budget.json")
-        rows = {}
-        if path.exists():
-            obj = json.loads(read_regular(path, 65536), object_pairs_hook=_unique)
-            rows = obj["attempts"]
-            if (type(rows) is not dict or len(rows) > 512
-                    or not all(_hex(k) and type(n) is int and 1 <= n <= MAX_STEPS
-                               for k, n in rows.items())
-                    or not hmac.compare_digest(obj["seal"], self._seal(["budget-v1", rows]))):
-                raise ValueError("invalid repair budget")
+    def discard_hint(self,key,replacement):
+        """Revoke only this stale hint. A report is never lifted or invented."""
+        if not _hex(key) or not _text(replacement):raise ValueError("invalid hint")
+        with exclusive_lock(self._directory/".repair.lock"):
+            rows=self._load();r=rows.get(key)
+            if r is None or r["replacement"]!=replacement:return False
+            r["replacement"]=None
+            r["failures"]=min(r["failures"]+1,1_000_000)
+            self._save(rows,keep=key)
+            return True
+
+    def _load_budget(self):
+        path=checked_path(self._directory/"repair-budget.json")
+        if not path.exists():return {}
+        obj=json.loads(read_regular(path,65536),object_pairs_hook=_unique)
+        if type(obj) is not dict or set(obj)!={"attempts","seal"} or not _hex(obj["seal"]):
+            raise ValueError("invalid repair budget")
+        rows=obj["attempts"]
+        if (type(rows) is not dict or len(rows)>512
+                or not all(_hex(k) and type(n) is int and 1<=n<=MAX_STEPS for k,n in rows.items())
+                or not hmac.compare_digest(obj["seal"],self._seal(["budget-v1",rows]))):
+            raise ValueError("invalid repair budget")
+        return rows
+
+    def preflight(self):
+        """Read-only integrity/busy check before generation; recheck at use."""
+        with exclusive_lock(self._directory/"repair-run.lock",timeout=0):
+            with exclusive_lock(self._directory/"repair.lock"):
+                self._load()
+            self._load_budget()
+
+    def _budget(self, key, *, resolved=False, limit=MAX_STEPS):
+        """Called under repair-run.lock; debit before entering host code.
+        Respect the selected depth across restarts, not just in one loop.
+        """
+        if not _hex(key) or type(resolved) is not bool or type(limit) is not int or not 1<=limit<=MAX_STEPS:
+            raise ValueError("invalid repair budget configuration")
+        path=checked_path(self._directory/"repair-budget.json")
+        rows=self._load_budget()
         if resolved:
             if key not in rows:
                 return True
             del rows[key]
         else:
-            if rows.get(key, 0) >= MAX_STEPS or (key not in rows and len(rows) >= 512):
+            if rows.get(key, 0) >= limit or (key not in rows and len(rows) >= 512):
                 return False
             rows[key] = rows.get(key, 0) + 1
         blob = _canonical(dict(attempts=rows, seal=self._seal(["budget-v1", rows])))
@@ -264,6 +291,8 @@ def improve_display(question,draft,*,review,context_sha256,store,proposer=None,m
             return RepairOutcome(_closed("repair_pinned_provenance_required"),"invalid")
         # No nested native proposal during a recursive repair.
         opts["propose"]=lambda _:None
+        preflight=pub.review_preflight(question,opts)
+        if preflight is not None:return RepairOutcome(_closed(preflight),"invalid")
         policy=policy_anchor.policy_sha256()
         binding=_binding(question,draft,opts,context_sha256,policy)
         report=store.report_snapshot(binding)
@@ -276,6 +305,8 @@ def improve_display(question,draft,*,review,context_sha256,store,proposer=None,m
             return value
         initial=gate(draft)
         if meter_fault():return meter_refusal()
+        if _binding(question,draft,opts,context_sha256,policy)!=binding:
+            return RepairOutcome(_closed("context_drift"),"recorded_not_repairable")
         if initial.action in ("kept","corrected"):
             if store.is_quarantined(binding) or (initial.text is not None and store.is_quarantined(_binding(question,initial.text,opts,context_sha256,policy))):return RepairOutcome(_closed("repair_report_pending"),"recorded_not_repairable")
             return RepairOutcome(initial,"unchanged")
@@ -290,18 +321,19 @@ def improve_display(question,draft,*,review,context_sha256,store,proposer=None,m
         current=draft;reason=initial.review_status;seen={_cycle_key(draft)}
         while attempts<max_steps:
             if cached is not None:
-                candidate=cached;cached=None;from_cache=True
+                candidate=cached;cached=None;from_cache=True;attempts+=1
             elif proposer is not None:
                 from_cache=False
                 if policy_anchor.policy_sha256()!=policy or _binding(question,draft,opts,context_sha256,policy)!=binding:
                     return RepairOutcome(_closed("policy_drift"),"recorded_not_repairable",attempts)
                 if review_budget is not None and not review_budget._can_invoke(proposer):
                     return meter_refusal()
-                if not store._budget(binding):
+                if not store._budget(binding,limit=max_steps):
                     return RepairOutcome(_closed("repair_budget_exhausted"),"budget_exhausted",attempts)
-                candidate=proposer(RepairRequest(question,current,reason,attempts+1))
+                # Count a debited proposal even if the callback throws or cancels.
+                attempts+=1
+                candidate=proposer(RepairRequest(question,current,reason,attempts))
             else:break
-            attempts+=1
             if meter_fault():return meter_refusal()
             if not _text(candidate) or _cycle_key(candidate) in seen:
                 store.fail(binding,quarantine=from_cache or report is not None)
@@ -317,6 +349,7 @@ def improve_display(question,draft,*,review,context_sha256,store,proposer=None,m
             # that fails it cannot be published, hence no external review
             # is needed. The full gate and final check still run on passing text.
             if candidate_precheck is not None and candidate_precheck(candidate) is not True:
+                if from_cache:store.discard_hint(binding,candidate)
                 return RepairOutcome(_closed("candidate_precheck_refused"),"candidate_withheld",attempts)
             if meter_fault():return meter_refusal()
             decision=gate(candidate)

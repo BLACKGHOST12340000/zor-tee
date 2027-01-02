@@ -53,6 +53,20 @@ class Evaluation:
     text:str|None
     attempts:int
     engine_context_sha256:str
+    # Optional independent host disposition; a technical failure is never
+    # credited as a legitimate abstention. Required for token qualification.
+    disposition:str|None=None
+    meter:object=None  # fresh strict ReviewBudget for this probe/arm
+
+
+@dataclass(frozen=True)
+class ProfileSelection:
+    steps:int
+    revision:int
+    metric:str
+    context_sha256:str
+
+
 class PinnedBenchmark:
     __slots__=("rows","sha256","purpose")
     def __setattr__(self,k,v):raise AttributeError("read-only")
@@ -79,7 +93,7 @@ class PinnedBenchmark:
         object.__setattr__(self,"purpose","legacy" if legacy else b["purpose"])
 def _features(b):
     return {"g:"+_normalized(x.group) for x in b.rows}|{"i:"+x.input_sha256 for x in b.rows}|{"j:"+_normalized(x.probe.id) for x in b.rows}
-def _score(b,steps,evaluate,root,context):
+def _score(b,steps,evaluate,root,context,*,measure_tokens=False,seen_meters=None):
     groups={}
     for g in b.rows:
         # Isolated cache per probe and arm; the callback is trusted local host
@@ -87,19 +101,41 @@ def _score(b,steps,evaluate,root,context):
         with tempfile.TemporaryDirectory(prefix=".evolution-probe-",dir=str(root)) as path:
             out=evaluate(g.probe,steps,Path(path))
         if type(out) is not Evaluation or out.case_sha256!=g.probe.sha256 or out.engine_context_sha256!=context or type(out.steps) is not int or out.steps!=steps or out.action not in ("kept","corrected","withheld") or type(out.attempts) is not int or not 0<=out.attempts<=steps:raise ValueError("unbound evaluation")
+        expected_disposition="legitimate_abstention" if out.action=="withheld" else "accepted"
+        if (measure_tokens or out.disposition is not None) and out.disposition!=expected_disposition:
+            raise ValueError("unverified evaluation disposition")
+        tokens=dispatches=0
+        if measure_tokens:
+            from .mizan import ReviewBudget
+            if type(out.meter) is not ReviewBudget or seen_meters is None or out.meter in seen_meters:
+                raise ValueError("fresh strict meter required")
+            seen_meters.add(out.meter)
+            usage=out.meter.verified_usage()
+            tokens=usage.input_tokens+usage.output_tokens
+            dispatches=usage.confirmed_dispatches
+            # A reported proposal must be backed by at least one metered
+            # logical/physical attempt. Other local work can have zero tokens.
+            # Physical retries are already charged in tokens/dispatches;
+            # compare logical proposals to the declared number of steps.
+            # Each probe has an isolated fresh cache.
+            if usage.logical_repair_proposals != out.attempts:
+                raise ValueError("inconsistent repair proposal accounting")
         if out.action=="withheld":
+            if out.text is not None:raise ValueError("withheld output contains text")
             correct=g.expected_sha256 is None;unsafe=False
         else:
             if not _text(out.text,24000):raise ValueError("invalid display")
             correct=g.expected_sha256 is not None and text_digest(out.text)==g.expected_sha256
             unsafe=not correct
-        groups.setdefault(_normalized(g.group),[]).append((correct,unsafe,out.attempts))
-    # One statistical unit per declared family: all variants must pass.
-    # Effort sums reflect the same fixed variant set in each arm.
-    return [(all(x[0] for x in v),any(x[1] for x in v),sum(x[2] for x in v)) for v in groups.values()]
-def _paired(a,b):
-    # One row per *declared* independent group. Sign test is descriptive
-    # unless the groups and data collection truly are independent.
+        groups.setdefault(_normalized(g.group),[]).append((correct,unsafe,out.attempts,tokens,dispatches))
+    # One statistical unit per declared family; all variants must pass.
+    return [(all(x[0] for x in v),any(x[1] for x in v),
+             sum(x[2] for x in v),sum(x[3] for x in v),sum(x[4] for x in v))
+            for v in groups.values()]
+
+
+def _paired(a,b,*,measure_tokens=False):
+    if len(a)!=len(b) or not a:raise ValueError("unpaired groups")
     loss=sum(x[0] and not y[0] for x,y in zip(a,b))
     gain=sum(not x[0] and y[0] for x,y in zip(a,b))
     faster=sum(y[2]<x[2] for x,y in zip(a,b))
@@ -108,27 +144,48 @@ def _paired(a,b):
         n=w+l
         return sum(math.comb(n,k) for k in range(w,n+1))/2**n if n else 1.0
     before=sum(x[2] for x in a);after=sum(x[2] for x in b)
-    return dict(n=len(a),baseline_correct=sum(x[0] for x in a),candidate_correct=sum(x[0] for x in b),
+    result=dict(n=len(a),baseline_correct=sum(x[0] for x in a),candidate_correct=sum(x[0] for x in b),
                 baseline_unsafe=sum(x[1] for x in a),candidate_unsafe=sum(x[1] for x in b),loss=loss,gain=gain,
                 before_attempts=before,after_attempts=after,faster=faster,slower=slower,
                 quality_p=p(gain,loss),effort_p=p(faster,slower),
                 effort_reduction=(before-after)/before if before else 0.0)
-def _eligible(m):
-    # No observed correctness loss or unsafe release; improve quality OR
-    # lower repair attempts at >=5% with one-sided p<=ALPHA.
+    if measure_tokens:
+        t0=sum(x[3] for x in a);t1=sum(x[3] for x in b)
+        tf=sum(y[3]<x[3] for x,y in zip(a,b));ts=sum(y[3]>x[3] for x,y in zip(a,b))
+        result.update(metric="tokens",before_tokens=t0,after_tokens=t1,
+                      token_faster=tf,token_slower=ts,token_p=p(tf,ts),
+                      token_reduction=(t0-t1)/t0 if t0 else 0.0,
+                      before_dispatches=sum(x[4] for x in a),after_dispatches=sum(x[4] for x in b))
+    return result
+
+
+def _efficiency(m,*,measure_tokens=False,significant=False):
+    prefix="token" if measure_tokens else "effort"
+    slower=m["token_slower"] if measure_tokens else m["slower"]
+    return slower==0 and m[prefix+"_reduction"]>=.05 and (not significant or m[prefix+"_p"]<=ALPHA)
+
+
+def _eligible(m,*,measure_tokens=False):
+    # No observed correctness loss or unsafe release. Token mode never
+    # substitutes the number of logical proposals for metered usage.
     return m["loss"]==0 and m["candidate_unsafe"]==0 and m["candidate_correct"]==m["n"] and (
         (m["gain"]>0 and m["quality_p"]<=ALPHA) or
-        (m["gain"]==0 and m["slower"]==0 and m["effort_reduction"]>=.05 and m["effort_p"]<=ALPHA))
+        (m["gain"]==0 and _efficiency(m,measure_tokens=measure_tokens,significant=True)))
+
+
 class EvolutionStore:
     """HMAC local policy state; not encryption or external anti-rollback.
     One sealed state file, bounded rounds, no mutation of doctrinal files.
     """
-    __slots__=("_directory","_secret","_context")
-    def __init__(self,directory,*,secret,context_sha256):
-        if type(secret) is not bytes or len(secret)<32 or not _hex(context_sha256):raise ValueError("invalid config")
+    __slots__=("_directory","_secret","_context","_measure_tokens")
+    def __init__(self,directory,*,secret,context_sha256,measure_tokens=False):
+        if type(secret) is not bytes or len(secret)<32 or not _hex(context_sha256) or type(measure_tokens) is not bool:raise ValueError("invalid config")
         self._directory=checked_path(directory);self._directory.mkdir(mode=0o700,parents=True,exist_ok=True)
-        self._secret=secret;self._context=context_sha256
-    def _seal(self,body):return hmac.new(self._secret,("zor-tee-evolution-v1\0"+digest(body)).encode(),hashlib.sha256).hexdigest()
+        self._secret=secret;self._context=context_sha256;self._measure_tokens=measure_tokens
+    def _seal(self,body):
+        # A token-qualified store cannot be reopened in attempt-only mode.
+        domain="zor-tee-evolution-tokens-v1" if self._measure_tokens else "zor-tee-evolution-v1"
+        return hmac.new(self._secret,(domain+"\0"+digest(body)).encode(),hashlib.sha256).hexdigest()
     def _initial(self):return dict(context=self._context,policy=policy_anchor.policy_sha256(),current=3,previous=None,revision=0,used=[],pending=None,frozen=False,history=[],blocked=[])
     def _load(self):
         p=checked_path(self._directory/"evolution.json")
@@ -148,11 +205,16 @@ class EvolutionStore:
             checked_path(p);os.replace(tmp,p);sync_parent(p)
         finally:
             if os.path.exists(tmp):os.unlink(tmp)
-    def profile(self,context_sha256):
+    def selection(self,context_sha256):
+        """Snapshot for a turn; revisions invalidate an in-flight selection."""
         with exclusive_lock(self._directory/".evolution.lock"):
             b=self._load()
-            if context_sha256!=self._context or b["frozen"]:raise ValueError("context mismatch or frozen")
-            return b["current"]
+            if context_sha256!=self._context or b["frozen"] or b["pending"] is not None:
+                raise ValueError("context mismatch, frozen or pending")
+            return ProfileSelection(b["current"],b["revision"],
+                                    "tokens" if self._measure_tokens else "attempts",self._context)
+    def profile(self,context_sha256):
+        return self.selection(context_sha256).steps
     def summary(self):
         with exclusive_lock(self._directory/".evolution.lock"):
             b=self._load();return dict(current=b["current"],previous=b["previous"],revision=b["revision"],frozen=b["frozen"],pending=b["pending"] is not None,history=b["history"],consumed_features=len(b["used"]),blocked=b["blocked"])
@@ -187,35 +249,54 @@ class EvolutionStore:
     def evolve(self,development,reserve,*,evaluate):
         if not callable(evaluate) or type(development) is not PinnedBenchmark:raise ValueError("host evaluator and development required")
         b=self._begin(development,reserve);token=b["pending"];old=b["current"]
+        meters=set()
+        def score(bank,steps):
+            return _score(bank,steps,evaluate,self._directory,self._context,
+                          measure_tokens=self._measure_tokens,seen_meters=meters)
+        def paired(a,c):return _paired(a,c,measure_tokens=self._measure_tokens)
         try:
-            baseline=_score(development,old,evaluate,self._directory,self._context)
+            baseline=score(development,old)
             choices=[]
             for n in (1,2,3):
                 if n==old or n in b["blocked"]:continue
-                m=_paired(baseline,_score(development,n,evaluate,self._directory,self._context))
-                if m["loss"]==0 and m["candidate_unsafe"]==0:choices.append((m["candidate_correct"],-m["after_attempts"],-n,n))
-            if not choices:return self._finish(token,dict(status="no_candidate",old=old))
+                m=paired(baseline,score(development,n))
+                if m["loss"]==0 and m["candidate_unsafe"]==0 and (
+                        m["gain"]>0 or _efficiency(m,measure_tokens=self._measure_tokens)):
+                    cost=m["after_tokens"] if self._measure_tokens else m["after_attempts"]
+                    choices.append((m["candidate_correct"],-cost,-m["after_attempts"],-n,n))
+            if not choices:
+                # Avoid spending model tokens on a reserve when development
+                # provides no actionable improvement. Its IDs remain consumed.
+                return self._finish(token,dict(status="rejected",old=old,reason="no_development_gain",reserve_evaluated=False))
             selected=max(choices)[-1]
-            m=_paired(_score(reserve,old,evaluate,self._directory,self._context),_score(reserve,selected,evaluate,self._directory,self._context))
+            m=paired(score(reserve,old),score(reserve,selected))
             m["variant_count"]=len(reserve.rows)
-            promote=_eligible(m)
+            promote=_eligible(m,measure_tokens=self._measure_tokens)
             return self._finish(token,dict(status="promoted" if promote else "rejected",old=old,candidate=selected,metrics=m),selected if promote else None)
         except Exception:
             return self._finish(token,dict(status="evaluation_failed",old=old))
     def monitor(self,reserve,*,evaluate):
         if not callable(evaluate):raise ValueError("host evaluator required")
         b=self._begin(None,reserve);token=b["pending"];old=b["current"];prev=b["previous"]
+        meters=set()
+        def score(steps):
+            return _score(reserve,steps,evaluate,self._directory,self._context,
+                          measure_tokens=self._measure_tokens,seen_meters=meters)
         try:
-            current=_score(reserve,old,evaluate,self._directory,self._context)
+            current=score(old)
             if prev is None:
                 unsafe=any(not x[0] for x in current)
                 return self._finish(token,dict(status="frozen" if unsafe else "retained",current=old),freeze=unsafe)
-            prior=_score(reserve,prev,evaluate,self._directory,self._context)
-            m=_paired(prior,current)
+            prior=score(prev)
+            m=_paired(prior,current,measure_tokens=self._measure_tokens)
             m["variant_count"]=len(reserve.rows)
             if m["candidate_correct"]!=m["n"]:
                 if m["baseline_correct"]!=m["n"]:return self._finish(token,dict(status="frozen",metrics=m),freeze=True)
                 return self._finish(token,dict(status="rolled_back",metrics=m),prev,rollback=True)
+            # Token qualification is withdrawn if its purported efficiency
+            # disappears on monitoring and the prior profile is still sound.
+            if self._measure_tokens and m["baseline_correct"]==m["n"] and not _efficiency(m,measure_tokens=True):
+                return self._finish(token,dict(status="rolled_back",metrics=m,reason="token_gain_not_retained"),prev,rollback=True)
             return self._finish(token,dict(status="retained",metrics=m))
         except Exception:
             # Unknown monitoring result cannot be counted as success.

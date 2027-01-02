@@ -1,0 +1,212 @@
+{
+  "test_files": [
+    {
+      "path": "tests/test_audit_v24_qualification.py",
+      "sha": "c9f4fc8f7c50181f3add4a63b04e212f771501c1",
+      "status": "ok"
+    },
+    {
+      "path": "tests/test_audit_source_fidelity_gate_10181.py",
+      "sha": "119a3fd8ee317e9f942188f7845cd5e081ee08bd",
+      "status": "ok"
+    },
+    {
+      "path": "tests/test_audit_source_contract_10181.py",
+      "sha": "ca0ddd6b0de37acaff618b0f50a088720a513fe4",
+      "status": "ok"
+    },
+    {
+      "path": "tests/test_documentary_release.py",
+      "sha": "03e54b680b82830a4eccf5f8cf040c64199693a3",
+      "status": "ok"
+    },
+    {
+      "path": "tests/test_documentary_reference_review.py",
+      "sha": "a699af5594e1d786855492ee439a8852f1b06adb",
+      "status": "ok"
+    },
+    {
+      "path": "tests/test_proposition_scope.py",
+      "sha": "1bd7303e73d5f26c14cce0a183833e38e98041c7",
+      "status": "ok"
+    },
+    {
+      "path": "tests/test_noel_verdict_source.py",
+      "sha": "6999d2168a30f1461d2bc9c30deb9581e1ee41d0",
+      "status": "ok"
+    },
+    {
+      "path": "tests/test_llm_resource_index.py",
+      "sha": "17ee3d30f2294b55107a2d055b7ee1ff6708d94f",
+      "status": "ok"
+    },
+    {
+      "path": "tests/test_incident_exchange.py",
+      "sha": "eae1a572fc1c925323980e637af9d4c3a4532aa0",
+      "status": "ok"
+    },
+    {
+      "path": "tests/test_import_m10_preview_10181.py",
+      "sha": "dfc00c78fcfa12b898095b36507e89a3568d5ad5",
+      "status": "ok"
+    },
+    {
+      "path": "tests/test_reviewed_proof.py",
+      "sha": "1481241e433868122a0d296af586f776d4a7bcf5",
+      "status": "ok"
+    },
+    {
+      "path": "tests/test_source_quorum.py",
+      "sha": "71810ea64dba43fd02f6902caf401c86cfca5e6f",
+      "status": "ok"
+    },
+    {
+      "path": "tests/test_source_entailment.py",
+      "sha": "20d0b736ca4dbdbaf97853899e89ecae453c6708",
+      "status": "ok"
+    },
+    {
+      "path": "tests/test_release_manager.py",
+      "sha": "ee4f1f37795a3101bcb493930a90dae358f91943",
+      "status": "ok"
+    }
+  ],
+  "recovered_fixtures": [
+    {
+      "path": "scripts/import_m10_datasets.py",
+      "sha": "7947dd3c71056ed34b642b908e99448c343e53c4"
+    },
+    {
+      "path": "docs/LLM_RESOURCE_INDEX.json",
+      "sha": "c5150a3c1ffad01a46ccfb8d4521cad16d59f63f"
+    },
+    {
+      "path": "research_context_v5/chain-labels.jsonl",
+      "sha": "3b0fa5cc4e29ccb0236d74dd040b98956e4aea9d"
+    },
+    {
+      "path": "research_context_v5/chain-blind.jsonl",
+      "sha": "018cf3f0425ab2ef17652ea723cecba986921aae"
+    },
+    {
+      "path": "resources/tanzil/README.md",
+      "sha": "2c30f61cfcf37f32569da18239203bdbbc919f97",
+      "status": "ok"
+    },
+    {
+      "path": "docs/LLM_READING_ORDER.md",
+      "sha": "96eea89cc046784b9aa0bcb7738ce17f6c1986e9",
+      "status": "ok"
+    },
+    {
+      "path": "docs/ARCHITECTURE.md",
+      "sha": "1d94466781d4c74ed2a111269c92b25f5eaef012",
+      "status": "ok"
+    },
+    {
+      "path": "README.md",
+      "sha": "c6b51e7761e635e25c11d0423f8ebe1da7a03749",
+      "status": "ok"
+    },
+    {
+      "path": "docs/M10_DOCUMENTARY_LIBRARY.md",
+      "sha": "6aa0e83b8cf39048814256069b7bfd8c48d7cf5e",
+      "status": "ok"
+    },
+    {
+      "path": "docs/QUICKSTART.md",
+      "sha": "904dc95bf7708e93419767906aac404791b1c6e1",
+      "status": "ok"
+    },
+    {
+      "path": "docs/PUBLICATION_SCOPE.md",
+      "sha": "551c442af2f95041af12f5deead37ccf1e26df9d",
+      "status": "ok"
+    },
+    {
+      "path": "docs/VERIFIED_HOST.md",
+      "sha": "4f26677708773f6385c2f0b7f9584a80e6567f55",
+      "status": "ok"
+    },
+    {
+      "path": "docs/documentary_release_1627.md",
+      "sha": "2363bd9eca9879b15bd58e5e224a054796e0f092",
+      "status": "ok"
+    },
+    {
+      "path": "docs/API.md",
+      "sha": "4af1b412f68d3c19c99221d2a36a8576deac63db",
+      "status": "ok"
+    },
+    {
+      "path": "resources/provenance/README.md",
+      "sha": "8ab6dd090ed55c11bdd5a77ddebdafd9583650a6",
+      "status": "ok"
+    },
+    {
+      "path": "datasets/README.md",
+      "sha": "2db781d48b9ee659ed37cbb48463f2959ba220b8",
+      "status": "ok"
+    },
+    {
+      "path": "docs/TERRAIN_CHAT_BRIDGE.md",
+      "sha": "3cd36849f9904c8c5dfb3c1980566ddd2dafa30d",
+      "status": "ok"
+    },
+    {
+      "path": "research/terrain_question_archive/README.md",
+      "sha": "ba02d5749db12b3ec966794e2cffa1271c98a70a",
+      "status": "ok"
+    },
+    {
+      "path": "resources/provenance/candidates.json",
+      "sha": "34ce6f3514fb1d06e2cca60c1a5ad95213ab7253",
+      "status": "ok"
+    },
+    {
+      "path": "rag_index.json",
+      "sha": "d56393fd88b93aef2a950519b65f6e2611007961",
+      "status": "ok"
+    },
+    {
+      "path": "datasets/historical_manifest.json",
+      "sha": "6cc7191cc58aa4563393cdab2f12264f21de1c19",
+      "status": "ok"
+    },
+    {
+      "path": "datasets/gravure_mixte_c3_snapshot.jsonl",
+      "sha": "ee26aa02e489dae837797e9c055478a45cf71a4e",
+      "status": "ok"
+    },
+    {
+      "path": "datasets/gravure_mixte_c3_journal.jsonl",
+      "sha": "174490a5edd25e2f7fbeabf6cbf00d551b7b66ef",
+      "status": "ok"
+    },
+    {
+      "path": "datasets/gravure_mixte_c3.jsonl",
+      "sha": "0aeed701b86e996d1f73c2c22f98fb2c62c65a29",
+      "status": "ok"
+    },
+    {
+      "path": "research/README.md",
+      "sha": "6105b43340fc7f575ac9037e1ab767694df96885",
+      "status": "ok"
+    },
+    {
+      "path": "reports/README.md",
+      "sha": "dccd522221901ae63d330a5395c2323fc266bf8b",
+      "status": "ok"
+    },
+    {
+      "path": "scripts/README.md",
+      "sha": "2642def691f213a03189189b4802af6b5711a2ff",
+      "status": "ok"
+    },
+    {
+      "path": "CHANGES.md",
+      "sha": "857444069fa539e4c437e3de8ab7e47a0b2d7ae9",
+      "status": "ok"
+    }
+  ]
+}

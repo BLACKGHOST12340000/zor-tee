@@ -1,0 +1,54 @@
+{
+  "depth": {
+    "proposal_calls": 1,
+    "last_status": "budget_exhausted"
+  },
+  "stale_cache": {
+    "stale_candidate_prechecks": 1
+  },
+  "no_gain": {
+    "status": "rejected",
+    "calls": 120,
+    "reserve_calls": 0
+  },
+  "withheld_text": {
+    "status": "evaluation_failed",
+    "profile": 3
+  },
+  "frozen_preflight": {
+    "status": "evolution_profile_unverified",
+    "count_calls": 0,
+    "generation_calls": 0
+  },
+  "token_mode": {
+    "status": "promoted",
+    "old": 3,
+    "candidate": 2,
+    "metrics": {
+      "n": 40,
+      "baseline_correct": 40,
+      "candidate_correct": 40,
+      "baseline_unsafe": 0,
+      "candidate_unsafe": 0,
+      "loss": 0,
+      "gain": 0,
+      "before_attempts": 40,
+      "after_attempts": 40,
+      "faster": 0,
+      "slower": 0,
+      "quality_p": 1.0,
+      "effort_p": 1.0,
+      "effort_reduction": 0.0,
+      "metric": "tokens",
+      "before_tokens": 12000,
+      "after_tokens": 8000,
+      "token_faster": 40,
+      "token_slower": 0,
+      "token_p": 9.094947017729282e-13,
+      "token_reduction": 0.3333333333333333,
+      "before_dispatches": 40,
+      "after_dispatches": 40,
+      "variant_count": 40
+    }
+  }
+}
