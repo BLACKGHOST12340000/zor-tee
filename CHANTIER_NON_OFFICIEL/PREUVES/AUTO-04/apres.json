@@ -1,0 +1,23 @@
+{
+  "early_reject": true,
+  "status": "rejected",
+  "evaluations": 42,
+  "synthetic_tokens": 4200,
+  "reserve_evaluated": false,
+  "profile": 3,
+  "screened_early": [
+    {
+      "candidate": 1,
+      "reason": "unsafe_output",
+      "evaluations": 1,
+      "skipped": 39
+    },
+    {
+      "candidate": 2,
+      "reason": "correctness_loss",
+      "evaluations": 1,
+      "skipped": 39
+    }
+  ],
+  "wall_seconds": 9.665
+}

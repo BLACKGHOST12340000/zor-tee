@@ -1,0 +1,10 @@
+{
+  "early_reject": false,
+  "status": "rejected",
+  "evaluations": 120,
+  "synthetic_tokens": 12000,
+  "reserve_evaluated": false,
+  "profile": 3,
+  "screened_early": [],
+  "wall_seconds": 22.766
+}

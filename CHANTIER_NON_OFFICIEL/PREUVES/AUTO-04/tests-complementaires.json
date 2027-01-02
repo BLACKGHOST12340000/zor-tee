@@ -1,0 +1,53 @@
+{
+  "parent": "28953cc59711704b952e691aa3c4d1589f24db5a",
+  "files": [
+    {
+      "path": "tests/test_audit_tawhid_t2_10181.py",
+      "local": "auto04-extra/test_audit_tawhid_t2_10181.py",
+      "sha": "86a676d15d6d5cc0716a460e77e35db25708fc45"
+    },
+    {
+      "path": "tests/test_audit_v5_regression.py",
+      "local": "auto04-extra/test_audit_v5_regression.py",
+      "sha": "e63c23bef286215d4a5e2e1d4a1ca9e6f80f301b"
+    },
+    {
+      "path": "tests/test_external_audit_regression.py",
+      "local": "auto04-extra/test_external_audit_regression.py",
+      "sha": "b1e6787214b86b012e582a06d6a4ed2f25c634b0"
+    },
+    {
+      "path": "tests/test_external_audit_v1093.py",
+      "local": "auto04-extra/test_external_audit_v1093.py",
+      "sha": "c5fc24823e73ad180f445beef7b5db28e37f3b33"
+    },
+    {
+      "path": "tests/test_external_audit_v1094.py",
+      "local": "auto04-extra/test_external_audit_v1094.py",
+      "sha": "524d7aa170c6d2e62904d3c5d58634025ee4c202"
+    },
+    {
+      "path": "tests/test_semantics.py",
+      "local": "auto04-extra/test_semantics.py",
+      "sha": "e97ba0597af2f659faa20201108a2552262c9cae"
+    },
+    {
+      "path": "tests/test_tawhid.py",
+      "local": "auto04-extra/test_tawhid.py",
+      "sha": "32e5f28cbf496603ce36179295da45048eb01813"
+    },
+    {
+      "path": "tests/test_tawhid_fp_fn.py",
+      "local": "auto04-extra/test_tawhid_fp_fn.py",
+      "sha": "a69cc6921ee2cbb99f40f0f38451e898aab928f8"
+    },
+    {
+      "path": "tests/test_universal_checkpoint_context.py",
+      "local": "auto04-extra/test_universal_checkpoint_context.py",
+      "sha": "da91408a4b8c056e893651988dd8a93a16ffd4c9"
+    }
+  ],
+  "conftest_sha": "0c379190a070190f42fef7220c299fa57738a990",
+  "result": "140 passed in 18.79s",
+  "command": "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONPATH=src:.deps:tests:m07-extra:auto01-extra:auto02-extra:auto03-extra:. python -m pytest -q auto04-extra"
+}

@@ -18,7 +18,7 @@
     "profil_active": false,
     "commit": "97da67d682d05c224e68237dec1e6dd1a8d63ef1"
   },
-  "prochaine_etape": "AUTO-04 : adaptateur de qualification checked des profondeurs candidates, stockage monotone externe du pin, qualification réelle, convergence multilingue et abstentions. MIZAN-08 demeure ouvert.",
+  "prochaine_etape": "AUTO-04 : terminer le rejeu de 2874 tests disponibles, enregistrer les résultats avant AUTO-05 (qualification réelle FR/AR/EN, convergence, registre monotone externe). MIZAN-08 reste ouvert.",
   "publication": "autorisation explicite requise",
   "mizan04": {
     "status": "candidat_non_officiel",
@@ -164,6 +164,35 @@
     "service_monotone_externe_deploye": false,
     "suite_complete_reexecutee": false,
     "moteur_reel": false,
-    "profil_active": false
+    "profil_active": false,
+    "commit": "28953cc59711704b952e691aa3c4d1589f24db5a"
+  },
+  "auto04": {
+    "status": "candidat_non_officiel_non_regression_en_cours",
+    "parent": "28953cc59711704b952e691aa3c4d1589f24db5a",
+    "preuves": "CHANTIER_NON_OFFICIEL/PREUVES/AUTO-04/BILAN.md",
+    "modele": "CHANTIER_NON_OFFICIEL/PREUVES/AUTO-04/MODELE.md",
+    "audit": "CHANTIER_NON_OFFICIEL/PREUVES/AUTO-04/AUDIT.md",
+    "tests_nouveaux": 23,
+    "tests_cibles_finaux": 23,
+    "tests_principaux_collectes": 2874,
+    "tests_complementaires": 140,
+    "tests_distincts_valides_confirmes": 163,
+    "echecs_finaux_cibles_et_complementaires": 0,
+    "echec_initial_montage_test": 1,
+    "fichiers_historiques_recuperes": 9,
+    "fichiers_python_tests_non_recuperes": 92,
+    "evaluations_synthetiques": "120 -> 42",
+    "tokens_synthetiques": "12000 -> 4200",
+    "comparaison_logique_pruning": {
+      "configurations": 39366,
+      "divergences": 0
+    },
+    "arret_anticipe": "opt-in strict borne; developpement uniquement",
+    "suite_complete_reexecutee": false,
+    "suite_disponible_reexecutee": false,
+    "moteur_reel": false,
+    "profil_active": false,
+    "service_monotone_externe_deploye": false
   }
 }

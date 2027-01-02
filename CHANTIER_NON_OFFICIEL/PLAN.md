@@ -68,3 +68,17 @@ Les priorités Guard et Mizan-08 ouvertes restent au plan.
   oscillations, refus injustifiés, réserve non réutilisable.
 - P2 : mesurer coût des vérifications et écritures synchrones ;
   compléter tous les tests avant publication. MIZAN-08 reste ouvert.
+
+## Après AUTO-04
+- P0 AUTO-05 : qualification réelle de l'adaptateur checked de brouillons
+  figés sur corpus FR/AR/EN et moteurs/tokenizers effectifs. Tester
+  les verdicts d'abstention à partir d'étiquettes indépendantes et les
+  preuves de frais réellement appliqués.
+- P0 : registre monotone externe du pin attendu, liaison du stockage
+  persistant et simulation d'interruption entre commit local et externe.
+- P1 : tester plusieurs campagnes disjointes, oscillations sémantiques
+  au-delà des doublons exacts, mesure de progrès sans rejeter une
+  correction partiellement prometteuse. Étude de latence réelle à
+  qualité comparable, aucun relâchement des seuils.
+- P2 : récupération des tests historiques restants et qualification
+  exhaustive avant publication ; MIZAN-08 reste ouvert.

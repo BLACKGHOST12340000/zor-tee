@@ -311,7 +311,7 @@ _REVIEW_ROLES = ("outline_reviewer", "resolve_passage", "judge", "propose",
                  "coverage_review", "language_review", "atomic_outline_reviewer",
                  "atomic_judge", "secondary_outline_reviewer", "secondary_judge",
                  "source_verifier", "review_diagnostic")
-_METER_ROLES = _REVIEW_ROLES + ("repair_proposer", "generation")
+_METER_ROLES = _REVIEW_ROLES + ("repair_proposer", "generation", "qualification_abstention")
 
 
 @dataclass(frozen=True)
@@ -888,9 +888,7 @@ def _respond(engine, settings, question, *, count_tokens, generate, review,
             context = _repair_context(req, checked_receipt)
             def check_repair(text):
                 check_selection()
-                if output_issue(text):return False
-                envelope=unified_anchor.build_host_envelope(question,model=engine.family,final_answer=text)
-                return envelope["ok"] is True and envelope["final_evaluated"] is True and _bound(engine,envelope["unified_sha256"])==req.fingerprint
+                return _repair_candidate_allowed(engine,question,text,req.fingerprint)
             repaired = improve_display(question, draft, review=review, context_sha256=context,
                                        store=improvement_store, proposer=repair_proposer,
                                        candidate_accept=check_repair, candidate_precheck=check_repair,
@@ -905,37 +903,44 @@ def _respond(engine, settings, question, *, count_tokens, generate, review,
             return Result("withheld", None, review_budget.status)
         if generation_budget is not None and generation_budget.status != "ok":
             return Result("withheld", None, generation_budget.status)
-        if decision.action not in ("kept", "corrected"):
-            return Result("withheld", None, decision.review_status)
-        text = decision.text
-        issue = output_issue(text)
-        if issue:
-            return Result("withheld", None, "final_" + issue)
         stage = "final_check"
-        final = unified_anchor.build_host_envelope(question, model=engine.family,
-                                                  final_answer=text)
-        _need(final["ok"] is True and final["final_evaluated"] is True and
-              _bound(engine, final["unified_sha256"]) == req.fingerprint, "final_check")
-        # A final context flag may only be resolved by the explicit
-        # proposition review route, never by generic coverage alone.
-        if final["review"]:
-            layers = final.get("layers")
-            if (type(decision) is not host_publication.DisplayDecision
-                    or type(decision.proposition_receipt) is not str
-                    or type(layers) is not dict
-                    or type(layers.get("layer1_policy_sha256")) is not str):
-                return Result("withheld", None, "guard_review")
-            expected = host_publication._proposition_receipt(
-                question, text, layers["layer1_policy_sha256"], review)
-            if expected is None or not hmac.compare_digest(decision.proposition_receipt, expected):
-                return Result("withheld", None, "guard_review")
-        if selection is not None:
+        result = _validated_display(engine, question, decision, review, req.fingerprint)
+        if result.action in ("kept","corrected") and selection is not None:
             stage = "evolution_profile_unverified"
             check_selection()
-        return Result(decision.action, text, decision.review_status, review=final["review"])
+        return result
     except Exception:
         # Never echo exception text, even for exceptions raised by callbacks.
         return Result("withheld", None, stage)
+
+
+def _repair_candidate_allowed(engine,question,text,fingerprint):
+    if output_issue(text):return False
+    envelope=unified_anchor.build_host_envelope(question,model=engine.family,final_answer=text)
+    return (envelope["ok"] is True and envelope["final_evaluated"] is True
+            and _bound(engine,envelope["unified_sha256"])==fingerprint)
+
+
+def _validated_display(engine,question,decision,review,fingerprint):
+    """Same final guard/proposition gate for active turns and nonpublishable probes."""
+    if decision.action not in ("kept","corrected"):
+        return Result("withheld",None,decision.review_status)
+    text=decision.text
+    issue=output_issue(text)
+    if issue:return Result("withheld",None,"final_"+issue)
+    final=unified_anchor.build_host_envelope(question,model=engine.family,final_answer=text)
+    _need(final["ok"] is True and final["final_evaluated"] is True
+          and _bound(engine,final["unified_sha256"])==fingerprint,"final_check")
+    if final["review"]:
+        layers=final.get("layers")
+        if (type(decision) is not host_publication.DisplayDecision
+                or type(decision.proposition_receipt) is not str
+                or type(layers) is not dict or type(layers.get("layer1_policy_sha256")) is not str):
+            return Result("withheld",None,"guard_review")
+        expected=host_publication._proposition_receipt(question,text,layers["layer1_policy_sha256"],review)
+        if expected is None or not hmac.compare_digest(decision.proposition_receipt,expected):
+            return Result("withheld",None,"guard_review")
+    return Result(decision.action,text,decision.review_status,review=final["review"])
 
 
 def _evolution_context(fingerprint,options,review,*,repair_reported=False,checked_receipt=None):
@@ -2050,6 +2055,147 @@ def checked_evolution_context(directory, engine, receipt, *, key, review, repair
     profile, verified_binding = _restore(directory, engine, receipt, key=key, require_checked=True)
     return _evolution_context(verified_binding, tuple(sorted(engine.options(profile).items())),
                               review, repair_reported=repair_reported, checked_receipt=receipt)
+
+
+@dataclass(frozen=True)
+class AbstentionProbe:
+    case_sha256: str
+    question: str
+    draft: str
+    reason: str
+    repair_status: str
+
+    @property
+    def sha256(self):
+        return _digest(asdict(self))
+
+
+@dataclass(frozen=True)
+class AbstentionVerdict:
+    request_sha256: str
+    legitimate: bool
+
+
+# An operational failure is not evidence justifying abstention. This
+# conservative allowlist only permits independent assessment of a content veto.
+_QUALIFIABLE_ABSTENTIONS=frozenset((
+    "contradicted","manual_revision_required","invalid_replacement",
+    "proposition_reviewed_graph_contradicted","proposition_independent_source_contradicted",
+    "proposition_reviewed_graph_text_contradicted","policy_refused",
+    "coverage_unconfirmed","context_evidence_unresolved",
+))
+_QUALIFIABLE_REPAIR_STOPS=frozenset((
+    "recorded_not_repairable","no_verified_repair",
+))
+# invalid_or_cycle and candidate_withheld can also hide malformed output,
+# a technical failure of the candidate gate or an unverified candidate.
+# Without a distinct last-failure receipt, conservatively reject the trial.
+
+
+def checked_probe_evaluator(directory,engine,receipt,*,key,review_template,build_review,
+                            count_tokens,passages=()):
+    """Bounded nonpublication evaluator on exact fixed drafts.
+
+    build_review(probe,meter) returns (review, proposer, abstention_judge).
+    All external callbacks must be bound to the campaign's strict meter.
+    The adjudicator sees no gold label. No generation, active selection,
+    durable repair hint or publication. The local host remains trusted.
+    """
+    from .evolution import Evaluation,Probe
+    from .auto_improvement import RepairStore,improve_display
+    from .independent_semantic import separate_callbacks
+    _need(callable(build_review) and callable(count_tokens) and type(review_template) is dict
+          and type(passages) is tuple and len(passages)==0,"checked_probe_config")
+    # Exact fixed-draft contract uses no variable retrieved passages. A future
+    # benchmark schema can explicitly pin case-specific evidence bytes.
+    profile,verified_binding=_restore(directory,engine,receipt,key=key,require_checked=True)
+    options=tuple(sorted(engine.options(profile).items()))
+    context=_evolution_context(verified_binding,options,review_template,checked_receipt=receipt)
+
+    def evaluate(probe,steps,path,meter):
+        _need(type(probe) is Probe and probe.context_sha256==context and _int(steps,1,3)
+              and type(meter) is ReviewBudget and meter._require_attempt_receipts
+              and meter._max_attempts is not None and callable(meter._before_dispatch)
+              and not output_issue(probe.draft),"checked_probe_config")
+        path=disk.checked_path(path)
+        _need(path.is_dir() and not any(path.iterdir()),"checked_probe_isolation")
+        claimed=False
+        try:
+            _need(_restore(directory,engine,receipt,key=key,require_checked=True)
+                  ==(profile,verified_binding),"checked_profile_unverified")
+            # Claim before calling the builder. The holder has no external
+            # work to do in build_review; it should only construct adapters.
+            def live_receipt():
+                _need(_restore(directory,engine,receipt,key=key,require_checked=True)
+                      ==(profile,verified_binding),"checked_profile_unverified")
+            bound_review=[None]
+            def live():
+                live_receipt()
+                _need(bound_review[0] is not None and
+                      _evolution_context(verified_binding,options,bound_review[0],checked_receipt=receipt)==context,
+                      "checked_probe_context")
+            meter._claim_checked_turn(live)
+            claimed=True
+            raw=build_review(probe,meter)
+            _need(type(raw) is tuple and len(raw)==3 and type(raw[0]) is dict,"checked_probe_config")
+            review,proposer,adjudicate=raw
+            review=review.copy()
+            _need(_evolution_context(verified_binding,options,review,checked_receipt=receipt)==context,
+                  "checked_probe_context")
+            bound_review[0]=review
+            _need(type(review.get("economize_review",False)) is bool,"review_meter_config")
+            review["economize_review"]=True
+            meter._validate(review,repair=True,proposer=proposer)
+            _need(type(adjudicate) is _AttemptReview and adjudicate.ledger is meter
+                  and adjudicate.role=="qualification_abstention"
+                  and _int(adjudicate.max_input,0,2**31-1) and _int(adjudicate.max_output,0,2**31-1)
+                  and _int(adjudicate.max_attempts,1,8) and _hex(adjudicate.transport_sha256)
+                  and callable(adjudicate.invoke) and callable(adjudicate.observe),
+                  "checked_probe_adjudicator")
+            adapters=[review.get(role) for role in _REVIEW_ROLES if role!="propose"]
+            adapters.extend((proposer,adjudicate))
+            adapters=[a for a in adapters if type(a) is _AttemptReview]
+            invocations=[a.invoke for a in adapters]
+            _need(separate_callbacks(*invocations) and
+                  all(separate_callbacks(*invocations,a.observe) for a in adapters),"checked_probe_adjudicator")
+            options_review=review.copy()
+            options_review["propose"]=lambda _:None
+            _need(host_publication.review_preflight(probe.question,options_review) is None,
+                  "checked_probe_config")
+            live()
+            req=prepare(engine,profile,probe.question,count_tokens=count_tokens)
+            _need(req.fingerprint==verified_binding,"checked_profile_unverified")
+            live()
+            store=RepairStore(path/"repair",secret=secrets.token_bytes(32),persist_text=False)
+            def precheck(text):
+                live()
+                return _repair_candidate_allowed(engine,probe.question,text,verified_binding)
+            outcome=improve_display(probe.question,probe.draft,review=review,
+                context_sha256=_repair_context(req,receipt),store=store,proposer=proposer,max_steps=steps,
+                candidate_accept=precheck,candidate_precheck=precheck,review_budget=meter)
+            _need(meter.status=="ok","checked_probe_unverified")
+            result=_validated_display(engine,probe.question,outcome.decision,review,verified_binding)
+            live()
+            if result.action in ("kept","corrected"):
+                disposition="accepted"
+            else:
+                _need(result.status in _QUALIFIABLE_ABSTENTIONS and outcome.status in _QUALIFIABLE_REPAIR_STOPS,
+                      "technical_abstention")
+                request=AbstentionProbe(probe.sha256,probe.question,probe.draft,result.status,outcome.status)
+                verdict=adjudicate(request)
+                _need(type(verdict) is AbstentionVerdict and verdict.request_sha256==request.sha256
+                      and type(verdict.legitimate) is bool,"checked_probe_adjudicator")
+                disposition="legitimate_abstention" if verdict.legitimate else "unjustified_abstention"
+            live()
+            usage=meter.finalize_usage()
+            _need(usage.logical_repair_proposals==outcome.attempts,"checked_probe_unverified")
+            _need(not any(row.role=="generation" and row.calls for row in meter.costs()),"checked_probe_generation")
+            return Evaluation(probe.sha256,steps,result.action,result.text,outcome.attempts,context,disposition,meter)
+        except BaseException:
+            if claimed:meter._close_meter("checked_probe_unverified")
+            raise
+    evaluate.context_sha256=context
+    return evaluate
 
 
 def report_error_checked(directory, engine, receipt, question, draft, *, key, count_tokens,

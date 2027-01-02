@@ -1,0 +1,467 @@
+{
+  "parent": "28953cc59711704b952e691aa3c4d1589f24db5a",
+  "definition": "Fichiers Python historiques tests/support non récupérés dans la copie locale de qualification. Ils restent présents dans le dépôt parent, pas une suppression.",
+  "count": 92,
+  "files": [
+    {
+      "path": "tests/stress_terrain.py",
+      "sha": "214e69c9ffd3932a29df4b7f9f866ab25170f62b",
+      "size": 11652
+    },
+    {
+      "path": "tests/test_arabic_lexical_retrieval.py",
+      "sha": "9b2f8937fd5a4eeddbf7cb555674df523bf004d1",
+      "size": 3876
+    },
+    {
+      "path": "tests/test_audit_ancrage_activation_10181.py",
+      "sha": "096dcb349c643f5ca3f97879c07ab8d5cefc8b26",
+      "size": 5623
+    },
+    {
+      "path": "tests/test_audit_ancrage_model_10181.py",
+      "sha": "a04c18519cab146bf0bfbc60b8d6e17e7a825e9e",
+      "size": 5610
+    },
+    {
+      "path": "tests/test_audit_ancrage_model_deep_10181.py",
+      "sha": "a9d06d29ecd638274f03849d80779fcb16f308e1",
+      "size": 4613
+    },
+    {
+      "path": "tests/test_audit_compact_index_10181.py",
+      "sha": "e0db0229c79bc65f7a6e72add8f0618cef349273",
+      "size": 1501
+    },
+    {
+      "path": "tests/test_audit_fixes_v108.py",
+      "sha": "dae0dacdb50c27a4329a142ce12dd804fb852352",
+      "size": 20559
+    },
+    {
+      "path": "tests/test_audit_hifz_perf_10181.py",
+      "sha": "5f7757831779c6d006a4f30b1afca00ee83fb823",
+      "size": 2115
+    },
+    {
+      "path": "tests/test_audit_v2_stress.py",
+      "sha": "fd939ca72cc0c7d331ea74dd7e85471e9323cf1d",
+      "size": 10726
+    },
+    {
+      "path": "tests/test_audit_wordwrap_10181.py",
+      "sha": "6456bae912d259433b74e7fd8485c3db090bba8b",
+      "size": 1787
+    },
+    {
+      "path": "tests/test_axiome.py",
+      "sha": "fbac75f3f91890eae28956314e606bb9971be56d",
+      "size": 8678
+    },
+    {
+      "path": "tests/test_axiome_piliers.py",
+      "sha": "08df00e7e5a78532295910e9514eab91b291f6f7",
+      "size": 5874
+    },
+    {
+      "path": "tests/test_battery_hardening_v111.py",
+      "sha": "1951b0b4c92cfd9def0f5a4146aa66e45aee02ff",
+      "size": 9983
+    },
+    {
+      "path": "tests/test_bekko_search.py",
+      "sha": "0056280facf802574ecdd7404b58d659f1cfa68c",
+      "size": 10740
+    },
+    {
+      "path": "tests/test_cascade.py",
+      "sha": "c9e139e07ed1cb08e727a71c99c4ea6f9b1c6e5c",
+      "size": 11813
+    },
+    {
+      "path": "tests/test_cascade_metadata_auth.py",
+      "sha": "ed3a1108575c4deb02c98cdd813250876e80171e",
+      "size": 1268
+    },
+    {
+      "path": "tests/test_cli_rag_status.py",
+      "sha": "b07cd3430e419f16b4e038f52da0bb5e209de8ef",
+      "size": 4200
+    },
+    {
+      "path": "tests/test_collecte_mode_counters.py",
+      "sha": "370edf09ba902bc989b5aa00aa2d794c69c3b269",
+      "size": 2216
+    },
+    {
+      "path": "tests/test_comparer_local4.py",
+      "sha": "3d41ef97ba655f4341935a2bcba2edc053d4392c",
+      "size": 1667
+    },
+    {
+      "path": "tests/test_comparer_local5.py",
+      "sha": "0192cd0278d206a859d0a656dcca2e9546bc8d43",
+      "size": 1362
+    },
+    {
+      "path": "tests/test_core_local4.py",
+      "sha": "2fd308af25b910d0fc51e9f4ee2df527027864dc",
+      "size": 4095
+    },
+    {
+      "path": "tests/test_daemon_recalibration.py",
+      "sha": "9f86f417ab441b6c0fac572ff31f05d248851ec5",
+      "size": 8738
+    },
+    {
+      "path": "tests/test_dataset_admission_10181.py",
+      "sha": "00b5fb00c2246b779d0c79af7e2d443996398b2b",
+      "size": 4659
+    },
+    {
+      "path": "tests/test_dataset_consumption.py",
+      "sha": "031f48de024156436c856b88ae24df8eef3c7a42",
+      "size": 10376
+    },
+    {
+      "path": "tests/test_dataset_reuse_scope.py",
+      "sha": "deefd3b747b124282ac67425ba0f18f91b99b36e",
+      "size": 1875
+    },
+    {
+      "path": "tests/test_diffuse.py",
+      "sha": "1996b71348781d3b0734975f8194ac97101f470e",
+      "size": 11548
+    },
+    {
+      "path": "tests/test_diffuse_workflow.py",
+      "sha": "27f99aa72d256367e3a12984496b80f5af2db055",
+      "size": 8051
+    },
+    {
+      "path": "tests/test_dna.py",
+      "sha": "334f50f720cf15f1d7a6c720d4e035ac9d747dc9",
+      "size": 2819
+    },
+    {
+      "path": "tests/test_dna_contract_10182.py",
+      "sha": "8e40f587a4256c273bc4a170a373e1de9988c119",
+      "size": 3076
+    },
+    {
+      "path": "tests/test_documentary_quality.py",
+      "sha": "375e482455899d672a8c4a526628b429faf5bfc5",
+      "size": 3748
+    },
+    {
+      "path": "tests/test_documentary_reference_precision.py",
+      "sha": "b4e149a32162b782202d8df35dff17cc3b5db981",
+      "size": 4825
+    },
+    {
+      "path": "tests/test_fix_v1017.py",
+      "sha": "098ea040e6bc86945b9f111bf712976ce73cddd0",
+      "size": 11565
+    },
+    {
+      "path": "tests/test_fix_v10181.py",
+      "sha": "5e046883da0cd3a8c0664dcd157bf9359ac498d2",
+      "size": 9922
+    },
+    {
+      "path": "tests/test_fix_v10915.py",
+      "sha": "9ee2d972f2a7d290803fd703790cdb9cc5fd03c8",
+      "size": 19350
+    },
+    {
+      "path": "tests/test_fix_v10915_part2.py",
+      "sha": "df0f889269a609db1b57ca7f124c6d77b1c0f133",
+      "size": 5128
+    },
+    {
+      "path": "tests/test_formule_droiture.py",
+      "sha": "b26a170931544ede202b0770cdf364177487cfd6",
+      "size": 3505
+    },
+    {
+      "path": "tests/test_historical_dataset_manifest.py",
+      "sha": "43d3f485a29c47e9e4ffca203c3118eb6806b716",
+      "size": 939
+    },
+    {
+      "path": "tests/test_ikhtilaf.py",
+      "sha": "9e982cdbbbaa9143cb14609073ff1a2c118af76d",
+      "size": 9197
+    },
+    {
+      "path": "tests/test_ikhtilaf_documentary_order.py",
+      "sha": "9ad635b79a053c9811b0d90b9dc376af4fca4e93",
+      "size": 6140
+    },
+    {
+      "path": "tests/test_independent_invariants.py",
+      "sha": "c8d29d2e23e2952ca8df622ac8d1ce9ea172e3fb",
+      "size": 4209
+    },
+    {
+      "path": "tests/test_isnad.py",
+      "sha": "0abf25e4b3c8c9831a331f50ca12c4e681d85cc6",
+      "size": 5374
+    },
+    {
+      "path": "tests/test_isnad_grade_injection.py",
+      "sha": "a2ed1999bc86179365a3e5d242f93a9a069b2143",
+      "size": 2238
+    },
+    {
+      "path": "tests/test_isnad_structural_scope.py",
+      "sha": "eaef205ce637466943b0f7271c70103db38ce4a2",
+      "size": 5996
+    },
+    {
+      "path": "tests/test_local_batches.py",
+      "sha": "f52f9a4426c9e4c8e40e3f77d9a9e773eabcd258",
+      "size": 5741
+    },
+    {
+      "path": "tests/test_local_binding.py",
+      "sha": "baf29763f29c0257fd5ebc988311f7ad6f288d4a",
+      "size": 2587
+    },
+    {
+      "path": "tests/test_local_hadith.py",
+      "sha": "13afdb5ef4f8fdfee30841e4ed9bc2f6a4fdfdf6",
+      "size": 13744
+    },
+    {
+      "path": "tests/test_local_quran.py",
+      "sha": "704d07087ecf98a0ade237251ee04eae17cb320b",
+      "size": 3358
+    },
+    {
+      "path": "tests/test_local_recovery.py",
+      "sha": "cdcce2b68db93dc9600d028b171a0cfd9ddc24d9",
+      "size": 7941
+    },
+    {
+      "path": "tests/test_local_storage_cli_errors.py",
+      "sha": "85e5e419159c727a4dbbdcc3aa50bd5ff092fec8",
+      "size": 1114
+    },
+    {
+      "path": "tests/test_local_storage_fence.py",
+      "sha": "813033e2acb833196eaf3ddfbca60bd1c3b64c05",
+      "size": 4150
+    },
+    {
+      "path": "tests/test_local_storage_key_quality.py",
+      "sha": "9b0601977132f1433be4812687639a1cfebfa596",
+      "size": 4209
+    },
+    {
+      "path": "tests/test_lot01_documentary_scope.py",
+      "sha": "b8214bcce988cfbe8c23f000cc248a7eabb1946a",
+      "size": 4328
+    },
+    {
+      "path": "tests/test_m10.py",
+      "sha": "20b523f16b33dc29c1abfc75c96db33fb7b0504b",
+      "size": 1091
+    },
+    {
+      "path": "tests/test_m10_coverage_precision.py",
+      "sha": "0af2cac0bf34ef9637efbb24877c8cf00bda0415",
+      "size": 2714
+    },
+    {
+      "path": "tests/test_m10_documentary_library.py",
+      "sha": "877741458207806a0450620363ae1139dfe0fbde",
+      "size": 7905
+    },
+    {
+      "path": "tests/test_m10_filtering.py",
+      "sha": "ba29a230ef234a6e79e4753406d381a932790af1",
+      "size": 5824
+    },
+    {
+      "path": "tests/test_m10_persistence_atomic.py",
+      "sha": "640ab749b5be913387eeb12f342b0a759a03a516",
+      "size": 3248
+    },
+    {
+      "path": "tests/test_manhaj_sectes.py",
+      "sha": "2a2de8b422887b4fca529d1b229317344dfe5294",
+      "size": 3727
+    },
+    {
+      "path": "tests/test_mesh_hardening_v2.py",
+      "sha": "1da180928cc20e9067be2940262488df816f2141",
+      "size": 15217
+    },
+    {
+      "path": "tests/test_rag.py",
+      "sha": "b6dd8170960f232896012cd9a42f1b7d4b371050",
+      "size": 15580
+    },
+    {
+      "path": "tests/test_reprise_local6.py",
+      "sha": "7ccd76cbd4da028f4a863626cc7aa08829d58a5b",
+      "size": 1479
+    },
+    {
+      "path": "tests/test_security_pack_transport_errors.py",
+      "sha": "41cdea38415e1b7f173b01a3c01102585f642b61",
+      "size": 1479
+    },
+    {
+      "path": "tests/test_security_regression.py",
+      "sha": "21f0fc223ca152fb9dd67cbf713944bfb1afb183",
+      "size": 18147
+    },
+    {
+      "path": "tests/test_seed.py",
+      "sha": "774dc7f00e1548d16b07fff0239e044adebed4b8",
+      "size": 3321
+    },
+    {
+      "path": "tests/test_stress_1096.py",
+      "sha": "ccc997a3b7e96a3cf6bea27767ee375a90a0f372",
+      "size": 1287
+    },
+    {
+      "path": "tests/test_stress_1097.py",
+      "sha": "1a20fc89689bb5b9962a1529a175e1bd474e6b75",
+      "size": 1493
+    },
+    {
+      "path": "tests/test_stress_1098.py",
+      "sha": "8972a91c927b34882e86c45dbd31fee596b0069e",
+      "size": 1313
+    },
+    {
+      "path": "tests/test_stress_audit_v1016.py",
+      "sha": "ff30d6dcd3c5b56ff494676245dee5227beb2e63",
+      "size": 14695
+    },
+    {
+      "path": "tests/test_stress_audit_v3.py",
+      "sha": "23e04d800c26b6c373c0935b1b2287590e9516ce",
+      "size": 20929
+    },
+    {
+      "path": "tests/test_stress_deep.py",
+      "sha": "d0226f59974d43b250469d3a6441096ac8dd02db",
+      "size": 11069
+    },
+    {
+      "path": "tests/test_stress_fenetre.py",
+      "sha": "4b2642fb99dea127648a4ec5555ed69eadce696c",
+      "size": 9800
+    },
+    {
+      "path": "tests/test_stress_reward_hacking.py",
+      "sha": "fbb870759245898476443996f3a5006517a9537c",
+      "size": 11225
+    },
+    {
+      "path": "tests/test_sync13.py",
+      "sha": "81cdb1f3fa21953d29c5b315ab83ee1053094bf2",
+      "size": 11165
+    },
+    {
+      "path": "tests/test_tafakkur.py",
+      "sha": "2c22994787c354b390f6348104004eb5f75d9e9f",
+      "size": 4014
+    },
+    {
+      "path": "tests/test_tahqiq.py",
+      "sha": "c67faf5d4863f671897f20dce6c1b86c424f8a91",
+      "size": 43382
+    },
+    {
+      "path": "tests/test_tahqiq_ar_kahin_routing.py",
+      "sha": "87d0bb34c18890be62e5ea91e041593dcb706fe4",
+      "size": 2335
+    },
+    {
+      "path": "tests/test_tahqiq_calendar_routing.py",
+      "sha": "60478bc552625217cf6522663005b786686c9967",
+      "size": 1892
+    },
+    {
+      "path": "tests/test_tahqiq_candidate_boundaries.py",
+      "sha": "64350a1ec03e3be6d358d7ab68b9799e0cc0d413",
+      "size": 1614
+    },
+    {
+      "path": "tests/test_tahqiq_dataset.py",
+      "sha": "055b443bbbd349db7c2a5429099ea9e6404f4f0c",
+      "size": 21086
+    },
+    {
+      "path": "tests/test_tahqiq_earth_routing.py",
+      "sha": "4466ca3683cf1a4f2febe0d1a2b36c8e20840181",
+      "size": 5129
+    },
+    {
+      "path": "tests/test_tahqiq_scope_routing.py",
+      "sha": "55bbd7d27d948ee01c459dcc543adaecfb98b4a0",
+      "size": 5695
+    },
+    {
+      "path": "tests/test_tahqiq_stability_cache.py",
+      "sha": "9ebb0b1d4b878b9ef2385affa9f880513e9b86eb",
+      "size": 2101
+    },
+    {
+      "path": "tests/test_universal.py",
+      "sha": "277628fb663bafe3b5f5cf368bf82610ddf3ae42",
+      "size": 5409
+    },
+    {
+      "path": "tests/test_update_notice.py",
+      "sha": "31470a5f3b9082c2df89f289893bd4c856535142",
+      "size": 8773
+    },
+    {
+      "path": "tests/test_v20_topic_scope.py",
+      "sha": "16b40146a7fc55cd5c8f00a4948599175b63fdd9",
+      "size": 1580
+    },
+    {
+      "path": "tests/test_verified_preference_provenance.py",
+      "sha": "fc62f534941108576a5304f5cc90a939795e575b",
+      "size": 5660
+    },
+    {
+      "path": "tests/test_verrou.py",
+      "sha": "ae8b077c862fa119fe6a6a38ef8d1431ee01480f",
+      "size": 1087
+    },
+    {
+      "path": "tests/test_voluntary_broadcast_and_cascade.py",
+      "sha": "04cb1392392355fef8407db80509c21b0fc3bb06",
+      "size": 2764
+    },
+    {
+      "path": "tests/test_web_documentary_discovery.py",
+      "sha": "002b91a3866941b101c38c69c22d335386dc7c4d",
+      "size": 10246
+    },
+    {
+      "path": "tests/test_web_fallback.py",
+      "sha": "733ade49402de7c716b21750b644ed55712c5c80",
+      "size": 6395
+    },
+    {
+      "path": "tests/test_web_fallback_chain_diagnostics.py",
+      "sha": "da63243d4e5fc971fb71ed070cb08a7907fd1e09",
+      "size": 4191
+    },
+    {
+      "path": "tests/test_web_fallback_provenance.py",
+      "sha": "101bba57c6a3d407860c686e5ff0dac8700f5cb0",
+      "size": 4230
+    }
+  ]
+}

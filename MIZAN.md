@@ -368,3 +368,14 @@ du reçu checked ; pas de partage automatique de profil/cache avec respond.
 Si un EvolutionStore est fourni, passation du `evolution_checkpoint`
 indispensable ; l'hôte conserve le dernier pin de confiance séparément.
 Aucun service monotone externe ni qualification réelle. Voir AUTO-03.
+
+### AUTO-04 — Qualification checked non publiable
+`checked_probe_evaluator` fournit à EvolutionStore un évaluateur à quatre
+arguments sur Probe figé, avec le compteur strict de campagne. Le
+builder fournit review, proposer et adjudicateur strict
+`qualification_abstention` ; aucune génération initiale ni accès au gold,
+même gate final que la publication, cache de réparation isolé et sans
+persistance de texte. `early_reject=True` arrête un candidat développement
+seulement pour sortie incorrecte ou perte d'une famille baseline correcte.
+Les critères d'éligibilité et le contrôle complet de la réserve subsistent.
+Pas de qualification réelle, pas d'activation.

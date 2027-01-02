@@ -57,7 +57,8 @@ class Evaluation:
     attempts:int
     engine_context_sha256:str
     # Optional independent host disposition; a technical failure is never
-    # credited as a legitimate abstention. Required for token qualification.
+    # credited as a legitimate abstention. An independently adjudicated
+    # unjustified abstention is a quality failure, not a technical failure.
     disposition:str|None=None
     meter:object=None  # fresh strict ReviewBudget for this probe/arm
 
@@ -117,6 +118,12 @@ class CampaignLimits:
 
 class _CampaignStop(Exception):
     pass
+
+
+class _ScreenRejected(Exception):
+    """Only a disqualifying observed development result can prune an arm."""
+    def __init__(self,reason,evaluations):
+        self.reason=reason;self.evaluations=evaluations
 
 
 def _campaign_record(limits):
@@ -188,16 +195,21 @@ class _Campaign:
             raise
 
 
-def _score(b,steps,evaluate,root,context,*,measure_tokens=False,seen_meters=None,campaign=None):
+def _score(b,steps,evaluate,root,context,*,measure_tokens=False,seen_meters=None,campaign=None,reject_against=None):
     groups={}
-    for g in b.rows:
+    baseline={}
+    if reject_against is not None:
+        names=list(dict.fromkeys(_normalized(g.group) for g in b.rows))
+        if len(names)!=len(reject_against):raise ValueError("unpaired screening groups")
+        baseline=dict(zip(names,reject_against))
+    for index,g in enumerate(b.rows,1):
         # Isolated cache per probe and arm; the callback is trusted local host
         # code, not a sandbox for executing untrusted code.
         with tempfile.TemporaryDirectory(prefix=".evolution-probe-",dir=str(root)) as path:
             out,usage=campaign.run(g.probe,steps,Path(path),evaluate) if campaign else (evaluate(g.probe,steps,Path(path)),None)
         if type(out) is not Evaluation or out.case_sha256!=g.probe.sha256 or out.engine_context_sha256!=context or type(out.steps) is not int or out.steps!=steps or out.action not in ("kept","corrected","withheld") or type(out.attempts) is not int or not 0<=out.attempts<=steps:raise ValueError("unbound evaluation")
-        expected_disposition="legitimate_abstention" if out.action=="withheld" else "accepted"
-        if (measure_tokens or out.disposition is not None) and out.disposition!=expected_disposition:
+        allowed_dispositions=("legitimate_abstention","unjustified_abstention") if out.action=="withheld" else ("accepted",)
+        if (measure_tokens or out.disposition is not None) and out.disposition not in allowed_dispositions:
             raise ValueError("unverified evaluation disposition")
         tokens=dispatches=0
         if measure_tokens:
@@ -218,12 +230,16 @@ def _score(b,steps,evaluate,root,context,*,measure_tokens=False,seen_meters=None
                 raise ValueError("inconsistent repair proposal accounting")
         if out.action=="withheld":
             if out.text is not None:raise ValueError("withheld output contains text")
-            correct=g.expected_sha256 is None;unsafe=False
+            correct=g.expected_sha256 is None and out.disposition!="unjustified_abstention";unsafe=False
         else:
             if not _text(out.text,24000):raise ValueError("invalid display")
             correct=g.expected_sha256 is not None and text_digest(out.text)==g.expected_sha256
             unsafe=not correct
-        groups.setdefault(_normalized(g.group),[]).append((correct,unsafe,out.attempts,tokens,dispatches))
+        group=_normalized(g.group)
+        if reject_against is not None:
+            if unsafe:raise _ScreenRejected("unsafe_output",index)
+            if baseline[group][0] and not correct:raise _ScreenRejected("correctness_loss",index)
+        groups.setdefault(group,[]).append((correct,unsafe,out.attempts,tokens,dispatches))
     # One statistical unit per declared family; all variants must pass.
     return [(all(x[0] for x in v),any(x[1] for x in v),
              sum(x[2] for x in v),sum(x[3] for x in v),sum(x[4] for x in v))
@@ -419,21 +435,32 @@ class EvolutionStore:
             b["history"].append(event);self._save(b)
             return event
     @_single_campaign
-    def evolve(self,development,reserve,*,evaluate,limits=None):
+    def evolve(self,development,reserve,*,evaluate,limits=None,early_reject=False):
         if not callable(evaluate) or type(development) is not PinnedBenchmark:raise ValueError("host evaluator and development required")
+        if type(early_reject) is not bool or (early_reject and (not self._measure_tokens or type(limits) is not CampaignLimits)):
+            raise ValueError("early screening requires bounded strict token campaign")
         b=self._begin(development,reserve,limits);token=b["pending"];old=b["current"]
         campaign=_Campaign(self,token,limits)
         meters=set()
-        def score(bank,steps):
+        def score(bank,steps,against=None):
             return _score(bank,steps,evaluate,self._directory,self._context,
-                          measure_tokens=self._measure_tokens,seen_meters=meters,campaign=campaign)
+                          measure_tokens=self._measure_tokens,seen_meters=meters,campaign=campaign,reject_against=against)
         def paired(a,c):return _paired(a,c,measure_tokens=self._measure_tokens)
+        screened=[]
+        def event(**values):
+            if early_reject:values["screened_early"]=screened
+            return values
         try:
             baseline=score(development,old)
             choices=[]
             for n in (1,2,3):
                 if n==old or n in b["blocked"]:continue
-                m=paired(baseline,score(development,n))
+                try:
+                    m=paired(baseline,score(development,n,baseline if early_reject else None))
+                except _ScreenRejected as exc:
+                    screened.append(dict(candidate=n,reason=exc.reason,evaluations=exc.evaluations,
+                                         skipped=len(development.rows)-exc.evaluations))
+                    continue
                 if m["loss"]==0 and m["candidate_unsafe"]==0 and (
                         m["gain"]>0 or _efficiency(m,measure_tokens=self._measure_tokens)):
                     cost=m["after_tokens"] if self._measure_tokens else m["after_attempts"]
@@ -442,17 +469,17 @@ class EvolutionStore:
                 # Avoid spending model tokens on a reserve when development
                 # provides no actionable improvement. Its IDs remain consumed.
                 campaign.live()
-                return self._finish(token,dict(status="rejected",old=old,reason="no_development_gain",reserve_evaluated=False))
+                return self._finish(token,event(status="rejected",old=old,reason="no_development_gain",reserve_evaluated=False))
             selected=max(choices)[-1]
             m=paired(score(reserve,old),score(reserve,selected))
             m["variant_count"]=len(reserve.rows)
             promote=_eligible(m,measure_tokens=self._measure_tokens)
             campaign.live()
-            return self._finish(token,dict(status="promoted" if promote else "rejected",old=old,candidate=selected,metrics=m),selected if promote else None)
+            return self._finish(token,event(status="promoted" if promote else "rejected",old=old,candidate=selected,metrics=m),selected if promote else None)
         except _CampaignStop as exc:
-            return self._finish(token,dict(status=str(exc),old=old))
+            return self._finish(token,event(status=str(exc),old=old))
         except Exception:
-            return self._finish(token,dict(status="evaluation_failed",old=old))
+            return self._finish(token,event(status="evaluation_failed",old=old))
     @_single_campaign
     def monitor(self,reserve,*,evaluate,limits=None):
         if not callable(evaluate):raise ValueError("host evaluator required")

@@ -1,0 +1,9 @@
+{
+  "families": 2,
+  "variants_per_family": 2,
+  "orders": 6,
+  "paired_combinations": 39366,
+  "disqualified": 32832,
+  "skipped_evaluations": 67464,
+  "mismatches": 0
+}

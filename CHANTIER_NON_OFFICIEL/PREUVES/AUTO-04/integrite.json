@@ -1,0 +1,20 @@
+{
+  "parent": "28953cc59711704b952e691aa3c4d1589f24db5a",
+  "parent_tree": "f149a800ebda682789156ba981a281a6bccb2d1a",
+  "python_files_parent": 67,
+  "python_files_local": 67,
+  "unchanged": 65,
+  "changed": [
+    {
+      "path": "src/zor_tee/evolution.py",
+      "parent_sha": "0a0f2854cf8edbde9bfe27dbc0d8e41d0ec935f4",
+      "local_sha": "6ee9cdf27b86b81bd9588d4501ba4b0e3094b4ec"
+    },
+    {
+      "path": "src/zor_tee/mizan.py",
+      "parent_sha": "bf389774bf6b4622724e67b38695874f0fd7bfa8",
+      "local_sha": "93d03c375b1a9540397e2ef6e27ae18605b82a29"
+    }
+  ],
+  "additional": []
+}

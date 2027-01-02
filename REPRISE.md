@@ -300,3 +300,19 @@ Suppression du recalcul redondant de la politique à la lecture d'état
 Lire `CHANTIER_NON_OFFICIEL/PREUVES/AUTO-03/MODELE.md`, AUDIT.md et BILAN.md.
 Pas d'activation ni moteur réel. Restent adaptateur de qualification
 des profondeurs candidates, registre externe hôte, FR/AR/EN et convergence.
+
+## AUTO-04 — 2 janvier 2027
+Parent : 28953cc59711704b952e691aa3c4d1589f24db5a (AUTO-03).
+Qualification checked non publiable sur brouillon figé :
+`checked_probe_evaluator` authentifie reçu/contexte, profondeur 1–3,
+registre de campagne strict, dossier et RepairStore non persistant isolés.
+Même gate final que respond ; aucune génération ni sélection d'un profil
+actif en campagne pending. Adjudication metered des abstentions sans
+label gold ; refus injustifié = perte qualité, panne/arrêt ambigu =
+évaluation non qualifiée.
+`evolve(... early_reject=True)` optionnel en campagne bornée : arrêt
+d'un bras de développement uniquement après disqualification certaine.
+Réserve toujours entière pour le candidat restant. Mesure synthétique :
+120 -> 42 évaluations, 12000 -> 4200 tokens, même rejet. Lire
+`CHANTIER_NON_OFFICIEL/PREUVES/AUTO-04/MODELE.md`, AUDIT.md et BILAN.md.
+Pas d'activation, de moteur réel ni de service monotone externe.

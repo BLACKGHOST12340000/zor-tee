@@ -1,0 +1,20 @@
+..........F.........                                                     [100%]
+=================================== FAILURES ===================================
+_________________ test_technical_abstention_never_adjudicated __________________
+
+tmp_path = PosixPath('/workspace/scratch/5a7ff101f8a0/chantier-reprise/pytest-of-agent/pytest-39/test_technical_abstention_neve0')
+env = ({'manifest': {'contract': 1, 'profile': 'local_service', 'diagnostic': True, 'capabilities': {'claims': 'declared', '...nction env.<locals>.<lambda> at 0x7f4f808d80e0>, ...}, <zor_tee.auto_improvement.RepairStore object at 0x7f4f80f6e600>)
+checked = (b'test-keytest-keytest-keytest-keytest-keytest-keytest-keytest-key', '95b164eef6ebc53b77f66da0c821fee30d964995c408f45...n='proposed', rule='quality-first-v3', consistency='02e0e59ec7c5aa2c400254f4d0403c1f6aeae7ec0853004ca093066fd24c4081'))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f4f811f29c0>
+
+    def test_technical_abstention_never_adjudicated(tmp_path,env,checked,monkeypatch):
+        ev,calls,verdicts=probe_setup(tmp_path,env,checked)
+        monkeypatch.setattr(a,"improve_display",lambda *args,**kw:a.RepairOutcome(pub.DisplayDecision("withheld",None,"review_error"),"error"))
+>       with pytest.raises(m.Refusal,match="technical_abstention"):run_probe(tmp_path,ev)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE Refusal
+
+tests/test_auto04.py:81: Failed
+=========================== short test summary info ============================
+FAILED tests/test_auto04.py::test_technical_abstention_never_adjudicated - Fa...
+1 failed, 19 passed in 289.59s (0:04:49)
