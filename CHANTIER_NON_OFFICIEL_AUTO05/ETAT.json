@@ -23,5 +23,8 @@
   "reference_tests_reussis": 4687,
   "reference_guard_verdicts": 1627,
   "UNI-01": "81 tests cibles reussis, dont 25 nouveaux; 7 adaptateurs synthetiques",
-  "transport_reference": "openai-compatible"
+  "transport_reference": "openai-compatible",
+  "moteur_cible": "llama.cpp",
+  "AUTO-05A": "134 tests cibles reussis + 50 AUTO-03/04; registre de reference et integration opt-in; deploiement non qualifie",
+  "AUTO-05C": "1627 verdicts identiques a la reference officielle; suite exhaustive en cours"
 }

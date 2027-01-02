@@ -223,3 +223,43 @@ def test_authentic_rollback_rejected_by_external_pin(tmp_path,env,checked):
     transport,g=gen()
     out=call(tmp_path,receipt,kw,transport)
     assert out.action=="withheld" and out.text is None and not g and not calls
+
+
+@pytest.mark.parametrize("defect",["authenticated_rollback","registry_missing","prepared"])
+def test_external_registry_checked_preflight(tmp_path,env,checked,defect):
+    from zor_tee.checkpoint_registry import SQLiteCheckpointRegistry
+    receipt,b,kw,calls,ctx=setup(tmp_path,env,checked,proposer=lambda _:GOOD)
+    reg=SQLiteCheckpointRegistry(tmp_path/"independent-checkpoints.db",create=True)
+    st=e.EvolutionStore(tmp_path/"anchored",secret=SECRET,context_sha256=ctx,
+                        measure_tokens=True,registry=reg,registry_id="c"*64)
+    point=st.provision_external()
+    kw["evolution_store"]=st
+    kw["evolution_checkpoint"]=point.pin
+    if defect=="authenticated_rollback":
+        p=st._directory/"evolution.json";old=p.read_bytes()
+        st._finish(st._begin(None,bank(tmp_path,"new-reserve"))["pending"],dict(status="retained"))
+        # Both caller pin and local file reverted, registry still fresh.
+        p.write_bytes(old)
+    elif defect=="registry_missing":
+        reg.path.unlink()
+    else:
+        reg.prepare(point,"e"*64)
+    kw["count_tokens"]=lambda *_:pytest.fail("external check must precede counting")
+    transport,g=gen()
+    out=call(tmp_path,receipt,kw,transport)
+    assert out.action=="withheld" and out.text is None and not g and not calls
+
+
+def test_external_registry_checked_path_accepts_current_point(tmp_path,env,checked):
+    from zor_tee.checkpoint_registry import SQLiteCheckpointRegistry
+    receipt,b,kw,calls,ctx=setup(tmp_path,env,checked,proposer=lambda _:GOOD)
+    reg=SQLiteCheckpointRegistry(tmp_path/"independent-checkpoints.db",create=True)
+    st=e.EvolutionStore(tmp_path/"anchored",secret=SECRET,context_sha256=ctx,
+                        measure_tokens=True,registry=reg,registry_id="c"*64)
+    point=st.provision_external()
+    kw.update(evolution_store=st,evolution_checkpoint=point.pin)
+    transport,g=gen()
+    out=call(tmp_path,receipt,kw,transport)
+    assert (out.action,out.text)==("corrected",GOOD),out
+    assert len(g)==1 and calls.count("repair_proposer")==1
+    assert reg.read(point.store_id)==point

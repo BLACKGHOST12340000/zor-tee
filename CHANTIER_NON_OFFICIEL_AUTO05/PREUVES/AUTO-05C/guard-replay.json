@@ -1,0 +1,15 @@
+{
+  "scope": "replay exact Guard.check: documentary_1627, not an inference or attestation",
+  "reference_commit": "fbd4bf05f0b1773a477beb7fb922381fc6882a4d",
+  "reference_count": 1627,
+  "candidate_count": 1627,
+  "statuses": {
+    "autorisation": 1473,
+    "relecture": 115,
+    "refus": 39
+  },
+  "full_verdict_differences": 0,
+  "reference_sha256": "08e214397d95226ed6330e0e1c09f695a7831df8baa97391f9f25a92501df467",
+  "candidate_sha256": "08e214397d95226ed6330e0e1c09f695a7831df8baa97391f9f25a92501df467",
+  "replay_script": "CHANTIER_NON_OFFICIEL/PREUVES/INTEGRATION-11.23.1/rejouer-garde.py"
+}

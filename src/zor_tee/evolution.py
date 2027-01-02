@@ -12,6 +12,7 @@ from pathlib import Path
 import hashlib,hmac,json,math,os,secrets,tempfile,unicodedata
 from ._local_storage import checked_path,read_regular,exclusive_lock,sync_parent
 from . import policy_anchor
+from .checkpoint_registry import Checkpoint, CheckpointRegistry, SQLiteCheckpointRegistry, RegistryError
 MIN_GROUPS=30
 MAX_CASES=240
 MAX_GROUP_SIZE=4
@@ -286,23 +287,36 @@ def _eligible(m,*,measure_tokens=False):
 
 
 class EvolutionStore:
-    """HMAC local policy state; not encryption or external anti-rollback.
-    One sealed state file, bounded rounds, no mutation of doctrinal files.
+    """HMAC local policy state, optionally anchored to an independent registry.
+    Legacy mode is unchanged and is not external anti-rollback protection.
+    The host must keep both registry identity and registry itself outside the
+    protected rollback domain, and never silently downgrade an anchored store.
     """
-    __slots__=("_directory","_secret","_context","_measure_tokens")
-    def __init__(self,directory,*,secret,context_sha256,measure_tokens=False):
+    __slots__=("_directory","_secret","_context","_measure_tokens","_registry","_registry_id")
+    def __init__(self,directory,*,secret,context_sha256,measure_tokens=False,registry=None,registry_id=None):
         if type(secret) is not bytes or len(secret)<32 or not _hex(context_sha256) or type(measure_tokens) is not bool:raise ValueError("invalid config")
         self._directory=checked_path(directory);self._directory.mkdir(mode=0o700,parents=True,exist_ok=True)
+        if ((registry is None)!=(registry_id is None) or
+                (registry is not None and (not isinstance(registry,CheckpointRegistry) or not _hex(registry_id)))):
+            raise RegistryError("registry and stable identity required")
+        if isinstance(registry,SQLiteCheckpointRegistry) and registry.path.resolve().is_relative_to(self._directory.resolve()):
+            raise RegistryError("registry must be outside protected state directory")
         self._secret=secret;self._context=context_sha256;self._measure_tokens=measure_tokens
+        self._registry=registry;self._registry_id=registry_id
     def _seal(self,body):
         # A token-qualified store cannot be reopened in attempt-only mode.
         domain="zor-tee-evolution-tokens-v1" if self._measure_tokens else "zor-tee-evolution-v1"
+        if self._registry is not None:
+            domain+="/external-v1/"+self._registry_id
         return hmac.new(self._secret,(domain+"\0"+digest(body)).encode(),hashlib.sha256).hexdigest()
     def _initial(self):return dict(context=self._context,policy=policy_anchor.policy_sha256(),current=3,previous=None,revision=0,used=[],pending=None,pending_kind=None,campaign=None,frozen=False,history=[],blocked=[])
-    def _load(self):
+    def _read_state(self):
         p=checked_path(self._directory/"evolution.json")
         if not p.exists():return self._initial()
-        box=json.loads(read_regular(p,MAX_BYTES),object_pairs_hook=_pairs)
+        return self._decode_state(read_regular(p,MAX_BYTES))
+
+    def _decode_state(self,raw):
+        box=json.loads(raw,object_pairs_hook=_pairs)
         if type(box) is not dict or set(box)!={"body","seal"} or not _hex(box["seal"]) or not hmac.compare_digest(self._seal(box["body"]),box["seal"]):raise ValueError("invalid state seal")
         b=box["body"]
         if type(b) is not dict or set(b)!=_STATE_KEYS or b["context"]!=self._context or b["policy"]!=policy_anchor.policy_sha256() or type(b["current"]) is not int or not 1<=b["current"]<=3 or (b["previous"] is not None and (type(b["previous"]) is not int or not 1<=b["previous"]<=3)) or type(b["revision"]) is not int or not 0<=b["revision"]<=MAX_ROUNDS or type(b["frozen"]) is not bool or type(b["used"]) is not list or len(b["used"])>MAX_ROUNDS*MAX_CASES*6 or len(set(b["used"]))!=len(b["used"]) or type(b["blocked"]) is not list or any(type(n) is not int or n not in (1,2,3) for n in b["blocked"]) or len(set(b["blocked"]))!=len(b["blocked"]) or b["current"] in b["blocked"] or type(b["history"]) is not list or len(b["history"])>MAX_ROUNDS or (b["pending"] is not None and not _hex(b["pending"])):raise ValueError("state drift or shape")
@@ -328,16 +342,134 @@ class EvolutionStore:
                     or c["confirmed_dispatches"]>c["known_attempts"]):
                 raise ValueError("invalid campaign ledger")
         return b
-    def _save(self,b):
-        if b["policy"]!=policy_anchor.policy_sha256():raise ValueError("policy drift")
-        p=checked_path(self._directory/"evolution.json");raw=json.dumps(dict(body=b,seal=self._seal(b)),ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()
+    def _registry_binding(self):
+        return digest(["zor-tee-external-checkpoint-v1",self._registry_id,self._context,self._measure_tokens])
+
+    def _registry_point(self):
+        if self._registry is None:
+            raise RegistryError("external registry not configured")
+        point=self._registry.read(self._registry_id)
+        if (type(point) is not Checkpoint or point.store_id!=self._registry_id
+                or point.binding!=self._registry_binding()):
+            raise RegistryError("external checkpoint identity/binding mismatch")
+        return point
+
+    def _verified_point(self,b):
+        point=self._registry_point()
+        if point.pending_pin is not None:
+            raise RegistryError("external checkpoint pending; explicit recovery required")
+        if not hmac.compare_digest(point.pin,self._seal(b)):
+            raise RegistryError("external checkpoint mismatch; rollback or drift")
+        return point
+
+    def _load(self):
+        b=self._read_state()
+        if self._registry is not None:
+            self._verified_point(b)
+            if not checked_path(self._directory/"evolution.json").exists():
+                raise RegistryError("anchored local state missing; explicit recovery required")
+        return b
+
+    def provision_external(self):
+        """Explicitly register virgin state; never adopt or reset a snapshot."""
+        with exclusive_lock(self._directory/".evolution.lock"):
+            if self._registry is None:
+                raise RegistryError("external registry not configured")
+            if any(checked_path(self._directory/name).exists()
+                   for name in ("evolution.json",".evolution-pending.json")):
+                raise RegistryError("cannot provision existing local state")
+            b=self._initial()
+            expected=Checkpoint(self._registry_id,self._registry_binding(),0,self._seal(b))
+            point=self._registry.provision(expected.store_id,expected.binding,expected.pin)
+            if point!=expected or self._registry_point()!=expected:
+                raise RegistryError("external provision not verified")
+            # Persist even the genesis seal, so legacy mode cannot silently
+            # reopen a provisioned store as virgin while this file exists.
+            self._write_raw(self._directory/"evolution.json",self._encode_state(b))
+            return expected
+
+    def _encode_state(self,b):
+        raw=json.dumps(dict(body=b,seal=self._seal(b)),ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()
         if len(raw)>MAX_BYTES:raise ValueError("state budget")
+        return raw
+
+    def _write_raw(self,p,raw):
+        p=checked_path(p)
         fd,tmp=tempfile.mkstemp(prefix=".evolution-",dir=self._directory)
         try:
             with os.fdopen(fd,"wb") as f:f.write(raw);f.flush();os.fsync(f.fileno())
             checked_path(p);os.replace(tmp,p);sync_parent(p)
         finally:
             if os.path.exists(tmp):os.unlink(tmp)
+
+    def _clear_stage(self):
+        p=checked_path(self._directory/".evolution-pending.json")
+        if p.exists():
+            p.unlink()
+            sync_parent(p)
+
+    def _finalize_external(self,pending):
+        expected=pending.committed()
+        actual=self._registry.finalize(pending)
+        if actual!=expected or self._registry_point()!=expected:
+            raise RegistryError("external finalization not verified")
+        return expected
+
+    def _save(self,b):
+        if b["policy"]!=policy_anchor.policy_sha256():raise ValueError("policy drift")
+        p=self._directory/"evolution.json";raw=self._encode_state(b)
+        if self._registry is None:
+            self._write_raw(p,raw)
+            return
+        before=self._verified_point(self._read_state())
+        target=self._seal(b)
+        if target==before.pin:
+            return
+        # Write a durable recovery record first. Only the winning external
+        # compare-and-swap may replace the committed local state.
+        self._write_raw(self._directory/".evolution-pending.json",raw)
+        pending=self._registry.prepare(before,target)
+        if (type(pending) is not Checkpoint or pending.pending_pin!=target
+                or pending!=before.proposed(target,pending.transaction)
+                or self._registry_point()!=pending):
+            raise RegistryError("external preparation not verified")
+        self._write_raw(p,raw)
+        self._finalize_external(pending)
+        self._clear_stage()
+
+    def recover_external(self):
+        """Complete the one prepared transaction or refuse; never reset pins.
+
+        No cancellation or dispatch is allowed while the registry has a
+        pending transaction. The existing campaign interruption protocol
+        still applies after successful checkpoint recovery.
+        """
+        with exclusive_lock(self._directory/".evolution.lock"):
+            point=self._registry_point()
+            b=self._read_state()
+            local=self._seal(b)
+            if point.pending_pin is None:
+                if local!=point.pin:
+                    raise RegistryError("external checkpoint mismatch; rollback or drift")
+                # Genesis may be registered before a crash interrupted its
+                # initial local write. Reconstitute only its verified seal.
+                p=self._directory/"evolution.json"
+                if not checked_path(p).exists():
+                    self._write_raw(p,self._encode_state(b))
+                self._clear_stage()
+                return point
+            if local==point.pin:
+                raw=read_regular(self._directory/".evolution-pending.json",MAX_BYTES)
+                staged=self._decode_state(raw)
+                if self._seal(staged)!=point.pending_pin:
+                    raise RegistryError("external recovery stage mismatch")
+                self._write_raw(self._directory/"evolution.json",raw)
+            elif local!=point.pending_pin:
+                raise RegistryError("external recovery local mismatch")
+            committed=self._finalize_external(point)
+            self._clear_stage()
+            return committed
+
     def _selection_state(self,context_sha256,expected_checkpoint=None):
         b=self._load()
         if context_sha256!=self._context or b["frozen"] or b["pending"] is not None:
